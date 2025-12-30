@@ -179,7 +179,9 @@ class BaseAgent(ABC):
         try:
             import torch
 
-            checkpoint = torch.load(path, map_location=self.config.device)
+            checkpoint = torch.load(  # nosec B614 - only loading trusted checkpoints
+                path, map_location=self.config.device, weights_only=True
+            )
         except ImportError:
             with open(path) as f:
                 checkpoint = json.load(f)
