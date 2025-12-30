@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 查看專案文檔
+    url: https://github.com/timwei0801/adversarial-viz-evolution#readme
+    about: 先看看 README 是否有解答你的問題
+  - name: 查看企劃書
+    url: https://github.com/timwei0801/adversarial-viz-evolution/blob/main/docs/
+    about: 查看完整的研究企劃書

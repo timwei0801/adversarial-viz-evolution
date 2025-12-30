@@ -1,0 +1,74 @@
+name: Feature Request
+description: 提出新功能或改進建議
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝你提出功能建議！請填寫以下資訊。
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 相關模組
+      description: 這個功能主要涉及哪個模組？
+      options:
+        - Red Agent (誤導生成)
+        - Blue Agent (誤導偵測)
+        - Generator (圖表生成)
+        - Training (訓練框架)
+        - Evaluation (評估系統)
+        - Data (資料處理)
+        - Other (其他)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: 所屬階段
+      description: 這個功能屬於哪個階段？
+      options:
+        - Phase 1 (對抗訓練)
+        - Phase 2 (自進化)
+        - Both (兩者皆是)
+        - Infrastructure (基礎設施)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 功能描述
+      description: 清楚描述你想要的功能
+      placeholder: 我希望能夠...
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 動機與用例
+      description: 為什麼需要這個功能？有什麼使用場景？
+      placeholder: 這個功能可以幫助...
+    validations:
+      required: true
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: 可能的實作方式
+      description: 如果你有想法，描述可能的實作方式
+      placeholder: 可以透過...來實現
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 建議優先級
+      options:
+        - High (核心功能)
+        - Medium (重要但非必要)
+        - Low (Nice to have)
+    validations:
+      required: true

@@ -1,0 +1,95 @@
+name: Bug Report
+description: 回報程式錯誤或問題
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝你回報問題！請盡量詳細填寫以下資訊。
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 出問題的模組
+      description: 問題發生在哪個模組？
+      options:
+        - Red Agent
+        - Blue Agent
+        - Generator
+        - Training
+        - Evaluation
+        - Data Processing
+        - Visualization Rendering
+        - LLM Integration
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug 描述
+      description: 清楚描述遇到的問題
+      placeholder: 當我執行...時，發生了...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 重現步驟
+      description: 如何重現這個問題？
+      placeholder: |
+        1. 執行 '...'
+        2. 設定 '...'
+        3. 看到錯誤
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期行為
+      description: 你預期應該發生什麼？
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 實際行為
+      description: 實際發生了什麼？
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: 錯誤訊息
+      description: 如果有錯誤訊息，請貼上
+      render: shell
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 環境資訊
+      description: 請提供你的環境資訊
+      value: |
+        - OS:
+        - Python version:
+        - PyTorch version:
+        - LLM API used:
+      render: markdown
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 嚴重程度
+      options:
+        - Critical (無法使用)
+        - High (主要功能受影響)
+        - Medium (可以繞過)
+        - Low (小問題)
+    validations:
+      required: true

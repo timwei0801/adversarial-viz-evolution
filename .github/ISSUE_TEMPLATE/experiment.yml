@@ -1,0 +1,89 @@
+name: Experiment
+description: 記錄實驗計畫或結果
+title: "[Experiment] "
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        用這個模板來記錄實驗計畫或實驗結果。
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: 實驗階段
+      options:
+        - Phase 1 - Red Agent 開發
+        - Phase 1 - Blue Agent 開發
+        - Phase 1 - 對抗訓練
+        - Phase 2 - Generator 開發
+        - Phase 2 - 自進化訓練
+        - Evaluation - 基準測試
+        - Evaluation - 人類評估
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: 實驗類型
+      options:
+        - 計畫 (Planning)
+        - 進行中 (In Progress)
+        - 完成 (Completed)
+    validations:
+      required: true
+
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: 研究假設 / 目標
+      description: 這個實驗要驗證什麼？
+      placeholder: 假設：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: 實驗設置
+      description: 實驗的配置和參數
+      placeholder: |
+        - Model:
+        - Epochs:
+        - Learning rate:
+        - Dataset:
+    validations:
+      required: true
+
+  - type: textarea
+    id: metrics
+    attributes:
+      label: 評估指標
+      description: 用什麼指標來評估？
+      placeholder: |
+        - Accuracy
+        - F1 Score
+        - ...
+
+  - type: textarea
+    id: results
+    attributes:
+      label: 實驗結果
+      description: 如果實驗已完成，記錄結果
+      placeholder: |
+        | Metric | Value |
+        |--------|-------|
+        | Accuracy | 0.85 |
+
+  - type: textarea
+    id: observations
+    attributes:
+      label: 觀察與結論
+      description: 從實驗中學到了什麼？
+
+  - type: textarea
+    id: next_steps
+    attributes:
+      label: 後續行動
+      description: 基於這個實驗，下一步要做什麼？
