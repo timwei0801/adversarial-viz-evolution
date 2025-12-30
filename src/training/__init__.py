@@ -4,9 +4,9 @@ Training Module
 Contains training frameworks for adversarial self-evolution.
 """
 
-from .trainer import AdversarialTrainer, TrainerConfig
-from .curriculum import CurriculumScheduler, CurriculumConfig
+from .curriculum import CurriculumConfig, CurriculumScheduler
 from .reward import RewardCalculator, RewardConfig
+from .trainer import AdversarialTrainer, TrainerConfig
 
 __all__ = [
     "AdversarialTrainer",

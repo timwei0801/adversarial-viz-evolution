@@ -4,8 +4,8 @@ Data Module
 Contains data structures, chart configurations, and misleader type definitions.
 """
 
-from .misleader_types import MisleaderType, MisleaderCategory, MISLEADER_TAXONOMY
-from .chart_config import ChartConfig, AxisConfig, ColorConfig, AnnotationConfig
+from .chart_config import AnnotationConfig, AxisConfig, ChartConfig, ColorConfig
+from .misleader_types import MISLEADER_TAXONOMY, MisleaderCategory, MisleaderType
 
 __all__ = [
     "MisleaderType",

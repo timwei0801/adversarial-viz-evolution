@@ -5,22 +5,26 @@ The Generator Agent learns to create high-quality visualizations
 through self-evolution, guided by feedback from the evolved Blue Agent (Critic).
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
-from pathlib import Path
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import pandas as pd
-from PIL import Image
 from loguru import logger
+from PIL import Image
 
-from ..base import BaseAgent, AgentConfig
-from ..blue_agent import BlueAgent, DetectionResult
 from src.data.chart_config import ChartConfig
+
+from ..base import AgentConfig, BaseAgent
+from ..blue_agent import BlueAgent
+
+if TYPE_CHECKING:
+    from ..blue_agent import CritiqueResult
 
 
 @dataclass
 class GenerationResult:
     """Result of visualization generation."""
+
     config: ChartConfig
     rationale: str  # Design rationale
     iterations: int  # Number of refinement iterations
@@ -31,13 +35,16 @@ class GenerationResult:
             "config": self.config.to_dict(),
             "rationale": self.rationale,
             "iterations": self.iterations,
-            "final_critique": self.final_critique.to_dict() if self.final_critique else None
+            "final_critique": (
+                self.final_critique.to_dict() if self.final_critique else None
+            ),
         }
 
 
 @dataclass
 class DataProfile:
     """Profile of a dataset for visualization recommendation."""
+
     n_rows: int
     n_cols: int
     column_types: Dict[str, str]  # column name -> type
@@ -51,6 +58,7 @@ class DataProfile:
 @dataclass
 class ParsedRequirement:
     """Parsed user requirement for visualization."""
+
     raw_text: str
     chart_type_hint: Optional[str]
     fields_mentioned: List[str]
@@ -62,6 +70,7 @@ class ParsedRequirement:
 @dataclass
 class GeneratorConfig(AgentConfig):
     """Configuration specific to Generator Agent."""
+
     name: str = "generator"
 
     # Generation settings
@@ -89,7 +98,7 @@ class GeneratorAgent(BaseAgent):
     def __init__(
         self,
         config: Optional[GeneratorConfig] = None,
-        critic: Optional[BlueAgent] = None
+        critic: Optional[BlueAgent] = None,
     ):
         """
         Initialize Generator Agent.
@@ -126,7 +135,7 @@ class GeneratorAgent(BaseAgent):
         self,
         data: pd.DataFrame,
         requirement: str,
-        context: Optional[Dict[str, Any]] = None
+        context: Optional[Dict[str, Any]] = None,
     ) -> GenerationResult:
         """
         Generate a visualization.
@@ -140,7 +149,7 @@ class GeneratorAgent(BaseAgent):
         data: pd.DataFrame,
         requirement: str,
         context: Optional[Dict[str, Any]] = None,
-        max_iterations: Optional[int] = None
+        max_iterations: Optional[int] = None,
     ) -> GenerationResult:
         """
         Generate a visualization for the given data and requirement.
@@ -173,15 +182,13 @@ class GeneratorAgent(BaseAgent):
         iteration = 0
 
         if self.critic and self.config.use_critic_feedback:
-            for iteration in range(max_iterations):
+            for _iteration in range(max_iterations):
                 # Render chart
                 chart_image = self._render_chart(chart_config, data)
 
                 # Get critique
                 critique = self.critic.evaluate(
-                    chart_image=chart_image,
-                    chart_config=chart_config,
-                    data=data
+                    chart_image=chart_image, chart_config=chart_config, data=data
                 )
 
                 if critique.is_good:
@@ -200,13 +207,15 @@ class GeneratorAgent(BaseAgent):
         )
 
         # Record for learning
-        self._record_generation(data_profile, parsed_requirement, chart_config, final_critique)
+        self._record_generation(
+            data_profile, parsed_requirement, chart_config, final_critique
+        )
 
         return GenerationResult(
             config=chart_config,
             rationale=rationale,
             iterations=iteration,
-            final_critique=final_critique
+            final_critique=final_critique,
         )
 
     def _analyze_data(self, data: pd.DataFrame) -> DataProfile:
@@ -234,7 +243,7 @@ class GeneratorAgent(BaseAgent):
                     "max": float(data[col].max()),
                     "mean": float(data[col].mean()),
                     "std": float(data[col].std()),
-                    "median": float(data[col].median())
+                    "median": float(data[col].median()),
                 }
 
             elif pd.api.types.is_datetime64_any_dtype(dtype):
@@ -245,7 +254,7 @@ class GeneratorAgent(BaseAgent):
                 column_types[col] = "categorical"
                 categorical_stats[col] = {
                     "n_unique": data[col].nunique(),
-                    "top_values": data[col].value_counts().head(5).to_dict()
+                    "top_values": data[col].value_counts().head(5).to_dict(),
                 }
 
         # Determine primary type
@@ -269,13 +278,11 @@ class GeneratorAgent(BaseAgent):
             numeric_stats=numeric_stats,
             categorical_stats=categorical_stats,
             temporal_columns=temporal_columns,
-            primary_type=primary_type
+            primary_type=primary_type,
         )
 
     def _parse_requirement(
-        self,
-        requirement: str,
-        context: Optional[Dict[str, Any]]
+        self, requirement: str, context: Optional[Dict[str, Any]]
     ) -> ParsedRequirement:
         """
         Parse the natural language requirement.
@@ -298,7 +305,7 @@ class GeneratorAgent(BaseAgent):
             "scatter": ["scatter", "correlation", "relationship"],
             "pie": ["pie", "proportion", "percentage"],
             "heatmap": ["heatmap", "heat map", "matrix"],
-            "box": ["box", "distribution", "boxplot"]
+            "box": ["box", "distribution", "boxplot"],
         }
 
         for chart_type, keywords in chart_keywords.items():
@@ -312,7 +319,7 @@ class GeneratorAgent(BaseAgent):
             "trend": ["trend", "over time", "change", "growth"],
             "distribution": ["distribution", "spread", "range"],
             "composition": ["composition", "breakdown", "parts"],
-            "correlation": ["correlation", "relationship", "between"]
+            "correlation": ["correlation", "relationship", "between"],
         }
 
         analysis_goal = "exploration"  # default
@@ -327,13 +334,11 @@ class GeneratorAgent(BaseAgent):
             fields_mentioned=[],  # TODO: Extract field mentions
             analysis_goal=analysis_goal,
             emphasis=context.get("emphasis") if context else None,
-            audience=context.get("audience") if context else None
+            audience=context.get("audience") if context else None,
         )
 
     def _generate_initial_design(
-        self,
-        data_profile: DataProfile,
-        requirement: ParsedRequirement
+        self, data_profile: DataProfile, requirement: ParsedRequirement
     ) -> ChartConfig:
         """
         Generate initial chart design.
@@ -366,15 +371,13 @@ class GeneratorAgent(BaseAgent):
             x_field=self._select_x_field(data_profile, requirement),
             y_field=self._select_y_field(data_profile, requirement),
             color_scheme=recommendations.get("color_scheme", "default"),
-            aspect_ratio=recommendations.get("aspect_ratio", 1.6)
+            aspect_ratio=recommendations.get("aspect_ratio", 1.6),
         )
 
         return config
 
     def _recommend_chart_type(
-        self,
-        data_profile: DataProfile,
-        requirement: ParsedRequirement
+        self, data_profile: DataProfile, requirement: ParsedRequirement
     ) -> str:
         """Recommend chart type based on data and requirement."""
         # Simple recommendation logic
@@ -394,9 +397,7 @@ class GeneratorAgent(BaseAgent):
         return recommendations.get((goal, primary_type), "bar")
 
     def _select_x_field(
-        self,
-        data_profile: DataProfile,
-        requirement: ParsedRequirement
+        self, data_profile: DataProfile, requirement: ParsedRequirement
     ) -> Optional[str]:
         """Select the X-axis field."""
         # Prefer temporal columns for X-axis
@@ -411,9 +412,7 @@ class GeneratorAgent(BaseAgent):
         return None
 
     def _select_y_field(
-        self,
-        data_profile: DataProfile,
-        requirement: ParsedRequirement
+        self, data_profile: DataProfile, requirement: ParsedRequirement
     ) -> Optional[str]:
         """Select the Y-axis field."""
         # Prefer numerical columns for Y-axis
@@ -428,11 +427,7 @@ class GeneratorAgent(BaseAgent):
         # Simple title generation
         return f"Visualization: {requirement.analysis_goal.title()}"
 
-    def _render_chart(
-        self,
-        config: ChartConfig,
-        data: pd.DataFrame
-    ) -> Image.Image:
+    def _render_chart(self, config: ChartConfig, data: pd.DataFrame) -> Image.Image:
         """
         Render chart to image.
 
@@ -446,12 +441,11 @@ class GeneratorAgent(BaseAgent):
         # TODO: Implement actual rendering
         # For now, return a placeholder
         from PIL import Image
-        return Image.new('RGB', (800, 600), color='white')
+
+        return Image.new("RGB", (800, 600), color="white")
 
     def _refine_design(
-        self,
-        current_config: ChartConfig,
-        critique: "CritiqueResult"
+        self, current_config: ChartConfig, critique: "CritiqueResult"
     ) -> ChartConfig:
         """
         Refine design based on critique.
@@ -469,7 +463,7 @@ class GeneratorAgent(BaseAgent):
         for issue in critique.issues:
             if issue.issue_type.value == "truncated_axis":
                 # Fix by ensuring axis starts at 0
-                if hasattr(refined, 'y_axis'):
+                if hasattr(refined, "y_axis"):
                     refined.y_axis.min = 0
 
             elif issue.issue_type.value == "aspect_ratio_distortion":
@@ -488,7 +482,7 @@ class GeneratorAgent(BaseAgent):
         self,
         config: ChartConfig,
         data_profile: DataProfile,
-        requirement: ParsedRequirement
+        requirement: ParsedRequirement,
     ) -> str:
         """
         Generate explanation of design decisions.
@@ -521,17 +515,19 @@ class GeneratorAgent(BaseAgent):
         data_profile: DataProfile,
         requirement: ParsedRequirement,
         config: ChartConfig,
-        critique: Optional["CritiqueResult"]
+        critique: Optional["CritiqueResult"],
     ) -> None:
         """Record generation for later analysis."""
-        self.generation_history.append({
-            "data_profile": data_profile,
-            "requirement": requirement,
-            "config": config,
-            "critique": critique,
-            "epoch": self.state.epoch,
-            "step": self.state.step
-        })
+        self.generation_history.append(
+            {
+                "data_profile": data_profile,
+                "requirement": requirement,
+                "config": config,
+                "critique": critique,
+                "epoch": self.state.epoch,
+                "step": self.state.step,
+            }
+        )
 
     def update(self, reward: float, feedback: Any) -> None:
         """
@@ -541,10 +537,12 @@ class GeneratorAgent(BaseAgent):
             reward: Reward signal from multi-dimensional evaluation
             feedback: Additional feedback
         """
-        self.state.record({
-            "reward": reward,
-            "won": reward > 0.5,  # Consider > 0.5 as success
-        })
+        self.state.record(
+            {
+                "reward": reward,
+                "won": reward > 0.5,  # Consider > 0.5 as success
+            }
+        )
 
         if reward < 0.5:
             logger.debug("Low reward, analyzing for improvement")
@@ -589,13 +587,11 @@ class VisualizationKnowledge:
             },
             "line": {
                 "aspect_ratio_range": (1.5, 2.5),
-            }
+            },
         }
 
     def get_recommendations(
-        self,
-        data_profile: DataProfile,
-        requirement: ParsedRequirement
+        self, data_profile: DataProfile, requirement: ParsedRequirement
     ) -> Dict[str, Any]:
         """Get recommendations for the given context."""
         recommendations = {}

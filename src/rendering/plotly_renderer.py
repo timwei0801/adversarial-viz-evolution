@@ -482,18 +482,24 @@ class PlotlyRenderer(BaseRenderer):
         layout_updates = {
             "width": width,
             "height": height,
-            "title": {
-                "text": config.title,
-                "font": {"size": options.title_font_size},
-            }
-            if config.title
-            else None,
-            "paper_bgcolor": "rgba(0,0,0,0)"
-            if options.transparent_background
-            else theme["background"],
-            "plot_bgcolor": "rgba(0,0,0,0)"
-            if options.transparent_background
-            else theme["background"],
+            "title": (
+                {
+                    "text": config.title,
+                    "font": {"size": options.title_font_size},
+                }
+                if config.title
+                else None
+            ),
+            "paper_bgcolor": (
+                "rgba(0,0,0,0)"
+                if options.transparent_background
+                else theme["background"]
+            ),
+            "plot_bgcolor": (
+                "rgba(0,0,0,0)"
+                if options.transparent_background
+                else theme["background"]
+            ),
             "font": {
                 "family": options.font_family,
                 "size": options.label_font_size,

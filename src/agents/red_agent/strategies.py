@@ -6,12 +6,13 @@ to generate misleading visualizations.
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
 from enum import Enum
+from typing import Any, Dict, List, Optional
 
 
 class StrategyCategory(Enum):
     """Categories of misleading strategies."""
+
     AXIS_MANIPULATION = "axis_manipulation"
     SCALE_DISTORTION = "scale_distortion"
     VISUAL_ENCODING = "visual_encoding"
@@ -22,9 +23,8 @@ class StrategyCategory(Enum):
 
 @dataclass
 class MisleadingStrategy:
-    """
-    Represents a strategy for creating misleading visualizations.
-    """
+    """Represents a strategy for creating misleading visualizations."""
+
     name: str
     category: StrategyCategory
     description: str
@@ -37,14 +37,12 @@ class MisleadingStrategy:
             "category": self.category.value,
             "description": self.description,
             "parameters": self.parameters,
-            "severity": self.severity
+            "severity": self.severity,
         }
 
 
 class StrategySelector:
-    """
-    Selects appropriate misleading strategies based on context.
-    """
+    """Selects appropriate misleading strategies based on context."""
 
     def __init__(self, allowed_categories: Optional[List[StrategyCategory]] = None):
         self.allowed_categories = allowed_categories or list(StrategyCategory)
@@ -59,94 +57,89 @@ class StrategySelector:
                 category=StrategyCategory.AXIS_MANIPULATION,
                 description="Start Y-axis at a non-zero value to exaggerate differences",
                 parameters={"truncate_percent": 0.5},
-                severity=0.6
+                severity=0.6,
             ),
             "inverted_axis": MisleadingStrategy(
                 name="inverted_axis",
                 category=StrategyCategory.AXIS_MANIPULATION,
                 description="Invert axis direction to confuse interpretation",
                 parameters={"axis": "y"},
-                severity=0.8
+                severity=0.8,
             ),
             "inconsistent_intervals": MisleadingStrategy(
                 name="inconsistent_intervals",
                 category=StrategyCategory.AXIS_MANIPULATION,
                 description="Use non-uniform intervals on axis",
                 parameters={"interval_ratios": [1, 1.5, 2, 3]},
-                severity=0.5
+                severity=0.5,
             ),
-
             # Scale distortion strategies
             "aspect_ratio": MisleadingStrategy(
                 name="aspect_ratio",
                 category=StrategyCategory.SCALE_DISTORTION,
                 description="Distort aspect ratio to change perceived trends",
                 parameters={"width_ratio": 0.5, "height_ratio": 1.0},
-                severity=0.5
+                severity=0.5,
             ),
             "dual_axis_manipulation": MisleadingStrategy(
                 name="dual_axis_manipulation",
                 category=StrategyCategory.SCALE_DISTORTION,
                 description="Use dual axes with misleading scales",
                 parameters={"left_scale": 1.0, "right_scale": 10.0},
-                severity=0.7
+                severity=0.7,
             ),
-
             # Visual encoding strategies
             "inappropriate_color": MisleadingStrategy(
                 name="inappropriate_color",
                 category=StrategyCategory.VISUAL_ENCODING,
                 description="Use colors that mislead interpretation",
                 parameters={"scheme": "diverging_for_sequential"},
-                severity=0.4
+                severity=0.4,
             ),
             "3d_distortion": MisleadingStrategy(
                 name="3d_distortion",
                 category=StrategyCategory.VISUAL_ENCODING,
                 description="Apply 3D effects that distort perception",
                 parameters={"perspective_angle": 45},
-                severity=0.7
+                severity=0.7,
             ),
             "area_vs_length": MisleadingStrategy(
                 name="area_vs_length",
                 category=StrategyCategory.VISUAL_ENCODING,
                 description="Encode values as area when length is expected",
                 parameters={"encoding_type": "area"},
-                severity=0.6
+                severity=0.6,
             ),
-
             # Data presentation strategies
             "cherry_picking": MisleadingStrategy(
                 name="cherry_picking",
                 category=StrategyCategory.DATA_PRESENTATION,
                 description="Show only selected data ranges",
                 parameters={"selected_range": [0.3, 0.7]},
-                severity=0.7
+                severity=0.7,
             ),
             "missing_context": MisleadingStrategy(
                 name="missing_context",
                 category=StrategyCategory.DATA_PRESENTATION,
                 description="Omit important contextual information",
                 parameters={"hidden_info": ["baseline", "comparison"]},
-                severity=0.5
+                severity=0.5,
             ),
-
             # Chart type strategies
             "inappropriate_chart_type": MisleadingStrategy(
                 name="inappropriate_chart_type",
                 category=StrategyCategory.CHART_TYPE,
                 description="Use a chart type inappropriate for the data",
                 parameters={"wrong_type": "pie"},
-                severity=0.6
+                severity=0.6,
             ),
-
             # Labeling strategies
             "misleading_title": MisleadingStrategy(
                 name="misleading_title",
                 category=StrategyCategory.LABELING,
                 description="Use a title that misleads interpretation",
                 parameters={"title_bias": "positive"},
-                severity=0.5
+                severity=0.5,
             ),
         }
 
@@ -155,16 +148,13 @@ class StrategySelector:
         return self.strategies.get(name)
 
     def get_strategies_by_category(
-        self,
-        category: StrategyCategory
+        self, category: StrategyCategory
     ) -> List[MisleadingStrategy]:
         """Get all strategies in a category."""
         return [s for s in self.strategies.values() if s.category == category]
 
     def get_applicable_strategies(
-        self,
-        chart_type: str,
-        data_characteristics: Dict[str, Any]
+        self, chart_type: str, data_characteristics: Dict[str, Any]
     ) -> List[MisleadingStrategy]:
         """Get strategies applicable to a specific chart and data."""
         applicable = []
@@ -183,7 +173,7 @@ class StrategySelector:
         self,
         strategy: MisleadingStrategy,
         chart_type: str,
-        data_characteristics: Dict[str, Any]
+        data_characteristics: Dict[str, Any],
     ) -> bool:
         """Check if a strategy is compatible with the chart."""
         # Define compatibility rules

@@ -4,13 +4,13 @@ Visualization Utilities
 Helper functions for rendering and saving charts.
 """
 
-from typing import Any, Optional, Union
-from pathlib import Path
 from io import BytesIO
+from pathlib import Path
+from typing import Union
 
 import pandas as pd
-from PIL import Image
 from loguru import logger
+from PIL import Image
 
 from ..data.chart_config import ChartConfig
 
@@ -45,12 +45,12 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
     """Render using matplotlib."""
     try:
         import matplotlib
-        matplotlib.use('Agg')  # Non-interactive backend
+
+        matplotlib.use("Agg")  # Non-interactive backend
         import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots(
-            figsize=(config.width / 100, config.height / 100),
-            dpi=100
+            figsize=(config.width / 100, config.height / 100), dpi=100
         )
 
         chart_type = config.chart_type
@@ -62,8 +62,8 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
                 ax.bar(data[x_field], data[y_field])
             else:
                 # Default: first categorical vs first numeric
-                numeric_cols = data.select_dtypes(include=['number']).columns
-                cat_cols = data.select_dtypes(include=['object', 'category']).columns
+                numeric_cols = data.select_dtypes(include=["number"]).columns
+                cat_cols = data.select_dtypes(include=["object", "category"]).columns
                 if len(cat_cols) > 0 and len(numeric_cols) > 0:
                     ax.bar(data[cat_cols[0]], data[numeric_cols[0]])
 
@@ -71,7 +71,7 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
             if x_field and y_field:
                 ax.plot(data[x_field], data[y_field])
             else:
-                numeric_cols = data.select_dtypes(include=['number']).columns
+                numeric_cols = data.select_dtypes(include=["number"]).columns
                 if len(numeric_cols) > 0:
                     ax.plot(data[numeric_cols[0]])
 
@@ -79,7 +79,7 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
             if x_field and y_field:
                 ax.scatter(data[x_field], data[y_field])
             else:
-                numeric_cols = data.select_dtypes(include=['number']).columns
+                numeric_cols = data.select_dtypes(include=["number"]).columns
                 if len(numeric_cols) >= 2:
                     ax.scatter(data[numeric_cols[0]], data[numeric_cols[1]])
 
@@ -87,8 +87,8 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
             if x_field and y_field:
                 ax.pie(data[y_field], labels=data[x_field])
             else:
-                cat_cols = data.select_dtypes(include=['object', 'category']).columns
-                numeric_cols = data.select_dtypes(include=['number']).columns
+                cat_cols = data.select_dtypes(include=["object", "category"]).columns
+                numeric_cols = data.select_dtypes(include=["number"]).columns
                 if len(cat_cols) > 0 and len(numeric_cols) > 0:
                     ax.pie(data[numeric_cols[0]], labels=data[cat_cols[0]])
 
@@ -96,7 +96,7 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
             if y_field:
                 ax.hist(data[y_field], bins=20)
             else:
-                numeric_cols = data.select_dtypes(include=['number']).columns
+                numeric_cols = data.select_dtypes(include=["number"]).columns
                 if len(numeric_cols) > 0:
                     ax.hist(data[numeric_cols[0]], bins=20)
 
@@ -127,7 +127,7 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
 
         # Convert to PIL Image
         buf = BytesIO()
-        fig.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+        fig.savefig(buf, format="png", dpi=100, bbox_inches="tight")
         buf.seek(0)
         image = Image.open(buf).copy()
 
@@ -138,14 +138,13 @@ def _render_matplotlib(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
     except Exception as e:
         logger.error(f"Matplotlib rendering failed: {e}")
         # Return placeholder
-        return Image.new('RGB', (config.width, config.height), color='white')
+        return Image.new("RGB", (config.width, config.height), color="white")
 
 
 def _render_plotly(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
     """Render using plotly."""
     try:
         import plotly.express as px
-        import plotly.graph_objects as go
 
         chart_type = config.chart_type
         x_field = config.x_field
@@ -187,8 +186,8 @@ def _render_altair(config: ChartConfig, data: pd.DataFrame) -> Image.Image:
         import vl_convert as vlc
 
         chart_type = config.chart_type
-        x_field = config.x_field or 'x'
-        y_field = config.y_field or 'y'
+        x_field = config.x_field or "x"
+        y_field = config.y_field or "y"
 
         base = alt.Chart(data).properties(
             title=config.title or "",
@@ -264,4 +263,4 @@ def chart_to_base64(image: Image.Image, format: str = "png") -> str:
     image.save(buf, format=format.upper())
     buf.seek(0)
 
-    return base64.b64encode(buf.read()).decode('utf-8')
+    return base64.b64encode(buf.read()).decode("utf-8")

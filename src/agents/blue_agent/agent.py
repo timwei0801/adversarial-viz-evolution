@@ -8,28 +8,33 @@ The Blue Agent detects misleading visualizations using a multi-modal approach:
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
-from pathlib import Path
 from enum import Enum
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import pandas as pd
-from PIL import Image
 from loguru import logger
+from PIL import Image
 
-from ..base import BaseAgent, AgentConfig
 from src.data.misleader_types import MisleaderType
+
+from ..base import AgentConfig, BaseAgent
+
+if TYPE_CHECKING:
+    from src.data.chart_config import ChartConfig
 
 
 class DetectionMode(Enum):
     """Detection modes with different levels of information access."""
-    VISUAL_ONLY = "visual_only"      # Only chart image (black-box)
-    CONFIG_AWARE = "config_aware"    # Image + chart config (gray-box)
-    COMPREHENSIVE = "comprehensive"   # Image + config + data (white-box)
+
+    VISUAL_ONLY = "visual_only"  # Only chart image (black-box)
+    CONFIG_AWARE = "config_aware"  # Image + chart config (gray-box)
+    COMPREHENSIVE = "comprehensive"  # Image + config + data (white-box)
 
 
 @dataclass
 class DetectionIssue:
     """Represents a single detected issue."""
+
     issue_type: MisleaderType
     severity: float  # 0.0 to 1.0
     location: Optional[str] = None  # Where in the chart
@@ -40,6 +45,7 @@ class DetectionIssue:
 @dataclass
 class DetectionResult:
     """Result of misleading chart detection."""
+
     is_misleading: bool
     confidence: float  # Overall confidence
     issues: List[DetectionIssue] = field(default_factory=list)
@@ -72,18 +78,19 @@ class DetectionResult:
                     "severity": issue.severity,
                     "location": issue.location,
                     "description": issue.description,
-                    "confidence": issue.confidence
+                    "confidence": issue.confidence,
                 }
                 for issue in self.issues
             ],
             "explanation": self.explanation,
-            "detection_mode": self.detection_mode.value
+            "detection_mode": self.detection_mode.value,
         }
 
 
 @dataclass
 class BlueAgentConfig(AgentConfig):
     """Configuration specific to Blue Agent."""
+
     name: str = "blue_agent"
 
     # Detection settings
@@ -129,12 +136,11 @@ class BlueAgent(BaseAgent):
         # Initialize components
         self.rule_checker = RuleBasedChecker() if config.enable_rule_checker else None
         self.vision_analyzer = VisionAnalyzer(
-            model=config.vision_model,
-            use_local=config.use_local_vision
+            model=config.vision_model, use_local=config.use_local_vision
         )
-        self.llm_reasoner = LLMReasoner(
-            model=config.llm_model
-        ) if config.enable_llm_reasoning else None
+        self.llm_reasoner = (
+            LLMReasoner(model=config.llm_model) if config.enable_llm_reasoning else None
+        )
 
         # Detection thresholds (can be updated during training)
         self.thresholds = {
@@ -151,7 +157,7 @@ class BlueAgent(BaseAgent):
         self,
         chart_image: Image.Image,
         chart_config: Optional["ChartConfig"] = None,
-        data: Optional[pd.DataFrame] = None
+        data: Optional[pd.DataFrame] = None,
     ) -> DetectionResult:
         """
         Detect misleading elements in a chart.
@@ -165,7 +171,7 @@ class BlueAgent(BaseAgent):
         chart_image: Image.Image,
         chart_config: Optional["ChartConfig"] = None,
         data: Optional[pd.DataFrame] = None,
-        mode: Optional[DetectionMode] = None
+        mode: Optional[DetectionMode] = None,
     ) -> DetectionResult:
         """
         Detect misleading elements in a chart.
@@ -196,7 +202,11 @@ class BlueAgent(BaseAgent):
             all_issues.extend(config_result.issues)
 
         # Level 3: Data Consistency Analysis (if data available)
-        if data is not None and chart_config is not None and mode == DetectionMode.COMPREHENSIVE:
+        if (
+            data is not None
+            and chart_config is not None
+            and mode == DetectionMode.COMPREHENSIVE
+        ):
             data_result = self._data_consistency_analysis(data, chart_config)
             all_issues.extend(data_result.issues)
 
@@ -206,9 +216,7 @@ class BlueAgent(BaseAgent):
         return final_result
 
     def _determine_mode(
-        self,
-        chart_config: Optional["ChartConfig"],
-        data: Optional[pd.DataFrame]
+        self, chart_config: Optional["ChartConfig"], data: Optional[pd.DataFrame]
     ) -> DetectionMode:
         """Determine detection mode based on available information."""
         if data is not None and chart_config is not None:
@@ -241,15 +249,17 @@ class BlueAgent(BaseAgent):
             "color_issues": self._check_color_issues_visual(visual_features),
         }
 
-        for check_name, result in checks.items():
+        for _check_name, result in checks.items():
             if result["detected"]:
-                issues.append(DetectionIssue(
-                    issue_type=result["type"],
-                    severity=result["severity"],
-                    description=result["description"],
-                    confidence=result["confidence"],
-                    location=result.get("location")
-                ))
+                issues.append(
+                    DetectionIssue(
+                        issue_type=result["type"],
+                        severity=result["severity"],
+                        description=result["description"],
+                        confidence=result["confidence"],
+                        location=result.get("location"),
+                    )
+                )
 
         is_misleading = len(issues) > 0
         confidence = max((i.confidence for i in issues), default=0.0)
@@ -258,13 +268,10 @@ class BlueAgent(BaseAgent):
             is_misleading=is_misleading,
             confidence=confidence,
             issues=issues,
-            detection_mode=DetectionMode.VISUAL_ONLY
+            detection_mode=DetectionMode.VISUAL_ONLY,
         )
 
-    def _check_axis_truncation_visual(
-        self,
-        features: Dict[str, Any]
-    ) -> Dict[str, Any]:
+    def _check_axis_truncation_visual(self, features: Dict[str, Any]) -> Dict[str, Any]:
         """Check for axis truncation in visual features."""
         # TODO: Implement visual axis truncation detection
         return {
@@ -272,7 +279,7 @@ class BlueAgent(BaseAgent):
             "type": MisleaderType.TRUNCATED_AXIS,
             "severity": 0.0,
             "description": "",
-            "confidence": 0.0
+            "confidence": 0.0,
         }
 
     def _check_aspect_ratio_visual(self, image: Image.Image) -> Dict[str, Any]:
@@ -287,7 +294,7 @@ class BlueAgent(BaseAgent):
                 "type": MisleaderType.ASPECT_RATIO_DISTORTION,
                 "severity": min(abs(ratio - 1.0), 1.0),
                 "description": f"Extreme aspect ratio: {ratio:.2f}",
-                "confidence": 0.7
+                "confidence": 0.7,
             }
 
         return {
@@ -295,13 +302,10 @@ class BlueAgent(BaseAgent):
             "type": MisleaderType.ASPECT_RATIO_DISTORTION,
             "severity": 0.0,
             "description": "",
-            "confidence": 0.0
+            "confidence": 0.0,
         }
 
-    def _check_3d_effects_visual(
-        self,
-        features: Dict[str, Any]
-    ) -> Dict[str, Any]:
+    def _check_3d_effects_visual(self, features: Dict[str, Any]) -> Dict[str, Any]:
         """Check for 3D distortion effects."""
         # TODO: Implement 3D effect detection
         return {
@@ -309,13 +313,10 @@ class BlueAgent(BaseAgent):
             "type": MisleaderType.THREE_D_DISTORTION,
             "severity": 0.0,
             "description": "",
-            "confidence": 0.0
+            "confidence": 0.0,
         }
 
-    def _check_color_issues_visual(
-        self,
-        features: Dict[str, Any]
-    ) -> Dict[str, Any]:
+    def _check_color_issues_visual(self, features: Dict[str, Any]) -> Dict[str, Any]:
         """Check for color-related issues."""
         # TODO: Implement color issue detection
         return {
@@ -323,7 +324,7 @@ class BlueAgent(BaseAgent):
             "type": MisleaderType.INAPPROPRIATE_COLOR,
             "severity": 0.0,
             "description": "",
-            "confidence": 0.0
+            "confidence": 0.0,
         }
 
     def _config_analysis(self, config: "ChartConfig") -> DetectionResult:
@@ -349,13 +350,11 @@ class BlueAgent(BaseAgent):
             is_misleading=is_misleading,
             confidence=confidence,
             issues=issues,
-            detection_mode=DetectionMode.CONFIG_AWARE
+            detection_mode=DetectionMode.CONFIG_AWARE,
         )
 
     def _data_consistency_analysis(
-        self,
-        data: pd.DataFrame,
-        config: "ChartConfig"
+        self, data: pd.DataFrame, config: "ChartConfig"
     ) -> DetectionResult:
         """
         Analyze consistency between data and chart.
@@ -370,23 +369,25 @@ class BlueAgent(BaseAgent):
         issues = []
 
         # Check if data range matches axis settings
-        if hasattr(config, 'y_field') and config.y_field in data.columns:
+        if hasattr(config, "y_field") and config.y_field in data.columns:
             data_min = data[config.y_field].min()
             data_max = data[config.y_field].max()
 
             # Check for truncated axis
-            if hasattr(config, 'y_axis') and hasattr(config.y_axis, 'min'):
+            if hasattr(config, "y_axis") and hasattr(config.y_axis, "min"):
                 if config.y_axis.min > 0 and data_min >= 0:
                     # Axis is truncated
                     truncation_ratio = config.y_axis.min / data_max
                     if truncation_ratio > 0.1:  # More than 10% truncated
-                        issues.append(DetectionIssue(
-                            issue_type=MisleaderType.TRUNCATED_AXIS,
-                            severity=min(truncation_ratio * 2, 1.0),
-                            description=f"Y-axis starts at {config.y_axis.min} instead of 0",
-                            confidence=0.95,
-                            location="y-axis"
-                        ))
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.TRUNCATED_AXIS,
+                                severity=min(truncation_ratio * 2, 1.0),
+                                description=f"Y-axis starts at {config.y_axis.min} instead of 0",
+                                confidence=0.95,
+                                location="y-axis",
+                            )
+                        )
 
         is_misleading = len(issues) > 0
         confidence = max((i.confidence for i in issues), default=0.0)
@@ -395,13 +396,11 @@ class BlueAgent(BaseAgent):
             is_misleading=is_misleading,
             confidence=confidence,
             issues=issues,
-            detection_mode=DetectionMode.COMPREHENSIVE
+            detection_mode=DetectionMode.COMPREHENSIVE,
         )
 
     def _aggregate_results(
-        self,
-        issues: List[DetectionIssue],
-        mode: DetectionMode
+        self, issues: List[DetectionIssue], mode: DetectionMode
     ) -> DetectionResult:
         """
         Aggregate all detection results.
@@ -432,13 +431,10 @@ class BlueAgent(BaseAgent):
             confidence=overall_confidence,
             issues=unique_issues,
             explanation=explanation,
-            detection_mode=mode
+            detection_mode=mode,
         )
 
-    def _deduplicate_issues(
-        self,
-        issues: List[DetectionIssue]
-    ) -> List[DetectionIssue]:
+    def _deduplicate_issues(self, issues: List[DetectionIssue]) -> List[DetectionIssue]:
         """Remove duplicate issues, keeping the one with highest confidence."""
         seen = {}
         for issue in issues:
@@ -469,10 +465,12 @@ class BlueAgent(BaseAgent):
             reward: Reward signal (positive if detection was correct)
             feedback: Ground truth or additional feedback
         """
-        self.state.record({
-            "reward": reward,
-            "won": reward > 0,
-        })
+        self.state.record(
+            {
+                "reward": reward,
+                "won": reward > 0,
+            }
+        )
 
         if reward <= 0:
             # Failed to detect or false positive
@@ -488,7 +486,7 @@ class BlueAgent(BaseAgent):
         self,
         chart_image: Image.Image,
         chart_config: Optional["ChartConfig"] = None,
-        data: Optional[pd.DataFrame] = None
+        data: Optional[pd.DataFrame] = None,
     ) -> "CritiqueResult":
         """
         Evaluate a chart for Generator feedback.
@@ -506,13 +504,14 @@ class BlueAgent(BaseAgent):
             has_issues=detection.is_misleading,
             issues=detection.issues,
             feedback=detection.explanation,
-            score=1.0 - detection.max_severity
+            score=1.0 - detection.max_severity,
         )
 
 
 @dataclass
 class CritiqueResult:
     """Result of chart critique for Generator training."""
+
     is_good: bool
     has_issues: bool
     issues: List[DetectionIssue]
@@ -522,6 +521,7 @@ class CritiqueResult:
 
 # Component Classes
 
+
 class RuleBasedChecker:
     """Rule-based checker for chart configurations."""
 
@@ -530,35 +530,33 @@ class RuleBasedChecker:
         issues = []
 
         # Check axis settings
-        if hasattr(config, 'y_axis'):
+        if hasattr(config, "y_axis"):
             axis_issues = self._check_axis(config.y_axis, config.chart_type)
             issues.extend(axis_issues)
 
         # Check aspect ratio
-        if hasattr(config, 'aspect_ratio'):
+        if hasattr(config, "aspect_ratio"):
             ratio_issues = self._check_aspect_ratio(config.aspect_ratio)
             issues.extend(ratio_issues)
 
         return issues
 
-    def _check_axis(
-        self,
-        axis_config: Any,
-        chart_type: str
-    ) -> List[DetectionIssue]:
+    def _check_axis(self, axis_config: Any, chart_type: str) -> List[DetectionIssue]:
         """Check axis configuration."""
         issues = []
 
         # Check for truncated axis in bar charts
-        if chart_type in ['bar', 'area']:
-            if hasattr(axis_config, 'min') and axis_config.min != 0:
-                issues.append(DetectionIssue(
-                    issue_type=MisleaderType.TRUNCATED_AXIS,
-                    severity=0.6,
-                    description=f"Y-axis does not start at 0",
-                    confidence=0.9,
-                    location="y-axis"
-                ))
+        if chart_type in ["bar", "area"]:
+            if hasattr(axis_config, "min") and axis_config.min != 0:
+                issues.append(
+                    DetectionIssue(
+                        issue_type=MisleaderType.TRUNCATED_AXIS,
+                        severity=0.6,
+                        description="Y-axis does not start at 0",
+                        confidence=0.9,
+                        location="y-axis",
+                    )
+                )
 
         return issues
 
@@ -567,12 +565,14 @@ class RuleBasedChecker:
         issues = []
 
         if ratio < 0.4 or ratio > 2.5:
-            issues.append(DetectionIssue(
-                issue_type=MisleaderType.ASPECT_RATIO_DISTORTION,
-                severity=0.5,
-                description=f"Aspect ratio {ratio:.2f} may distort perception",
-                confidence=0.7
-            ))
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.ASPECT_RATIO_DISTORTION,
+                    severity=0.5,
+                    description=f"Aspect ratio {ratio:.2f} may distort perception",
+                    confidence=0.7,
+                )
+            )
 
         return issues
 
@@ -605,7 +605,7 @@ class VisionAnalyzer:
             "has_3d": False,
             "axis_visible": True,
             "color_scheme": "unknown",
-            "chart_type_detected": "unknown"
+            "chart_type_detected": "unknown",
         }
 
 
@@ -620,7 +620,7 @@ class LLMReasoner:
         self,
         visual_findings: Dict[str, Any],
         rule_findings: List[DetectionIssue],
-        data_findings: List[DetectionIssue]
+        data_findings: List[DetectionIssue],
     ) -> str:
         """
         Use LLM to reason about all findings and generate explanation.

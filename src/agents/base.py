@@ -1,12 +1,10 @@
-"""
-Base Agent class for all agents in the system.
-"""
+"""Base Agent class for all agents in the system."""
 
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
 from pathlib import Path
-import json
+from typing import Any, Dict, List, Optional
 
 from loguru import logger
 
@@ -106,7 +104,7 @@ class BaseAgent(ABC):
         logger.add(
             f"logs/{self.config.name}.log",
             rotation="10 MB",
-            level=self.config.log_level
+            level=self.config.log_level,
         )
 
     @abstractmethod
@@ -140,7 +138,10 @@ class BaseAgent(ABC):
             Path where checkpoint was saved
         """
         if path is None:
-            path = self.config.checkpoint_dir / f"{self.config.name}_epoch{self.state.epoch}.pt"
+            path = (
+                self.config.checkpoint_dir
+                / f"{self.config.name}_epoch{self.state.epoch}.pt"
+            )
 
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -159,6 +160,7 @@ class BaseAgent(ABC):
         # Save using torch if available, otherwise use json
         try:
             import torch
+
             torch.save(checkpoint, path)
         except ImportError:
             with open(path.with_suffix(".json"), "w") as f:
@@ -176,6 +178,7 @@ class BaseAgent(ABC):
         """
         try:
             import torch
+
             checkpoint = torch.load(path, map_location=self.config.device)
         except ImportError:
             with open(path) as f:
@@ -198,7 +201,7 @@ class BaseAgent(ABC):
 
     def _load_model_state(self, state: Dict[str, Any]) -> None:
         """Load model state from checkpoint. Override in subclasses."""
-        pass
+        _ = state  # Subclasses should override this method
 
     def reset(self) -> None:
         """Reset agent state."""

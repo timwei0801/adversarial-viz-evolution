@@ -4,21 +4,21 @@ Curriculum Learning Scheduler
 Implements progressive difficulty scheduling for adversarial training.
 """
 
-from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any
-from enum import Enum
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
 
 from ..data.misleader_types import (
-    MisleaderType,
     CURRICULUM_ORDER,
+    MISLEADER_TAXONOMY,
+    MisleaderType,
     get_curriculum_level,
-    MISLEADER_TAXONOMY
 )
 
 
 @dataclass
 class CurriculumConfig:
     """Configuration for curriculum learning."""
+
     # Level progression
     num_levels: int = 5
     epochs_per_level: int = 20
@@ -85,15 +85,11 @@ class CurriculumScheduler:
             Curriculum level (1-5)
         """
         # Simple epoch-based progression
-        level = min(
-            (epoch // self.config.epochs_per_level) + 1,
-            self.config.num_levels
-        )
+        level = min((epoch // self.config.epochs_per_level) + 1, self.config.num_levels)
         return level
 
     def get_allowed_misleaders(
-        self,
-        level: Optional[int] = None
+        self, level: Optional[int] = None
     ) -> List[MisleaderType]:
         """
         Get the list of allowed misleader types for the current level.
@@ -136,15 +132,11 @@ class CurriculumScheduler:
 
         severity = min(
             self.config.initial_severity + (level - 1) * self.config.severity_increment,
-            self.config.max_severity
+            self.config.max_severity,
         )
         return severity
 
-    def should_advance(
-        self,
-        blue_accuracy: float,
-        epochs_at_level: int
-    ) -> bool:
+    def should_advance(self, blue_accuracy: float, epochs_at_level: int) -> bool:
         """
         Check if curriculum should advance to next level.
 
@@ -168,15 +160,21 @@ class CurriculumScheduler:
         if self.current_level < self.config.num_levels:
             self.current_level += 1
 
-            self.level_history.append({
-                "new_level": self.current_level,
-                "allowed_misleaders": [m.value for m in self.get_allowed_misleaders()],
-                "target_severity": self.get_target_severity(),
-            })
+            self.level_history.append(
+                {
+                    "new_level": self.current_level,
+                    "allowed_misleaders": [
+                        m.value for m in self.get_allowed_misleaders()
+                    ],
+                    "target_severity": self.get_target_severity(),
+                }
+            )
 
         return self.current_level
 
-    def get_sampling_weights(self, level: Optional[int] = None) -> Dict[MisleaderType, float]:
+    def get_sampling_weights(
+        self, level: Optional[int] = None
+    ) -> Dict[MisleaderType, float]:
         """
         Get sampling weights for misleader types.
 
@@ -205,8 +203,7 @@ class CurriculumScheduler:
                 # Lower levels: reduced weight
                 weight_reduction = (level - misleader_level) * 0.2
                 weights[misleader_type] = max(
-                    self.config.lower_level_ratio - weight_reduction,
-                    0.1
+                    self.config.lower_level_ratio - weight_reduction, 0.1
                 )
 
         # Normalize weights
@@ -236,9 +233,12 @@ class CurriculumScheduler:
             "target_severity": self.get_target_severity(level),
             "num_misleader_types": len(allowed),
             "misleader_types": [m.value for m in allowed],
-            "avg_detection_difficulty": sum(
-                MISLEADER_TAXONOMY[m].detection_difficulty for m in allowed
-            ) / len(allowed) if allowed else 0,
+            "avg_detection_difficulty": (
+                sum(MISLEADER_TAXONOMY[m].detection_difficulty for m in allowed)
+                / len(allowed)
+                if allowed
+                else 0
+            ),
         }
 
     def get_curriculum_summary(self) -> Dict[str, Any]:
@@ -281,7 +281,7 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
         if len(self.performance_history) < self.window_size:
             return 1
 
-        recent_performance = self.performance_history[-self.window_size:]
+        recent_performance = self.performance_history[-self.window_size :]
         avg_performance = sum(recent_performance) / len(recent_performance)
 
         # Map performance to level

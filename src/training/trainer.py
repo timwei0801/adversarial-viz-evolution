@@ -6,25 +6,26 @@ Implements the two-phase training framework:
 - Phase 2: Generator self-evolution with evolved Critic
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple, Callable
-from pathlib import Path
 import json
+from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
 
 import pandas as pd
 from loguru import logger
 
-from ..agents.red_agent import RedAgent, RedAgentConfig
-from ..agents.blue_agent import BlueAgent, BlueAgentConfig
-from ..agents.generator import GeneratorAgent, GeneratorConfig
-from .curriculum import CurriculumScheduler, CurriculumConfig
+from ..agents.blue_agent import BlueAgent
+from ..agents.generator import GeneratorAgent
+from ..agents.red_agent import RedAgent
+from .curriculum import CurriculumConfig, CurriculumScheduler
 from .reward import RewardCalculator, RewardConfig
 
 
 @dataclass
 class TrainerConfig:
     """Configuration for adversarial training."""
+
     # Phase 1 settings
     phase1_epochs: int = 100
     phase1_episodes_per_epoch: int = 50
@@ -61,6 +62,7 @@ class TrainerConfig:
 @dataclass
 class TrainingState:
     """State of training process."""
+
     current_phase: int = 1
     current_epoch: int = 0
     current_step: int = 0
@@ -140,9 +142,7 @@ class AdversarialTrainer:
         self.callbacks.append(callback)
 
     def train(
-        self,
-        dataset: pd.DataFrame,
-        validation_data: Optional[pd.DataFrame] = None
+        self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame] = None
     ) -> Dict[str, Any]:
         """
         Run the complete training pipeline.
@@ -193,9 +193,7 @@ class AdversarialTrainer:
         return results
 
     def _train_phase1(
-        self,
-        dataset: pd.DataFrame,
-        validation_data: Optional[pd.DataFrame]
+        self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]
     ) -> Dict[str, Any]:
         """
         Phase 1: Train Red and Blue Agents adversarially.
@@ -243,7 +241,9 @@ class AdversarialTrainer:
             # Evaluation
             if epoch % self.config.eval_frequency == 0 and validation_data is not None:
                 val_metrics = self._evaluate_phase1(validation_data)
-                logger.info(f"Validation: Blue Accuracy={val_metrics['blue_accuracy']:.3f}")
+                logger.info(
+                    f"Validation: Blue Accuracy={val_metrics['blue_accuracy']:.3f}"
+                )
 
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
@@ -257,9 +257,7 @@ class AdversarialTrainer:
         return results
 
     def _run_phase1_epoch(
-        self,
-        dataset: pd.DataFrame,
-        curriculum_level: Optional[int]
+        self, dataset: pd.DataFrame, curriculum_level: Optional[int]
     ) -> Dict[str, Any]:
         """Run one epoch of Phase 1 training."""
         red_wins = 0
@@ -267,7 +265,7 @@ class AdversarialTrainer:
         total_episodes = 0
 
         # Sample data for episodes
-        for episode in range(self.config.phase1_episodes_per_epoch):
+        for _episode in range(self.config.phase1_episodes_per_epoch):
             self.state.current_step += 1
 
             # Sample a data subset
@@ -284,8 +282,10 @@ class AdversarialTrainer:
                 misleading_chart = self.red_agent.generate_misleading_chart(
                     data=sample_data,
                     original_chart=self._create_baseline_chart(sample_data),
-                    target_severity=self.curriculum.get_target_severity(curriculum_level),
-                    allowed_types=allowed_types
+                    target_severity=self.curriculum.get_target_severity(
+                        curriculum_level
+                    ),
+                    allowed_types=allowed_types,
                 )
             except Exception as e:
                 logger.warning(f"Red Agent generation failed: {e}")
@@ -296,7 +296,7 @@ class AdversarialTrainer:
                 detection = self.blue_agent.detect(
                     chart_image=misleading_chart.rendered_image,
                     chart_config=misleading_chart.config,
-                    data=sample_data
+                    data=sample_data,
                 )
             except Exception as e:
                 logger.warning(f"Blue Agent detection failed: {e}")
@@ -341,9 +341,7 @@ class AdversarialTrainer:
         }
 
     def _train_phase2(
-        self,
-        dataset: pd.DataFrame,
-        validation_data: Optional[pd.DataFrame]
+        self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]
     ) -> Dict[str, Any]:
         """
         Phase 2: Train Generator with evolved Blue Agent as Critic.
@@ -404,7 +402,7 @@ class AdversarialTrainer:
         # Sample requirements for generation
         requirements = self._generate_requirements()
 
-        for requirement in requirements[:self.config.phase2_episodes_per_epoch]:
+        for requirement in requirements[: self.config.phase2_episodes_per_epoch]:
             self.state.current_step += 1
 
             # Sample data
@@ -424,7 +422,7 @@ class AdversarialTrainer:
             reward = self.reward_calculator.calculate(
                 chart_config=result.config,
                 data=sample_data,
-                critique=result.final_critique
+                critique=result.final_critique,
             )
 
             # Update generator
@@ -454,8 +452,8 @@ class AdversarialTrainer:
         from ..data.chart_config import ChartConfig
 
         # Simple bar chart as baseline
-        numeric_cols = data.select_dtypes(include=['number']).columns
-        cat_cols = data.select_dtypes(include=['object', 'category']).columns
+        numeric_cols = data.select_dtypes(include=["number"]).columns
+        cat_cols = data.select_dtypes(include=["object", "category"]).columns
 
         config = ChartConfig(
             chart_type="bar",
@@ -478,12 +476,12 @@ class AdversarialTrainer:
         ]
 
         # In practice, this would be more sophisticated
-        return [t.format(
-            field="value",
-            field1="value1",
-            field2="category",
-            chart_type="bar"
-        ) for t in templates] * 20
+        return [
+            t.format(
+                field="value", field1="value1", field2="category", chart_type="bar"
+            )
+            for t in templates
+        ] * 20
 
     def _evaluate_phase1(self, validation_data: pd.DataFrame) -> Dict[str, float]:
         """Evaluate Phase 1 on validation data."""
@@ -496,16 +494,12 @@ class AdversarialTrainer:
 
             # Generate misleading chart
             misleading = self.red_agent.generate_misleading_chart(
-                sample,
-                self._create_baseline_chart(sample),
-                target_severity=0.5
+                sample, self._create_baseline_chart(sample), target_severity=0.5
             )
 
             # Detect
             detection = self.blue_agent.detect(
-                misleading.rendered_image,
-                misleading.config,
-                sample
+                misleading.rendered_image, misleading.config, sample
             )
 
             if (misleading.severity > 0.1) == detection.is_misleading:
@@ -527,9 +521,7 @@ class AdversarialTrainer:
             result = self.generator.generate(sample, req)
 
             reward = self.reward_calculator.calculate(
-                result.config,
-                sample,
-                result.final_critique
+                result.config, sample, result.final_critique
             )
 
             total_quality += reward["total"]
@@ -568,7 +560,7 @@ class AdversarialTrainer:
         # Save training state
         state_path = checkpoint_path / "training_state.json"
         state_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(state_path, 'w') as f:
+        with open(state_path, "w") as f:
             json.dump(self.state.to_dict(), f, indent=2)
 
         logger.info(f"Checkpoint saved: {name}")
@@ -595,7 +587,7 @@ class AdversarialTrainer:
         # Load training state
         state_path = checkpoint_path / "training_state.json"
         if state_path.exists():
-            with open(state_path, 'r') as f:
+            with open(state_path, "r") as f:
                 state_dict = json.load(f)
             self.state.current_phase = state_dict["current_phase"]
             self.state.current_epoch = state_dict["current_epoch"]

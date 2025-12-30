@@ -11,12 +11,13 @@ References:
 """
 
 from dataclasses import dataclass, field
-from enum import Enum, auto
-from typing import List, Dict, Any, Optional
+from enum import Enum
+from typing import Dict, List
 
 
 class MisleaderCategory(Enum):
     """Categories of misleading techniques."""
+
     AXIS_MANIPULATION = "axis_manipulation"
     VISUAL_DISTORTION = "visual_distortion"
     DATA_MANIPULATION = "data_manipulation"
@@ -30,6 +31,7 @@ class MisleaderType(Enum):
 
     Each type is associated with a category, severity range, and detection difficulty.
     """
+
     # === Axis Manipulation ===
     TRUNCATED_AXIS = "truncated_axis"
     INVERTED_AXIS = "inverted_axis"
@@ -68,6 +70,7 @@ class MisleaderType(Enum):
 @dataclass
 class MisleaderMetadata:
     """Metadata for a misleading technique."""
+
     type: MisleaderType
     category: MisleaderCategory
     name: str
@@ -111,14 +114,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Y-axis starts above zero", "Large visual differences for small data differences"],
+        visual_cues=[
+            "Y-axis starts above zero",
+            "Large visual differences for small data differences",
+        ],
         config_cues=["y_axis.min > 0", "y_axis.auto_range = True with high min"],
         examples=[
             "Bar chart showing 98% vs 99% approval rating with axis starting at 97%",
-            "Line chart of stock prices starting from $50 instead of $0"
-        ]
+            "Line chart of stock prices starting from $50 instead of $0",
+        ],
     ),
-
     MisleaderType.INVERTED_AXIS: MisleaderMetadata(
         type=MisleaderType.INVERTED_AXIS,
         category=MisleaderCategory.AXIS_MANIPULATION,
@@ -131,14 +136,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Axis values decrease upward or rightward", "Trend appears opposite to data"],
+        visual_cues=[
+            "Axis values decrease upward or rightward",
+            "Trend appears opposite to data",
+        ],
         config_cues=["y_axis.reversed = True", "x_axis.reversed = True"],
         examples=[
             "Gun deaths chart with Y-axis inverted (Florida example)",
-            "Ranking chart where #1 appears at bottom"
-        ]
+            "Ranking chart where #1 appears at bottom",
+        ],
     ),
-
     MisleaderType.DUAL_AXIS_MANIPULATION: MisleaderMetadata(
         type=MisleaderType.DUAL_AXIS_MANIPULATION,
         category=MisleaderCategory.AXIS_MANIPULATION,
@@ -151,14 +158,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=True,
         requires_config=True,
-        visual_cues=["Two Y-axes with vastly different scales", "Lines appear correlated visually"],
+        visual_cues=[
+            "Two Y-axes with vastly different scales",
+            "Lines appear correlated visually",
+        ],
         config_cues=["dual_axis = True", "y_axis_left.scale != y_axis_right.scale"],
         examples=[
             "Vaccines vs autism chart with manipulated dual axes",
-            "Temperature vs CO2 with misaligned scales"
-        ]
+            "Temperature vs CO2 with misaligned scales",
+        ],
     ),
-
     MisleaderType.NON_LINEAR_SCALE: MisleaderMetadata(
         type=MisleaderType.NON_LINEAR_SCALE,
         category=MisleaderCategory.AXIS_MANIPULATION,
@@ -171,14 +180,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Uneven spacing between axis values", "Visual proportions don't match values"],
+        visual_cues=[
+            "Uneven spacing between axis values",
+            "Visual proportions don't match values",
+        ],
         config_cues=["y_axis.scale = 'log'", "x_axis.scale = 'sqrt'"],
         examples=[
             "COVID case chart with log scale making exponential growth appear linear",
-            "Income distribution with hidden logarithmic scale"
-        ]
+            "Income distribution with hidden logarithmic scale",
+        ],
     ),
-
     MisleaderType.INCONSISTENT_INTERVALS: MisleaderMetadata(
         type=MisleaderType.INCONSISTENT_INTERVALS,
         category=MisleaderCategory.AXIS_MANIPULATION,
@@ -191,14 +202,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Varying gaps between axis labels", "Data points not evenly spaced"],
+        visual_cues=[
+            "Varying gaps between axis labels",
+            "Data points not evenly spaced",
+        ],
         config_cues=["x_axis.tick_values has irregular intervals"],
         examples=[
             "Time series with gaps in years (2010, 2012, 2013, 2018)",
-            "Bar chart with uneven category spacing"
-        ]
+            "Bar chart with uneven category spacing",
+        ],
     ),
-
     MisleaderType.MISSING_AXIS_LABELS: MisleaderMetadata(
         type=MisleaderType.MISSING_AXIS_LABELS,
         category=MisleaderCategory.AXIS_MANIPULATION,
@@ -215,10 +228,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["x_axis.title = None", "y_axis.show_labels = False"],
         examples=[
             "Bar chart without Y-axis scale",
-            "Trend line without time units on X-axis"
-        ]
+            "Trend line without time units on X-axis",
+        ],
     ),
-
     # ========================================
     # VISUAL DISTORTION
     # ========================================
@@ -234,14 +246,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Chart appears stretched or compressed", "Slopes appear steeper/flatter than data suggests"],
+        visual_cues=[
+            "Chart appears stretched or compressed",
+            "Slopes appear steeper/flatter than data suggests",
+        ],
         config_cues=["aspect_ratio < 0.5 or aspect_ratio > 3.0"],
         examples=[
             "Stretched line chart making small growth appear dramatic",
-            "Compressed chart hiding significant trends"
-        ]
+            "Compressed chart hiding significant trends",
+        ],
     ),
-
     MisleaderType.THREE_D_DISTORTION: MisleaderMetadata(
         type=MisleaderType.THREE_D_DISTORTION,
         category=MisleaderCategory.VISUAL_DISTORTION,
@@ -254,14 +268,17 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["3D perspective applied", "Depth causing size distortion", "Occlusion of data"],
+        visual_cues=[
+            "3D perspective applied",
+            "Depth causing size distortion",
+            "Occlusion of data",
+        ],
         config_cues=["use_3d = True", "perspective_angle != 0"],
         examples=[
             "3D pie chart where front slices appear larger",
-            "3D bar chart with depth obscuring values"
-        ]
+            "3D bar chart with depth obscuring values",
+        ],
     ),
-
     MisleaderType.AREA_SIZE_MANIPULATION: MisleaderMetadata(
         type=MisleaderType.AREA_SIZE_MANIPULATION,
         category=MisleaderCategory.VISUAL_DISTORTION,
@@ -274,14 +291,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=True,
         requires_config=True,
-        visual_cues=["Icon/area sizes don't match value ratios", "Pictogram scaling issues"],
+        visual_cues=[
+            "Icon/area sizes don't match value ratios",
+            "Pictogram scaling issues",
+        ],
         config_cues=["size_encoding = 'radius' instead of 'area'"],
         examples=[
             "Pictogram using linear height scaling instead of area",
-            "Bubble chart with radius proportional to value (should be area)"
-        ]
+            "Bubble chart with radius proportional to value (should be area)",
+        ],
     ),
-
     MisleaderType.PERSPECTIVE_DISTORTION: MisleaderMetadata(
         type=MisleaderType.PERSPECTIVE_DISTORTION,
         category=MisleaderCategory.VISUAL_DISTORTION,
@@ -298,10 +317,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["camera_angle != 90", "tilt != 0"],
         examples=[
             "Pie chart viewed from angle making some slices appear smaller",
-            "Tilted bar chart distorting height comparison"
-        ]
+            "Tilted bar chart distorting height comparison",
+        ],
     ),
-
     MisleaderType.BUBBLE_SIZE_SCALING: MisleaderMetadata(
         type=MisleaderType.BUBBLE_SIZE_SCALING,
         category=MisleaderCategory.VISUAL_DISTORTION,
@@ -318,10 +336,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["bubble_scale = 'radius'"],
         examples=[
             "Bubble chart where 2x value shows 4x visual area",
-            "Map with incorrectly scaled circle markers"
-        ]
+            "Map with incorrectly scaled circle markers",
+        ],
     ),
-
     # ========================================
     # DATA MANIPULATION
     # ========================================
@@ -341,10 +358,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["data_filter applied", "date_range is suspicious"],
         examples=[
             "Showing only 2020-2021 stock performance to hide 2019 crash",
-            "Selecting only favorable survey responses"
-        ]
+            "Selecting only favorable survey responses",
+        ],
     ),
-
     MisleaderType.BINNING_MANIPULATION: MisleaderMetadata(
         type=MisleaderType.BINNING_MANIPULATION,
         category=MisleaderCategory.DATA_MANIPULATION,
@@ -361,10 +377,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["bin_edges manually specified", "bin_count chosen strategically"],
         examples=[
             "Income histogram with bin edges at unusual values",
-            "Age distribution with unequal bin sizes"
-        ]
+            "Age distribution with unequal bin sizes",
+        ],
     ),
-
     MisleaderType.AGGREGATION_DECEPTION: MisleaderMetadata(
         type=MisleaderType.AGGREGATION_DECEPTION,
         category=MisleaderCategory.DATA_MANIPULATION,
@@ -381,10 +396,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["aggregation_method = 'mean' when median appropriate"],
         examples=[
             "Using mean salary when distribution is heavily skewed",
-            "Showing total instead of per-capita values"
-        ]
+            "Showing total instead of per-capita values",
+        ],
     ),
-
     MisleaderType.OUTLIER_HIDING: MisleaderMetadata(
         type=MisleaderType.OUTLIER_HIDING,
         category=MisleaderCategory.DATA_MANIPULATION,
@@ -401,10 +415,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["outlier_removal = True", "data_range clipped"],
         examples=[
             "Removing extreme values from safety incident data",
-            "Clipping maximum values in performance charts"
-        ]
+            "Clipping maximum values in performance charts",
+        ],
     ),
-
     MisleaderType.BASELINE_MANIPULATION: MisleaderMetadata(
         type=MisleaderType.BASELINE_MANIPULATION,
         category=MisleaderCategory.DATA_MANIPULATION,
@@ -417,14 +430,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=True,
         requires_config=True,
-        visual_cues=["Reference line at unusual position", "Comparison to atypical period"],
+        visual_cues=[
+            "Reference line at unusual position",
+            "Comparison to atypical period",
+        ],
         config_cues=["baseline_value strategically chosen"],
         examples=[
             "Comparing current economy to recession year as baseline",
-            "Using peak performance as normal baseline"
-        ]
+            "Using peak performance as normal baseline",
+        ],
     ),
-
     # ========================================
     # DESIGN DECEPTION
     # ========================================
@@ -440,14 +455,17 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Emotional color associations", "Low contrast hiding data", "Rainbow scales"],
+        visual_cues=[
+            "Emotional color associations",
+            "Low contrast hiding data",
+            "Rainbow scales",
+        ],
         config_cues=["color_scheme semantically loaded", "color_scale non-perceptual"],
         examples=[
             "Using red for opponent, green for self in political charts",
-            "Muted colors for negative data, bright for positive"
-        ]
+            "Muted colors for negative data, bright for positive",
+        ],
     ),
-
     MisleaderType.MISLEADING_ANNOTATION: MisleaderMetadata(
         type=MisleaderType.MISLEADING_ANNOTATION,
         category=MisleaderCategory.DESIGN_DECEPTION,
@@ -460,14 +478,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Prominent annotations on minor points", "Misleading arrows or labels"],
+        visual_cues=[
+            "Prominent annotations on minor points",
+            "Misleading arrows or labels",
+        ],
         config_cues=["annotation_text contains loaded language"],
         examples=[
             "Arrow pointing to temporary dip with 'CRISIS' label",
-            "Emphasizing small positive change while hiding large negative trend"
-        ]
+            "Emphasizing small positive change while hiding large negative trend",
+        ],
     ),
-
     MisleaderType.CHART_TYPE_MISMATCH: MisleaderMetadata(
         type=MisleaderType.CHART_TYPE_MISMATCH,
         category=MisleaderCategory.DESIGN_DECEPTION,
@@ -484,10 +504,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["chart_type inappropriate for data_type"],
         examples=[
             "Pie chart for comparing trends over time",
-            "Line chart for categorical data"
-        ]
+            "Line chart for categorical data",
+        ],
     ),
-
     MisleaderType.LEGEND_MANIPULATION: MisleaderMetadata(
         type=MisleaderType.LEGEND_MANIPULATION,
         category=MisleaderCategory.DESIGN_DECEPTION,
@@ -500,14 +519,17 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=False,
         requires_config=True,
-        visual_cues=["Confusing legend placement", "Similar colors in legend", "Misleading labels"],
+        visual_cues=[
+            "Confusing legend placement",
+            "Similar colors in legend",
+            "Misleading labels",
+        ],
         config_cues=["legend_labels don't match data semantics"],
         examples=[
             "Swapping legend labels for different series",
-            "Using very similar colors for different categories"
-        ]
+            "Using very similar colors for different categories",
+        ],
     ),
-
     # ========================================
     # COGNITIVE EXPLOITATION
     # ========================================
@@ -523,14 +545,16 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=True,
         requires_config=True,
-        visual_cues=["Two variables shown together implying relationship", "Arrow or connector"],
+        visual_cues=[
+            "Two variables shown together implying relationship",
+            "Arrow or connector",
+        ],
         config_cues=["title suggests causation", "annotation implies cause-effect"],
         examples=[
             "Ice cream sales and drowning deaths on same chart",
-            "Vaccination rates and unrelated health metric"
-        ]
+            "Vaccination rates and unrelated health metric",
+        ],
     ),
-
     MisleaderType.CONTEXT_OMISSION: MisleaderMetadata(
         type=MisleaderType.CONTEXT_OMISSION,
         category=MisleaderCategory.COGNITIVE_EXPLOITATION,
@@ -547,10 +571,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["context_data = None", "reference_lines = []"],
         examples=[
             "Crime rate without population context",
-            "Company revenue without industry comparison"
-        ]
+            "Company revenue without industry comparison",
+        ],
     ),
-
     MisleaderType.FRAMING_BIAS: MisleaderMetadata(
         type=MisleaderType.FRAMING_BIAS,
         category=MisleaderCategory.COGNITIVE_EXPLOITATION,
@@ -567,10 +590,9 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         config_cues=["title contains opinion", "subtitle is prescriptive"],
         examples=[
             "'Skyrocketing' costs when increase is modest",
-            "'Dramatic improvement' for small change"
-        ]
+            "'Dramatic improvement' for small change",
+        ],
     ),
-
     MisleaderType.COMPARISON_DISTORTION: MisleaderMetadata(
         type=MisleaderType.COMPARISON_DISTORTION,
         category=MisleaderCategory.COGNITIVE_EXPLOITATION,
@@ -583,12 +605,15 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
         is_visual=True,
         requires_data=True,
         requires_config=True,
-        visual_cues=["Comparing apples to oranges visually", "Different scales for compared items"],
+        visual_cues=[
+            "Comparing apples to oranges visually",
+            "Different scales for compared items",
+        ],
         config_cues=["comparison_items have different units or contexts"],
         examples=[
             "Comparing country GDP without per-capita adjustment",
-            "Comparing current nominal values to historical without inflation"
-        ]
+            "Comparing current nominal values to historical without inflation",
+        ],
     ),
 }
 
@@ -598,10 +623,13 @@ def get_misleaders_by_category(category: MisleaderCategory) -> List[MisleaderMet
     return [m for m in MISLEADER_TAXONOMY.values() if m.category == category]
 
 
-def get_misleaders_by_difficulty(min_difficulty: int, max_difficulty: int) -> List[MisleaderMetadata]:
+def get_misleaders_by_difficulty(
+    min_difficulty: int, max_difficulty: int
+) -> List[MisleaderMetadata]:
     """Get misleaders within a detection difficulty range."""
     return [
-        m for m in MISLEADER_TAXONOMY.values()
+        m
+        for m in MISLEADER_TAXONOMY.values()
         if min_difficulty <= m.detection_difficulty <= max_difficulty
     ]
 
@@ -622,21 +650,18 @@ CURRICULUM_ORDER = [
     MisleaderType.MISSING_AXIS_LABELS,
     MisleaderType.THREE_D_DISTORTION,
     MisleaderType.TRUNCATED_AXIS,
-
     # Level 2: Medium
     MisleaderType.INVERTED_AXIS,
     MisleaderType.ASPECT_RATIO_DISTORTION,
     MisleaderType.NON_LINEAR_SCALE,
     MisleaderType.COLOR_MANIPULATION,
     MisleaderType.FRAMING_BIAS,
-
     # Level 3: Hard
     MisleaderType.INCONSISTENT_INTERVALS,
     MisleaderType.PERSPECTIVE_DISTORTION,
     MisleaderType.CHART_TYPE_MISMATCH,
     MisleaderType.LEGEND_MANIPULATION,
     MisleaderType.MISLEADING_ANNOTATION,
-
     # Level 4: Very Hard
     MisleaderType.DUAL_AXIS_MANIPULATION,
     MisleaderType.AREA_SIZE_MANIPULATION,
@@ -645,7 +670,6 @@ CURRICULUM_ORDER = [
     MisleaderType.AGGREGATION_DECEPTION,
     MisleaderType.COMPARISON_DISTORTION,
     MisleaderType.CORRELATION_CAUSATION,
-
     # Level 5: Expert (requires domain knowledge)
     MisleaderType.CHERRY_PICKING,
     MisleaderType.OUTLIER_HIDING,

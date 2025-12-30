@@ -8,8 +8,8 @@ This module contains three main agents:
 """
 
 from .base import BaseAgent
-from .red_agent import RedAgent
 from .blue_agent import BlueAgent
 from .generator import GeneratorAgent
+from .red_agent import RedAgent
 
 __all__ = ["BaseAgent", "RedAgent", "BlueAgent", "GeneratorAgent"]

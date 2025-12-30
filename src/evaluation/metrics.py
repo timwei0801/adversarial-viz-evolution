@@ -7,17 +7,17 @@ Implements comprehensive metrics for evaluating:
 - Adversarial training dynamics
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
 from collections import defaultdict
-import numpy as np
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
 
-from ..data.misleader_types import MisleaderType, MisleaderCategory
+from ..data.misleader_types import MisleaderType
 
 
 @dataclass
 class DetectionMetrics:
     """Metrics for Blue Agent detection performance."""
+
     # Basic metrics
     accuracy: float = 0.0
     precision: float = 0.0
@@ -60,6 +60,7 @@ class DetectionMetrics:
 @dataclass
 class GenerationMetrics:
     """Metrics for Generator performance."""
+
     # Quality metrics
     avg_quality_score: float = 0.0
     critic_approval_rate: float = 0.0
@@ -100,6 +101,7 @@ class GenerationMetrics:
 @dataclass
 class AdversarialMetrics:
     """Metrics for adversarial training dynamics."""
+
     # Win rates
     red_win_rate: float = 0.0
     blue_win_rate: float = 0.0
@@ -172,14 +174,18 @@ class MetricsCalculator:
             detection_time_ms: Time taken for detection
             detected_types: Types detected by Blue Agent
         """
-        self.detection_results.append({
-            "predicted": predicted_misleading,
-            "actual": actual_misleading,
-            "misleader_type": misleader_type.value if misleader_type else None,
-            "severity": severity,
-            "detection_time_ms": detection_time_ms,
-            "detected_types": [t.value for t in detected_types] if detected_types else [],
-        })
+        self.detection_results.append(
+            {
+                "predicted": predicted_misleading,
+                "actual": actual_misleading,
+                "misleader_type": misleader_type.value if misleader_type else None,
+                "severity": severity,
+                "detection_time_ms": detection_time_ms,
+                "detected_types": (
+                    [t.value for t in detected_types] if detected_types else []
+                ),
+            }
+        )
 
     def record_generation(
         self,
@@ -201,14 +207,16 @@ class MetricsCalculator:
             chart_type: Type of chart generated
             generation_time_ms: Time taken for generation
         """
-        self.generation_results.append({
-            "quality_score": quality_score,
-            "dimension_scores": dimension_scores,
-            "iterations": iterations,
-            "approved": approved,
-            "chart_type": chart_type,
-            "generation_time_ms": generation_time_ms,
-        })
+        self.generation_results.append(
+            {
+                "quality_score": quality_score,
+                "dimension_scores": dimension_scores,
+                "iterations": iterations,
+                "approved": approved,
+                "chart_type": chart_type,
+                "generation_time_ms": generation_time_ms,
+            }
+        )
 
     def record_adversarial(
         self,
@@ -226,13 +234,15 @@ class MetricsCalculator:
             attack_type: Type of attack used
             severity: Severity of attack
         """
-        self.adversarial_results.append({
-            "red_won": red_won,
-            "blue_won": blue_won,
-            "draw": not red_won and not blue_won,
-            "attack_type": attack_type.value if attack_type else None,
-            "severity": severity,
-        })
+        self.adversarial_results.append(
+            {
+                "red_won": red_won,
+                "blue_won": blue_won,
+                "draw": not red_won and not blue_won,
+                "attack_type": attack_type.value if attack_type else None,
+                "severity": severity,
+            }
+        )
 
     def calculate_detection_metrics(self) -> DetectionMetrics:
         """Calculate detection metrics from accumulated results."""
@@ -256,28 +266,30 @@ class MetricsCalculator:
 
         # Accuracy
         metrics.accuracy = (
-            (metrics.true_positives + metrics.true_negatives) / total
-        ) if total > 0 else 0
+            ((metrics.true_positives + metrics.true_negatives) / total)
+            if total > 0
+            else 0
+        )
 
         # Precision
         if metrics.true_positives + metrics.false_positives > 0:
-            metrics.precision = (
-                metrics.true_positives /
-                (metrics.true_positives + metrics.false_positives)
+            metrics.precision = metrics.true_positives / (
+                metrics.true_positives + metrics.false_positives
             )
 
         # Recall
         if metrics.true_positives + metrics.false_negatives > 0:
-            metrics.recall = (
-                metrics.true_positives /
-                (metrics.true_positives + metrics.false_negatives)
+            metrics.recall = metrics.true_positives / (
+                metrics.true_positives + metrics.false_negatives
             )
 
         # F1 Score
         if metrics.precision + metrics.recall > 0:
             metrics.f1_score = (
-                2 * metrics.precision * metrics.recall /
-                (metrics.precision + metrics.recall)
+                2
+                * metrics.precision
+                * metrics.recall
+                / (metrics.precision + metrics.recall)
             )
 
         # Per-type metrics
@@ -302,17 +314,24 @@ class MetricsCalculator:
 
         for bucket_name, (low, high) in severity_buckets.items():
             bucket_results = [
-                r for r in self.detection_results
+                r
+                for r in self.detection_results
                 if r["severity"] is not None and low <= r["severity"] < high
             ]
             if bucket_results:
-                detected = sum(1 for r in bucket_results if r["predicted"] and r["actual"])
+                detected = sum(
+                    1 for r in bucket_results if r["predicted"] and r["actual"]
+                )
                 total_actual = sum(1 for r in bucket_results if r["actual"])
                 if total_actual > 0:
                     metrics.per_severity_recall[bucket_name] = detected / total_actual
 
         # Timing
-        times = [r["detection_time_ms"] for r in self.detection_results if r["detection_time_ms"]]
+        times = [
+            r["detection_time_ms"]
+            for r in self.detection_results
+            if r["detection_time_ms"]
+        ]
         if times:
             metrics.avg_detection_time_ms = sum(times) / len(times)
 
@@ -327,19 +346,19 @@ class MetricsCalculator:
         n = len(self.generation_results)
 
         # Quality
-        metrics.avg_quality_score = sum(
-            r["quality_score"] for r in self.generation_results
-        ) / n
+        metrics.avg_quality_score = (
+            sum(r["quality_score"] for r in self.generation_results) / n
+        )
 
         # Approval
-        metrics.critic_approval_rate = sum(
-            1 for r in self.generation_results if r["approved"]
-        ) / n
+        metrics.critic_approval_rate = (
+            sum(1 for r in self.generation_results if r["approved"]) / n
+        )
 
         # Iterations
-        metrics.avg_iterations_to_approval = sum(
-            r["iterations"] for r in self.generation_results
-        ) / n
+        metrics.avg_iterations_to_approval = (
+            sum(r["iterations"] for r in self.generation_results) / n
+        )
 
         # Dimension breakdown
         dimension_sums = defaultdict(float)
@@ -363,7 +382,11 @@ class MetricsCalculator:
             metrics.chart_type_distribution[chart_type] = count / n
 
         # Timing
-        times = [r["generation_time_ms"] for r in self.generation_results if r["generation_time_ms"]]
+        times = [
+            r["generation_time_ms"]
+            for r in self.generation_results
+            if r["generation_time_ms"]
+        ]
         if times:
             metrics.avg_generation_time_ms = sum(times) / len(times)
 
@@ -378,17 +401,15 @@ class MetricsCalculator:
         n = len(self.adversarial_results)
 
         # Win rates
-        metrics.red_win_rate = sum(
-            1 for r in self.adversarial_results if r["red_won"]
-        ) / n
+        metrics.red_win_rate = (
+            sum(1 for r in self.adversarial_results if r["red_won"]) / n
+        )
 
-        metrics.blue_win_rate = sum(
-            1 for r in self.adversarial_results if r["blue_won"]
-        ) / n
+        metrics.blue_win_rate = (
+            sum(1 for r in self.adversarial_results if r["blue_won"]) / n
+        )
 
-        metrics.draw_rate = sum(
-            1 for r in self.adversarial_results if r["draw"]
-        ) / n
+        metrics.draw_rate = sum(1 for r in self.adversarial_results if r["draw"]) / n
 
         # Attack type distribution
         type_counts = defaultdict(int)
@@ -422,7 +443,8 @@ class MetricsCalculator:
 
         # Sophistication levels (based on severity success)
         high_sev_attacks = [
-            r for r in self.adversarial_results
+            r
+            for r in self.adversarial_results
             if r["severity"] and r["severity"] >= 0.7
         ]
         if high_sev_attacks:
@@ -432,7 +454,8 @@ class MetricsCalculator:
 
         # Blue sensitivity (detecting low severity)
         low_sev_attacks = [
-            r for r in self.adversarial_results
+            r
+            for r in self.adversarial_results
             if r["severity"] and r["severity"] <= 0.3
         ]
         if low_sev_attacks:

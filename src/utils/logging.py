@@ -84,17 +84,15 @@ def setup_logging(
         logger.add(
             log_dir / "training.log",
             level="DEBUG",
-            format=(
-                "{time:YYYY-MM-DD HH:mm:ss} | "
-                "{level: <8} | "
-                "{message}"
-            ),
+            format=("{time:YYYY-MM-DD HH:mm:ss} | " "{level: <8} | " "{message}"),
             filter=lambda record: "training" in record["extra"].get("tags", []),
             rotation=rotation,
             retention=retention,
         )
 
-    logger.info(f"Logging configured: level={level}, console={console}, file={file_logging}")
+    logger.info(
+        f"Logging configured: level={level}, console={console}, file={file_logging}"
+    )
 
 
 def get_training_logger():

@@ -4,16 +4,12 @@ Evaluation Module
 Contains evaluation metrics and benchmarking tools.
 """
 
+from .benchmark import Benchmark, BenchmarkResult, BenchmarkSuite
 from .metrics import (
-    MetricsCalculator,
+    AdversarialMetrics,
     DetectionMetrics,
     GenerationMetrics,
-    AdversarialMetrics,
-)
-from .benchmark import (
-    Benchmark,
-    BenchmarkResult,
-    BenchmarkSuite,
+    MetricsCalculator,
 )
 
 __all__ = [

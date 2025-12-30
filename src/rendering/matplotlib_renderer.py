@@ -334,9 +334,11 @@ class MatplotlibRenderer(BaseRenderer):
             for i, group in enumerate(data[config.color_field].unique()):
                 mask = data[config.color_field] == group
                 ax.plot(
-                    data.loc[mask, config.x_field]
-                    if config.x_field
-                    else data.loc[mask].index,
+                    (
+                        data.loc[mask, config.x_field]
+                        if config.x_field
+                        else data.loc[mask].index
+                    ),
                     data.loc[mask, config.y_field],
                     label=str(group),
                     color=colors[i % len(colors)],
@@ -378,9 +380,11 @@ class MatplotlibRenderer(BaseRenderer):
             for i, group in enumerate(unique_colors):
                 mask = data[config.color_field] == group
                 ax.scatter(
-                    data.loc[mask, config.x_field]
-                    if config.x_field
-                    else data.loc[mask].index,
+                    (
+                        data.loc[mask, config.x_field]
+                        if config.x_field
+                        else data.loc[mask].index
+                    ),
                     data.loc[mask, config.y_field],
                     c=colors[i % len(colors)],
                     label=str(group),
@@ -676,9 +680,11 @@ class MatplotlibRenderer(BaseRenderer):
                 if ann.get("label"):
                     ax.annotate(
                         ann["label"],
-                        xy=(ann["value"], 0)
-                        if ann["axis"] == "x"
-                        else (0, ann["value"]),
+                        xy=(
+                            (ann["value"], 0)
+                            if ann["axis"] == "x"
+                            else (0, ann["value"])
+                        ),
                         fontsize=9,
                         color=ann.get("color", "red"),
                     )

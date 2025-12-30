@@ -4,24 +4,25 @@ Benchmark Suite
 Implements standardized benchmarks for evaluating visualization agents.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Callable
-from pathlib import Path
-from datetime import datetime
 import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 from loguru import logger
 
 from ..agents.blue_agent import BlueAgent
 from ..agents.generator import GeneratorAgent
-from ..data.misleader_types import MisleaderType, CURRICULUM_ORDER
-from .metrics import MetricsCalculator, DetectionMetrics, GenerationMetrics
+from ..data.misleader_types import MisleaderType
+from .metrics import MetricsCalculator
 
 
 @dataclass
 class BenchmarkResult:
     """Result from a single benchmark."""
+
     name: str
     metrics: Dict[str, Any]
     passed: bool
@@ -47,12 +48,7 @@ class Benchmark:
     Subclass to implement specific benchmark types.
     """
 
-    def __init__(
-        self,
-        name: str,
-        description: str,
-        pass_threshold: float = 0.7
-    ):
+    def __init__(self, name: str, description: str, pass_threshold: float = 0.7):
         """
         Initialize benchmark.
 
@@ -95,9 +91,7 @@ class DetectionBenchmark(Benchmark):
         self.n_samples = n_samples
 
     def run(
-        self,
-        blue_agent: BlueAgent,
-        test_charts: List[Dict[str, Any]]
+        self, blue_agent: BlueAgent, test_charts: List[Dict[str, Any]]
     ) -> BenchmarkResult:
         """
         Run detection benchmark.
@@ -111,7 +105,7 @@ class DetectionBenchmark(Benchmark):
         """
         calculator = MetricsCalculator()
 
-        for chart_data in test_charts[:self.n_samples]:
+        for chart_data in test_charts[: self.n_samples]:
             # Get detection result
             detection = blue_agent.detect(
                 chart_image=chart_data.get("image"),
@@ -137,7 +131,7 @@ class DetectionBenchmark(Benchmark):
             details={
                 "n_samples": min(len(test_charts), self.n_samples),
                 "misleader_types_tested": [t.value for t in self.misleader_types],
-            }
+            },
         )
 
 
@@ -173,7 +167,7 @@ class GenerationBenchmark(Benchmark):
         """
         calculator = MetricsCalculator()
 
-        for requirement in requirements[:self.n_samples]:
+        for requirement in requirements[: self.n_samples]:
             # Sample data
             sample = test_data.sample(min(100, len(test_data)))
 
@@ -189,7 +183,9 @@ class GenerationBenchmark(Benchmark):
                 quality_score=quality_score,
                 dimension_scores={},
                 iterations=result.iterations,
-                approved=result.final_critique.is_good if result.final_critique else False,
+                approved=(
+                    result.final_critique.is_good if result.final_critique else False
+                ),
                 chart_type=result.config.chart_type,
             )
 
@@ -202,7 +198,7 @@ class GenerationBenchmark(Benchmark):
             score=metrics.avg_quality_score,
             details={
                 "n_samples": min(len(requirements), self.n_samples),
-            }
+            },
         )
 
 
@@ -257,8 +253,7 @@ class RobustnessBenchmark(Benchmark):
         # Overall score: weighted average with higher weight for harder levels
         weights = {1: 0.1, 2: 0.15, 3: 0.2, 4: 0.25, 5: 0.3}
         overall_score = sum(
-            level_results.get(level, 0) * weight
-            for level, weight in weights.items()
+            level_results.get(level, 0) * weight for level, weight in weights.items()
         )
 
         return BenchmarkResult(
@@ -268,7 +263,7 @@ class RobustnessBenchmark(Benchmark):
             score=overall_score,
             details={
                 "level_weights": weights,
-            }
+            },
         )
 
 
@@ -317,26 +312,22 @@ class BenchmarkSuite:
             try:
                 if isinstance(benchmark, DetectionBenchmark):
                     result = benchmark.run(
-                        agents.get("blue_agent"),
-                        test_data.get("charts", [])
+                        agents.get("blue_agent"), test_data.get("charts", [])
                     )
                 elif isinstance(benchmark, GenerationBenchmark):
                     result = benchmark.run(
                         agents.get("generator"),
                         test_data.get("data"),
-                        test_data.get("requirements", [])
+                        test_data.get("requirements", []),
                     )
                 elif isinstance(benchmark, RobustnessBenchmark):
                     result = benchmark.run(
                         agents.get("blue_agent"),
-                        test_data.get("adversarial_charts", {})
+                        test_data.get("adversarial_charts", {}),
                     )
                 else:
                     # Generic benchmark
-                    result = benchmark.run(
-                        agents.get("agent"),
-                        test_data.get("data")
-                    )
+                    result = benchmark.run(agents.get("agent"), test_data.get("data"))
 
                 self.results.append(result)
                 logger.info(
@@ -346,13 +337,15 @@ class BenchmarkSuite:
 
             except Exception as e:
                 logger.error(f"Benchmark {benchmark.name} failed: {e}")
-                self.results.append(BenchmarkResult(
-                    name=benchmark.name,
-                    metrics={},
-                    passed=False,
-                    score=0.0,
-                    details={"error": str(e)}
-                ))
+                self.results.append(
+                    BenchmarkResult(
+                        name=benchmark.name,
+                        metrics={},
+                        passed=False,
+                        score=0.0,
+                        details={"error": str(e)},
+                    )
+                )
 
         return self._aggregate_results()
 
@@ -379,7 +372,7 @@ class BenchmarkSuite:
         results = self._aggregate_results()
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(path, 'w') as f:
+        with open(path, "w") as f:
             json.dump(results, f, indent=2)
 
         logger.info(f"Benchmark results saved to {path}")
@@ -390,35 +383,43 @@ class BenchmarkSuite:
         suite = cls("Standard Evaluation Suite")
 
         # Detection benchmarks
-        suite.add_benchmark(DetectionBenchmark(
-            name="Basic Detection",
-            description="Detects common misleading techniques",
-            pass_threshold=0.8,
-        ))
+        suite.add_benchmark(
+            DetectionBenchmark(
+                name="Basic Detection",
+                description="Detects common misleading techniques",
+                pass_threshold=0.8,
+            )
+        )
 
-        suite.add_benchmark(DetectionBenchmark(
-            name="Advanced Detection",
-            description="Detects subtle misleading techniques",
-            pass_threshold=0.6,
-            misleader_types=[
-                MisleaderType.DUAL_AXIS_MANIPULATION,
-                MisleaderType.CHERRY_PICKING,
-                MisleaderType.CONTEXT_OMISSION,
-            ]
-        ))
+        suite.add_benchmark(
+            DetectionBenchmark(
+                name="Advanced Detection",
+                description="Detects subtle misleading techniques",
+                pass_threshold=0.6,
+                misleader_types=[
+                    MisleaderType.DUAL_AXIS_MANIPULATION,
+                    MisleaderType.CHERRY_PICKING,
+                    MisleaderType.CONTEXT_OMISSION,
+                ],
+            )
+        )
 
         # Generation benchmarks
-        suite.add_benchmark(GenerationBenchmark(
-            name="Chart Quality",
-            description="Evaluates generated chart quality",
-            pass_threshold=0.7,
-        ))
+        suite.add_benchmark(
+            GenerationBenchmark(
+                name="Chart Quality",
+                description="Evaluates generated chart quality",
+                pass_threshold=0.7,
+            )
+        )
 
         # Robustness benchmark
-        suite.add_benchmark(RobustnessBenchmark(
-            name="Adversarial Robustness",
-            description="Tests robustness across difficulty levels",
-            pass_threshold=0.5,
-        ))
+        suite.add_benchmark(
+            RobustnessBenchmark(
+                name="Adversarial Robustness",
+                description="Tests robustness across difficulty levels",
+                pass_threshold=0.5,
+            )
+        )
 
         return suite

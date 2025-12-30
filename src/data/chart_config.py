@@ -4,14 +4,15 @@ Chart Configuration Data Structures
 Defines the configuration schema for chart generation and manipulation.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Union
-from enum import Enum
 import copy
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Dict, List, Optional, Union
 
 
 class ChartType(Enum):
     """Supported chart types."""
+
     BAR = "bar"
     GROUPED_BAR = "grouped_bar"
     STACKED_BAR = "stacked_bar"
@@ -32,6 +33,7 @@ class ChartType(Enum):
 
 class ScaleType(Enum):
     """Axis scale types."""
+
     LINEAR = "linear"
     LOG = "log"
     SQRT = "sqrt"
@@ -43,6 +45,7 @@ class ScaleType(Enum):
 @dataclass
 class AxisConfig:
     """Configuration for a chart axis."""
+
     field: Optional[str] = None
     title: Optional[str] = None
 
@@ -88,6 +91,7 @@ class AxisConfig:
 @dataclass
 class ColorConfig:
     """Configuration for chart colors."""
+
     scheme: str = "default"  # Color scheme name
     field: Optional[str] = None  # Field for color encoding
     scale_type: str = "categorical"  # categorical, sequential, diverging
@@ -117,6 +121,7 @@ class ColorConfig:
 @dataclass
 class AnnotationConfig:
     """Configuration for chart annotations."""
+
     annotations: List[Dict[str, Any]] = field(default_factory=list)
 
     # Common annotation properties
@@ -133,18 +138,20 @@ class AnnotationConfig:
         y: Union[float, str],
         font_size: int = 12,
         color: str = "black",
-        anchor: str = "middle"
+        anchor: str = "middle",
     ) -> None:
         """Add a text annotation."""
-        self.annotations.append({
-            "type": "text",
-            "text": text,
-            "x": x,
-            "y": y,
-            "font_size": font_size,
-            "color": color,
-            "anchor": anchor,
-        })
+        self.annotations.append(
+            {
+                "type": "text",
+                "text": text,
+                "x": x,
+                "y": y,
+                "font_size": font_size,
+                "color": color,
+                "anchor": anchor,
+            }
+        )
 
     def add_line(
         self,
@@ -154,19 +161,21 @@ class AnnotationConfig:
         y2: Union[float, str],
         color: str = "gray",
         stroke_width: int = 1,
-        dash: Optional[str] = None
+        dash: Optional[str] = None,
     ) -> None:
         """Add a line annotation."""
-        self.annotations.append({
-            "type": "line",
-            "x1": x1,
-            "y1": y1,
-            "x2": x2,
-            "y2": y2,
-            "color": color,
-            "stroke_width": stroke_width,
-            "dash": dash,
-        })
+        self.annotations.append(
+            {
+                "type": "line",
+                "x1": x1,
+                "y1": y1,
+                "x2": x2,
+                "y2": y2,
+                "color": color,
+                "stroke_width": stroke_width,
+                "dash": dash,
+            }
+        )
 
     def add_reference_line(
         self,
@@ -174,17 +183,19 @@ class AnnotationConfig:
         value: Union[float, str],
         label: Optional[str] = None,
         color: str = "red",
-        dash: str = "dashed"
+        dash: str = "dashed",
     ) -> None:
         """Add a reference line annotation."""
-        self.annotations.append({
-            "type": "reference_line",
-            "axis": axis,
-            "value": value,
-            "label": label,
-            "color": color,
-            "dash": dash,
-        })
+        self.annotations.append(
+            {
+                "type": "reference_line",
+                "axis": axis,
+                "value": value,
+                "label": label,
+                "color": color,
+                "dash": dash,
+            }
+        )
 
     def to_dict(self) -> Dict[str, Any]:
         return {"annotations": self.annotations}
@@ -193,6 +204,7 @@ class AnnotationConfig:
 @dataclass
 class LegendConfig:
     """Configuration for chart legend."""
+
     show: bool = True
     position: str = "right"  # top, bottom, left, right
     orientation: str = "vertical"  # vertical, horizontal
@@ -214,6 +226,7 @@ class LegendConfig:
 @dataclass
 class ChartConfig:
     """Complete chart configuration."""
+
     # Basic info
     chart_type: str = "bar"
     title: Optional[str] = None
@@ -240,9 +253,9 @@ class ChartConfig:
     width: int = 800
     height: int = 600
     aspect_ratio: float = 1.33  # width / height
-    margin: Dict[str, int] = field(default_factory=lambda: {
-        "top": 50, "right": 50, "bottom": 50, "left": 50
-    })
+    margin: Dict[str, int] = field(
+        default_factory=lambda: {"top": 50, "right": 50, "bottom": 50, "left": 50}
+    )
     padding: int = 10
 
     # 3D settings
@@ -275,7 +288,9 @@ class ChartConfig:
             "label_field": self.label_field,
             "x_axis": self.x_axis.to_dict() if self.x_axis else None,
             "y_axis": self.y_axis.to_dict() if self.y_axis else None,
-            "y_axis_secondary": self.y_axis_secondary.to_dict() if self.y_axis_secondary else None,
+            "y_axis_secondary": (
+                self.y_axis_secondary.to_dict() if self.y_axis_secondary else None
+            ),
             "color": self.color.to_dict() if self.color else None,
             "legend": self.legend.to_dict() if self.legend else None,
             "annotations": self.annotations.to_dict() if self.annotations else None,
@@ -300,11 +315,26 @@ class ChartConfig:
 
         # Simple fields
         for field_name in [
-            "chart_type", "title", "subtitle",
-            "x_field", "y_field", "color_field", "size_field", "label_field",
-            "width", "height", "aspect_ratio", "margin", "padding",
-            "use_3d", "tilt_angle", "rotation_angle",
-            "interactive", "tooltip", "zoom", "options"
+            "chart_type",
+            "title",
+            "subtitle",
+            "x_field",
+            "y_field",
+            "color_field",
+            "size_field",
+            "label_field",
+            "width",
+            "height",
+            "aspect_ratio",
+            "margin",
+            "padding",
+            "use_3d",
+            "tilt_angle",
+            "rotation_angle",
+            "interactive",
+            "tooltip",
+            "zoom",
+            "options",
         ]:
             if field_name in data:
                 setattr(config, field_name, data[field_name])
@@ -340,26 +370,22 @@ CHART_PRESETS = {
         x_axis=AxisConfig(show_grid=False),
         y_axis=AxisConfig(min_value=0),
     ),
-
     "line_time_series": ChartConfig(
         chart_type="line",
         x_axis=AxisConfig(scale_type=ScaleType.TIME),
         aspect_ratio=2.0,
     ),
-
     "scatter_correlation": ChartConfig(
         chart_type="scatter",
         aspect_ratio=1.0,
         x_axis=AxisConfig(show_grid=True),
         y_axis=AxisConfig(show_grid=True),
     ),
-
     "pie_composition": ChartConfig(
         chart_type="pie",
         aspect_ratio=1.0,
         legend=LegendConfig(position="right"),
     ),
-
     "histogram_distribution": ChartConfig(
         chart_type="histogram",
         x_axis=AxisConfig(show_grid=False),

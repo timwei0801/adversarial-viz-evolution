@@ -118,9 +118,9 @@ class AltairRenderer(BaseRenderer):
                     "chart_type": config.chart_type,
                     "width": config.width,
                     "height": config.height,
-                    "vega_lite_spec": chart.to_dict()
-                    if hasattr(chart, "to_dict")
-                    else None,
+                    "vega_lite_spec": (
+                        chart.to_dict() if hasattr(chart, "to_dict") else None
+                    ),
                 },
             )
 
@@ -529,9 +529,11 @@ class AltairRenderer(BaseRenderer):
                 svg_data = chart.to_image(format="svg")
                 return (
                     None,
-                    svg_data.decode("utf-8")
-                    if isinstance(svg_data, bytes)
-                    else svg_data,
+                    (
+                        svg_data.decode("utf-8")
+                        if isinstance(svg_data, bytes)
+                        else svg_data
+                    ),
                 )
             except Exception as e:
                 logger.warning(

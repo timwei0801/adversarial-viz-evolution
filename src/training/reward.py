@@ -5,8 +5,8 @@ Implements reward calculation for Generator training (Phase 2).
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
 from enum import Enum
+from typing import Any, Dict, Optional
 
 import pandas as pd
 
@@ -15,6 +15,7 @@ from ..data.chart_config import ChartConfig
 
 class RewardDimension(Enum):
     """Dimensions of reward calculation."""
+
     NO_MISLEADING = "no_misleading"  # Not detected as misleading
     CHART_TYPE_FIT = "chart_type_fit"  # Appropriate chart type
     VISUAL_CLARITY = "visual_clarity"  # Clear and readable
@@ -26,15 +27,18 @@ class RewardDimension(Enum):
 @dataclass
 class RewardConfig:
     """Configuration for reward calculation."""
+
     # Dimension weights (should sum to 1.0)
-    weights: Dict[str, float] = field(default_factory=lambda: {
-        "no_misleading": 0.30,
-        "chart_type_fit": 0.20,
-        "visual_clarity": 0.15,
-        "data_ink_ratio": 0.10,
-        "aesthetic": 0.10,
-        "accessibility": 0.15,
-    })
+    weights: Dict[str, float] = field(
+        default_factory=lambda: {
+            "no_misleading": 0.30,
+            "chart_type_fit": 0.20,
+            "visual_clarity": 0.15,
+            "data_ink_ratio": 0.10,
+            "aesthetic": 0.10,
+            "accessibility": 0.15,
+        }
+    )
 
     # Thresholds
     misleading_penalty_threshold: float = 0.3
@@ -70,7 +74,7 @@ class RewardCalculator:
         chart_config: ChartConfig,
         data: pd.DataFrame,
         critique: Optional[Any] = None,
-        context: Optional[Dict[str, Any]] = None
+        context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, float]:
         """
         Calculate multi-dimensional reward.
@@ -95,10 +99,7 @@ class RewardCalculator:
         rewards["accessibility"] = self._calculate_accessibility(chart_config)
 
         # Calculate weighted total
-        total = sum(
-            rewards[dim] * self.weights.get(dim, 0)
-            for dim in rewards
-        )
+        total = sum(rewards[dim] * self.weights.get(dim, 0) for dim in rewards)
 
         # Apply bonuses/penalties
         total = self._apply_modifiers(total, rewards, critique)
@@ -113,11 +114,11 @@ class RewardCalculator:
             return 0.5  # Unknown, neutral reward
 
         # If critique says it's good (not misleading)
-        if hasattr(critique, 'is_good') and critique.is_good:
+        if hasattr(critique, "is_good") and critique.is_good:
             return 1.0
 
         # If critique found issues
-        if hasattr(critique, 'issues'):
+        if hasattr(critique, "issues"):
             num_issues = len(critique.issues)
             if num_issues == 0:
                 return 1.0
@@ -129,23 +130,21 @@ class RewardCalculator:
                 return 0.1
 
         # Check severity
-        if hasattr(critique, 'severity'):
+        if hasattr(critique, "severity"):
             return max(0.0, 1.0 - critique.severity)
 
         return 0.5
 
     def _calculate_chart_type_fit(
-        self,
-        chart_config: ChartConfig,
-        data: pd.DataFrame
+        self, chart_config: ChartConfig, data: pd.DataFrame
     ) -> float:
         """Calculate reward for appropriate chart type selection."""
         chart_type = chart_config.chart_type
 
         # Analyze data characteristics
-        numeric_cols = data.select_dtypes(include=['number']).columns
-        categorical_cols = data.select_dtypes(include=['object', 'category']).columns
-        datetime_cols = data.select_dtypes(include=['datetime64']).columns
+        numeric_cols = data.select_dtypes(include=["number"]).columns
+        categorical_cols = data.select_dtypes(include=["object", "category"]).columns
+        datetime_cols = data.select_dtypes(include=["datetime64"]).columns
 
         n_numeric = len(numeric_cols)
         n_categorical = len(categorical_cols)
@@ -184,7 +183,11 @@ class RewardCalculator:
         # Pie charts
         elif chart_type in ["pie", "donut"]:
             if n_categorical > 0:
-                unique_count = data[categorical_cols[0]].nunique() if len(categorical_cols) > 0 else 0
+                unique_count = (
+                    data[categorical_cols[0]].nunique()
+                    if len(categorical_cols) > 0
+                    else 0
+                )
                 if unique_count <= 5:
                     score = 0.8
                 elif unique_count <= 8:
@@ -306,7 +309,14 @@ class RewardCalculator:
             scheme = chart_config.color.scheme.lower()
 
             # Colorblind-friendly schemes
-            colorblind_friendly = ["viridis", "plasma", "cividis", "set1", "set2", "paired"]
+            colorblind_friendly = [
+                "viridis",
+                "plasma",
+                "cividis",
+                "set1",
+                "set2",
+                "paired",
+            ]
             if scheme in colorblind_friendly:
                 score += 0.2
 
@@ -332,31 +342,27 @@ class RewardCalculator:
         return max(0.0, min(1.0, score))
 
     def _apply_modifiers(
-        self,
-        total: float,
-        rewards: Dict[str, float],
-        critique: Optional[Any]
+        self, total: float, rewards: Dict[str, float], critique: Optional[Any]
     ) -> float:
         """Apply bonus/penalty modifiers to total reward."""
         modified = total
 
         # Severe misleading penalty
         if rewards.get("no_misleading", 1.0) < self.config.misleading_penalty_threshold:
-            modified *= (1.0 - self.config.severe_misleading_penalty)
+            modified *= 1.0 - self.config.severe_misleading_penalty
 
         # Perfect chart bonus
         if all(r >= 0.85 for r in rewards.values()):
             modified += self.config.perfect_chart_bonus
 
         # Quick approval bonus
-        if critique and hasattr(critique, 'is_good') and critique.is_good:
+        if critique and hasattr(critique, "is_good") and critique.is_good:
             modified += self.config.quick_approval_bonus
 
         return modified
 
     def get_dimension_breakdown(
-        self,
-        rewards: Dict[str, float]
+        self, rewards: Dict[str, float]
     ) -> Dict[str, Dict[str, Any]]:
         """Get detailed breakdown of reward dimensions."""
         breakdown = {}
