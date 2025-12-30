@@ -401,9 +401,9 @@ def clean_data(
 ) -> pd.DataFrame:
     """便利函數：清洗數據"""
     config = PreprocessingConfig(
-        imputation_method=ImputationMethod.DROP
-        if drop_missing
-        else ImputationMethod.MEAN,
+        imputation_method=(
+            ImputationMethod.DROP if drop_missing else ImputationMethod.MEAN
+        ),
         remove_duplicates=remove_duplicates,
         outlier_method=OutlierMethod.IQR if handle_outliers else OutlierMethod.NONE,
     )
