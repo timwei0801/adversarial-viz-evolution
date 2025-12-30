@@ -1,0 +1,37 @@
+# Linux CUDA requirements (NVIDIA GPU)
+# Install with: pip install -r requirements/linux-cuda.txt
+
+# Include base requirements
+-r base.txt
+
+# ============================================
+# PyTorch with CUDA 12.1 backend
+# ============================================
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=0.16.0
+
+# ============================================
+# CUDA-specific optimizations
+# ============================================
+# vLLM for efficient local LLM inference
+vllm>=0.2.7
+
+# Flash Attention for faster transformer inference
+# Note: Requires CUDA 11.6+ and appropriate GPU
+flash-attn>=2.4.0
+
+# BitsAndBytes for quantization
+bitsandbytes>=0.41.0
+
+# ============================================
+# Multi-GPU training
+# ============================================
+deepspeed>=0.12.0
+
+# ============================================
+# CUDA utilities
+# ============================================
+nvidia-ml-py>=12.535.0
+pynvml>=11.5.0

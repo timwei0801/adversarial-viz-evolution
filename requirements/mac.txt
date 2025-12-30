@@ -1,0 +1,27 @@
+# Mac-specific requirements (Apple Silicon M1/M2/M3/M4)
+# Install with: pip install -r requirements/mac.txt
+
+# Include base requirements
+-r base.txt
+
+# ============================================
+# PyTorch with MPS backend (Apple Silicon GPU)
+# ============================================
+# Note: Install via conda for best MPS support
+# conda install pytorch torchvision torchaudio -c pytorch
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=0.16.0
+
+# ============================================
+# Mac-specific optimizations
+# ============================================
+# MLX for Apple Silicon (optional, for future use)
+# mlx>=0.0.10
+
+# ============================================
+# Additional Mac tools
+# ============================================
+# None currently required
