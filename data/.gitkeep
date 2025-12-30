@@ -1,0 +1,5 @@
+# Data directory
+# raw/ - 原始下載的數據
+# processed/ - 預處理後的數據
+# synthetic/ - 合成數據
+# cache/ - 快取數據
