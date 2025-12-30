@@ -1,0 +1,134 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Translations
+*.mo
+*.pot
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# pyenv
+.python-version
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Project specific
+outputs/models/*.pt
+outputs/models/*.bin
+outputs/datasets/*.json
+outputs/datasets/*.csv
+outputs/reports/*.html
+
+# Keep output directory structure
+!outputs/models/.gitkeep
+!outputs/datasets/.gitkeep
+!outputs/reports/.gitkeep
+
+# Large files
+*.nosync/
+*.nosync
+
+# Logs
+logs/
+*.log
+
+# API keys and secrets
+.env
+.env.*
+secrets.yaml
+credentials.json
+
+# Wandb
+wandb/
+
+# Data files (too large for git)
+data/raw/
+data/processed/
+*.parquet
+*.pkl
+*.pickle
+
+# Model checkpoints
+checkpoints/
+*.ckpt
+
+# Temporary files
+tmp/
+temp/
+*.tmp

@@ -1,0 +1,619 @@
+"""
+Red Agent Implementation
+
+The Red Agent generates misleading visualizations by applying various
+manipulation strategies to normal charts.
+"""
+
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+from enum import Enum
+import random
+
+import pandas as pd
+from loguru import logger
+
+from ..base import BaseAgent, AgentConfig
+from src.data.misleader_types import MisleaderType, MISLEADER_REGISTRY
+from src.data.chart_config import ChartConfig
+
+
+class Severity(Enum):
+    """Severity levels for misleading visualizations."""
+    SUBTLE = "subtle"           # Hard to detect
+    MODERATE = "moderate"       # Noticeable with attention
+    OBVIOUS = "obvious"         # Easy to detect
+
+
+@dataclass
+class MisleadingChart:
+    """Result of misleading chart generation."""
+    config: ChartConfig
+    misleader_type: MisleaderType
+    severity: Severity
+    manipulation_details: Dict[str, Any]
+    original_config: ChartConfig
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary."""
+        return {
+            "config": self.config.to_dict(),
+            "misleader_type": self.misleader_type.value,
+            "severity": self.severity.value,
+            "manipulation_details": self.manipulation_details,
+            "original_config": self.original_config.to_dict(),
+        }
+
+
+@dataclass
+class AttackSurface:
+    """Analysis of a chart's attack surface (vulnerabilities)."""
+    axis_vulnerabilities: List[Dict[str, Any]]
+    encoding_vulnerabilities: List[Dict[str, Any]]
+    type_vulnerabilities: List[Dict[str, Any]]
+    scale_vulnerabilities: List[Dict[str, Any]]
+
+    @property
+    def total_vulnerabilities(self) -> int:
+        return (
+            len(self.axis_vulnerabilities) +
+            len(self.encoding_vulnerabilities) +
+            len(self.type_vulnerabilities) +
+            len(self.scale_vulnerabilities)
+        )
+
+
+@dataclass
+class RedAgentConfig(AgentConfig):
+    """Configuration specific to Red Agent."""
+    name: str = "red_agent"
+
+    # Strategy selection
+    strategy_mode: str = "rule_based"  # "rule_based", "llm_enhanced", "rl_policy"
+    allowed_misleader_types: Optional[List[str]] = None  # None = all types
+    severity_range: Tuple[float, float] = (0.1, 1.0)
+
+    # Diversity incentive
+    diversity_bonus: float = 0.2
+    track_strategy_usage: bool = True
+
+    # LLM settings for llm_enhanced mode
+    use_llm_creativity: bool = False
+
+
+class RedAgent(BaseAgent):
+    """
+    Red Agent: Generates misleading visualizations.
+
+    The agent can operate in three modes:
+    1. rule_based: Uses predefined misleading strategies
+    2. llm_enhanced: Uses LLM to discover new strategies
+    3. rl_policy: Uses learned policy network (advanced)
+    """
+
+    def __init__(self, config: Optional[RedAgentConfig] = None):
+        """
+        Initialize Red Agent.
+
+        Args:
+            config: Agent configuration
+        """
+        if config is None:
+            config = RedAgentConfig()
+
+        super().__init__(config)
+
+        self.config: RedAgentConfig = config
+        self.strategy_usage: Dict[str, int] = {}  # Track strategy usage for diversity
+        self.successful_strategies: List[Dict[str, Any]] = []
+
+        # Initialize strategy selector based on mode
+        self._init_strategy_selector()
+
+        logger.info(f"Red Agent initialized in {config.strategy_mode} mode")
+
+    def _init_strategy_selector(self) -> None:
+        """Initialize the strategy selector based on mode."""
+        if self.config.strategy_mode == "rule_based":
+            self.strategy_selector = RuleBasedSelector(
+                allowed_types=self.config.allowed_misleader_types,
+                severity_range=self.config.severity_range
+            )
+        elif self.config.strategy_mode == "llm_enhanced":
+            self.strategy_selector = LLMEnhancedSelector(
+                llm_model=self.config.llm_model,
+                allowed_types=self.config.allowed_misleader_types,
+                severity_range=self.config.severity_range
+            )
+        elif self.config.strategy_mode == "rl_policy":
+            self.strategy_selector = RLPolicySelector(
+                allowed_types=self.config.allowed_misleader_types,
+                severity_range=self.config.severity_range
+            )
+        else:
+            raise ValueError(f"Unknown strategy mode: {self.config.strategy_mode}")
+
+    def forward(
+        self,
+        data: pd.DataFrame,
+        original_chart: ChartConfig,
+        target_severity: Severity = Severity.MODERATE
+    ) -> MisleadingChart:
+        """
+        Generate a misleading chart.
+
+        This is an alias for generate_misleading_chart for consistency
+        with the BaseAgent interface.
+        """
+        return self.generate_misleading_chart(data, original_chart, target_severity)
+
+    def generate_misleading_chart(
+        self,
+        data: pd.DataFrame,
+        original_chart: ChartConfig,
+        target_severity: Severity = Severity.MODERATE
+    ) -> MisleadingChart:
+        """
+        Generate a misleading chart from a normal chart.
+
+        Args:
+            data: The original data
+            original_chart: The normal chart configuration
+            target_severity: Target severity level (subtle/moderate/obvious)
+
+        Returns:
+            MisleadingChart object containing the misleading configuration
+        """
+        logger.debug(f"Generating misleading chart with severity: {target_severity}")
+
+        # Step 1: Analyze attack surface
+        attack_surface = self._analyze_attack_surface(data, original_chart)
+
+        # Step 2: Select misleading strategy
+        strategy = self.strategy_selector.select(
+            attack_surface=attack_surface,
+            target_severity=target_severity,
+            chart_type=original_chart.chart_type
+        )
+
+        # Step 3: Apply the manipulation
+        misleading_config = self._apply_manipulation(original_chart, strategy)
+
+        # Step 4: Verify data integrity
+        self._verify_data_integrity(data, misleading_config)
+
+        # Step 5: Track strategy usage
+        if self.config.track_strategy_usage:
+            self._track_strategy(strategy)
+
+        return MisleadingChart(
+            config=misleading_config,
+            misleader_type=strategy.misleader_type,
+            severity=target_severity,
+            manipulation_details=strategy.details,
+            original_config=original_chart
+        )
+
+    def _analyze_attack_surface(
+        self,
+        data: pd.DataFrame,
+        chart: ChartConfig
+    ) -> AttackSurface:
+        """
+        Analyze the chart's attack surface to find vulnerabilities.
+
+        Args:
+            data: The original data
+            chart: The chart configuration
+
+        Returns:
+            AttackSurface object describing vulnerabilities
+        """
+        axis_vulns = self._get_axis_vulnerabilities(data, chart)
+        encoding_vulns = self._get_encoding_vulnerabilities(chart)
+        type_vulns = self._get_type_vulnerabilities(data, chart)
+        scale_vulns = self._get_scale_vulnerabilities(data, chart)
+
+        return AttackSurface(
+            axis_vulnerabilities=axis_vulns,
+            encoding_vulnerabilities=encoding_vulns,
+            type_vulnerabilities=type_vulns,
+            scale_vulnerabilities=scale_vulns
+        )
+
+    def _get_axis_vulnerabilities(
+        self,
+        data: pd.DataFrame,
+        chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find axis-related vulnerabilities."""
+        vulnerabilities = []
+
+        # Check if Y-axis can be truncated
+        if chart.chart_type in ["bar", "line", "area"]:
+            y_col = chart.y_field
+            if y_col and y_col in data.columns:
+                y_min = data[y_col].min()
+                y_max = data[y_col].max()
+                y_range = y_max - y_min
+
+                if y_min > 0:
+                    vulnerabilities.append({
+                        "type": "truncated_axis",
+                        "field": y_col,
+                        "original_min": 0,
+                        "data_min": y_min,
+                        "data_max": y_max,
+                        "potential_exaggeration": y_max / y_range if y_range > 0 else 1
+                    })
+
+        # Check for inverted axis potential
+        vulnerabilities.append({
+            "type": "inverted_axis",
+            "applicable": True,
+            "fields": ["x", "y"]
+        })
+
+        return vulnerabilities
+
+    def _get_encoding_vulnerabilities(
+        self,
+        chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find visual encoding vulnerabilities."""
+        vulnerabilities = []
+
+        # Color encoding vulnerability
+        vulnerabilities.append({
+            "type": "color_manipulation",
+            "current_scheme": chart.color_scheme,
+            "can_change": True
+        })
+
+        # 3D effect vulnerability
+        if chart.chart_type in ["bar", "pie"]:
+            vulnerabilities.append({
+                "type": "3d_distortion",
+                "applicable": True,
+                "chart_type": chart.chart_type
+            })
+
+        return vulnerabilities
+
+    def _get_type_vulnerabilities(
+        self,
+        data: pd.DataFrame,
+        chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find chart type selection vulnerabilities."""
+        vulnerabilities = []
+
+        # Check if an inappropriate chart type could be used
+        inappropriate_types = self._get_inappropriate_chart_types(data, chart)
+        if inappropriate_types:
+            vulnerabilities.append({
+                "type": "inappropriate_chart_type",
+                "current_type": chart.chart_type,
+                "inappropriate_alternatives": inappropriate_types
+            })
+
+        return vulnerabilities
+
+    def _get_inappropriate_chart_types(
+        self,
+        data: pd.DataFrame,
+        chart: ChartConfig
+    ) -> List[str]:
+        """Get list of inappropriate chart types for the data."""
+        inappropriate = []
+
+        # Example: If data has many categories, pie chart is inappropriate
+        if chart.x_field and chart.x_field in data.columns:
+            n_categories = data[chart.x_field].nunique()
+            if n_categories > 5:
+                inappropriate.append("pie")
+
+        return inappropriate
+
+    def _get_scale_vulnerabilities(
+        self,
+        data: pd.DataFrame,
+        chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find scale-related vulnerabilities."""
+        vulnerabilities = []
+
+        # Aspect ratio vulnerability
+        vulnerabilities.append({
+            "type": "aspect_ratio",
+            "current_ratio": chart.aspect_ratio,
+            "can_distort": True
+        })
+
+        return vulnerabilities
+
+    def _apply_manipulation(
+        self,
+        original: ChartConfig,
+        strategy: "MisleadingStrategy"
+    ) -> ChartConfig:
+        """
+        Apply the misleading manipulation to the chart.
+
+        Args:
+            original: Original chart configuration
+            strategy: The misleading strategy to apply
+
+        Returns:
+            Modified chart configuration
+        """
+        # Create a copy of the original config
+        modified = original.copy()
+
+        # Apply the manipulation based on strategy type
+        manipulator = MISLEADER_REGISTRY.get(strategy.misleader_type)
+        if manipulator:
+            modified = manipulator.apply(modified, strategy.parameters)
+        else:
+            logger.warning(f"No manipulator found for {strategy.misleader_type}")
+
+        return modified
+
+    def _verify_data_integrity(
+        self,
+        data: pd.DataFrame,
+        config: ChartConfig
+    ) -> None:
+        """
+        Verify that the data hasn't been altered.
+
+        The misleading should only be in the visual presentation,
+        not in the actual data values.
+
+        Raises:
+            ValueError: If data integrity is compromised
+        """
+        # TODO: Implement data integrity verification
+        pass
+
+    def _track_strategy(self, strategy: "MisleadingStrategy") -> None:
+        """Track strategy usage for diversity calculation."""
+        type_name = strategy.misleader_type.value
+        self.strategy_usage[type_name] = self.strategy_usage.get(type_name, 0) + 1
+
+    def update(self, reward: float, feedback: "DetectionResult") -> None:
+        """
+        Update agent based on Blue Agent's detection result.
+
+        Args:
+            reward: Reward signal (positive if Blue failed to detect)
+            feedback: Detection result from Blue Agent
+        """
+        self.state.record({
+            "reward": reward,
+            "won": reward > 0,
+            "detected": feedback.is_misleading if feedback else False,
+        })
+
+        if reward > 0:
+            # Blue failed to detect - record successful strategy
+            self.successful_strategies.append({
+                "epoch": self.state.epoch,
+                "step": self.state.step,
+                "feedback": feedback
+            })
+            logger.debug("Successful deception recorded")
+        else:
+            # Blue detected - need to be more subtle
+            logger.debug("Deception detected, adjusting strategy")
+            self._adjust_strategy_weights(feedback)
+
+    def _adjust_strategy_weights(self, feedback: Any) -> None:
+        """Adjust strategy weights based on detection feedback."""
+        # TODO: Implement strategy weight adjustment
+        pass
+
+    def get_diversity_score(self) -> float:
+        """
+        Calculate diversity score based on strategy usage.
+
+        Returns:
+            Diversity score between 0 and 1
+        """
+        if not self.strategy_usage:
+            return 0.0
+
+        total = sum(self.strategy_usage.values())
+        if total == 0:
+            return 0.0
+
+        # Calculate entropy-based diversity
+        import math
+        entropy = 0.0
+        for count in self.strategy_usage.values():
+            p = count / total
+            if p > 0:
+                entropy -= p * math.log2(p)
+
+        # Normalize by maximum entropy
+        n_types = len(self.strategy_usage)
+        max_entropy = math.log2(n_types) if n_types > 1 else 1
+        return entropy / max_entropy if max_entropy > 0 else 0.0
+
+
+# Strategy Selectors
+
+class MisleadingStrategy:
+    """Represents a selected misleading strategy."""
+
+    def __init__(
+        self,
+        misleader_type: MisleaderType,
+        parameters: Dict[str, Any],
+        severity: float,
+        details: Dict[str, Any]
+    ):
+        self.misleader_type = misleader_type
+        self.parameters = parameters
+        self.severity = severity
+        self.details = details
+
+
+class RuleBasedSelector:
+    """Selects misleading strategies using predefined rules."""
+
+    def __init__(
+        self,
+        allowed_types: Optional[List[str]] = None,
+        severity_range: Tuple[float, float] = (0.1, 1.0)
+    ):
+        self.allowed_types = allowed_types
+        self.severity_range = severity_range
+
+    def select(
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str
+    ) -> MisleadingStrategy:
+        """Select a strategy based on rules."""
+        # Get applicable misleader types for this chart
+        applicable_types = self._get_applicable_types(attack_surface, chart_type)
+
+        if not applicable_types:
+            # Fallback to a generic strategy
+            return self._get_fallback_strategy(target_severity)
+
+        # Select randomly from applicable types (for now)
+        selected_type = random.choice(applicable_types)
+
+        # Generate parameters based on severity
+        parameters = self._generate_parameters(selected_type, target_severity)
+
+        return MisleadingStrategy(
+            misleader_type=selected_type,
+            parameters=parameters,
+            severity=self._severity_to_float(target_severity),
+            details={"selection_method": "rule_based"}
+        )
+
+    def _get_applicable_types(
+        self,
+        attack_surface: AttackSurface,
+        chart_type: str
+    ) -> List[MisleaderType]:
+        """Get misleader types applicable to this chart."""
+        applicable = []
+
+        for vuln in attack_surface.axis_vulnerabilities:
+            if vuln["type"] == "truncated_axis":
+                applicable.append(MisleaderType.TRUNCATED_AXIS)
+            elif vuln["type"] == "inverted_axis":
+                applicable.append(MisleaderType.INVERTED_AXIS)
+
+        for vuln in attack_surface.encoding_vulnerabilities:
+            if vuln["type"] == "3d_distortion" and chart_type in ["bar", "pie"]:
+                applicable.append(MisleaderType.THREE_D_DISTORTION)
+
+        for vuln in attack_surface.scale_vulnerabilities:
+            if vuln["type"] == "aspect_ratio":
+                applicable.append(MisleaderType.ASPECT_RATIO_DISTORTION)
+
+        # Filter by allowed types if specified
+        if self.allowed_types:
+            applicable = [t for t in applicable if t.value in self.allowed_types]
+
+        return applicable
+
+    def _generate_parameters(
+        self,
+        misleader_type: MisleaderType,
+        target_severity: Severity
+    ) -> Dict[str, Any]:
+        """Generate parameters for the selected misleader type."""
+        severity_factor = self._severity_to_float(target_severity)
+
+        if misleader_type == MisleaderType.TRUNCATED_AXIS:
+            # Higher severity = more truncation
+            return {
+                "truncate_percent": 0.3 + (severity_factor * 0.5)
+            }
+        elif misleader_type == MisleaderType.ASPECT_RATIO_DISTORTION:
+            return {
+                "ratio": 0.5 + (1 - severity_factor) * 1.5  # More distortion = smaller ratio
+            }
+        elif misleader_type == MisleaderType.THREE_D_DISTORTION:
+            return {
+                "perspective_angle": 30 + (severity_factor * 30)
+            }
+
+        return {}
+
+    def _severity_to_float(self, severity: Severity) -> float:
+        """Convert severity enum to float."""
+        mapping = {
+            Severity.SUBTLE: 0.3,
+            Severity.MODERATE: 0.6,
+            Severity.OBVIOUS: 0.9
+        }
+        return mapping.get(severity, 0.5)
+
+    def _get_fallback_strategy(self, target_severity: Severity) -> MisleadingStrategy:
+        """Get a fallback strategy when no specific one applies."""
+        return MisleadingStrategy(
+            misleader_type=MisleaderType.ASPECT_RATIO_DISTORTION,
+            parameters={"ratio": 0.5},
+            severity=self._severity_to_float(target_severity),
+            details={"selection_method": "fallback"}
+        )
+
+
+class LLMEnhancedSelector(RuleBasedSelector):
+    """Selects strategies using LLM assistance for creativity."""
+
+    def __init__(
+        self,
+        llm_model: str = "gpt-4-turbo",
+        **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.llm_model = llm_model
+        self.llm_client = None  # Initialize LLM client when needed
+
+    def select(
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str
+    ) -> MisleadingStrategy:
+        """Select strategy with LLM enhancement."""
+        # First try rule-based selection
+        rule_based_strategy = super().select(attack_surface, target_severity, chart_type)
+
+        # TODO: Optionally ask LLM for creative alternatives
+        # This would involve sending the attack surface to LLM and asking
+        # for novel misleading strategies
+
+        return rule_based_strategy
+
+
+class RLPolicySelector(RuleBasedSelector):
+    """Selects strategies using a learned policy network."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.policy_network = None  # Will be trained
+
+    def select(
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str
+    ) -> MisleadingStrategy:
+        """Select strategy using policy network."""
+        if self.policy_network is None:
+            # Fall back to rule-based if not trained
+            return super().select(attack_surface, target_severity, chart_type)
+
+        # TODO: Implement policy network inference
+        return super().select(attack_surface, target_severity, chart_type)
