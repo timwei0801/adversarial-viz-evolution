@@ -497,9 +497,14 @@ class AltairRenderer(BaseRenderer):
         if config.interactive and options.output_format == OutputFormat.HTML:
             chart = chart.interactive()
 
-        # Tooltip
+        # Tooltip - use all columns as tooltip
         if config.tooltip:
-            chart = chart.encode(tooltip=alt.Tooltip(":*"))
+            chart = chart.encode(tooltip=alt.value(None))  # Reset, then use all fields
+            # Enable default tooltips by using all available fields
+            all_fields = [config.x_field, config.y_field]
+            if config.color_field:
+                all_fields.append(config.color_field)
+            chart = chart.encode(tooltip=[f"{f}:N" for f in all_fields if f])
 
         return chart
 

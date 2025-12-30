@@ -79,7 +79,7 @@ Issues = "https://github.com/timwei0801/adversarial-viz-evolution/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["src", "src.*"]
 
 [tool.setuptools.package-data]
 "*" = ["*.yaml", "*.yml", "*.json"]

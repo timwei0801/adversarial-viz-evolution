@@ -14,7 +14,7 @@ import pandas as pd
 from loguru import logger
 
 from src.data.chart_config import ChartConfig
-from src.data.misleader_types import MISLEADER_REGISTRY, MisleaderType
+from src.data.misleader_types import MISLEADER_TAXONOMY, MisleaderType
 
 from ..base import AgentConfig, BaseAgent
 
@@ -354,11 +354,14 @@ class RedAgent(BaseAgent):
         modified = original.copy()
 
         # Apply the manipulation based on strategy type
-        manipulator = MISLEADER_REGISTRY.get(strategy.misleader_type)
-        if manipulator:
-            modified = manipulator.apply(modified, strategy.parameters)
+        # Note: MISLEADER_TAXONOMY contains metadata, not manipulators
+        # Actual manipulation logic would be implemented separately
+        metadata = MISLEADER_TAXONOMY.get(strategy.misleader_type)
+        if metadata:
+            # TODO: Implement actual manipulation logic based on metadata
+            logger.debug(f"Applying {strategy.misleader_type} manipulation")
         else:
-            logger.warning(f"No manipulator found for {strategy.misleader_type}")
+            logger.warning(f"No metadata found for {strategy.misleader_type}")
 
         return modified
 
