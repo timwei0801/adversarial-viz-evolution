@@ -14,9 +14,10 @@ import pandas as pd
 from loguru import logger
 
 from src.data.chart_config import ChartConfig
-from src.data.misleader_types import MISLEADER_TAXONOMY, MisleaderType
+from src.data.misleader_types import MisleaderType
 
 from ..base import AgentConfig, BaseAgent
+from .manipulators import get_manipulator
 
 if TYPE_CHECKING:
     from ..blue_agent import DetectionResult
@@ -185,7 +186,9 @@ class RedAgent(BaseAgent):
         )
 
         # Step 3: Apply the manipulation
-        misleading_config = self._apply_manipulation(original_chart, strategy)
+        misleading_config, manipulation_details = self._apply_manipulation(
+            original_chart, strategy, data
+        )
 
         # Step 4: Verify data integrity
         self._verify_data_integrity(data, misleading_config)
@@ -194,11 +197,14 @@ class RedAgent(BaseAgent):
         if self.config.track_strategy_usage:
             self._track_strategy(strategy)
 
+        # Merge strategy details with manipulation details
+        combined_details = {**strategy.details, **manipulation_details}
+
         return MisleadingChart(
             config=misleading_config,
             misleader_type=strategy.misleader_type,
             severity=target_severity,
-            manipulation_details=strategy.details,
+            manipulation_details=combined_details,
             original_config=original_chart,
         )
 
@@ -267,10 +273,11 @@ class RedAgent(BaseAgent):
         vulnerabilities = []
 
         # Color encoding vulnerability
+        current_scheme = chart.color.scheme if chart.color else "default"
         vulnerabilities.append(
             {
                 "type": "color_manipulation",
-                "current_scheme": chart.color_scheme,
+                "current_scheme": current_scheme,
                 "can_change": True,
             }
         )
@@ -338,32 +345,66 @@ class RedAgent(BaseAgent):
         return vulnerabilities
 
     def _apply_manipulation(
-        self, original: ChartConfig, strategy: "MisleadingStrategy"
-    ) -> ChartConfig:
+        self,
+        original: ChartConfig,
+        strategy: "MisleadingStrategy",
+        data: Optional[pd.DataFrame] = None,
+    ) -> Tuple[ChartConfig, Dict[str, Any]]:
         """
         Apply the misleading manipulation to the chart.
 
         Args:
             original: Original chart configuration
             strategy: The misleading strategy to apply
+            data: The data being visualized (needed for some manipulations)
 
         Returns:
-            Modified chart configuration
+            Tuple of (modified_config, manipulation_details)
         """
-        # Create a copy of the original config
-        modified = original.copy()
+        # Get the appropriate manipulator
+        manipulator = get_manipulator(strategy.misleader_type)
 
-        # Apply the manipulation based on strategy type
-        # Note: MISLEADER_TAXONOMY contains metadata, not manipulators
-        # Actual manipulation logic would be implemented separately
-        metadata = MISLEADER_TAXONOMY.get(strategy.misleader_type)
-        if metadata:
-            # TODO: Implement actual manipulation logic based on metadata
-            logger.debug(f"Applying {strategy.misleader_type} manipulation")
+        if manipulator is None:
+            # No manipulator implemented for this type yet
+            logger.warning(
+                f"No manipulator implemented for {strategy.misleader_type}. "
+                f"Using passthrough."
+            )
+            return original.copy(), {"status": "no_manipulator", "applied": False}
+
+        # Validate that the manipulation is applicable
+        if data is None:
+            data = pd.DataFrame()  # Empty dataframe for validation
+
+        if not manipulator.validate(original, data):
+            logger.warning(
+                f"Manipulation {strategy.misleader_type} not applicable to this chart"
+            )
+            return original.copy(), {"status": "not_applicable", "applied": False}
+
+        # Apply the manipulation
+        modified_config, result = manipulator.apply(
+            config=original,
+            data=data,
+            severity=strategy.severity,
+        )
+
+        if result.success:
+            logger.debug(
+                f"Applied {strategy.misleader_type} manipulation: {result.description}"
+            )
+            return modified_config, {
+                "status": "success",
+                "applied": True,
+                "result": result.to_dict(),
+            }
         else:
-            logger.warning(f"No metadata found for {strategy.misleader_type}")
-
-        return modified
+            logger.warning(f"Manipulation failed: {result.description}")
+            return original.copy(), {
+                "status": "failed",
+                "applied": False,
+                "reason": result.description,
+            }
 
     def _verify_data_integrity(self, data: pd.DataFrame, config: ChartConfig) -> None:
         """

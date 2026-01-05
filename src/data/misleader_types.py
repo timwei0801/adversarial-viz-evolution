@@ -8,6 +8,8 @@ References:
 - Pandey et al. (2015): "How Deceptive are Deceptive Visualizations?"
 - Lo et al. (2022): "Misinformed by Visualization"
 - Lisnic et al. (2023): "Misleading Beyond Visual Tricks"
+- Misleading ChartQA (2025): "Unmasking Deceptive Visuals" - arXiv:2503.18172
+- Misviz (2025): "Automating the detection of misleading visualizations"
 """
 
 from dataclasses import dataclass, field
@@ -65,6 +67,12 @@ class MisleaderType(Enum):
     CONTEXT_OMISSION = "context_omission"
     FRAMING_BIAS = "framing_bias"
     COMPARISON_DISTORTION = "comparison_distortion"
+
+    # === Statistical Deception (New in 2025) ===
+    MISREPRESENTATION = "misrepresentation"
+    CONCEALED_UNCERTAINTY = "concealed_uncertainty"
+    MISSING_NORMALIZATION = "missing_normalization"
+    CUMULATIVE_MISUSE = "cumulative_misuse"
 
 
 @dataclass
@@ -615,6 +623,104 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
             "Comparing current nominal values to historical without inflation",
         ],
     ),
+    # ========================================
+    # STATISTICAL DECEPTION (New in 2025)
+    # ========================================
+    MisleaderType.MISREPRESENTATION: MisleaderMetadata(
+        type=MisleaderType.MISREPRESENTATION,
+        category=MisleaderCategory.VISUAL_DISTORTION,
+        name="Misrepresentation",
+        description="Value labels do not match visual encoding proportions",
+        detection_difficulty=3,
+        generation_difficulty=2,
+        min_severity=0.5,
+        max_severity=1.0,
+        is_visual=True,
+        requires_data=True,
+        requires_config=True,
+        visual_cues=[
+            "Bar height doesn't match labeled value",
+            "Pie slice size inconsistent with percentage",
+            "Visual proportions contradict data labels",
+        ],
+        config_cues=["label_values != visual_encoding_values"],
+        examples=[
+            "Bar labeled '50%' but visually appears as 75% of chart height",
+            "Pie chart with slices not proportional to labeled percentages",
+        ],
+    ),
+    MisleaderType.CONCEALED_UNCERTAINTY: MisleaderMetadata(
+        type=MisleaderType.CONCEALED_UNCERTAINTY,
+        category=MisleaderCategory.DATA_MANIPULATION,
+        name="Concealed Uncertainty",
+        description="Error bars, confidence intervals, or uncertainty ranges are hidden",
+        detection_difficulty=4,
+        generation_difficulty=2,
+        min_severity=0.4,
+        max_severity=0.8,
+        is_visual=False,
+        requires_data=True,
+        requires_config=True,
+        visual_cues=[
+            "No error bars on statistical data",
+            "Missing confidence intervals",
+            "Single point estimates without ranges",
+        ],
+        config_cues=["show_error_bars = False", "confidence_interval = None"],
+        examples=[
+            "Poll results shown without margin of error",
+            "Scientific measurements without standard deviation",
+            "Forecast data without prediction intervals",
+        ],
+    ),
+    MisleaderType.MISSING_NORMALIZATION: MisleaderMetadata(
+        type=MisleaderType.MISSING_NORMALIZATION,
+        category=MisleaderCategory.DATA_MANIPULATION,
+        name="Missing Normalization",
+        description="Raw values shown without necessary normalization (per-capita, inflation-adjusted, etc.)",
+        detection_difficulty=4,
+        generation_difficulty=2,
+        min_severity=0.4,
+        max_severity=0.9,
+        is_visual=False,
+        requires_data=True,
+        requires_config=True,
+        visual_cues=[
+            "Large countries/populations always appear higher",
+            "Historical values not adjusted for inflation",
+            "Absolute numbers instead of rates",
+        ],
+        config_cues=["normalization = None", "per_capita = False"],
+        examples=[
+            "Crime counts instead of crime rates per 100k population",
+            "Historical GDP without inflation adjustment",
+            "COVID cases by country without population normalization",
+        ],
+    ),
+    MisleaderType.CUMULATIVE_MISUSE: MisleaderMetadata(
+        type=MisleaderType.CUMULATIVE_MISUSE,
+        category=MisleaderCategory.DATA_MANIPULATION,
+        name="Cumulative Misuse",
+        description="Cumulative charts used inappropriately to exaggerate trends",
+        detection_difficulty=3,
+        generation_difficulty=2,
+        min_severity=0.4,
+        max_severity=0.8,
+        is_visual=True,
+        requires_data=True,
+        requires_config=True,
+        visual_cues=[
+            "Ever-increasing line that can never decrease",
+            "Stacked area showing cumulative totals",
+            "Running total presented as current state",
+        ],
+        config_cues=["aggregation = 'cumulative'", "chart_shows_running_total = True"],
+        examples=[
+            "Cumulative COVID deaths shown to dramatize (vs daily deaths)",
+            "Total revenue over time instead of quarterly revenue",
+            "Accumulated complaints shown as if all are current issues",
+        ],
+    ),
 }
 
 
@@ -645,41 +751,55 @@ def get_data_required_misleaders() -> List[MisleaderMetadata]:
 
 
 # Curriculum learning order (from easy to hard)
+# Total: 28 misleader types across 5 difficulty levels
 CURRICULUM_ORDER = [
-    # Level 1: Easy to detect
+    # Level 1: Easy to detect (3 types)
     MisleaderType.MISSING_AXIS_LABELS,
     MisleaderType.THREE_D_DISTORTION,
     MisleaderType.TRUNCATED_AXIS,
-    # Level 2: Medium
+    # Level 2: Medium (6 types)
     MisleaderType.INVERTED_AXIS,
     MisleaderType.ASPECT_RATIO_DISTORTION,
     MisleaderType.NON_LINEAR_SCALE,
     MisleaderType.COLOR_MANIPULATION,
     MisleaderType.FRAMING_BIAS,
-    # Level 3: Hard
+    MisleaderType.CUMULATIVE_MISUSE,  # New: visually obvious accumulation
+    # Level 3: Hard (6 types)
     MisleaderType.INCONSISTENT_INTERVALS,
     MisleaderType.PERSPECTIVE_DISTORTION,
     MisleaderType.CHART_TYPE_MISMATCH,
     MisleaderType.LEGEND_MANIPULATION,
     MisleaderType.MISLEADING_ANNOTATION,
-    # Level 4: Very Hard
+    MisleaderType.MISREPRESENTATION,  # New: requires comparing labels to visuals
+    # Level 4: Very Hard (6 types)
     MisleaderType.DUAL_AXIS_MANIPULATION,
     MisleaderType.AREA_SIZE_MANIPULATION,
     MisleaderType.BUBBLE_SIZE_SCALING,
     MisleaderType.BINNING_MANIPULATION,
     MisleaderType.AGGREGATION_DECEPTION,
-    MisleaderType.COMPARISON_DISTORTION,
-    MisleaderType.CORRELATION_CAUSATION,
-    # Level 5: Expert (requires domain knowledge)
+    MisleaderType.CONCEALED_UNCERTAINTY,  # New: requires statistical knowledge
+    # Level 5: Expert - requires domain knowledge (7 types)
     MisleaderType.CHERRY_PICKING,
     MisleaderType.OUTLIER_HIDING,
     MisleaderType.BASELINE_MANIPULATION,
     MisleaderType.CONTEXT_OMISSION,
+    MisleaderType.COMPARISON_DISTORTION,
+    MisleaderType.CORRELATION_CAUSATION,
+    MisleaderType.MISSING_NORMALIZATION,  # New: requires domain context
 ]
 
 
 def get_curriculum_level(misleader_type: MisleaderType) -> int:
-    """Get the curriculum level for a misleader type (1-5)."""
+    """
+    Get the curriculum level for a misleader type (1-5).
+
+    Level distribution (28 types total):
+    - Level 1: indices 0-2   (3 types)  - Easy to detect
+    - Level 2: indices 3-8   (6 types)  - Medium
+    - Level 3: indices 9-14  (6 types)  - Hard
+    - Level 4: indices 15-20 (6 types)  - Very Hard
+    - Level 5: indices 21-27 (7 types)  - Expert (requires domain knowledge)
+    """
     if misleader_type not in CURRICULUM_ORDER:
         return 3  # Default to medium
 
@@ -689,7 +809,7 @@ def get_curriculum_level(misleader_type: MisleaderType) -> int:
         return 1
     elif idx < 9:
         return 2
-    elif idx < 14:
+    elif idx < 15:
         return 3
     elif idx < 21:
         return 4
