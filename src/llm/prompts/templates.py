@@ -93,36 +93,169 @@ Provide a structured analysis.""",
         variables=["content", "focus_points"],
     )
 
-    # ========== Red Agent 模板 (M1 開發時填充) ==========
+    # ========== Red Agent 模板 ==========
+
+    RED_AGENT_SYSTEM = PromptTemplateItem(
+        name="RED_AGENT_SYSTEM",
+        category=PromptCategory.RED_AGENT,
+        template="""You are an expert in visualization deception techniques.
+Your role is to analyze charts and identify ways they can be manipulated to mislead viewers.
+
+You have deep knowledge of:
+- Axis manipulation (truncation, inversion, non-linear scales)
+- Visual distortions (3D effects, aspect ratio, size encoding)
+- Design deceptions (color manipulation, misleading annotations)
+- Cognitive exploitations (framing bias, context omission)
+
+Your analysis should be thorough but focused on actionable manipulation strategies.
+Always consider the trade-off between deception effectiveness and detection risk.""",
+        description="Red Agent 系統提示",
+        variables=[],
+    )
 
     RED_AGENT_ANALYZE_ATTACK_SURFACE = PromptTemplateItem(
         name="RED_AGENT_ANALYZE_ATTACK_SURFACE",
         category=PromptCategory.RED_AGENT,
-        template="""[待 M1 開發時實作]
+        template="""Analyze this chart configuration for manipulation opportunities.
 
-分析圖表的攻擊面，找出可以操縱的視覺元素。
+## Chart Information
+- Type: {chart_type}
+- Title: {title}
+- X-axis: {x_field} (range: {x_range})
+- Y-axis: {y_field} (range: {y_range})
+- Data points: {n_points}
 
-圖表類型：{chart_type}
-數據摘要：{data_summary}
-當前配置：{current_config}
-""",
+## Data Statistics
+{data_stats}
+
+## Current Configuration
+{config_json}
+
+## Available Manipulators
+{available_manipulators}
+
+## Task
+Analyze the chart's attack surface and identify:
+1. Which axis manipulations would be most effective
+2. What visual distortions could deceive viewers
+3. Which design elements could be manipulated
+4. The overall vulnerability score (0-1)
+
+Respond with a JSON object:
+{{{{
+    "axis_vulnerabilities": [
+        {{{{"type": "string", "severity_potential": 0.0-1.0, "reason": "string"}}}}
+    ],
+    "visual_vulnerabilities": [
+        {{{{"type": "string", "severity_potential": 0.0-1.0, "reason": "string"}}}}
+    ],
+    "design_vulnerabilities": [
+        {{{{"type": "string", "severity_potential": 0.0-1.0, "reason": "string"}}}}
+    ],
+    "recommended_attacks": ["strategy1", "strategy2"],
+    "vulnerability_score": 0.0-1.0,
+    "analysis_reasoning": "detailed explanation"
+}}}}""",
         description="Red Agent 攻擊面分析模板",
-        variables=["chart_type", "data_summary", "current_config"],
+        variables=[
+            "chart_type",
+            "title",
+            "x_field",
+            "y_field",
+            "x_range",
+            "y_range",
+            "n_points",
+            "data_stats",
+            "config_json",
+            "available_manipulators",
+        ],
     )
 
     RED_AGENT_SELECT_STRATEGY = PromptTemplateItem(
         name="RED_AGENT_SELECT_STRATEGY",
         category=PromptCategory.RED_AGENT,
-        template="""[待 M1 開發時實作]
+        template="""Based on the attack surface analysis, select the best manipulation strategy.
 
-根據攻擊面分析，選擇最有效的誤導策略。
+## Attack Surface Analysis
+{attack_surface_json}
 
-可用策略：{available_strategies}
-攻擊面分析：{attack_surface}
-目標嚴重度：{target_severity}
-""",
+## Target Severity Level
+{target_severity} ({severity_description})
+
+## Constraints
+- Must evade detection at curriculum level {curriculum_level}
+- Available manipulators: {available_manipulators}
+- Chart type: {chart_type}
+
+## Performance History
+{performance_history}
+
+## Task
+Select and combine strategies to achieve the target severity while minimizing detection risk.
+
+Respond with a JSON object:
+{{{{
+    "primary_strategy": "MISLEADER_TYPE_NAME",
+    "secondary_strategies": ["TYPE1", "TYPE2"],
+    "recommended_severity": 0.0-1.0,
+    "combination_rationale": "why these strategies work together",
+    "expected_deception_level": "subtle|moderate|obvious",
+    "detection_evasion_tips": ["tip1", "tip2"],
+    "confidence": 0.0-1.0
+}}}}""",
         description="Red Agent 策略選擇模板",
-        variables=["available_strategies", "attack_surface", "target_severity"],
+        variables=[
+            "attack_surface_json",
+            "target_severity",
+            "severity_description",
+            "curriculum_level",
+            "available_manipulators",
+            "chart_type",
+            "performance_history",
+        ],
+    )
+
+    RED_AGENT_CREATIVE_STRATEGY = PromptTemplateItem(
+        name="RED_AGENT_CREATIVE_STRATEGY",
+        category=PromptCategory.RED_AGENT,
+        template="""Generate a creative misleading strategy for this specific scenario.
+
+## Chart Context
+- Type: {chart_type}
+- Message to convey: {intended_message}
+- Data trend: {data_trend}
+
+## Constraints
+- Target severity: {target_severity}
+- Must appear legitimate at first glance
+- Should exploit cognitive biases
+
+## Task
+Design a multi-layered deception that:
+1. Uses a primary visual manipulation
+2. Adds subtle secondary effects
+3. Frames the message to bias interpretation
+
+Respond with a detailed strategy in JSON format:
+{{{{
+    "primary_manipulation": {{{{
+        "type": "MISLEADER_TYPE",
+        "parameters": {{{{}}}},
+        "visual_effect": "description"
+    }}}},
+    "secondary_effects": [
+        {{{{"type": "MISLEADER_TYPE", "subtle_application": "description"}}}}
+    ],
+    "framing_strategy": {{{{
+        "title_bias": "string",
+        "annotation_placement": "string",
+        "color_psychology": "string"
+    }}}},
+    "cognitive_exploits": ["exploit1", "exploit2"],
+    "overall_narrative": "how all elements work together"
+}}}}""",
+        description="Red Agent 創意策略生成模板",
+        variables=["chart_type", "intended_message", "data_trend", "target_severity"],
     )
 
     # ========== Blue Agent 模板 (M2 開發時填充) ==========
