@@ -135,3 +135,7 @@ checkpoints/
 tmp/
 temp/
 *.tmp
+
+# Development documentation (personal notes, not for version control)
+docs/development/
+!docs/development/.gitkeep
