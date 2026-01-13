@@ -7,6 +7,28 @@ and data loading/processing utilities.
 
 from .chart_config import AnnotationConfig, AxisConfig, ChartConfig, ColorConfig
 
+# Misleading dataset generation
+from .dataset_generator import (
+    ChartConfigGenerator,
+    DatasetStatistics,
+    GenerationConfig,
+    MisleadingChartSample,
+    MisleadingDataset,
+    MisleadingDatasetGenerator,
+    SampleMetadata,
+    generate_misleading_dataset,
+)
+
+# Dataset statistics and splitting
+from .dataset_statistics import DatasetAnalyzer
+from .dataset_statistics import DatasetSplitter as MisleadingDatasetSplitter
+from .dataset_statistics import analyze_dataset, split_dataset
+
+# Dataset storage
+from .dataset_storage import DatasetStorage
+from .dataset_storage import load_dataset as load_misleading_dataset
+from .dataset_storage import save_dataset as save_misleading_dataset
+
 # Downloaders
 from .downloaders import (
     BuiltinDatasetDownloader,
@@ -147,4 +169,22 @@ __all__ = [
     "download_dataset",
     "download_recommended_datasets",
     "list_downloadable_datasets",
+    # Misleading dataset generation
+    "MisleadingDatasetGenerator",
+    "MisleadingDataset",
+    "MisleadingChartSample",
+    "SampleMetadata",
+    "GenerationConfig",
+    "DatasetStatistics",
+    "ChartConfigGenerator",
+    "generate_misleading_dataset",
+    # Dataset storage
+    "DatasetStorage",
+    "save_misleading_dataset",
+    "load_misleading_dataset",
+    # Dataset analysis
+    "DatasetAnalyzer",
+    "MisleadingDatasetSplitter",
+    "analyze_dataset",
+    "split_dataset",
 ]
