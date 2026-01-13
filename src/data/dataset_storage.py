@@ -17,7 +17,7 @@ from loguru import logger
 
 
 class CustomJSONEncoder(json.JSONEncoder):
-    """自定義 JSON encoder，處理 numpy 和 enum 類型"""
+    """自定義 JSON encoder，處理 numpy、enum 和 Path 類型"""
 
     def default(self, obj):
         if isinstance(obj, np.integer):
@@ -30,6 +30,8 @@ class CustomJSONEncoder(json.JSONEncoder):
             return obj.value
         elif isinstance(obj, (datetime, pd.Timestamp)):
             return obj.isoformat()
+        elif isinstance(obj, Path):
+            return str(obj)
         return super().default(obj)
 
 
