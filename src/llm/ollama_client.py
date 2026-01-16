@@ -116,9 +116,11 @@ class OllamaClient(LLMInterface):
             response.raise_for_status()
             data = response.json()
 
-        # 解析回應
+        # 解析回應（優先使用 response，如果為空則使用 thinking 欄位）
+        # Qwen3 等思考模型會將內容放在 thinking 欄位
+        content = data.get("response", "") or data.get("thinking", "")
         result = LLMResponse(
-            content=data.get("response", ""),
+            content=content,
             model=model,
             input_tokens=data.get("prompt_eval_count", 0),
             output_tokens=data.get("eval_count", 0),
@@ -197,9 +199,11 @@ class OllamaClient(LLMInterface):
             response.raise_for_status()
             data = response.json()
 
-        # 解析回應
+        # 解析回應（優先使用 response，如果為空則使用 thinking 欄位）
+        # Qwen3 等思考模型會將內容放在 thinking 欄位
+        content = data.get("response", "") or data.get("thinking", "")
         result = LLMResponse(
-            content=data.get("response", ""),
+            content=content,
             model=model,
             input_tokens=data.get("prompt_eval_count", 0),
             output_tokens=data.get("eval_count", 0),

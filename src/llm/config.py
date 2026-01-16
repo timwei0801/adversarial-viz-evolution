@@ -33,11 +33,11 @@ class LLMSettings(BaseSettings):
         description="Ollama API 基礎 URL",
     )
     ollama_text_model: str = Field(
-        default="llama3.2",
+        default="qwen3:14b",
         description="Ollama 文字模型",
     )
     ollama_vision_model: str = Field(
-        default="llava",
+        default="llava:13b",
         description="Ollama 視覺模型",
     )
     ollama_timeout: int = Field(

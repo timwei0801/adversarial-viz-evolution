@@ -28,7 +28,7 @@ class TestLLMSettings:
         settings = LLMSettings()
         assert settings.provider == LLMProvider.OLLAMA
         assert settings.ollama_base_url == "http://localhost:11434"
-        assert settings.ollama_text_model == "llama3.2"
+        assert settings.ollama_text_model == "qwen3:14b"
         assert settings.default_temperature == 0.7
         assert settings.max_retries == 3
 
@@ -144,7 +144,7 @@ class TestOllamaClient:
 
         assert client.provider_name == "ollama"
         assert client.supports_vision is True
-        assert client.default_model == "llama3.2"
+        assert client.default_model == "qwen3:14b"
 
     @pytest.mark.asyncio
     async def test_health_check_offline(self):
