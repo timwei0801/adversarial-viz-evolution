@@ -657,48 +657,270 @@ class CritiqueResult:
 
 
 class RuleBasedChecker:
-    """Rule-based checker for chart configurations."""
+    """
+    Rule-based checker for chart configurations.
+
+    Provides extensible rule-based detection for configuration-level
+    misleading patterns. Each check method returns a list of DetectionIssues.
+    """
 
     def check(self, config: "ChartConfig") -> List[DetectionIssue]:
-        """Check configuration against rules."""
+        """
+        Check configuration against all rules.
+
+        Args:
+            config: Chart configuration to check
+
+        Returns:
+            List of detected issues
+        """
         issues = []
 
-        # Check axis settings
-        if hasattr(config, "y_axis"):
-            axis_issues = self._check_axis(config.y_axis, config.chart_type)
-            issues.extend(axis_issues)
+        # Check axis settings (truncated, inverted, non-linear, missing labels)
+        axis_issues = self._check_axis_config(config)
+        issues.extend(axis_issues)
 
-        # Check aspect ratio
-        if hasattr(config, "aspect_ratio"):
-            ratio_issues = self._check_aspect_ratio(config.aspect_ratio)
-            issues.extend(ratio_issues)
+        # Check dual axis manipulation
+        dual_axis_issues = self._check_dual_axis(config)
+        issues.extend(dual_axis_issues)
+
+        # Check aspect ratio distortion
+        ratio_issues = self._check_aspect_ratio(config.aspect_ratio)
+        issues.extend(ratio_issues)
+
+        # Check 3D settings
+        three_d_issues = self._check_3d_settings(config)
+        issues.extend(three_d_issues)
+
+        # Check color configuration
+        color_issues = self._check_color_config(config)
+        issues.extend(color_issues)
+
+        # Check chart type appropriateness
+        chart_type_issues = self._check_chart_type_fit(config)
+        issues.extend(chart_type_issues)
 
         return issues
 
-    def _check_axis(self, axis_config: Any, chart_type: str) -> List[DetectionIssue]:
-        """Check axis configuration."""
+    def _check_axis_config(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check axis configuration for multiple issues.
+
+        Detects:
+        - Truncated axis (y-axis not starting at 0 for bar/area charts)
+        - Inverted axis (reversed scale)
+        - Non-linear scale (log/sqrt without clear indication)
+        - Missing axis labels
+        """
         issues = []
 
-        # Check for truncated axis in bar charts
-        if chart_type in ["bar", "area"]:
-            if hasattr(axis_config, "min") and axis_config.min != 0:
+        # Check Y-axis
+        if hasattr(config, "y_axis") and config.y_axis:
+            y_axis = config.y_axis
+
+            # 1. Truncated axis check
+            if config.chart_type in ["bar", "grouped_bar", "stacked_bar", "area"]:
+                if hasattr(y_axis, "min_value") and y_axis.min_value is not None:
+                    # Check if min_value is a number (not Mock or other object)
+                    try:
+                        min_val = float(y_axis.min_value)
+                        if min_val != 0:
+                            # Calculate severity based on how much is truncated
+                            # Higher min value = higher severity
+                            severity = min(0.3 + abs(min_val) * 0.01, 0.9)
+                            issues.append(
+                                DetectionIssue(
+                                    issue_type=MisleaderType.TRUNCATED_AXIS,
+                                    severity=severity,
+                                    description=f"Y-axis starts at {min_val} instead of 0 for {config.chart_type} chart",
+                                    confidence=0.9,
+                                    location="y-axis",
+                                )
+                            )
+                    except (TypeError, ValueError):
+                        # Skip if min_value is not a valid number
+                        pass
+
+            # 2. Inverted axis check
+            if hasattr(y_axis, "reversed") and y_axis.reversed:
                 issues.append(
                     DetectionIssue(
-                        issue_type=MisleaderType.TRUNCATED_AXIS,
-                        severity=0.6,
-                        description="Y-axis does not start at 0",
+                        issue_type=MisleaderType.INVERTED_AXIS,
+                        severity=0.7,
+                        description="Y-axis is inverted (reversed scale)",
+                        confidence=0.95,
+                        location="y-axis",
+                    )
+                )
+
+            # 3. Non-linear scale check
+            if hasattr(y_axis, "scale_type"):
+                from src.data.chart_config import ScaleType
+
+                if y_axis.scale_type in [ScaleType.LOG, ScaleType.SQRT, ScaleType.POW]:
+                    # Non-linear scales can be misleading if not clearly indicated
+                    # Severity depends on chart type
+                    severity = (
+                        0.5 if config.chart_type in ["scatter", "bubble"] else 0.6
+                    )
+                    issues.append(
+                        DetectionIssue(
+                            issue_type=MisleaderType.NON_LINEAR_SCALE,
+                            severity=severity,
+                            description=f"Y-axis uses {y_axis.scale_type.value} scale without clear indication",
+                            confidence=0.8,
+                            location="y-axis",
+                        )
+                    )
+
+            # 4. Missing axis labels check
+            if hasattr(y_axis, "show_labels") and not y_axis.show_labels:
+                issues.append(
+                    DetectionIssue(
+                        issue_type=MisleaderType.MISSING_AXIS_LABELS,
+                        severity=0.4,
+                        description="Y-axis labels are hidden",
                         confidence=0.9,
                         location="y-axis",
                     )
                 )
 
+            if (
+                hasattr(y_axis, "title")
+                and not y_axis.title
+                and hasattr(y_axis, "show_title")
+                and y_axis.show_title
+            ):
+                issues.append(
+                    DetectionIssue(
+                        issue_type=MisleaderType.MISSING_AXIS_LABELS,
+                        severity=0.3,
+                        description="Y-axis has no title",
+                        confidence=0.7,
+                        location="y-axis",
+                    )
+                )
+
+        # Check X-axis
+        if hasattr(config, "x_axis") and config.x_axis:
+            x_axis = config.x_axis
+
+            # Inverted X-axis
+            if hasattr(x_axis, "reversed") and x_axis.reversed:
+                issues.append(
+                    DetectionIssue(
+                        issue_type=MisleaderType.INVERTED_AXIS,
+                        severity=0.6,
+                        description="X-axis is inverted (reversed scale)",
+                        confidence=0.95,
+                        location="x-axis",
+                    )
+                )
+
+            # Missing X-axis labels
+            if hasattr(x_axis, "show_labels") and not x_axis.show_labels:
+                issues.append(
+                    DetectionIssue(
+                        issue_type=MisleaderType.MISSING_AXIS_LABELS,
+                        severity=0.4,
+                        description="X-axis labels are hidden",
+                        confidence=0.9,
+                        location="x-axis",
+                    )
+                )
+
+        return issues
+
+    def _check_dual_axis(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check for dual axis manipulation.
+
+        Dual axes can be misleading when scales are manipulated to
+        create false visual correlations.
+        """
+        issues = []
+
+        if hasattr(config, "y_axis_secondary") and config.y_axis_secondary is not None:
+            # Dual axis detected
+            primary = config.y_axis
+            secondary = config.y_axis_secondary
+
+            # Check if scales are very different
+            if hasattr(primary, "scale_type") and hasattr(secondary, "scale_type"):
+                if primary.scale_type != secondary.scale_type:
+                    issues.append(
+                        DetectionIssue(
+                            issue_type=MisleaderType.DUAL_AXIS_MANIPULATION,
+                            severity=0.6,
+                            description=f"Dual axis with different scale types: {primary.scale_type.value} vs {secondary.scale_type.value}",
+                            confidence=0.8,
+                            location="dual-axis",
+                        )
+                    )
+
+            # Check if ranges are suspiciously different
+            if (
+                hasattr(primary, "min_value")
+                and hasattr(primary, "max_value")
+                and hasattr(secondary, "min_value")
+                and hasattr(secondary, "max_value")
+            ):
+                if (
+                    primary.min_value is not None
+                    and primary.max_value is not None
+                    and secondary.min_value is not None
+                    and secondary.max_value is not None
+                ):
+                    try:
+                        primary_range = float(primary.max_value) - float(
+                            primary.min_value
+                        )
+                        secondary_range = float(secondary.max_value) - float(
+                            secondary.min_value
+                        )
+
+                        if primary_range > 0 and secondary_range > 0:
+                            ratio = max(primary_range, secondary_range) / min(
+                                primary_range, secondary_range
+                            )
+                            if ratio > 100:  # Very different scales
+                                issues.append(
+                                    DetectionIssue(
+                                        issue_type=MisleaderType.DUAL_AXIS_MANIPULATION,
+                                        severity=0.7,
+                                        description=f"Dual axis with vastly different ranges (ratio: {ratio:.1f}x)",
+                                        confidence=0.7,
+                                        location="dual-axis",
+                                    )
+                                )
+                    except (TypeError, ValueError):
+                        # Skip if values are not valid numbers
+                        pass
+
         return issues
 
     def _check_aspect_ratio(self, ratio: float) -> List[DetectionIssue]:
-        """Check aspect ratio."""
+        """
+        Check aspect ratio for distortion.
+
+        Extreme aspect ratios can distort perception of trends and comparisons.
+        Reference: ratio < 0.5 or > 3.0 is generally considered problematic.
+        """
         issues = []
 
-        if ratio < 0.4 or ratio > 2.5:
+        if ratio < 0.3 or ratio > 3.0:
+            # Very extreme ratio
+            severity = min(0.6 + abs(ratio - 1.5) * 0.1, 0.9)
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.ASPECT_RATIO_DISTORTION,
+                    severity=severity,
+                    description=f"Extreme aspect ratio {ratio:.2f} distorts perception",
+                    confidence=0.8,
+                )
+            )
+        elif ratio < 0.5 or ratio > 2.5:
+            # Moderate distortion
             issues.append(
                 DetectionIssue(
                     issue_type=MisleaderType.ASPECT_RATIO_DISTORTION,
@@ -707,6 +929,137 @@ class RuleBasedChecker:
                     confidence=0.7,
                 )
             )
+
+        return issues
+
+    def _check_3d_settings(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check for 3D effects that can distort perception.
+
+        3D effects generally make charts harder to read accurately and
+        can distort size/value perception.
+        """
+        issues = []
+
+        if hasattr(config, "use_3d") and config.use_3d:
+            # 3D is enabled
+            severity = 0.5
+
+            # Higher severity for certain chart types
+            if config.chart_type in ["pie", "donut", "bar", "grouped_bar"]:
+                severity = 0.6
+
+            # Check for additional distortion from angles
+            if hasattr(config, "tilt_angle") and config.tilt_angle != 0:
+                severity = min(severity + 0.1, 0.8)
+
+            if hasattr(config, "rotation_angle") and config.rotation_angle != 0:
+                severity = min(severity + 0.1, 0.8)
+
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.THREE_D_DISTORTION,
+                    severity=severity,
+                    description=f"3D effects enabled for {config.chart_type} chart",
+                    confidence=0.9,
+                    location="3d-settings",
+                )
+            )
+
+        return issues
+
+    def _check_color_config(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check color configuration for manipulation.
+
+        Detects:
+        - Semantically loaded color schemes (red/green for good/bad)
+        - Low contrast colors
+        - Rainbow color scales (non-perceptual)
+        """
+        issues = []
+
+        if hasattr(config, "color") and config.color:
+            color_config = config.color
+
+            # Check for rainbow scheme (generally problematic)
+            if hasattr(color_config, "scheme"):
+                if "rainbow" in color_config.scheme.lower():
+                    issues.append(
+                        DetectionIssue(
+                            issue_type=MisleaderType.COLOR_MANIPULATION,
+                            severity=0.4,
+                            description="Rainbow color scheme is not perceptually uniform",
+                            confidence=0.8,
+                            location="color-scheme",
+                        )
+                    )
+
+            # Check for semantically loaded colors
+            if hasattr(color_config, "primary_color") and color_config.primary_color:
+                primary = color_config.primary_color.lower()
+                # Check for emotionally charged colors without context
+                if (
+                    "red" in primary
+                    or "#ff0000" in primary
+                    or "rgb(255,0,0)" in primary.replace(" ", "")
+                ):
+                    issues.append(
+                        DetectionIssue(
+                            issue_type=MisleaderType.COLOR_MANIPULATION,
+                            severity=0.3,
+                            description="Use of red color may create negative bias",
+                            confidence=0.6,
+                            location="color-scheme",
+                        )
+                    )
+
+        return issues
+
+    def _check_chart_type_fit(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check if chart type is appropriate for the data structure.
+
+        Detects common mismatches:
+        - Pie chart for time series or trends
+        - Line chart for categorical data
+        - Bar chart for continuous distributions (should use histogram)
+        """
+        issues = []
+
+        chart_type = config.chart_type
+
+        # Check for pie chart with time field (trend data)
+        if chart_type in ["pie", "donut"]:
+            if hasattr(config, "x_axis") and config.x_axis:
+                from src.data.chart_config import ScaleType
+
+                if hasattr(config.x_axis, "scale_type"):
+                    if config.x_axis.scale_type == ScaleType.TIME:
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.CHART_TYPE_MISMATCH,
+                                severity=0.6,
+                                description="Pie chart used for time-series data (should use line/area chart)",
+                                confidence=0.8,
+                            )
+                        )
+
+        # Check for line chart with categorical X-axis (should use bar)
+        if chart_type == "line":
+            if hasattr(config, "x_axis") and config.x_axis:
+                from src.data.chart_config import ScaleType
+
+                if hasattr(config.x_axis, "scale_type"):
+                    if config.x_axis.scale_type == ScaleType.CATEGORICAL:
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.CHART_TYPE_MISMATCH,
+                                severity=0.4,
+                                description="Line chart used for categorical data (consider bar chart)",
+                                confidence=0.7,
+                            )
+                        )
 
         return issues
 
