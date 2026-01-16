@@ -29,6 +29,60 @@ Phase 2: Generator + Critic 自進化訓練
 
 ---
 
+## 開發環境
+
+### Python 虛擬環境
+
+本專案使用 Conda 虛擬環境，**所有 Python 相關指令都必須使用以下路徑**：
+
+```bash
+# Python 執行
+/Users/weiqihong/miniconda3/envs/adviz/bin/python script.py
+
+# pip 安裝
+/Users/weiqihong/miniconda3/envs/adviz/bin/pip install xxx
+
+# pytest
+/Users/weiqihong/miniconda3/envs/adviz/bin/pytest
+
+# 其他工具（bandit, flake8, mypy 等）
+/Users/weiqihong/miniconda3/envs/adviz/bin/python -m bandit -r <files> -ll
+/Users/weiqihong/miniconda3/envs/adviz/bin/python -m flake8 <files>
+/Users/weiqihong/miniconda3/envs/adviz/bin/python -m mypy <files>
+```
+
+> ⚠️ **重要**：不要使用系統的 `python` 或 `pip`，一律使用上述完整路徑。
+
+---
+
+## 文件結構
+
+### docs/ 目錄
+
+```
+docs/
+├── prompts_template.md   # Claude Code 角色 prompt 範本
+├── decisions/            # 技術決策記錄（ADR）
+│   └── YYYY-MM-DD-issueX-標題.md
+└── known-issues.md       # 已知問題追蹤
+```
+
+### 技術決策記錄 (ADR)
+
+當開發過程中有重要技術決策時，在 `docs/decisions/` 建立記錄：
+- 選擇某個函式庫/工具
+- 設計新的資料結構
+- 效能優化方案選擇
+- 任何「未來可能會忘記為什麼這樣做」的決策
+
+檔名格式：`YYYY-MM-DD-issue編號-簡短標題.md`
+
+### known-issues.md
+
+記錄開發、品管、測試過程中發現的問題和待處理事項。
+
+---
+
 ## 開發指南
 
 ### 程式碼風格
@@ -114,12 +168,12 @@ Closes #5
 
 | Milestone | 截止日期 | 說明 |
 |-----------|----------|------|
-| M0 | 2025-01-31 | 專案基礎設置 |
-| M1 | 2025-03-15 | Red Agent 開發 |
-| M2 | 2025-04-15 | Blue Agent 開發 |
-| M3 | 2025-06-01 | Phase 1 對抗訓練 |
-| M4 | 2025-08-01 | Phase 2 自進化 |
-| M5 | 2025-10-01 | 評估與論文 |
+| M0 | 2026-01-04 | 專案基礎設置 |
+| M1 | 2026-01-18 | Red Agent 開發 |
+| M2 | 2026-02-01 | Blue Agent 開發 |
+| M3 | 2026-02-28 | Phase 1 對抗訓練 |
+| M4 | 2026-03-31 | Phase 2 自進化 |
+| M5 | 2026-04-30 | 評估與論文 |
 
 ---
 
@@ -188,13 +242,13 @@ wandb.log({"accuracy": 0.85, "loss": 0.15})
 
 ```bash
 # 運行所有測試
-pytest
+/Users/weiqihong/miniconda3/envs/adviz/bin/pytest
 
 # 運行特定模組測試
-pytest tests/test_red_agent.py
+/Users/weiqihong/miniconda3/envs/adviz/bin/pytest tests/test_red_agent.py
 
 # 顯示覆蓋率
-pytest --cov=src --cov-report=term-missing
+/Users/weiqihong/miniconda3/envs/adviz/bin/pytest --cov=src --cov-report=term-missing
 ```
 
 ---
@@ -205,6 +259,7 @@ pytest --cov=src --cov-report=term-missing
 2. **大型檔案**: 模型檔案和數據集不要提交，使用 `.gitignore`
 3. **實驗結果**: 重要實驗結果要記錄在 GitHub Issues (使用 Experiment 模板)
 4. **論文相關**: 任何可能寫入論文的發現，都要詳細記錄
+5. **虛擬環境**: 所有 Python 指令都要使用 Conda 虛擬環境路徑
 
 ---
 
@@ -222,7 +277,7 @@ adversarial-viz-evolution/
 ├── tests/               # 測試
 ├── experiments/         # 實驗腳本
 ├── notebooks/           # Jupyter notebooks
-├── docs/                # 文檔
+├── docs/                # 文檔（含 prompt 範本、技術決策、已知問題）
 └── outputs/             # 輸出結果
 ```
 

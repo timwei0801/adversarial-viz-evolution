@@ -123,9 +123,12 @@ wandb/
 # Data files (too large for git)
 data/raw/
 data/processed/
+data/external/
 *.parquet
 *.pkl
 *.pickle
+*.tar
+*.tsv
 
 # Model checkpoints
 checkpoints/
