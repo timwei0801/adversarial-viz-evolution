@@ -21,6 +21,7 @@ from src.data.misleader_types import MisleaderType
 from src.llm.base import LLMInterface
 
 from ..base import AgentConfig, BaseAgent
+from .reasoner import LLMReasoner, ReasoningResult
 from .vision_analyzer import LLMVisionAnalyzer, VisualAnalysisResult
 
 if TYPE_CHECKING:
@@ -144,6 +145,7 @@ class BlueAgent(BaseAgent):
         self.config: BlueAgentConfig = config
         self._llm_client = llm_client
         self._vision_analyzer: Optional[LLMVisionAnalyzer] = None
+        self._reasoner: Optional[LLMReasoner] = None
 
         # Initialize rule-based checker
         self.rule_checker = RuleBasedChecker() if config.enable_rule_checker else None
@@ -161,13 +163,14 @@ class BlueAgent(BaseAgent):
 
     def set_llm_client(self, llm_client: LLMInterface) -> None:
         """
-        Set the LLM client for vision analysis.
+        Set the LLM client for vision analysis and reasoning.
 
         Args:
             llm_client: LLM client that supports vision
         """
         self._llm_client = llm_client
         self._vision_analyzer = None  # Reset to reinitialize with new client
+        self._reasoner = None  # Reset reasoner as well
 
     @property
     def vision_analyzer(self) -> Optional[LLMVisionAnalyzer]:
@@ -189,6 +192,21 @@ class BlueAgent(BaseAgent):
                 )
 
         return self._vision_analyzer
+
+    @property
+    def reasoner(self) -> Optional[LLMReasoner]:
+        """Get or initialize the LLM reasoner."""
+        if not self.config.enable_llm_reasoning:
+            return None
+
+        if self._reasoner is None and self._llm_client is not None:
+            self._reasoner = LLMReasoner(
+                llm_client=self._llm_client,
+                temperature=self.config.vision_temperature,  # Use same temperature
+                max_tokens=1500,
+            )
+
+        return self._reasoner
 
     def forward(
         self,
@@ -228,15 +246,22 @@ class BlueAgent(BaseAgent):
         logger.debug(f"Detecting with mode: {mode}")
 
         all_issues: List[DetectionIssue] = []
+        visual_analysis_result: Optional[VisualAnalysisResult] = None
+        config_issues: List[DetectionIssue] = []
+        data_issues: List[DetectionIssue] = []
 
         # Level 1: Visual Analysis (always performed)
         visual_result = self._visual_analysis(chart_image)
         all_issues.extend(visual_result.issues)
+        # Store visual analysis result for LLM reasoning
+        if hasattr(self, "_last_visual_analysis"):
+            visual_analysis_result = self._last_visual_analysis
 
         # Level 2: Config Analysis (if config available)
         if chart_config is not None and mode != DetectionMode.VISUAL_ONLY:
             config_result = self._config_analysis(chart_config)
-            all_issues.extend(config_result.issues)
+            config_issues = config_result.issues
+            all_issues.extend(config_issues)
 
         # Level 3: Data Consistency Analysis (if data available)
         if (
@@ -245,10 +270,17 @@ class BlueAgent(BaseAgent):
             and mode == DetectionMode.COMPREHENSIVE
         ):
             data_result = self._data_consistency_analysis(data, chart_config)
-            all_issues.extend(data_result.issues)
+            data_issues = data_result.issues
+            all_issues.extend(data_issues)
 
         # Aggregate and reason about all findings
-        final_result = self._aggregate_results(all_issues, mode)
+        final_result = self._aggregate_results(
+            all_issues,
+            mode,
+            visual_analysis_result=visual_analysis_result,
+            config_issues=config_issues,
+            data_issues=data_issues,
+        )
 
         return final_result
 
@@ -280,11 +312,13 @@ class BlueAgent(BaseAgent):
             DetectionResult with visual issues
         """
         issues: List[DetectionIssue] = []
+        self._last_visual_analysis: Optional[VisualAnalysisResult] = None
 
         # Try LLM-based vision analysis first
         if self.vision_analyzer is not None:
             try:
                 visual_result = self._run_vision_analysis(image)
+                self._last_visual_analysis = visual_result  # Store for LLM reasoning
                 issues.extend(self._convert_visual_issues(visual_result))
             except Exception as e:
                 logger.warning(
@@ -1255,7 +1289,12 @@ class BlueAgent(BaseAgent):
         return issues
 
     def _aggregate_results(
-        self, issues: List[DetectionIssue], mode: DetectionMode
+        self,
+        issues: List[DetectionIssue],
+        mode: DetectionMode,
+        visual_analysis_result: Optional[VisualAnalysisResult] = None,
+        config_issues: Optional[List[DetectionIssue]] = None,
+        data_issues: Optional[List[DetectionIssue]] = None,
     ) -> DetectionResult:
         """
         Aggregate all detection results.
@@ -1263,6 +1302,9 @@ class BlueAgent(BaseAgent):
         Args:
             issues: List of all detected issues
             mode: Detection mode used
+            visual_analysis_result: Raw visual analysis result (for LLM reasoning)
+            config_issues: Config analysis issues (for LLM reasoning)
+            data_issues: Data analysis issues (for LLM reasoning)
 
         Returns:
             Final aggregated result
@@ -1270,7 +1312,27 @@ class BlueAgent(BaseAgent):
         # Remove duplicates (same type from different analyzers)
         unique_issues = self._deduplicate_issues(issues)
 
-        # Calculate overall confidence
+        # Try LLM reasoning if enabled and available
+        if self.reasoner is not None and unique_issues:
+            try:
+                reasoning_result = self._run_llm_reasoning(
+                    visual_analysis_result,
+                    config_issues or [],
+                    data_issues or [],
+                )
+                return DetectionResult(
+                    is_misleading=reasoning_result.is_misleading,
+                    confidence=reasoning_result.confidence,
+                    issues=unique_issues,
+                    explanation=reasoning_result.explanation,
+                    detection_mode=mode,
+                )
+            except Exception as e:
+                logger.warning(
+                    f"LLM reasoning failed: {e}, using rule-based aggregation"
+                )
+
+        # Fallback: Rule-based aggregation
         if unique_issues:
             overall_confidence = max(i.confidence for i in unique_issues)
         else:
@@ -1288,6 +1350,27 @@ class BlueAgent(BaseAgent):
             explanation=explanation,
             detection_mode=mode,
         )
+
+    def _run_llm_reasoning(
+        self,
+        visual_findings: Optional[VisualAnalysisResult],
+        config_findings: List[DetectionIssue],
+        data_findings: List[DetectionIssue],
+    ) -> ReasoningResult:
+        """Run LLM reasoning synchronously."""
+        import asyncio
+
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(
+                self.reasoner.reason(
+                    visual_findings=visual_findings,
+                    config_findings=config_findings,
+                    data_findings=data_findings,
+                )
+            )
+        finally:
+            loop.close()
 
     def _deduplicate_issues(self, issues: List[DetectionIssue]) -> List[DetectionIssue]:
         """Remove duplicate issues, keeping the one with highest confidence."""

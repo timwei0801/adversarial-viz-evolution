@@ -19,6 +19,7 @@ from .agent import (
     DetectionResult,
     detect_async,
 )
+from .reasoner import LLMReasoner, LLMReasonerSync, ReasoningResult
 from .vision_analyzer import (
     LLMVisionAnalyzer,
     LLMVisionAnalyzerSync,
@@ -42,4 +43,8 @@ __all__ = [
     "VisualIssue",
     # Async helper
     "detect_async",
+    # Reasoner
+    "LLMReasoner",
+    "LLMReasonerSync",
+    "ReasoningResult",
 ]
