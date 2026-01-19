@@ -493,6 +493,10 @@ class BlueAgent(BaseAgent):
         """
         Analyze consistency between data and chart.
 
+        This is the comprehensive white-box analysis that requires both
+        original data and chart configuration. It detects data-level
+        misleading patterns that cannot be found from visual or config alone.
+
         Args:
             data: Original data
             config: Chart configuration
@@ -502,26 +506,25 @@ class BlueAgent(BaseAgent):
         """
         issues = []
 
-        # Check if data range matches axis settings
-        if hasattr(config, "y_field") and config.y_field in data.columns:
-            data_min = data[config.y_field].min()
-            data_max = data[config.y_field].max()
+        # 1. Axis range vs data range consistency
+        axis_issues = self._check_axis_data_consistency(data, config)
+        issues.extend(axis_issues)
 
-            # Check for truncated axis
-            if hasattr(config, "y_axis") and hasattr(config.y_axis, "min"):
-                if config.y_axis.min > 0 and data_min >= 0:
-                    # Axis is truncated
-                    truncation_ratio = config.y_axis.min / data_max
-                    if truncation_ratio > 0.1:  # More than 10% truncated
-                        issues.append(
-                            DetectionIssue(
-                                issue_type=MisleaderType.TRUNCATED_AXIS,
-                                severity=min(truncation_ratio * 2, 1.0),
-                                description=f"Y-axis starts at {config.y_axis.min} instead of 0",
-                                confidence=0.95,
-                                location="y-axis",
-                            )
-                        )
+        # 2. Data completeness (cherry picking detection)
+        completeness_issues = self._check_data_completeness(data, config)
+        issues.extend(completeness_issues)
+
+        # 3. Aggregation method appropriateness
+        aggregation_issues = self._check_aggregation_method(data, config)
+        issues.extend(aggregation_issues)
+
+        # 4. Outlier handling
+        outlier_issues = self._check_outlier_handling(data, config)
+        issues.extend(outlier_issues)
+
+        # 5. Data-visual encoding consistency
+        encoding_issues = self._check_data_visual_encoding(data, config)
+        issues.extend(encoding_issues)
 
         is_misleading = len(issues) > 0
         confidence = max((i.confidence for i in issues), default=0.0)
@@ -532,6 +535,724 @@ class BlueAgent(BaseAgent):
             issues=issues,
             detection_mode=DetectionMode.COMPREHENSIVE,
         )
+
+    def _check_axis_data_consistency(
+        self, data: pd.DataFrame, config: "ChartConfig"
+    ) -> List[DetectionIssue]:
+        """
+        Check if axis ranges are consistent with data ranges.
+
+        Detects:
+        - Truncated axes (not starting from zero when it should)
+        - Axis ranges that exclude data points
+        - Suspicious axis ranges that exaggerate small differences
+
+        Args:
+            data: Original data
+            config: Chart configuration
+
+        Returns:
+            List of detected issues
+        """
+        issues = []
+
+        # Check Y-axis
+        if hasattr(config, "y_field") and config.y_field in data.columns:
+            try:
+                y_data = data[config.y_field].dropna()
+                if len(y_data) == 0:
+                    return issues
+
+                data_min = float(y_data.min())
+                data_max = float(y_data.max())
+                data_range = data_max - data_min
+
+                if hasattr(config, "y_axis") and config.y_axis:
+                    y_axis = config.y_axis
+
+                    # Check for truncated axis
+                    if hasattr(y_axis, "min_value") and y_axis.min_value is not None:
+                        try:
+                            axis_min = float(y_axis.min_value)
+
+                            # For bar charts, axis should start at 0 if data is non-negative
+                            if config.chart_type in [
+                                "bar",
+                                "grouped_bar",
+                                "stacked_bar",
+                                "area",
+                            ]:
+                                if axis_min > 0 and data_min >= 0:
+                                    truncation_ratio = (
+                                        axis_min / data_max if data_max > 0 else 0
+                                    )
+                                    if (
+                                        truncation_ratio > 0.05
+                                    ):  # More than 5% truncated
+                                        severity = min(0.4 + truncation_ratio, 0.9)
+                                        issues.append(
+                                            DetectionIssue(
+                                                issue_type=MisleaderType.TRUNCATED_AXIS,
+                                                severity=severity,
+                                                description=f"Y-axis starts at {axis_min:.2f} instead of 0 for {config.chart_type} chart, exaggerating differences by {truncation_ratio:.1%}",
+                                                confidence=0.95,
+                                                location="y-axis",
+                                            )
+                                        )
+
+                            # Check if axis range excludes data points
+                            if axis_min > data_min:
+                                excluded_ratio = (
+                                    (axis_min - data_min) / data_range
+                                    if data_range > 0
+                                    else 0
+                                )
+                                if excluded_ratio > 0.01:  # More than 1% of data range
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.CHERRY_PICKING,
+                                            severity=min(0.5 + excluded_ratio, 0.9),
+                                            description=f"Y-axis min ({axis_min:.2f}) excludes lower data values (min: {data_min:.2f})",
+                                            confidence=0.9,
+                                            location="y-axis",
+                                        )
+                                    )
+                        except (TypeError, ValueError):
+                            pass
+
+                    # Check for suspicious max value
+                    if hasattr(y_axis, "max_value") and y_axis.max_value is not None:
+                        try:
+                            axis_max = float(y_axis.max_value)
+
+                            # Check if max value excludes high data points
+                            if axis_max < data_max:
+                                excluded_ratio = (
+                                    (data_max - axis_max) / data_range
+                                    if data_range > 0
+                                    else 0
+                                )
+                                if excluded_ratio > 0.01:
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.CHERRY_PICKING,
+                                            severity=min(0.5 + excluded_ratio, 0.9),
+                                            description=f"Y-axis max ({axis_max:.2f}) excludes higher data values (max: {data_max:.2f})",
+                                            confidence=0.9,
+                                            location="y-axis",
+                                        )
+                                    )
+
+                            # Check for zoomed-in range that exaggerates small changes
+                            axis_range = axis_max - (
+                                float(y_axis.min_value)
+                                if hasattr(y_axis, "min_value")
+                                and y_axis.min_value is not None
+                                else data_min
+                            )
+                            if axis_range > 0 and data_range > 0:
+                                zoom_ratio = data_range / axis_range
+                                # If data range is very small compared to axis range, might be exaggerating
+                                if (
+                                    zoom_ratio < 0.2 and data_range / data_max < 0.1
+                                ):  # Less than 10% variation
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.TRUNCATED_AXIS,
+                                            severity=0.6,
+                                            description=f"Y-axis is zoomed in to exaggerate small variations ({data_range/data_max:.1%} of total range)",
+                                            confidence=0.75,
+                                            location="y-axis",
+                                        )
+                                    )
+                        except (TypeError, ValueError):
+                            pass
+
+            except (KeyError, TypeError, ValueError) as e:
+                logger.debug(f"Error in axis-data consistency check: {e}")
+
+        return issues
+
+    def _check_data_completeness(
+        self, data: pd.DataFrame, config: "ChartConfig"
+    ) -> List[DetectionIssue]:
+        """
+        Check if data is complete or if there's cherry-picking.
+
+        Detects:
+        - Missing data points in time series
+        - Suspicious date range selection
+        - Data gaps that might hide information
+
+        Args:
+            data: Original data
+            config: Chart configuration
+
+        Returns:
+            List of detected issues
+        """
+        issues = []
+
+        # Check for time series completeness
+        if hasattr(config, "x_field") and config.x_field in data.columns:
+            try:
+                x_data = data[config.x_field].dropna()
+                if len(x_data) < 2:
+                    return issues
+
+                # Check if x_field is time-based
+                is_time_series = False
+                if hasattr(config, "x_axis") and config.x_axis:
+                    if hasattr(config.x_axis, "scale_type"):
+                        from src.data.chart_config import ScaleType
+
+                        if config.x_axis.scale_type == ScaleType.TIME:
+                            is_time_series = True
+
+                # Try to detect time series from data type
+                if not is_time_series:
+                    try:
+                        pd.to_datetime(x_data)
+                        is_time_series = True
+                    except (ValueError, TypeError):
+                        pass
+
+                if is_time_series:
+                    # Convert to datetime for analysis
+                    try:
+                        time_data = pd.to_datetime(x_data).sort_values()
+                        if len(time_data) < 3:
+                            return issues
+
+                        # Calculate time intervals
+                        intervals = time_data.diff().dropna()
+                        if len(intervals) == 0:
+                            return issues
+
+                        # Check for irregular intervals (potential cherry picking)
+                        median_interval = intervals.median()
+                        # interval_std = intervals.std()  # Reserved for future use
+
+                        # Find large gaps (more than 3x the median interval)
+                        large_gaps = intervals[intervals > median_interval * 3]
+                        if len(large_gaps) > 0:
+                            gap_ratio = len(large_gaps) / len(intervals)
+                            if (
+                                gap_ratio > 0.1
+                            ):  # More than 10% of intervals are large gaps
+                                severity = min(0.5 + gap_ratio * 0.5, 0.9)
+                                issues.append(
+                                    DetectionIssue(
+                                        issue_type=MisleaderType.CHERRY_PICKING,
+                                        severity=severity,
+                                        description=f"Time series has {len(large_gaps)} large gaps ({gap_ratio:.1%} of data points), suggesting selective data inclusion",
+                                        confidence=0.75,
+                                        location="x-axis data",
+                                    )
+                                )
+
+                        # Check for suspicious start/end point selection
+                        # If the time range is suspiciously short compared to what might be expected
+                        total_range = (time_data.max() - time_data.min()).days
+                        if total_range > 0:
+                            # Check if start/end points are at unusual times (e.g., mid-month, mid-week)
+                            start_date = time_data.min()
+                            end_date = time_data.max()
+
+                            # If data starts or ends mid-month and range is less than a year, might be suspicious
+                            if total_range < 365:
+                                if start_date.day not in [
+                                    1,
+                                    15,
+                                ] or end_date.day not in [1, 15, 28, 29, 30, 31]:
+                                    # Check if this creates a favorable view
+                                    # (This is heuristic-based, not definitive)
+                                    if len(intervals) > 12:  # At least monthly data
+                                        issues.append(
+                                            DetectionIssue(
+                                                issue_type=MisleaderType.CHERRY_PICKING,
+                                                severity=0.4,
+                                                description=f"Time range starts at {start_date.strftime('%Y-%m-%d')} and ends at {end_date.strftime('%Y-%m-%d')}, which may be strategically selected",
+                                                confidence=0.6,
+                                                location="x-axis data range",
+                                            )
+                                        )
+
+                    except (ValueError, TypeError, AttributeError) as e:
+                        logger.debug(f"Error in time series completeness check: {e}")
+
+            except (KeyError, TypeError, ValueError) as e:
+                logger.debug(f"Error in data completeness check: {e}")
+
+        # Check for overall data point count
+        # If chart shows very few data points, might be cherry-picked
+        if len(data) < 5 and len(data) > 0:
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.CHERRY_PICKING,
+                    severity=0.5,
+                    description=f"Chart shows only {len(data)} data points, which may be selectively chosen",
+                    confidence=0.65,
+                    location="data",
+                )
+            )
+
+        return issues
+
+    def _check_aggregation_method(
+        self, data: pd.DataFrame, config: "ChartConfig"
+    ) -> List[DetectionIssue]:
+        """
+        Check if aggregation method is appropriate for the data distribution.
+
+        Detects:
+        - Using mean when median would be more appropriate (skewed data)
+        - Using sum when per-capita or rate would be more appropriate
+        - Misleading aggregation that hides important details
+
+        Args:
+            data: Original data
+            config: Chart configuration
+
+        Returns:
+            List of detected issues
+        """
+        issues = []
+
+        # Check Y-field distribution for skewness
+        if hasattr(config, "y_field") and config.y_field in data.columns:
+            try:
+                y_data = data[config.y_field].dropna()
+                if len(y_data) < 3:
+                    return issues
+
+                # Calculate skewness
+                skewness = y_data.skew()
+
+                # If data is highly skewed, using mean might be misleading
+                if abs(skewness) > 1.0:
+                    # Check if aggregation method is specified in config or title
+                    uses_mean = False
+                    uses_median = False
+
+                    # Check in title
+                    if hasattr(config, "title") and config.title:
+                        title_lower = config.title.lower()
+                        if (
+                            "mean" in title_lower
+                            or "average" in title_lower
+                            or "avg" in title_lower
+                        ):
+                            uses_mean = True
+                        if "median" in title_lower:
+                            uses_median = True
+
+                    # Check in options
+                    if hasattr(config, "options") and config.options:
+                        if "aggregation" in config.options:
+                            agg_method = config.options["aggregation"]
+                            if agg_method in ["mean", "average"]:
+                                uses_mean = True
+                            elif agg_method == "median":
+                                uses_median = True
+
+                    # If using mean for highly skewed data, flag it
+                    if uses_mean and abs(skewness) > 1.5:
+                        severity = min(0.5 + abs(skewness) * 0.1, 0.85)
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.AGGREGATION_DECEPTION,
+                                severity=severity,
+                                description=f"Using mean for highly skewed data (skewness: {skewness:.2f}). Median would be more appropriate to avoid outlier influence",
+                                confidence=0.8,
+                                location="aggregation method",
+                            )
+                        )
+
+                    # If median is not mentioned but data is skewed, suggest it might be using mean
+                    if not uses_median and not uses_mean and abs(skewness) > 2.0:
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.AGGREGATION_DECEPTION,
+                                severity=0.6,
+                                description=f"Data is highly skewed (skewness: {skewness:.2f}), but aggregation method is not specified. If using mean, this may be misleading",
+                                confidence=0.65,
+                                location="aggregation method",
+                            )
+                        )
+
+                # Check for outliers that might affect aggregation
+                Q1 = y_data.quantile(0.25)
+                Q3 = y_data.quantile(0.75)
+                IQR = Q3 - Q1
+                if IQR > 0:
+                    outliers = y_data[
+                        (y_data < Q1 - 1.5 * IQR) | (y_data > Q3 + 1.5 * IQR)
+                    ]
+                    outlier_ratio = len(outliers) / len(y_data)
+
+                    if outlier_ratio > 0.1 and uses_mean:
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.AGGREGATION_DECEPTION,
+                                severity=min(0.5 + outlier_ratio, 0.8),
+                                description=f"Data has {len(outliers)} outliers ({outlier_ratio:.1%}), which heavily influence mean aggregation",
+                                confidence=0.75,
+                                location="aggregation with outliers",
+                            )
+                        )
+
+            except (KeyError, TypeError, ValueError) as e:
+                logger.debug(f"Error in aggregation method check: {e}")
+
+        # Check for missing normalization
+        # If comparing values across different-sized groups without per-capita adjustment
+        if hasattr(config, "x_field") and hasattr(config, "y_field"):
+            if config.x_field in data.columns and config.y_field in data.columns:
+                try:
+                    # Check if x_field might represent different-sized entities (countries, states, etc.)
+                    x_data = data[config.x_field]
+                    y_data = data[config.y_field]
+
+                    # Heuristic: if x-axis has categorical data with "country", "state", "city" in names
+                    # and y-axis shows absolute numbers, might need normalization
+                    if len(data) > 3:
+                        x_str_data = x_data.astype(str).str.lower()
+                        has_geographic = x_str_data.str.contains(
+                            "china|usa|india|japan|germany|france|uk|country|state|city",
+                            case=False,
+                        ).any()
+
+                        if has_geographic:
+                            # Check if y values have large variance (suggests different scales)
+                            y_variance_coef = (
+                                y_data.std() / y_data.mean()
+                                if y_data.mean() != 0
+                                else 0
+                            )
+                            if y_variance_coef > 2.0:
+                                # Check if title mentions "total" or absolute numbers
+                                if hasattr(config, "title") and config.title:
+                                    title_lower = config.title.lower()
+                                    if (
+                                        "total" in title_lower
+                                        or "number" in title_lower
+                                    ):
+                                        issues.append(
+                                            DetectionIssue(
+                                                issue_type=MisleaderType.MISSING_NORMALIZATION,
+                                                severity=0.7,
+                                                description="Comparing absolute numbers across geographic entities without per-capita normalization may be misleading",
+                                                confidence=0.7,
+                                                location="missing normalization",
+                                            )
+                                        )
+
+                except (KeyError, TypeError, ValueError) as e:
+                    logger.debug(f"Error in normalization check: {e}")
+
+        return issues
+
+    def _check_outlier_handling(
+        self, data: pd.DataFrame, config: "ChartConfig"
+    ) -> List[DetectionIssue]:
+        """
+        Check if outliers are handled appropriately or hidden.
+
+        Detects:
+        - Suspiciously smooth distributions (outliers removed)
+        - Clipped data ranges that hide extreme values
+        - Missing outliers that would change interpretation
+
+        Args:
+            data: Original data
+            config: Chart configuration
+
+        Returns:
+            List of detected issues
+        """
+        issues = []
+
+        # Check Y-field for outlier patterns
+        if hasattr(config, "y_field") and config.y_field in data.columns:
+            try:
+                y_data = data[config.y_field].dropna()
+                if len(y_data) < 10:  # Need reasonable sample size
+                    return issues
+
+                # Calculate outlier statistics using IQR method
+                Q1 = y_data.quantile(0.25)
+                Q3 = y_data.quantile(0.75)
+                IQR = Q3 - Q1
+
+                if IQR > 0:
+                    # Define outlier bounds
+                    lower_bound = Q1 - 1.5 * IQR
+                    upper_bound = Q3 + 1.5 * IQR
+
+                    # Count outliers
+                    outliers = y_data[(y_data < lower_bound) | (y_data > upper_bound)]
+                    outlier_ratio = len(outliers) / len(y_data)
+
+                    # Expected outlier ratio for normal distribution is about 0.7%
+                    # If we have 0 outliers in a dataset > 50 points, it's suspicious
+                    if len(y_data) > 50 and len(outliers) == 0:
+                        # Check if data distribution is too perfect
+                        # Calculate kurtosis (measure of tail heaviness)
+                        kurtosis = y_data.kurtosis()
+
+                        # Normal distribution has kurtosis ≈ 0
+                        # Kurtosis < -1 suggests light tails (might indicate clipping)
+                        if kurtosis < -1:
+                            issues.append(
+                                DetectionIssue(
+                                    issue_type=MisleaderType.OUTLIER_HIDING,
+                                    severity=0.6,
+                                    description=f"Data distribution is suspiciously smooth with no outliers (kurtosis: {kurtosis:.2f}), suggesting outliers may have been removed",
+                                    confidence=0.7,
+                                    location="data distribution",
+                                )
+                            )
+
+                    # Check if axis range clips potential outliers
+                    if hasattr(config, "y_axis") and config.y_axis:
+                        if (
+                            hasattr(config.y_axis, "max_value")
+                            and config.y_axis.max_value is not None
+                        ):
+                            try:
+                                axis_max = float(config.y_axis.max_value)
+                                data_max = float(y_data.max())
+
+                                # If axis max is suspiciously close to data max, might be clipping
+                                if data_max >= axis_max * 0.99:  # Within 1% of axis max
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.OUTLIER_HIDING,
+                                            severity=0.7,
+                                            description=f"Data maximum ({data_max:.2f}) is at the axis limit ({axis_max:.2f}), suggesting higher values may have been clipped",
+                                            confidence=0.75,
+                                            location="y-axis max",
+                                        )
+                                    )
+
+                                # If there are outliers beyond the axis range
+                                clipped_outliers = y_data[y_data > axis_max]
+                                if len(clipped_outliers) > 0:
+                                    clipped_ratio = len(clipped_outliers) / len(y_data)
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.OUTLIER_HIDING,
+                                            severity=min(
+                                                0.6 + clipped_ratio * 0.4, 0.95
+                                            ),
+                                            description=f"Y-axis max clips {len(clipped_outliers)} data points ({clipped_ratio:.1%}), hiding extreme values",
+                                            confidence=0.9,
+                                            location="y-axis range",
+                                        )
+                                    )
+                            except (TypeError, ValueError):
+                                pass
+
+                        # Check minimum clipping as well
+                        if (
+                            hasattr(config.y_axis, "min_value")
+                            and config.y_axis.min_value is not None
+                        ):
+                            try:
+                                axis_min = float(config.y_axis.min_value)
+                                # data_min = float(y_data.min())  # Reserved for future use
+
+                                clipped_outliers = y_data[y_data < axis_min]
+                                if len(clipped_outliers) > 0:
+                                    clipped_ratio = len(clipped_outliers) / len(y_data)
+                                    issues.append(
+                                        DetectionIssue(
+                                            issue_type=MisleaderType.OUTLIER_HIDING,
+                                            severity=min(
+                                                0.6 + clipped_ratio * 0.4, 0.95
+                                            ),
+                                            description=f"Y-axis min clips {len(clipped_outliers)} data points ({clipped_ratio:.1%}), hiding extreme low values",
+                                            confidence=0.9,
+                                            location="y-axis range",
+                                        )
+                                    )
+                            except (TypeError, ValueError):
+                                pass
+
+                # Check if outliers exist but are not visually emphasized
+                # (This would require visual analysis, so we note it if outliers are present)
+                if outlier_ratio > 0.05:  # More than 5% outliers
+                    # Check if chart type is appropriate for showing outliers
+                    if config.chart_type in ["bar", "line"]:
+                        # These chart types might hide individual outlier points
+                        # Box plot would be more appropriate
+                        issues.append(
+                            DetectionIssue(
+                                issue_type=MisleaderType.OUTLIER_HIDING,
+                                severity=0.4,
+                                description=f"Data contains {len(outliers)} outliers ({outlier_ratio:.1%}), but {config.chart_type} chart may not clearly show them. Consider box plot",
+                                confidence=0.6,
+                                location="chart type selection",
+                            )
+                        )
+
+            except (KeyError, TypeError, ValueError) as e:
+                logger.debug(f"Error in outlier handling check: {e}")
+
+        return issues
+
+    def _check_data_visual_encoding(
+        self, data: pd.DataFrame, config: "ChartConfig"
+    ) -> List[DetectionIssue]:
+        """
+        Check if visual encoding matches data proportions.
+
+        Detects:
+        - Value labels that don't match visual proportions
+        - Misrepresentation of data through visual encoding
+        - Area/size encoding issues
+
+        Args:
+            data: Original data
+            config: Chart configuration
+
+        Returns:
+            List of detected issues
+        """
+        issues = []
+
+        # For pie charts and similar, check if percentages add up
+        if config.chart_type in ["pie", "donut"]:
+            if hasattr(config, "y_field") and config.y_field in data.columns:
+                try:
+                    y_data = data[config.y_field].dropna()
+                    if len(y_data) == 0:
+                        return issues
+
+                    # Calculate proportions
+                    total = y_data.sum()
+                    if total > 0:
+                        # proportions = y_data / total  # Reserved for future use
+
+                        # Check if any value is negative (shouldn't be in pie chart)
+                        if (y_data < 0).any():
+                            issues.append(
+                                DetectionIssue(
+                                    issue_type=MisleaderType.CHART_TYPE_MISMATCH,
+                                    severity=0.8,
+                                    description="Pie chart contains negative values, which cannot be accurately represented",
+                                    confidence=0.95,
+                                    location="data values",
+                                )
+                            )
+
+                        # Check if proportions sum to approximately 1 (or 100%)
+                        # If options specify percentages
+                        if hasattr(config, "options") and config.options:
+                            if "show_percentage" in config.options:
+                                # In production, we'd check actual rendered values
+                                # Here we check if data is consistent
+                                pass
+
+                except (KeyError, TypeError, ValueError) as e:
+                    logger.debug(f"Error in pie chart encoding check: {e}")
+
+        # For bubble charts, check size encoding
+        if config.chart_type in ["bubble", "scatter"]:
+            if hasattr(config, "size_field") and config.size_field in data.columns:
+                try:
+                    size_data = data[config.size_field].dropna()
+                    if len(size_data) > 1:
+                        # Check if size encoding is specified
+                        if hasattr(config, "options") and config.options:
+                            size_encoding = config.options.get("size_encoding", "area")
+
+                            # If encoding by radius instead of area, flag it
+                            if size_encoding == "radius":
+                                issues.append(
+                                    DetectionIssue(
+                                        issue_type=MisleaderType.BUBBLE_SIZE_SCALING,
+                                        severity=0.7,
+                                        description="Bubble size is encoded by radius instead of area, making larger bubbles appear disproportionately bigger",
+                                        confidence=0.9,
+                                        location="size encoding",
+                                    )
+                                )
+
+                except (KeyError, TypeError, ValueError) as e:
+                    logger.debug(f"Error in bubble size encoding check: {e}")
+
+        # For bar charts, check if visual heights would match data proportions
+        # This requires comparing actual data ratios
+        if config.chart_type in ["bar", "grouped_bar", "stacked_bar"]:
+            if hasattr(config, "y_field") and config.y_field in data.columns:
+                try:
+                    y_data = data[config.y_field].dropna()
+                    if len(y_data) >= 2:
+                        data_min = float(y_data.min())
+                        data_max = float(y_data.max())
+
+                        # Get axis range
+                        if hasattr(config, "y_axis") and config.y_axis:
+                            axis_min = 0.0
+                            axis_max = data_max
+
+                            if (
+                                hasattr(config.y_axis, "min_value")
+                                and config.y_axis.min_value is not None
+                            ):
+                                try:
+                                    axis_min = float(config.y_axis.min_value)
+                                except (TypeError, ValueError):
+                                    pass
+
+                            if (
+                                hasattr(config.y_axis, "max_value")
+                                and config.y_axis.max_value is not None
+                            ):
+                                try:
+                                    axis_max = float(config.y_axis.max_value)
+                                except (TypeError, ValueError):
+                                    pass
+
+                            # Calculate visual ratio vs data ratio
+                            if axis_max > axis_min and data_max > data_min:
+                                # For two extreme values, calculate how visual ratio differs from data ratio
+                                visual_ratio = (
+                                    (data_max - axis_min) / (data_min - axis_min)
+                                    if data_min > axis_min
+                                    else float("inf")
+                                )
+                                data_ratio = (
+                                    data_max / data_min
+                                    if data_min > 0
+                                    else float("inf")
+                                )
+
+                                # If visual ratio is much larger than data ratio, it's exaggerating
+                                # (This is essentially another way to detect truncated axis effects)
+                                if visual_ratio < float("inf") and data_ratio < float(
+                                    "inf"
+                                ):
+                                    if visual_ratio > data_ratio * 2:
+                                        exaggeration = visual_ratio / data_ratio
+                                        issues.append(
+                                            DetectionIssue(
+                                                issue_type=MisleaderType.MISREPRESENTATION,
+                                                severity=min(
+                                                    0.5 + exaggeration * 0.1, 0.9
+                                                ),
+                                                description=f"Visual proportions exaggerate data differences by {exaggeration:.1f}x due to axis manipulation",
+                                                confidence=0.8,
+                                                location="visual encoding",
+                                            )
+                                        )
+
+                except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+                    logger.debug(f"Error in bar chart encoding check: {e}")
+
+        return issues
 
     def _aggregate_results(
         self, issues: List[DetectionIssue], mode: DetectionMode
