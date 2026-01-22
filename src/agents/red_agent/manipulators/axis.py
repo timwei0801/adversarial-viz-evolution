@@ -11,7 +11,7 @@ from typing import List, Tuple
 import pandas as pd
 
 from src.data.chart_config import AxisConfig, ChartConfig, ScaleType
-from src.data.misleader_types import MisleaderType
+from src.data.misleader_types import MisleaderType, is_contextually_misleading
 
 from .base import BaseManipulator, ManipulationResult
 
@@ -30,7 +30,12 @@ class TruncatedAxisManipulator(BaseManipulator):
     applicable_chart_types = ["bar", "line", "area", "grouped_bar", "stacked_bar"]
 
     def validate(self, config: ChartConfig, data: pd.DataFrame) -> bool:
-        """Check if truncation is applicable."""
+        """
+        Check if truncation is applicable and would be misleading.
+
+        Considers contextual rules: for stock/temperature data with line charts,
+        truncated axis is conventional and NOT misleading, so we don't apply it.
+        """
         if not self.is_applicable_to_chart_type(config.chart_type):
             return False
 
@@ -49,6 +54,22 @@ class TruncatedAxisManipulator(BaseManipulator):
 
         # Check if truncation would create meaningful exaggeration
         if y_max <= y_min:
+            return False
+
+        # Check contextual rules: don't generate truncation for contexts
+        # where it's NOT considered misleading (e.g., stock/temperature line charts)
+        data_domain = (
+            config.data_domain.value
+            if hasattr(config, "data_domain") and config.data_domain
+            else None
+        )
+        if not is_contextually_misleading(
+            MisleaderType.TRUNCATED_AXIS,
+            config.chart_type,
+            data_domain,
+        ):
+            # In this context, truncation is NOT misleading, so Red Agent
+            # should not generate it (we want to generate misleading charts)
             return False
 
         return True

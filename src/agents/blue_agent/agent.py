@@ -17,7 +17,12 @@ import pandas as pd
 from loguru import logger
 from PIL import Image
 
-from src.data.misleader_types import MisleaderType
+from src.data.misleader_types import (
+    MisleaderType,
+    get_contextual_rule,
+    get_contextual_severity_modifier,
+    is_contextually_misleading,
+)
 from src.llm.base import LLMInterface
 
 from ..base import AgentConfig, BaseAgent
@@ -577,7 +582,7 @@ class BlueAgent(BaseAgent):
         Check if axis ranges are consistent with data ranges.
 
         Detects:
-        - Truncated axes (not starting from zero when it should)
+        - Truncated axes (not starting from zero when it should, with contextual rules)
         - Axis ranges that exclude data points
         - Suspicious axis ranges that exaggerate small differences
 
@@ -589,6 +594,13 @@ class BlueAgent(BaseAgent):
             List of detected issues
         """
         issues = []
+
+        # Get data domain for contextual rules
+        data_domain = (
+            config.data_domain.value
+            if hasattr(config, "data_domain") and config.data_domain
+            else None
+        )
 
         # Check Y-axis
         if hasattr(config, "y_field") and config.y_field in data.columns:
@@ -604,35 +616,57 @@ class BlueAgent(BaseAgent):
                 if hasattr(config, "y_axis") and config.y_axis:
                     y_axis = config.y_axis
 
-                    # Check for truncated axis
+                    # Check for truncated axis (with contextual rules)
                     if hasattr(y_axis, "min_value") and y_axis.min_value is not None:
                         try:
                             axis_min = float(y_axis.min_value)
 
-                            # For bar charts, axis should start at 0 if data is non-negative
-                            if config.chart_type in [
-                                "bar",
-                                "grouped_bar",
-                                "stacked_bar",
-                                "area",
-                            ]:
-                                if axis_min > 0 and data_min >= 0:
+                            # Only flag truncation if contextually misleading
+                            if axis_min > 0 and data_min >= 0:
+                                # Check contextual rule
+                                if is_contextually_misleading(
+                                    MisleaderType.TRUNCATED_AXIS,
+                                    config.chart_type,
+                                    data_domain,
+                                ):
                                     truncation_ratio = (
                                         axis_min / data_max if data_max > 0 else 0
                                     )
                                     if (
                                         truncation_ratio > 0.05
                                     ):  # More than 5% truncated
-                                        severity = min(0.4 + truncation_ratio, 0.9)
+                                        # Apply severity modifier
+                                        severity_modifier = (
+                                            get_contextual_severity_modifier(
+                                                MisleaderType.TRUNCATED_AXIS,
+                                                config.chart_type,
+                                                data_domain,
+                                            )
+                                        )
+                                        base_severity = min(0.4 + truncation_ratio, 0.9)
+                                        severity = base_severity * severity_modifier
+
+                                        # Get rationale for description
+                                        rule = get_contextual_rule(
+                                            MisleaderType.TRUNCATED_AXIS,
+                                            config.chart_type,
+                                            data_domain,
+                                        )
+                                        extra_info = (
+                                            f" ({rule.rationale})" if rule else ""
+                                        )
+
                                         issues.append(
                                             DetectionIssue(
                                                 issue_type=MisleaderType.TRUNCATED_AXIS,
                                                 severity=severity,
-                                                description=f"Y-axis starts at {axis_min:.2f} instead of 0 for {config.chart_type} chart, exaggerating differences by {truncation_ratio:.1%}",
+                                                description=f"Y-axis starts at {axis_min:.2f} instead of 0 for {config.chart_type} chart, exaggerating differences by {truncation_ratio:.1%}{extra_info}",
                                                 confidence=0.95,
                                                 location="y-axis",
                                             )
                                         )
+                                # If not contextually misleading, skip truncation check
+                                # (e.g., stock/temperature line charts)
 
                             # Check if axis range excludes data points
                             if axis_min > data_min:
@@ -1511,39 +1545,68 @@ class RuleBasedChecker:
         Check axis configuration for multiple issues.
 
         Detects:
-        - Truncated axis (y-axis not starting at 0 for bar/area charts)
+        - Truncated axis (y-axis not starting at 0, with contextual rules)
         - Inverted axis (reversed scale)
         - Non-linear scale (log/sqrt without clear indication)
         - Missing axis labels
         """
         issues = []
 
+        # Get data domain for contextual rules
+        data_domain = (
+            config.data_domain.value
+            if hasattr(config, "data_domain") and config.data_domain
+            else None
+        )
+
         # Check Y-axis
         if hasattr(config, "y_axis") and config.y_axis:
             y_axis = config.y_axis
 
-            # 1. Truncated axis check
-            if config.chart_type in ["bar", "grouped_bar", "stacked_bar", "area"]:
-                if hasattr(y_axis, "min_value") and y_axis.min_value is not None:
-                    # Check if min_value is a number (not Mock or other object)
-                    try:
-                        min_val = float(y_axis.min_value)
-                        if min_val != 0:
-                            # Calculate severity based on how much is truncated
-                            # Higher min value = higher severity
-                            severity = min(0.3 + abs(min_val) * 0.01, 0.9)
+            # 1. Truncated axis check (with contextual rules)
+            if hasattr(y_axis, "min_value") and y_axis.min_value is not None:
+                try:
+                    min_val = float(y_axis.min_value)
+                    if min_val != 0:
+                        # Check contextual rule first
+                        if is_contextually_misleading(
+                            MisleaderType.TRUNCATED_AXIS,
+                            config.chart_type,
+                            data_domain,
+                        ):
+                            # Get severity modifier from contextual rule
+                            severity_modifier = get_contextual_severity_modifier(
+                                MisleaderType.TRUNCATED_AXIS,
+                                config.chart_type,
+                                data_domain,
+                            )
+
+                            # Calculate base severity
+                            base_severity = min(0.3 + abs(min_val) * 0.01, 0.9)
+                            severity = base_severity * severity_modifier
+
+                            # Get rationale from contextual rule for description
+                            rule = get_contextual_rule(
+                                MisleaderType.TRUNCATED_AXIS,
+                                config.chart_type,
+                                data_domain,
+                            )
+                            extra_info = f" ({rule.rationale})" if rule else ""
+
                             issues.append(
                                 DetectionIssue(
                                     issue_type=MisleaderType.TRUNCATED_AXIS,
                                     severity=severity,
-                                    description=f"Y-axis starts at {min_val} instead of 0 for {config.chart_type} chart",
+                                    description=f"Y-axis starts at {min_val} instead of 0 for {config.chart_type} chart{extra_info}",
                                     confidence=0.9,
                                     location="y-axis",
                                 )
                             )
-                    except (TypeError, ValueError):
-                        # Skip if min_value is not a valid number
-                        pass
+                        # If not contextually misleading, we don't flag it
+                        # (e.g., stock/temperature line charts)
+                except (TypeError, ValueError):
+                    # Skip if min_value is not a valid number
+                    pass
 
             # 2. Inverted axis check
             if hasattr(y_axis, "reversed") and y_axis.reversed:

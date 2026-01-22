@@ -42,6 +42,20 @@ class ScaleType(Enum):
     CATEGORICAL = "categorical"
 
 
+class DataDomain(Enum):
+    """
+    Data domain types for contextual misleading detection.
+
+    Different data domains have different conventions for visualization.
+    For example, stock prices and temperatures conventionally do not
+    require Y-axis to start from zero.
+    """
+
+    GENERAL = "general"  # Default, no specific domain
+    STOCK = "stock"  # Financial data (stock prices, indices)
+    TEMPERATURE = "temperature"  # Temperature measurements
+
+
 @dataclass
 class AxisConfig:
     """Configuration for a chart axis."""
@@ -239,6 +253,10 @@ class ChartConfig:
     size_field: Optional[str] = None
     label_field: Optional[str] = None
 
+    # Data domain for contextual misleading detection
+    # Different domains have different visualization conventions
+    data_domain: DataDomain = DataDomain.GENERAL
+
     # Axis configurations
     x_axis: AxisConfig = field(default_factory=AxisConfig)
     y_axis: AxisConfig = field(default_factory=AxisConfig)
@@ -286,6 +304,7 @@ class ChartConfig:
             "color_field": self.color_field,
             "size_field": self.size_field,
             "label_field": self.label_field,
+            "data_domain": self.data_domain.value if self.data_domain else None,
             "x_axis": self.x_axis.to_dict() if self.x_axis else None,
             "y_axis": self.y_axis.to_dict() if self.y_axis else None,
             "y_axis_secondary": (
@@ -338,6 +357,10 @@ class ChartConfig:
         ]:
             if field_name in data:
                 setattr(config, field_name, data[field_name])
+
+        # Data domain
+        if "data_domain" in data and data["data_domain"]:
+            config.data_domain = DataDomain(data["data_domain"])
 
         # Nested configs
         if "x_axis" in data and data["x_axis"]:

@@ -14,7 +14,7 @@ References:
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 
 class MisleaderCategory(Enum):
@@ -815,3 +815,211 @@ def get_curriculum_level(misleader_type: MisleaderType) -> int:
         return 4
     else:
         return 5
+
+
+# ============================================================================
+# Contextual Rules for Misleading Detection
+# ============================================================================
+# Some misleading techniques are context-dependent. For example:
+# - Truncated Y-axis in bar charts is almost always misleading
+# - Truncated Y-axis in stock charts is conventional and NOT misleading
+# - Truncated Y-axis in temperature charts is acceptable (0 has no special meaning)
+#
+# This section defines contextual rules for such cases.
+# ============================================================================
+
+
+@dataclass
+class ContextualRule:
+    """
+    Contextual rule for determining if a technique is misleading.
+
+    Attributes:
+        chart_type: The chart type this rule applies to
+        data_domain: The data domain (stock, temperature, general, etc.)
+        is_misleading: Whether this combination is considered misleading
+        rationale: Human-readable explanation for the rule
+        severity_modifier: Modifier to apply to base severity (0.0-1.0)
+    """
+
+    chart_type: str
+    data_domain: Optional[str] = None  # None means "any domain"
+    is_misleading: bool = True
+    rationale: str = ""
+    severity_modifier: float = 1.0  # 1.0 = no change, 0.0 = no severity
+
+
+# Contextual rules for TRUNCATED_AXIS
+# Key: (chart_type, data_domain) - data_domain can be None for "any"
+TRUNCATED_AXIS_CONTEXT: Dict[Tuple[str, Optional[str]], ContextualRule] = {
+    # === Bar charts: Always misleading ===
+    ("bar", None): ContextualRule(
+        chart_type="bar",
+        data_domain=None,
+        is_misleading=True,
+        rationale="Bar charts encode values by length from zero. "
+        "Truncating the axis breaks this fundamental encoding.",
+        severity_modifier=1.0,
+    ),
+    ("grouped_bar", None): ContextualRule(
+        chart_type="grouped_bar",
+        data_domain=None,
+        is_misleading=True,
+        rationale="Grouped bar charts should start Y-axis from zero for accurate comparison.",
+        severity_modifier=1.0,
+    ),
+    ("stacked_bar", None): ContextualRule(
+        chart_type="stacked_bar",
+        data_domain=None,
+        is_misleading=True,
+        rationale="Stacked bar charts should start Y-axis from zero.",
+        severity_modifier=1.0,
+    ),
+    # === Area charts: Always misleading ===
+    ("area", None): ContextualRule(
+        chart_type="area",
+        data_domain=None,
+        is_misleading=True,
+        rationale="Area charts encode values by area from zero baseline. "
+        "Truncating the axis distorts visual proportions.",
+        severity_modifier=1.0,
+    ),
+    # === Line charts: Context-dependent ===
+    # Stock data: NOT misleading (convention)
+    ("line", "stock"): ContextualRule(
+        chart_type="line",
+        data_domain="stock",
+        is_misleading=False,
+        rationale="Stock price charts conventionally do not start from zero. "
+        "Viewers expect to see price movements, not absolute values.",
+        severity_modifier=0.0,
+    ),
+    # Temperature data: NOT misleading (physical meaning)
+    ("line", "temperature"): ContextualRule(
+        chart_type="line",
+        data_domain="temperature",
+        is_misleading=False,
+        rationale="Temperature has meaningful physical ranges. "
+        "Zero (0°C or 0°F) is not a special baseline for most contexts.",
+        severity_modifier=0.0,
+    ),
+    # General line chart: Misleading by default
+    ("line", "general"): ContextualRule(
+        chart_type="line",
+        data_domain="general",
+        is_misleading=True,
+        rationale="For general data, truncated Y-axis may exaggerate trends "
+        "and mislead viewers about the magnitude of changes.",
+        severity_modifier=0.8,  # Slightly lower severity than bar charts
+    ),
+    # Default for line charts (no specific domain)
+    ("line", None): ContextualRule(
+        chart_type="line",
+        data_domain=None,
+        is_misleading=True,
+        rationale="Default: truncated Y-axis may exaggerate trends. "
+        "Consider specifying data_domain if this is stock or temperature data.",
+        severity_modifier=0.8,
+    ),
+    # === Scatter/Bubble: Usually acceptable ===
+    ("scatter", None): ContextualRule(
+        chart_type="scatter",
+        data_domain=None,
+        is_misleading=False,
+        rationale="Scatter plots focus on relationships between variables, "
+        "not absolute magnitudes. Truncation is often acceptable.",
+        severity_modifier=0.3,
+    ),
+    ("bubble", None): ContextualRule(
+        chart_type="bubble",
+        data_domain=None,
+        is_misleading=False,
+        rationale="Bubble charts focus on relationships. "
+        "Axis truncation is often acceptable.",
+        severity_modifier=0.3,
+    ),
+}
+
+
+def get_contextual_rule(
+    misleader_type: MisleaderType,
+    chart_type: str,
+    data_domain: Optional[str] = None,
+) -> Optional[ContextualRule]:
+    """
+    Get the contextual rule for a misleader type, chart type, and data domain.
+
+    Args:
+        misleader_type: The type of misleading technique
+        chart_type: The chart type (bar, line, scatter, etc.)
+        data_domain: The data domain (stock, temperature, general, None)
+
+    Returns:
+        ContextualRule if found, None if no specific rule exists
+    """
+    if misleader_type == MisleaderType.TRUNCATED_AXIS:
+        context_dict = TRUNCATED_AXIS_CONTEXT
+
+        # Try exact match first: (chart_type, data_domain)
+        key = (chart_type, data_domain)
+        if key in context_dict:
+            return context_dict[key]
+
+        # Try chart_type with None domain (fallback)
+        key = (chart_type, None)
+        if key in context_dict:
+            return context_dict[key]
+
+        # No rule found
+        return None
+
+    # Other misleader types can be added here in the future
+    return None
+
+
+def is_contextually_misleading(
+    misleader_type: MisleaderType,
+    chart_type: str,
+    data_domain: Optional[str] = None,
+) -> bool:
+    """
+    Determine if a misleading technique is actually misleading in this context.
+
+    This is a convenience function that returns True if:
+    - No contextual rule exists (default to misleading)
+    - The contextual rule says is_misleading=True
+
+    Args:
+        misleader_type: The type of misleading technique
+        chart_type: The chart type
+        data_domain: The data domain
+
+    Returns:
+        True if the technique is considered misleading in this context
+    """
+    rule = get_contextual_rule(misleader_type, chart_type, data_domain)
+
+    if rule is None:
+        # No specific rule, default to misleading
+        return True
+
+    return rule.is_misleading
+
+
+def get_contextual_severity_modifier(
+    misleader_type: MisleaderType,
+    chart_type: str,
+    data_domain: Optional[str] = None,
+) -> float:
+    """
+    Get the severity modifier for a misleading technique in this context.
+
+    Returns:
+        Severity modifier (0.0-1.0). Returns 1.0 if no rule exists.
+    """
+    rule = get_contextual_rule(misleader_type, chart_type, data_domain)
+
+    if rule is None:
+        return 1.0
+
+    return rule.severity_modifier

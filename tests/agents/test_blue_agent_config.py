@@ -7,7 +7,13 @@ Blue Agent Configuration Analysis Tests
 from PIL import Image
 
 from src.agents.blue_agent import BlueAgent, BlueAgentConfig, DetectionMode
-from src.data.chart_config import AxisConfig, ChartConfig, ColorConfig, ScaleType
+from src.data.chart_config import (
+    AxisConfig,
+    ChartConfig,
+    ColorConfig,
+    DataDomain,
+    ScaleType,
+)
 from src.data.misleader_types import MisleaderType
 
 # ========== Test RuleBasedChecker ==========
@@ -50,21 +56,47 @@ class TestRuleBasedCheckerAxisConfig:
         ]
         assert len(truncated_issues) == 0
 
-    def test_truncated_axis_allowed_for_line_chart(self):
-        """Test that line charts are allowed to have non-zero min."""
+    def test_truncated_axis_allowed_for_stock_line_chart(self):
+        """Test that stock line charts are allowed to have non-zero min.
+
+        After Issue #26, truncated axis detection considers context:
+        - Stock and temperature line charts: NOT misleading (convention)
+        - General line charts: Still misleading (default behavior)
+        """
         config = ChartConfig(
             chart_type="line",
             y_axis=AxisConfig(min_value=50, max_value=100),
+            data_domain=DataDomain.STOCK,  # Stock data - truncation is conventional
         )
 
         agent = BlueAgent(BlueAgentConfig(enable_vision_analysis=False))
         issues = agent.rule_checker.check(config)
 
-        # Should NOT detect truncated axis for line chart
+        # Should NOT detect truncated axis for stock line chart
         truncated_issues = [
             i for i in issues if i.issue_type == MisleaderType.TRUNCATED_AXIS
         ]
         assert len(truncated_issues) == 0
+
+    def test_truncated_axis_detected_for_general_line_chart(self):
+        """Test that general line charts with non-zero min ARE detected.
+
+        After Issue #26, general line charts still flag truncated axis.
+        """
+        config = ChartConfig(
+            chart_type="line",
+            y_axis=AxisConfig(min_value=50, max_value=100),
+            data_domain=DataDomain.GENERAL,  # General data - truncation is misleading
+        )
+
+        agent = BlueAgent(BlueAgentConfig(enable_vision_analysis=False))
+        issues = agent.rule_checker.check(config)
+
+        # SHOULD detect truncated axis for general line chart
+        truncated_issues = [
+            i for i in issues if i.issue_type == MisleaderType.TRUNCATED_AXIS
+        ]
+        assert len(truncated_issues) > 0
 
     def test_inverted_y_axis(self):
         """Test detection of inverted Y-axis."""
