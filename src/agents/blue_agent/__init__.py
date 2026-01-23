@@ -8,6 +8,7 @@ Uses a multi-modal approach:
 1. Visual Analysis: LLM Vision (Claude Vision) for intelligent image analysis
 2. Config Analysis: Rule-based checking of chart configuration
 3. Data Analysis: Consistency checking between data and visualization
+4. Multi-Modal Fusion: Combines all sources for comprehensive detection
 """
 
 from .agent import (
@@ -18,6 +19,18 @@ from .agent import (
     DetectionMode,
     DetectionResult,
     detect_async,
+)
+from .fusion import (
+    AnalysisSource,
+    ConflictInfo,
+    ConflictResolutionStrategy,
+    ConflictType,
+    FinalDetectionResult,
+    FusionConfig,
+    MultiModalFusionEngine,
+    SourceResult,
+    SourceWeight,
+    create_fusion_engine,
 )
 from .reasoner import LLMReasoner, LLMReasonerSync, ReasoningResult
 from .vision_analyzer import (
@@ -36,6 +49,17 @@ __all__ = [
     "DetectionIssue",
     "DetectionMode",
     "CritiqueResult",
+    # Multi-modal fusion
+    "FinalDetectionResult",
+    "MultiModalFusionEngine",
+    "FusionConfig",
+    "SourceWeight",
+    "SourceResult",
+    "AnalysisSource",
+    "ConflictType",
+    "ConflictInfo",
+    "ConflictResolutionStrategy",
+    "create_fusion_engine",
     # Vision analyzer
     "LLMVisionAnalyzer",
     "LLMVisionAnalyzerSync",

@@ -26,6 +26,12 @@ from src.data.misleader_types import (
 from src.llm.base import LLMInterface
 
 from ..base import AgentConfig, BaseAgent
+from .fusion import (
+    ConflictResolutionStrategy,
+    FinalDetectionResult,
+    MultiModalFusionEngine,
+    create_fusion_engine,
+)
 from .reasoner import LLMReasoner, ReasoningResult
 from .vision_analyzer import LLMVisionAnalyzer, VisualAnalysisResult
 
@@ -119,6 +125,13 @@ class BlueAgentConfig(AgentConfig):
     # LLM reasoning settings
     enable_llm_reasoning: bool = True
 
+    # Multi-modal fusion settings
+    enable_fusion: bool = True
+    fusion_visual_weight: float = 0.35
+    fusion_config_weight: float = 0.35
+    fusion_data_weight: float = 0.30
+    fusion_conflict_strategy: str = "weighted_average"  # See ConflictResolutionStrategy
+
 
 class BlueAgent(BaseAgent):
     """
@@ -155,6 +168,11 @@ class BlueAgent(BaseAgent):
         # Initialize rule-based checker
         self.rule_checker = RuleBasedChecker() if config.enable_rule_checker else None
 
+        # Initialize multi-modal fusion engine
+        self._fusion_engine: Optional[MultiModalFusionEngine] = None
+        if config.enable_fusion:
+            self._init_fusion_engine()
+
         # Detection thresholds (can be updated during training)
         self.thresholds = {
             "truncated_axis": 0.5,
@@ -165,6 +183,36 @@ class BlueAgent(BaseAgent):
         }
 
         logger.info(f"Blue Agent initialized with mode: {config.default_mode}")
+
+    def _init_fusion_engine(self) -> None:
+        """Initialize the multi-modal fusion engine."""
+        strategy_map = {
+            "highest_confidence": ConflictResolutionStrategy.HIGHEST_CONFIDENCE,
+            "weighted_average": ConflictResolutionStrategy.WEIGHTED_AVERAGE,
+            "conservative": ConflictResolutionStrategy.CONSERVATIVE,
+            "liberal": ConflictResolutionStrategy.LIBERAL,
+            "majority_vote": ConflictResolutionStrategy.MAJORITY_VOTE,
+        }
+        strategy = strategy_map.get(
+            self.config.fusion_conflict_strategy,
+            ConflictResolutionStrategy.WEIGHTED_AVERAGE,
+        )
+
+        self._fusion_engine = create_fusion_engine(
+            visual_weight=self.config.fusion_visual_weight,
+            config_weight=self.config.fusion_config_weight,
+            data_weight=self.config.fusion_data_weight,
+            misleading_threshold=self.config.confidence_threshold,
+            conflict_strategy=strategy,
+        )
+        logger.debug("Multi-modal fusion engine initialized")
+
+    @property
+    def fusion_engine(self) -> Optional[MultiModalFusionEngine]:
+        """Get the fusion engine, initializing if needed."""
+        if self._fusion_engine is None and self.config.enable_fusion:
+            self._init_fusion_engine()
+        return self._fusion_engine
 
     def set_llm_client(self, llm_client: LLMInterface) -> None:
         """
@@ -288,6 +336,88 @@ class BlueAgent(BaseAgent):
         )
 
         return final_result
+
+    def detect_with_fusion(
+        self,
+        chart_image: Image.Image,
+        chart_config: Optional["ChartConfig"] = None,
+        data: Optional[pd.DataFrame] = None,
+        mode: Optional[DetectionMode] = None,
+    ) -> FinalDetectionResult:
+        """
+        Detect misleading elements using multi-modal fusion.
+
+        This method performs separate analyses (visual, config, data) and
+        then fuses the results using the multi-modal fusion engine for
+        a comprehensive final result.
+
+        Args:
+            chart_image: The chart image to analyze
+            chart_config: Chart configuration (optional, for gray/white box)
+            data: Original data (optional, for white box)
+            mode: Detection mode (uses default if not specified)
+
+        Returns:
+            FinalDetectionResult with fused findings from all sources
+        """
+        if mode is None:
+            mode = self._determine_mode(chart_config, data)
+
+        logger.debug(f"Detecting with fusion, mode: {mode}")
+
+        # Perform individual analyses
+        visual_result: Optional[DetectionResult] = None
+        config_result: Optional[DetectionResult] = None
+        data_result: Optional[DetectionResult] = None
+        visual_analysis: Optional[VisualAnalysisResult] = None
+
+        # Level 1: Visual Analysis (always performed)
+        visual_result = self._visual_analysis(chart_image)
+        if hasattr(self, "_last_visual_analysis"):
+            visual_analysis = self._last_visual_analysis
+
+        # Level 2: Config Analysis (if config available)
+        if chart_config is not None and mode != DetectionMode.VISUAL_ONLY:
+            config_result = self._config_analysis(chart_config)
+
+        # Level 3: Data Consistency Analysis (if data available)
+        if (
+            data is not None
+            and chart_config is not None
+            and mode == DetectionMode.COMPREHENSIVE
+        ):
+            data_result = self._data_consistency_analysis(data, chart_config)
+
+        # Use fusion engine to combine results
+        if self.fusion_engine is not None:
+            fusion_result = self.fusion_engine.fuse(
+                visual_result=visual_result,
+                config_result=config_result,
+                data_result=data_result,
+                visual_analysis=visual_analysis,
+                mode=mode,
+            )
+            return fusion_result
+        else:
+            # Fallback: create FinalDetectionResult from aggregated results
+            all_issues = []
+            if visual_result:
+                all_issues.extend(visual_result.issues)
+            if config_result:
+                all_issues.extend(config_result.issues)
+            if data_result:
+                all_issues.extend(data_result.issues)
+
+            aggregated = self._aggregate_results(all_issues, mode)
+
+            return FinalDetectionResult(
+                is_misleading=aggregated.is_misleading,
+                overall_confidence=aggregated.confidence,
+                severity_score=aggregated.max_severity,
+                issues=aggregated.issues,
+                explanation=aggregated.explanation,
+                detection_mode=mode,
+            )
 
     def _determine_mode(
         self, chart_config: Optional["ChartConfig"], data: Optional[pd.DataFrame]
@@ -1459,25 +1589,72 @@ class BlueAgent(BaseAgent):
         chart_image: Image.Image,
         chart_config: Optional["ChartConfig"] = None,
         data: Optional[pd.DataFrame] = None,
+        use_fusion: bool = True,
     ) -> "CritiqueResult":
         """
         Evaluate a chart for Generator feedback.
 
-        This is a wrapper around detect() that returns feedback
-        suitable for training the Generator.
+        This is the primary interface for using Blue Agent as a Critic
+        in Phase 2 training. Returns comprehensive feedback suitable
+        for training the Generator.
+
+        Args:
+            chart_image: Chart image to evaluate
+            chart_config: Chart configuration (optional)
+            data: Original data (optional)
+            use_fusion: Whether to use multi-modal fusion (default True)
 
         Returns:
-            CritiqueResult with detailed feedback
+            CritiqueResult with detailed feedback for Generator training
         """
-        detection = self.detect(chart_image, chart_config, data)
+        if use_fusion:
+            # Use multi-modal fusion for comprehensive evaluation
+            fusion_result = self.detect_with_fusion(chart_image, chart_config, data)
 
-        return CritiqueResult(
-            is_good=not detection.is_misleading,
-            has_issues=detection.is_misleading,
-            issues=detection.issues,
-            feedback=detection.explanation,
-            score=1.0 - detection.max_severity,
-        )
+            return CritiqueResult(
+                is_good=not fusion_result.is_misleading,
+                has_issues=fusion_result.is_misleading,
+                issues=fusion_result.issues,
+                feedback=fusion_result.explanation,
+                score=1.0 - fusion_result.severity_score,
+                severity_score=fusion_result.severity_score,
+                critic_score=fusion_result.critic_score,
+                recommendation=fusion_result.recommendation,
+                issue_types=[issue.issue_type.value for issue in fusion_result.issues],
+            )
+        else:
+            # Legacy mode: use basic detection
+            detection = self.detect(chart_image, chart_config, data)
+
+            # Calculate basic critic score
+            critic_score = 1.0 - 2.0 * detection.max_severity
+            if detection.is_misleading:
+                critic_score = min(critic_score, -0.1)
+
+            return CritiqueResult(
+                is_good=not detection.is_misleading,
+                has_issues=detection.is_misleading,
+                issues=detection.issues,
+                feedback=detection.explanation,
+                score=1.0 - detection.max_severity,
+                severity_score=detection.max_severity,
+                critic_score=critic_score,
+                recommendation=self._generate_basic_recommendation(detection),
+                issue_types=[issue.issue_type.value for issue in detection.issues],
+            )
+
+    def _generate_basic_recommendation(self, detection: DetectionResult) -> str:
+        """Generate basic recommendation from detection result."""
+        if not detection.is_misleading:
+            return "Chart follows good visualization practices."
+
+        recommendations = ["Consider the following improvements:"]
+        for issue in detection.issues[:3]:  # Top 3 issues
+            recommendations.append(
+                f"- Address {issue.issue_type.value}: {issue.description}"
+            )
+
+        return "\n".join(recommendations)
 
 
 @dataclass
@@ -1489,6 +1666,44 @@ class CritiqueResult:
     issues: List[DetectionIssue]
     feedback: str
     score: float  # 0.0 to 1.0, higher is better
+
+    # Extended fields for Generator training
+    severity_score: float = 0.0  # 0.0 to 1.0, overall severity
+    critic_score: float = 0.0  # -1.0 to 1.0, for RL training
+    recommendation: str = ""  # Actionable improvement suggestions
+    issue_types: List[str] = field(default_factory=list)  # List of issue type names
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary for serialization."""
+        return {
+            "is_good": self.is_good,
+            "has_issues": self.has_issues,
+            "score": self.score,
+            "severity_score": self.severity_score,
+            "critic_score": self.critic_score,
+            "feedback": self.feedback,
+            "recommendation": self.recommendation,
+            "issue_types": self.issue_types,
+            "issues": [
+                {
+                    "type": issue.issue_type.value,
+                    "severity": issue.severity,
+                    "confidence": issue.confidence,
+                    "description": issue.description,
+                    "location": issue.location,
+                }
+                for issue in self.issues
+            ],
+        }
+
+    def get_reward_signal(self) -> float:
+        """
+        Get reward signal for RL-based Generator training.
+
+        Returns:
+            float: Reward value in range [-1.0, 1.0]
+        """
+        return self.critic_score
 
 
 # Component Classes
