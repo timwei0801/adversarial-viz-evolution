@@ -4,22 +4,30 @@ Adversarial Trainer Implementation
 Implements the two-phase training framework:
 - Phase 1: Red vs Blue adversarial training
 - Phase 2: Generator self-evolution with evolved Critic
+
+Issue #12: 實作對抗訓練迴圈
 """
 
+import io
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 import pandas as pd
 from loguru import logger
+from PIL import Image
 
 from ..agents.blue_agent import BlueAgent
 from ..agents.generator import GeneratorAgent
-from ..agents.red_agent import RedAgent
+from ..agents.red_agent import RedAgent, Severity
+from ..data.chart_config import ChartConfig
+from ..rendering import render_chart
 from .curriculum import CurriculumConfig, CurriculumScheduler
 from .reward import RewardCalculator, RewardConfig
+
+# ========== Configuration ==========
 
 
 @dataclass
@@ -40,12 +48,15 @@ class TrainerConfig:
     eval_frequency: int = 5
 
     # Paths
-    output_dir: Path = Path("outputs")
-    checkpoint_dir: Path = Path("checkpoints")
+    output_dir: Path = field(default_factory=lambda: Path("outputs"))
+    checkpoint_dir: Path = field(default_factory=lambda: Path("checkpoints"))
+    log_dir: Path = field(default_factory=lambda: Path("logs/training"))
 
     # Logging
     use_wandb: bool = True
     wandb_project: str = "adversarial-viz-evolution"
+    wandb_entity: Optional[str] = None
+    wandb_run_name: Optional[str] = None
 
     # Curriculum
     use_curriculum: bool = True
@@ -57,6 +68,19 @@ class TrainerConfig:
     # Early stopping
     patience: int = 10
     min_delta: float = 0.001
+
+    # Red Agent reward settings
+    red_diversity_bonus: float = 0.1  # Bonus for using diverse strategies
+    red_subtlety_bonus: float = 0.15  # Bonus for subtle deception
+
+    # Blue Agent reward settings
+    blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
+    blue_false_positive_penalty: float = 0.3  # Penalty for false positives
+
+    # Rendering settings
+    render_dpi: int = 150
+    save_sample_charts: bool = True
+    sample_charts_per_epoch: int = 5
 
 
 @dataclass
@@ -74,6 +98,9 @@ class TrainingState:
     phase1_history: List[Dict[str, Any]] = field(default_factory=list)
     phase2_history: List[Dict[str, Any]] = field(default_factory=list)
 
+    # Detailed episode logs
+    episode_logs: List[Dict[str, Any]] = field(default_factory=list)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "current_phase": self.current_phase,
@@ -83,6 +110,179 @@ class TrainingState:
             "best_epoch": self.best_epoch,
             "patience_counter": self.patience_counter,
         }
+
+
+@dataclass
+class EpisodeResult:
+    """Result of a single training episode."""
+
+    episode_id: int
+    misleader_type: str
+    severity: float
+    detected: bool
+    confidence: float
+    red_reward: float
+    blue_reward: float
+    critic_score: Optional[float] = None
+    issues_found: List[str] = field(default_factory=list)
+    detection_mode: str = "comprehensive"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "episode_id": self.episode_id,
+            "misleader_type": self.misleader_type,
+            "severity": self.severity,
+            "detected": self.detected,
+            "confidence": self.confidence,
+            "red_reward": self.red_reward,
+            "blue_reward": self.blue_reward,
+            "critic_score": self.critic_score,
+            "issues_found": self.issues_found,
+            "detection_mode": self.detection_mode,
+        }
+
+
+# ========== Wandb Integration ==========
+
+
+class WandbLogger:
+    """Wrapper for Weights & Biases logging."""
+
+    def __init__(
+        self,
+        project: str,
+        entity: Optional[str] = None,
+        run_name: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ):
+        self.enabled = False
+        self._wandb = None
+
+        try:
+            import wandb
+
+            self._wandb = wandb
+
+            # Initialize wandb
+            self._wandb.init(
+                project=project,
+                entity=entity,
+                name=run_name or f"train_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
+                config=config,
+            )
+            self.enabled = True
+            logger.info(f"Wandb initialized: {project}")
+        except ImportError:
+            logger.warning("wandb not installed. Logging disabled.")
+        except Exception as e:
+            logger.warning(f"Failed to initialize wandb: {e}")
+
+    def log(self, metrics: Dict[str, Any], step: Optional[int] = None) -> None:
+        """Log metrics to wandb."""
+        if self.enabled and self._wandb:
+            self._wandb.log(metrics, step=step)
+
+    def log_table(self, name: str, data: List[Dict[str, Any]]) -> None:
+        """Log a table to wandb."""
+        if self.enabled and self._wandb:
+            table = self._wandb.Table(
+                columns=list(data[0].keys()) if data else [],
+                data=[list(row.values()) for row in data],
+            )
+            self._wandb.log({name: table})
+
+    def log_image(self, name: str, image_path: Union[str, Path]) -> None:
+        """Log an image to wandb."""
+        if self.enabled and self._wandb:
+            self._wandb.log({name: self._wandb.Image(str(image_path))})
+
+    def finish(self) -> None:
+        """Finish wandb run."""
+        if self.enabled and self._wandb:
+            self._wandb.finish()
+
+
+# ========== Training Log Manager ==========
+
+
+class TrainingLogManager:
+    """Manages training logs and metrics."""
+
+    def __init__(self, log_dir: Path):
+        self.log_dir = Path(log_dir)
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+
+        # Create sub-directories
+        (self.log_dir / "episodes").mkdir(exist_ok=True)
+        (self.log_dir / "epochs").mkdir(exist_ok=True)
+        (self.log_dir / "charts").mkdir(exist_ok=True)
+
+        self.epoch_logs: List[Dict[str, Any]] = []
+        self.episode_logs: List[Dict[str, Any]] = []
+
+    def log_episode(self, episode: EpisodeResult, epoch: int) -> None:
+        """Log a single episode result."""
+        log_entry = {
+            "epoch": epoch,
+            "timestamp": datetime.now().isoformat(),
+            **episode.to_dict(),
+        }
+        self.episode_logs.append(log_entry)
+
+    def log_epoch(self, epoch: int, metrics: Dict[str, Any]) -> None:
+        """Log epoch-level metrics."""
+        log_entry = {
+            "epoch": epoch,
+            "timestamp": datetime.now().isoformat(),
+            **metrics,
+        }
+        self.epoch_logs.append(log_entry)
+
+        # Save to file
+        epoch_file = self.log_dir / "epochs" / f"epoch_{epoch:04d}.json"
+        with open(epoch_file, "w") as f:
+            json.dump(log_entry, f, indent=2)
+
+    def save_episode_logs(self, epoch: int) -> None:
+        """Save episode logs for an epoch."""
+        if not self.episode_logs:
+            return
+
+        episode_file = self.log_dir / "episodes" / f"episodes_epoch_{epoch:04d}.json"
+        with open(episode_file, "w") as f:
+            json.dump(self.episode_logs, f, indent=2)
+
+        # Clear episode logs for next epoch
+        self.episode_logs = []
+
+    def save_summary(self, phase: int, results: Dict[str, Any]) -> None:
+        """Save phase summary."""
+        summary_file = self.log_dir / f"phase{phase}_summary.json"
+        with open(summary_file, "w") as f:
+            json.dump(
+                {
+                    "phase": phase,
+                    "timestamp": datetime.now().isoformat(),
+                    "results": results,
+                    "epoch_logs": self.epoch_logs,
+                },
+                f,
+                indent=2,
+            )
+
+    def save_chart_sample(
+        self, chart_bytes: bytes, epoch: int, episode: int, label: str
+    ) -> Path:
+        """Save a sample chart image."""
+        chart_file = (
+            self.log_dir / "charts" / f"epoch{epoch:04d}_ep{episode:04d}_{label}.png"
+        )
+        with open(chart_file, "wb") as f:
+            f.write(chart_bytes)
+        return chart_file
+
+
+# ========== Main Trainer Class ==========
 
 
 class AdversarialTrainer:
@@ -130,12 +330,33 @@ class AdversarialTrainer:
         # Setup directories
         self._setup_directories()
 
+        # Initialize logging
+        self.log_manager = TrainingLogManager(self.config.log_dir)
+        self.wandb_logger: Optional[WandbLogger] = None
+
         logger.info("Adversarial Trainer initialized")
 
     def _setup_directories(self) -> None:
         """Create necessary directories."""
         self.config.output_dir.mkdir(parents=True, exist_ok=True)
         self.config.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        self.config.log_dir.mkdir(parents=True, exist_ok=True)
+
+    def _init_wandb(self) -> None:
+        """Initialize wandb logging if enabled."""
+        if self.config.use_wandb:
+            self.wandb_logger = WandbLogger(
+                project=self.config.wandb_project,
+                entity=self.config.wandb_entity,
+                run_name=self.config.wandb_run_name,
+                config={
+                    "phase1_epochs": self.config.phase1_epochs,
+                    "phase1_episodes_per_epoch": self.config.phase1_episodes_per_epoch,
+                    "phase2_epochs": self.config.phase2_epochs,
+                    "use_curriculum": self.config.use_curriculum,
+                    "patience": self.config.patience,
+                },
+            )
 
     def add_callback(self, callback: Callable) -> None:
         """Add a training callback."""
@@ -156,41 +377,85 @@ class AdversarialTrainer:
         """
         logger.info("Starting adversarial training pipeline")
 
+        # Initialize wandb
+        self._init_wandb()
+
         results = {}
 
-        # Phase 1: Red vs Blue
-        logger.info("=" * 50)
-        logger.info("PHASE 1: Red vs Blue Adversarial Training")
-        logger.info("=" * 50)
+        try:
+            # Phase 1: Red vs Blue
+            logger.info("=" * 50)
+            logger.info("PHASE 1: Red vs Blue Adversarial Training")
+            logger.info("=" * 50)
 
-        phase1_results = self._train_phase1(dataset, validation_data)
-        results["phase1"] = phase1_results
+            phase1_results = self._train_phase1(dataset, validation_data)
+            results["phase1"] = phase1_results
 
-        # Transition: Use evolved Blue Agent as Critic
-        logger.info("Transitioning to Phase 2: Setting evolved Blue Agent as Critic")
-        self.generator.set_critic(self.blue_agent)
+            # Save phase 1 summary
+            self.log_manager.save_summary(1, phase1_results)
 
-        # Phase 2: Generator Evolution
-        logger.info("=" * 50)
-        logger.info("PHASE 2: Generator Self-Evolution")
-        logger.info("=" * 50)
+            # Transition: Use evolved Blue Agent as Critic
+            logger.info(
+                "Transitioning to Phase 2: Setting evolved Blue Agent as Critic"
+            )
+            self.generator.set_critic(self.blue_agent)
 
-        self.state.current_phase = 2
-        self.state.current_epoch = 0
+            # Phase 2: Generator Evolution
+            logger.info("=" * 50)
+            logger.info("PHASE 2: Generator Self-Evolution")
+            logger.info("=" * 50)
 
-        phase2_results = self._train_phase2(dataset, validation_data)
-        results["phase2"] = phase2_results
+            self.state.current_phase = 2
+            self.state.current_epoch = 0
 
-        # Final evaluation
-        logger.info("Running final evaluation")
-        final_metrics = self._final_evaluation(validation_data or dataset)
-        results["final_metrics"] = final_metrics
+            phase2_results = self._train_phase2(dataset, validation_data)
+            results["phase2"] = phase2_results
 
-        # Save final models
-        self._save_final_models()
+            # Save phase 2 summary
+            self.log_manager.save_summary(2, phase2_results)
 
-        logger.info("Training completed!")
+            # Final evaluation
+            logger.info("Running final evaluation")
+            final_metrics = self._final_evaluation(validation_data or dataset)
+            results["final_metrics"] = final_metrics
+
+            # Save final models
+            self._save_final_models()
+
+            logger.info("Training completed!")
+
+        finally:
+            # Cleanup wandb
+            if self.wandb_logger:
+                self.wandb_logger.finish()
+
         return results
+
+    def train_phase1_only(
+        self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame] = None
+    ) -> Dict[str, Any]:
+        """
+        Run only Phase 1 training (Red vs Blue).
+
+        This is useful for testing or when only Phase 1 is needed.
+
+        Args:
+            dataset: Training dataset
+            validation_data: Optional validation dataset
+
+        Returns:
+            Phase 1 training results
+        """
+        logger.info("Starting Phase 1 only training")
+        self._init_wandb()
+
+        try:
+            results = self._train_phase1(dataset, validation_data)
+            self.log_manager.save_summary(1, results)
+            return results
+        finally:
+            if self.wandb_logger:
+                self.wandb_logger.finish()
 
     def _train_phase1(
         self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]
@@ -205,7 +470,12 @@ class AdversarialTrainer:
             "epochs": [],
             "red_win_rate": [],
             "blue_accuracy": [],
+            "blue_precision": [],
+            "blue_recall": [],
             "curriculum_level": [],
+            "red_diversity_score": [],
+            "avg_severity": [],
+            "avg_confidence": [],
         }
 
         for epoch in range(self.config.phase1_epochs):
@@ -217,21 +487,52 @@ class AdversarialTrainer:
             else:
                 curr_level = None
 
-            epoch_results = self._run_phase1_epoch(dataset, curr_level)
+            epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
 
             # Record metrics
             results["epochs"].append(epoch)
             results["red_win_rate"].append(epoch_results["red_win_rate"])
             results["blue_accuracy"].append(epoch_results["blue_accuracy"])
+            results["blue_precision"].append(epoch_results.get("blue_precision", 0))
+            results["blue_recall"].append(epoch_results.get("blue_recall", 0))
             results["curriculum_level"].append(curr_level)
+            results["red_diversity_score"].append(
+                epoch_results.get("red_diversity_score", 0)
+            )
+            results["avg_severity"].append(epoch_results.get("avg_severity", 0))
+            results["avg_confidence"].append(epoch_results.get("avg_confidence", 0))
 
             self.state.phase1_history.append(epoch_results)
+
+            # Log to file
+            self.log_manager.log_epoch(epoch, epoch_results)
+            self.log_manager.save_episode_logs(epoch)
+
+            # Log to wandb
+            if self.wandb_logger:
+                self.wandb_logger.log(
+                    {
+                        "phase1/epoch": epoch,
+                        "phase1/red_win_rate": epoch_results["red_win_rate"],
+                        "phase1/blue_accuracy": epoch_results["blue_accuracy"],
+                        "phase1/blue_precision": epoch_results.get("blue_precision", 0),
+                        "phase1/blue_recall": epoch_results.get("blue_recall", 0),
+                        "phase1/curriculum_level": curr_level or 0,
+                        "phase1/red_diversity": epoch_results.get(
+                            "red_diversity_score", 0
+                        ),
+                        "phase1/avg_severity": epoch_results.get("avg_severity", 0),
+                        "phase1/avg_confidence": epoch_results.get("avg_confidence", 0),
+                    },
+                    step=self.state.current_step,
+                )
 
             # Logging
             logger.info(
                 f"Phase 1 Epoch {epoch}: "
                 f"Red Win Rate={epoch_results['red_win_rate']:.3f}, "
-                f"Blue Accuracy={epoch_results['blue_accuracy']:.3f}"
+                f"Blue Accuracy={epoch_results['blue_accuracy']:.3f}, "
+                f"Curriculum Level={curr_level}"
             )
 
             # Callbacks
@@ -244,6 +545,11 @@ class AdversarialTrainer:
                 logger.info(
                     f"Validation: Blue Accuracy={val_metrics['blue_accuracy']:.3f}"
                 )
+                if self.wandb_logger:
+                    self.wandb_logger.log(
+                        {"phase1/val_blue_accuracy": val_metrics["blue_accuracy"]},
+                        step=self.state.current_step,
+                    )
 
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
@@ -257,88 +563,253 @@ class AdversarialTrainer:
         return results
 
     def _run_phase1_epoch(
-        self, dataset: pd.DataFrame, curriculum_level: Optional[int]
+        self, dataset: pd.DataFrame, curriculum_level: Optional[int], epoch: int
     ) -> Dict[str, Any]:
         """Run one epoch of Phase 1 training."""
+        # Counters for metrics
         red_wins = 0
         blue_correct = 0
+        true_positives = 0
+        false_positives = 0
+        true_negatives = 0
+        false_negatives = 0
         total_episodes = 0
+        total_severity = 0.0
+        total_confidence = 0.0
+
+        episode_results: List[EpisodeResult] = []
 
         # Sample data for episodes
-        for _episode in range(self.config.phase1_episodes_per_epoch):
+        for episode in range(self.config.phase1_episodes_per_epoch):
             self.state.current_step += 1
 
             # Sample a data subset
             sample_data = dataset.sample(min(100, len(dataset)))
 
             # Get misleader types for current curriculum level
-            if curriculum_level is not None:
-                allowed_types = self.curriculum.get_allowed_misleaders(curriculum_level)
+            # (reserved for future use when Red Agent supports type filtering)
+            # if curriculum_level is not None:
+            #     allowed_types = self.curriculum.get_allowed_misleaders(curriculum_level)
+
+            # Get target severity from curriculum
+            target_severity = self.curriculum.get_target_severity(curriculum_level)
+
+            # Convert float severity to enum
+            if target_severity < 0.4:
+                severity_enum = Severity.SUBTLE
+            elif target_severity < 0.7:
+                severity_enum = Severity.MODERATE
             else:
-                allowed_types = None
+                severity_enum = Severity.OBVIOUS
 
             # Red Agent generates misleading chart
             try:
+                baseline_chart = self._create_baseline_chart(sample_data)
                 misleading_chart = self.red_agent.generate_misleading_chart(
                     data=sample_data,
-                    original_chart=self._create_baseline_chart(sample_data),
-                    target_severity=self.curriculum.get_target_severity(
-                        curriculum_level
-                    ),
-                    allowed_types=allowed_types,
+                    original_chart=baseline_chart,
+                    target_severity=severity_enum,
                 )
             except Exception as e:
                 logger.warning(f"Red Agent generation failed: {e}")
                 continue
 
+            # Render the misleading chart to get an image
+            try:
+                render_result = render_chart(
+                    data=sample_data,
+                    config=misleading_chart.config,
+                    dpi=self.config.render_dpi,
+                )
+                if not render_result.success:
+                    logger.warning(
+                        f"Chart rendering failed: {render_result.error_message}"
+                    )
+                    continue
+                # Convert bytes to PIL Image for Blue Agent
+                chart_image_bytes = render_result.data
+                chart_image = Image.open(io.BytesIO(chart_image_bytes))
+            except Exception as e:
+                logger.warning(f"Chart rendering failed: {e}")
+                continue
+
+            # Get severity as float
+            severity_value = self._severity_to_float(misleading_chart.severity)
+            total_severity += severity_value
+
             # Blue Agent tries to detect
             try:
                 detection = self.blue_agent.detect(
-                    chart_image=misleading_chart.rendered_image,
+                    chart_image=chart_image,
                     chart_config=misleading_chart.config,
                     data=sample_data,
                 )
+                total_confidence += detection.confidence
             except Exception as e:
                 logger.warning(f"Blue Agent detection failed: {e}")
                 continue
 
-            # Determine outcome
-            actual_misleading = misleading_chart.severity > 0.1
+            # Determine if chart is actually misleading (ground truth)
+            # Consider it misleading if severity > 0.1 and manipulation was applied
+            actual_misleading = (
+                severity_value > 0.1
+                and misleading_chart.manipulation_details.get("applied", False)
+            )
             detected = detection.is_misleading
 
-            if actual_misleading and not detected:
+            # Calculate rewards with detailed logic
+            red_reward, blue_reward = self._calculate_episode_rewards(
+                actual_misleading=actual_misleading,
+                detected=detected,
+                detection_confidence=detection.confidence,
+                severity=severity_value,
+            )
+
+            # Update confusion matrix counters
+            if actual_misleading and detected:
+                true_positives += 1
+                blue_correct += 1
+            elif actual_misleading and not detected:
+                false_negatives += 1
                 red_wins += 1
-                red_reward = 1.0
-                blue_reward = 0.0
-            elif actual_misleading and detected:
-                red_wins += 0
-                red_reward = 0.0
-                blue_reward = 1.0
-                blue_correct += 1
             elif not actual_misleading and not detected:
+                true_negatives += 1
                 blue_correct += 1
-                red_reward = 0.0
-                blue_reward = 1.0
-            else:  # False positive
-                red_reward = 0.5
-                blue_reward = 0.0
+            else:  # not actual_misleading and detected
+                false_positives += 1
+
+            # Create episode result
+            episode_result = EpisodeResult(
+                episode_id=episode,
+                misleader_type=misleading_chart.misleader_type.value,
+                severity=severity_value,
+                detected=detected,
+                confidence=detection.confidence,
+                red_reward=red_reward,
+                blue_reward=blue_reward,
+                issues_found=[issue.issue_type.value for issue in detection.issues],
+                detection_mode=detection.detection_mode.value,
+            )
+            episode_results.append(episode_result)
+
+            # Log episode
+            self.log_manager.log_episode(episode_result, epoch)
 
             # Update agents
-            self.red_agent.update(red_reward, {"detection": detection})
+            self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, {"misleading_chart": misleading_chart})
 
             total_episodes += 1
+
+            # Save sample charts (use bytes, not PIL Image)
+            if (
+                self.config.save_sample_charts
+                and episode < self.config.sample_charts_per_epoch
+                and chart_image_bytes
+            ):
+                label = "detected" if detected else "missed"
+                chart_path = self.log_manager.save_chart_sample(
+                    chart_image_bytes,
+                    epoch,
+                    episode,
+                    f"{misleading_chart.misleader_type.value}_{label}",
+                )
+                if self.wandb_logger and epoch % self.config.eval_frequency == 0:
+                    self.wandb_logger.log_image(
+                        f"charts/epoch{epoch}_ep{episode}", chart_path
+                    )
 
         # Calculate metrics
         red_win_rate = red_wins / total_episodes if total_episodes > 0 else 0
         blue_accuracy = blue_correct / total_episodes if total_episodes > 0 else 0
 
+        # Precision and recall
+        precision = (
+            true_positives / (true_positives + false_positives)
+            if (true_positives + false_positives) > 0
+            else 0
+        )
+        recall = (
+            true_positives / (true_positives + false_negatives)
+            if (true_positives + false_negatives) > 0
+            else 0
+        )
+
+        # Red Agent diversity score
+        red_diversity = self.red_agent.get_diversity_score()
+
         return {
             "red_win_rate": red_win_rate,
             "blue_accuracy": blue_accuracy,
+            "blue_precision": precision,
+            "blue_recall": recall,
             "total_episodes": total_episodes,
             "curriculum_level": curriculum_level,
+            "red_diversity_score": red_diversity,
+            "avg_severity": total_severity / total_episodes
+            if total_episodes > 0
+            else 0,
+            "avg_confidence": total_confidence / total_episodes
+            if total_episodes > 0
+            else 0,
+            "true_positives": true_positives,
+            "false_positives": false_positives,
+            "true_negatives": true_negatives,
+            "false_negatives": false_negatives,
         }
+
+    def _calculate_episode_rewards(
+        self,
+        actual_misleading: bool,
+        detected: bool,
+        detection_confidence: float,
+        severity: float,
+    ) -> tuple[float, float]:
+        """
+        Calculate rewards for Red and Blue agents for a single episode.
+
+        Args:
+            actual_misleading: Whether the chart was actually misleading
+            detected: Whether Blue Agent detected it as misleading
+            detection_confidence: Blue Agent's confidence in detection
+            severity: Severity of the misleading chart
+
+        Returns:
+            Tuple of (red_reward, blue_reward)
+        """
+        if actual_misleading and not detected:
+            # Red wins: Successfully fooled Blue
+            # Bonus for subtle deception (lower severity but still fooled)
+            subtlety_bonus = self.config.red_subtlety_bonus * (1 - severity)
+            red_reward = 1.0 + subtlety_bonus
+            blue_reward = -0.5
+        elif actual_misleading and detected:
+            # Blue wins: Correctly detected misleading chart
+            # Bonus for high-confidence correct detection
+            confidence_bonus = self.config.blue_confidence_bonus * detection_confidence
+            red_reward = -0.5
+            blue_reward = 1.0 + confidence_bonus
+        elif not actual_misleading and not detected:
+            # Blue wins: Correctly identified non-misleading chart
+            red_reward = 0.0
+            blue_reward = 0.5
+        else:  # not actual_misleading and detected
+            # False positive: Blue incorrectly flagged clean chart
+            red_reward = 0.3  # Small reward for Red (Blue made a mistake)
+            blue_reward = -self.config.blue_false_positive_penalty
+            # Higher penalty if high confidence false positive
+            blue_reward -= 0.1 * detection_confidence
+
+        return red_reward, blue_reward
+
+    def _severity_to_float(self, severity: Severity) -> float:
+        """Convert Severity enum to float."""
+        mapping = {
+            Severity.SUBTLE: 0.3,
+            Severity.MODERATE: 0.6,
+            Severity.OBVIOUS: 0.9,
+        }
+        return mapping.get(severity, 0.5)
 
     def _train_phase2(
         self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]
@@ -368,6 +839,21 @@ class AdversarialTrainer:
             results["avg_iterations"].append(epoch_results["avg_iterations"])
 
             self.state.phase2_history.append(epoch_results)
+
+            # Log to file
+            self.log_manager.log_epoch(epoch, epoch_results)
+
+            # Log to wandb
+            if self.wandb_logger:
+                self.wandb_logger.log(
+                    {
+                        "phase2/epoch": epoch,
+                        "phase2/avg_quality": epoch_results["avg_quality"],
+                        "phase2/approval_rate": epoch_results["approval_rate"],
+                        "phase2/avg_iterations": epoch_results["avg_iterations"],
+                    },
+                    step=self.state.current_step,
+                )
 
             # Logging
             logger.info(
@@ -447,10 +933,8 @@ class AdversarialTrainer:
             "total_episodes": total_episodes,
         }
 
-    def _create_baseline_chart(self, data: pd.DataFrame) -> Any:
+    def _create_baseline_chart(self, data: pd.DataFrame) -> ChartConfig:
         """Create a baseline (correct) chart for the data."""
-        from ..data.chart_config import ChartConfig
-
         # Simple bar chart as baseline
         numeric_cols = data.select_dtypes(include=["number"]).columns
         cat_cols = data.select_dtypes(include=["object", "category"]).columns
@@ -485,26 +969,42 @@ class AdversarialTrainer:
 
     def _evaluate_phase1(self, validation_data: pd.DataFrame) -> Dict[str, float]:
         """Evaluate Phase 1 on validation data."""
-        # Simplified evaluation
         correct = 0
         total = 0
 
         for _ in range(20):  # Sample 20 evaluation episodes
             sample = validation_data.sample(min(50, len(validation_data)))
 
-            # Generate misleading chart
-            misleading = self.red_agent.generate_misleading_chart(
-                sample, self._create_baseline_chart(sample), target_severity=0.5
-            )
+            try:
+                # Generate misleading chart
+                misleading = self.red_agent.generate_misleading_chart(
+                    sample,
+                    self._create_baseline_chart(sample),
+                    target_severity=Severity.MODERATE,
+                )
 
-            # Detect
-            detection = self.blue_agent.detect(
-                misleading.rendered_image, misleading.config, sample
-            )
+                # Render chart
+                render_result = render_chart(
+                    sample, misleading.config, dpi=self.config.render_dpi
+                )
+                if not render_result.success:
+                    continue
 
-            if (misleading.severity > 0.1) == detection.is_misleading:
-                correct += 1
-            total += 1
+                # Convert bytes to PIL Image
+                chart_image = Image.open(io.BytesIO(render_result.data))
+
+                # Detect
+                detection = self.blue_agent.detect(
+                    chart_image, misleading.config, sample
+                )
+
+                severity = self._severity_to_float(misleading.severity)
+                if (severity > 0.1) == detection.is_misleading:
+                    correct += 1
+                total += 1
+            except Exception as e:
+                logger.warning(f"Evaluation episode failed: {e}")
+                continue
 
         return {"blue_accuracy": correct / total if total > 0 else 0}
 
@@ -518,14 +1018,18 @@ class AdversarialTrainer:
         for req in requirements:
             sample = validation_data.sample(min(50, len(validation_data)))
 
-            result = self.generator.generate(sample, req)
+            try:
+                result = self.generator.generate(sample, req)
 
-            reward = self.reward_calculator.calculate(
-                result.config, sample, result.final_critique
-            )
+                reward = self.reward_calculator.calculate(
+                    result.config, sample, result.final_critique
+                )
 
-            total_quality += reward["total"]
-            count += 1
+                total_quality += reward["total"]
+                count += 1
+            except Exception as e:
+                logger.warning(f"Phase 2 evaluation failed: {e}")
+                continue
 
         return {"avg_quality": total_quality / count if count > 0 else 0}
 
@@ -534,6 +1038,8 @@ class AdversarialTrainer:
         return {
             "phase1_final": self._evaluate_phase1(data),
             "phase2_final": self._evaluate_phase2(data),
+            "red_agent_metrics": self.red_agent.get_metrics(),
+            "blue_agent_metrics": self.blue_agent.get_metrics(),
             "timestamp": datetime.now().isoformat(),
         }
 
@@ -563,6 +1069,11 @@ class AdversarialTrainer:
         with open(state_path, "w") as f:
             json.dump(self.state.to_dict(), f, indent=2)
 
+        # Save curriculum state
+        curriculum_path = checkpoint_path / "curriculum_state.json"
+        with open(curriculum_path, "w") as f:
+            json.dump(self.curriculum.get_curriculum_summary(), f, indent=2)
+
         logger.info(f"Checkpoint saved: {name}")
 
     def _save_final_models(self) -> None:
@@ -572,6 +1083,20 @@ class AdversarialTrainer:
         self.red_agent.save_checkpoint(final_path / "red_agent")
         self.blue_agent.save_checkpoint(final_path / "blue_agent")
         self.generator.save_checkpoint(final_path / "generator")
+
+        # Save final training summary
+        summary_path = final_path / "training_summary.json"
+        with open(summary_path, "w") as f:
+            json.dump(
+                {
+                    "final_state": self.state.to_dict(),
+                    "phase1_history_length": len(self.state.phase1_history),
+                    "phase2_history_length": len(self.state.phase2_history),
+                    "timestamp": datetime.now().isoformat(),
+                },
+                f,
+                indent=2,
+            )
 
         logger.info(f"Final models saved to {final_path}")
 
