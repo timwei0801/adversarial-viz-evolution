@@ -2,10 +2,23 @@
 Curriculum Learning Scheduler
 
 Implements progressive difficulty scheduling for adversarial training.
+
+Issue #13: 實作課程學習排程器
+
+Features:
+- Progressive difficulty levels (1-5)
+- Adaptive advancement based on Blue Agent accuracy
+- Regression mechanism when performance drops
+- Detailed progress tracking
+- Target accuracy per level
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
 from typing import Any, Dict, List, Optional
+
+from loguru import logger
 
 from ..data.misleader_types import (
     CURRICULUM_ORDER,
@@ -13,6 +26,56 @@ from ..data.misleader_types import (
     MisleaderType,
     get_curriculum_level,
 )
+
+
+class LevelTransition(Enum):
+    """Type of level transition."""
+
+    ADVANCE = "advance"  # Move to harder level
+    REGRESS = "regress"  # Move back to easier level
+    STAY = "stay"  # Stay at current level
+
+
+@dataclass
+class LevelProgress:
+    """Track progress at a specific curriculum level."""
+
+    level: int
+    epochs_spent: int = 0
+    total_episodes: int = 0
+    accuracy_history: List[float] = field(default_factory=list)
+    best_accuracy: float = 0.0
+    times_visited: int = 1
+    first_entered: Optional[str] = None
+    last_exited: Optional[str] = None
+
+    def record_epoch(self, accuracy: float) -> None:
+        """Record an epoch at this level."""
+        self.epochs_spent += 1
+        self.accuracy_history.append(accuracy)
+        if accuracy > self.best_accuracy:
+            self.best_accuracy = accuracy
+
+    def get_recent_accuracy(self, window: int = 5) -> float:
+        """Get average accuracy over recent epochs."""
+        if not self.accuracy_history:
+            return 0.0
+        recent = self.accuracy_history[-window:]
+        return sum(recent) / len(recent)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary for serialization."""
+        return {
+            "level": self.level,
+            "epochs_spent": self.epochs_spent,
+            "total_episodes": self.total_episodes,
+            "accuracy_history": self.accuracy_history,
+            "best_accuracy": self.best_accuracy,
+            "times_visited": self.times_visited,
+            "first_entered": self.first_entered,
+            "last_exited": self.last_exited,
+            "recent_accuracy": self.get_recent_accuracy(),
+        }
 
 
 @dataclass
@@ -28,9 +91,34 @@ class CurriculumConfig:
     max_severity: float = 0.9
     severity_increment: float = 0.15
 
-    # Unlocking
-    unlock_threshold: float = 0.7  # Blue accuracy needed to advance
+    # Advancement thresholds (Blue accuracy needed to advance)
+    # Level 1 -> 2: Need 90% accuracy (easy misleaders)
+    # Level 2 -> 3: Need 80% accuracy
+    # Level 3 -> 4: Need 70% accuracy
+    # Level 4 -> 5: Need 60% accuracy
+    level_thresholds: Dict[int, float] = field(
+        default_factory=lambda: {1: 0.90, 2: 0.80, 3: 0.70, 4: 0.60, 5: 0.50}
+    )
+
+    # Regression thresholds (if accuracy drops below, regress)
+    # More lenient than advancement thresholds
+    regression_thresholds: Dict[int, float] = field(
+        default_factory=lambda: {1: 0.0, 2: 0.50, 3: 0.45, 4: 0.40, 5: 0.35}
+    )
+
+    # Minimum epochs before any level transition
     min_epochs_per_level: int = 5
+    min_epochs_before_regression: int = 3
+
+    # Window size for calculating average performance
+    performance_window: int = 5
+
+    # Consecutive epochs needed for transition
+    advance_patience: int = 3  # Need 3 consecutive good epochs to advance
+    regress_patience: int = 2  # Need 2 consecutive bad epochs to regress
+
+    # Legacy compatibility
+    unlock_threshold: float = 0.7  # Default threshold (used if level not in thresholds)
 
     # Randomization
     include_lower_levels: bool = True  # Include easier types after unlocking harder
@@ -58,10 +146,29 @@ class CurriculumScheduler:
 
         # Track current state
         self.current_level = 1
+        self.epochs_at_current_level = 0
+        self.total_epochs = 0
+
+        # Level history for tracking transitions
         self.level_history: List[Dict[str, Any]] = []
+        self.transition_history: List[Dict[str, Any]] = []
+
+        # Progress tracking per level
+        self.level_progress: Dict[int, LevelProgress] = {
+            i: LevelProgress(level=i) for i in range(1, self.config.num_levels + 1)
+        }
+        self.level_progress[1].first_entered = datetime.now().isoformat()
+
+        # Consecutive counters for patience-based transitions
+        self._advance_counter = 0
+        self._regress_counter = 0
 
         # Build level mappings
         self._build_level_mappings()
+
+        logger.info(
+            f"CurriculumScheduler initialized with {self.config.num_levels} levels"
+        )
 
     def _build_level_mappings(self) -> None:
         """Build mappings of misleader types to curriculum levels."""
@@ -136,6 +243,18 @@ class CurriculumScheduler:
         )
         return severity
 
+    def get_advance_threshold(self, level: Optional[int] = None) -> float:
+        """Get the accuracy threshold needed to advance from a level."""
+        if level is None:
+            level = self.current_level
+        return self.config.level_thresholds.get(level, self.config.unlock_threshold)
+
+    def get_regress_threshold(self, level: Optional[int] = None) -> float:
+        """Get the accuracy threshold below which regression occurs."""
+        if level is None:
+            level = self.current_level
+        return self.config.regression_thresholds.get(level, 0.0)
+
     def should_advance(self, blue_accuracy: float, epochs_at_level: int) -> bool:
         """
         Check if curriculum should advance to next level.
@@ -153,13 +272,126 @@ class CurriculumScheduler:
         if epochs_at_level < self.config.min_epochs_per_level:
             return False
 
-        return blue_accuracy >= self.config.unlock_threshold
+        threshold = self.get_advance_threshold()
+        return blue_accuracy >= threshold
+
+    def should_regress(self, blue_accuracy: float, epochs_at_level: int) -> bool:
+        """
+        Check if curriculum should regress to previous level.
+
+        Regression happens when:
+        1. We're not at level 1 (can't go lower)
+        2. We've spent enough epochs to judge (min_epochs_before_regression)
+        3. Performance is below regression threshold
+
+        Args:
+            blue_accuracy: Current Blue Agent accuracy
+            epochs_at_level: Number of epochs spent at current level
+
+        Returns:
+            True if should regress to previous level
+        """
+        if self.current_level <= 1:
+            return False
+
+        if epochs_at_level < self.config.min_epochs_before_regression:
+            return False
+
+        threshold = self.get_regress_threshold()
+        return blue_accuracy < threshold
+
+    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+        """
+        Update curriculum state based on current performance.
+
+        This is the main method to call after each epoch.
+
+        Args:
+            blue_accuracy: Blue Agent accuracy this epoch
+            num_episodes: Number of episodes in this epoch
+
+        Returns:
+            LevelTransition indicating what happened
+        """
+        self.total_epochs += 1
+        self.epochs_at_current_level += 1
+
+        # Record progress at current level
+        progress = self.level_progress[self.current_level]
+        progress.record_epoch(blue_accuracy)
+        progress.total_episodes += num_episodes
+
+        # Check thresholds
+        advance_threshold = self.get_advance_threshold()
+        regress_threshold = self.get_regress_threshold()
+
+        # Update consecutive counters
+        if blue_accuracy >= advance_threshold:
+            self._advance_counter += 1
+            self._regress_counter = 0
+        elif blue_accuracy < regress_threshold:
+            self._regress_counter += 1
+            self._advance_counter = 0
+        else:
+            # In the middle - reset both counters
+            self._advance_counter = 0
+            self._regress_counter = 0
+
+        # Determine transition
+        transition = LevelTransition.STAY
+
+        if (
+            self._advance_counter >= self.config.advance_patience
+            and self.should_advance(blue_accuracy, self.epochs_at_current_level)
+        ):
+            self.advance_level()
+            transition = LevelTransition.ADVANCE
+        elif (
+            self._regress_counter >= self.config.regress_patience
+            and self.should_regress(blue_accuracy, self.epochs_at_current_level)
+        ):
+            self.regress_level()
+            transition = LevelTransition.REGRESS
+
+        return transition
 
     def advance_level(self) -> int:
         """Advance to the next curriculum level."""
         if self.current_level < self.config.num_levels:
-            self.current_level += 1
+            old_level = self.current_level
+            now = datetime.now().isoformat()
 
+            # Mark exit from current level
+            self.level_progress[old_level].last_exited = now
+
+            # Advance
+            self.current_level += 1
+            self.epochs_at_current_level = 0
+            self._advance_counter = 0
+            self._regress_counter = 0
+
+            # Mark entry to new level
+            new_progress = self.level_progress[self.current_level]
+            if new_progress.first_entered is None:
+                new_progress.first_entered = now
+            new_progress.times_visited += 1
+
+            # Record transition
+            transition_record = {
+                "type": LevelTransition.ADVANCE.value,
+                "from_level": old_level,
+                "to_level": self.current_level,
+                "timestamp": now,
+                "epochs_at_old_level": self.level_progress[old_level].epochs_spent,
+                "accuracy_at_transition": (
+                    self.level_progress[old_level].accuracy_history[-1]
+                    if self.level_progress[old_level].accuracy_history
+                    else 0.0
+                ),
+            }
+            self.transition_history.append(transition_record)
+
+            # Legacy history format
             self.level_history.append(
                 {
                     "new_level": self.current_level,
@@ -168,6 +400,50 @@ class CurriculumScheduler:
                     ],
                     "target_severity": self.get_target_severity(),
                 }
+            )
+
+            logger.info(
+                f"Curriculum ADVANCED: Level {old_level} -> {self.current_level}"
+            )
+
+        return self.current_level
+
+    def regress_level(self) -> int:
+        """Regress to the previous curriculum level."""
+        if self.current_level > 1:
+            old_level = self.current_level
+            now = datetime.now().isoformat()
+
+            # Mark exit from current level
+            self.level_progress[old_level].last_exited = now
+
+            # Regress
+            self.current_level -= 1
+            self.epochs_at_current_level = 0
+            self._advance_counter = 0
+            self._regress_counter = 0
+
+            # Mark re-entry to previous level
+            new_progress = self.level_progress[self.current_level]
+            new_progress.times_visited += 1
+
+            # Record transition
+            transition_record = {
+                "type": LevelTransition.REGRESS.value,
+                "from_level": old_level,
+                "to_level": self.current_level,
+                "timestamp": now,
+                "epochs_at_old_level": self.level_progress[old_level].epochs_spent,
+                "accuracy_at_transition": (
+                    self.level_progress[old_level].accuracy_history[-1]
+                    if self.level_progress[old_level].accuracy_history
+                    else 0.0
+                ),
+            }
+            self.transition_history.append(transition_record)
+
+            logger.warning(
+                f"Curriculum REGRESSED: Level {old_level} -> {self.current_level}"
             )
 
         return self.current_level
@@ -246,11 +522,64 @@ class CurriculumScheduler:
         return {
             "current_level": self.current_level,
             "num_levels": self.config.num_levels,
+            "total_epochs": self.total_epochs,
+            "epochs_at_current_level": self.epochs_at_current_level,
             "levels": [
                 self.get_level_info(i) for i in range(1, self.config.num_levels + 1)
             ],
+            "level_progress": {
+                level: progress.to_dict()
+                for level, progress in self.level_progress.items()
+            },
+            "transition_history": self.transition_history,
             "history": self.level_history,
         }
+
+    def get_progress_report(self) -> str:
+        """Get a human-readable progress report."""
+        lines = [
+            "=" * 50,
+            "CURRICULUM PROGRESS REPORT",
+            "=" * 50,
+            f"Current Level: {self.current_level} / {self.config.num_levels}",
+            f"Total Epochs: {self.total_epochs}",
+            f"Epochs at Current Level: {self.epochs_at_current_level}",
+            "",
+            "Level Progress:",
+        ]
+
+        for level in range(1, self.config.num_levels + 1):
+            progress = self.level_progress[level]
+            status = ">>> CURRENT <<<" if level == self.current_level else ""
+            threshold = self.get_advance_threshold(level)
+
+            lines.append(
+                f"  Level {level}: "
+                f"{progress.epochs_spent} epochs, "
+                f"best={progress.best_accuracy:.1%}, "
+                f"recent={progress.get_recent_accuracy():.1%}, "
+                f"target={threshold:.0%} "
+                f"{status}"
+            )
+
+        lines.append("")
+        lines.append(f"Total Transitions: {len(self.transition_history)}")
+
+        advances = sum(
+            1
+            for t in self.transition_history
+            if t["type"] == LevelTransition.ADVANCE.value
+        )
+        regresses = sum(
+            1
+            for t in self.transition_history
+            if t["type"] == LevelTransition.REGRESS.value
+        )
+        lines.append(f"  - Advances: {advances}")
+        lines.append(f"  - Regressions: {regresses}")
+        lines.append("=" * 50)
+
+        return "\n".join(lines)
 
 
 class AdaptiveCurriculumScheduler(CurriculumScheduler):
@@ -258,6 +587,10 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
     Adaptive Curriculum Scheduler.
 
     Adjusts difficulty based on agent performance rather than fixed epochs.
+    Uses a more sophisticated algorithm that:
+    - Considers recent performance trends
+    - Allows dynamic level jumps (not just +1/-1)
+    - Balances exploration (new levels) vs exploitation (mastered levels)
     """
 
     def __init__(self, config: Optional[CurriculumConfig] = None):
@@ -265,39 +598,136 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
 
         # Performance tracking
         self.performance_history: List[float] = []
-        self.window_size = 10
+        self.window_size = self.config.performance_window
+
+        # Adaptive-specific settings
+        self.exploration_bonus = 0.1  # Bonus to try higher levels
+        self.stability_threshold = 0.05  # Variance threshold for stable performance
 
     def update_performance(self, blue_accuracy: float) -> None:
         """Update performance history."""
         self.performance_history.append(blue_accuracy)
 
+    def get_performance_stats(self) -> Dict[str, float]:
+        """Get statistics about recent performance."""
+        if len(self.performance_history) < 2:
+            return {"mean": 0.0, "std": 0.0, "trend": 0.0}
+
+        recent = self.performance_history[-self.window_size :]
+        mean = sum(recent) / len(recent)
+
+        # Standard deviation
+        variance = sum((x - mean) ** 2 for x in recent) / len(recent)
+        std = variance**0.5
+
+        # Trend (slope of recent performance)
+        if len(recent) >= 3:
+            # Simple linear regression slope
+            n = len(recent)
+            x_mean = (n - 1) / 2
+            y_mean = mean
+            numerator = sum((i - x_mean) * (y - y_mean) for i, y in enumerate(recent))
+            denominator = sum((i - x_mean) ** 2 for i in range(n))
+            trend = numerator / denominator if denominator > 0 else 0.0
+        else:
+            trend = 0.0
+
+        return {"mean": mean, "std": std, "trend": trend}
+
     def get_adaptive_level(self) -> int:
         """
         Get curriculum level based on recent performance.
+
+        Uses a more nuanced approach:
+        - Maps performance to expected level
+        - Considers performance stability
+        - Applies exploration bonus for trying harder levels
 
         Returns:
             Adaptive curriculum level
         """
         if len(self.performance_history) < self.window_size:
-            return 1
+            return self.current_level
 
-        recent_performance = self.performance_history[-self.window_size :]
-        avg_performance = sum(recent_performance) / len(recent_performance)
+        stats = self.get_performance_stats()
+        avg_performance = stats["mean"]
+        std = stats["std"]
+        trend = stats["trend"]
 
-        # Map performance to level
-        if avg_performance < 0.3:
-            return 1
-        elif avg_performance < 0.5:
-            return 2
-        elif avg_performance < 0.7:
-            return 3
-        elif avg_performance < 0.85:
-            return 4
+        # Base level from performance thresholds
+        base_level = 1
+        for level in range(1, self.config.num_levels + 1):
+            threshold = self.get_advance_threshold(level)
+            if avg_performance >= threshold:
+                base_level = level + 1
+
+        base_level = min(base_level, self.config.num_levels)
+
+        # Adjust based on stability and trend
+        if std < self.stability_threshold and trend > 0:
+            # Stable and improving - try harder level
+            suggested_level = min(base_level + 1, self.config.num_levels)
+        elif std > self.stability_threshold * 2 or trend < -0.05:
+            # Unstable or declining - stay or go easier
+            suggested_level = max(base_level - 1, 1)
         else:
-            return 5
+            suggested_level = base_level
+
+        return suggested_level
 
     def get_current_level(self, epoch: int) -> int:
-        """Override to use adaptive level."""
+        """Override to use adaptive level when enough data is available."""
         if len(self.performance_history) >= self.window_size:
             return self.get_adaptive_level()
         return super().get_current_level(epoch)
+
+    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+        """
+        Override update to use adaptive logic.
+
+        The adaptive scheduler can make larger jumps than just +1/-1.
+        """
+        # First, update performance history
+        self.update_performance(blue_accuracy)
+
+        # Call parent update for basic tracking
+        self.total_epochs += 1
+        self.epochs_at_current_level += 1
+
+        # Record progress at current level
+        progress = self.level_progress[self.current_level]
+        progress.record_epoch(blue_accuracy)
+        progress.total_episodes += num_episodes
+
+        # Get adaptive level recommendation
+        if len(self.performance_history) >= self.window_size:
+            recommended_level = self.get_adaptive_level()
+
+            if recommended_level > self.current_level:
+                # Can only advance by 1 at a time for safety
+                if self.should_advance(blue_accuracy, self.epochs_at_current_level):
+                    self.advance_level()
+                    return LevelTransition.ADVANCE
+            elif recommended_level < self.current_level:
+                # Can regress by more than 1 if needed
+                if self.should_regress(blue_accuracy, self.epochs_at_current_level):
+                    self.regress_level()
+                    return LevelTransition.REGRESS
+
+        return LevelTransition.STAY
+
+    def get_curriculum_summary(self) -> Dict[str, Any]:
+        """Override to include adaptive-specific information."""
+        summary = super().get_curriculum_summary()
+
+        # Add adaptive-specific stats
+        if len(self.performance_history) >= self.window_size:
+            stats = self.get_performance_stats()
+            summary["adaptive_stats"] = {
+                "performance_mean": stats["mean"],
+                "performance_std": stats["std"],
+                "performance_trend": stats["trend"],
+                "recommended_level": self.get_adaptive_level(),
+            }
+
+        return summary

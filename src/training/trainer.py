@@ -24,7 +24,12 @@ from ..agents.generator import GeneratorAgent
 from ..agents.red_agent import RedAgent, Severity
 from ..data.chart_config import ChartConfig
 from ..rendering import render_chart
-from .curriculum import CurriculumConfig, CurriculumScheduler
+from .curriculum import (
+    AdaptiveCurriculumScheduler,
+    CurriculumConfig,
+    CurriculumScheduler,
+    LevelTransition,
+)
 from .reward import RewardCalculator, RewardConfig
 
 # ========== Configuration ==========
@@ -60,6 +65,7 @@ class TrainerConfig:
 
     # Curriculum
     use_curriculum: bool = True
+    use_adaptive_curriculum: bool = True  # Use AdaptiveCurriculumScheduler
     curriculum_config: CurriculumConfig = field(default_factory=CurriculumConfig)
 
     # Reward
@@ -318,7 +324,10 @@ class AdversarialTrainer:
         self.generator = generator or GeneratorAgent()
 
         # Initialize components
-        self.curriculum = CurriculumScheduler(self.config.curriculum_config)
+        if self.config.use_adaptive_curriculum:
+            self.curriculum = AdaptiveCurriculumScheduler(self.config.curriculum_config)
+        else:
+            self.curriculum = CurriculumScheduler(self.config.curriculum_config)
         self.reward_calculator = RewardCalculator(self.config.reward_config)
 
         # Training state
@@ -473,6 +482,7 @@ class AdversarialTrainer:
             "blue_precision": [],
             "blue_recall": [],
             "curriculum_level": [],
+            "curriculum_transition": [],
             "red_diversity_score": [],
             "avg_severity": [],
             "avg_confidence": [],
@@ -483,11 +493,19 @@ class AdversarialTrainer:
 
             # Get current curriculum level
             if self.config.use_curriculum:
-                curr_level = self.curriculum.get_current_level(epoch)
+                curr_level = self.curriculum.current_level
             else:
                 curr_level = None
 
             epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
+
+            # Update curriculum based on Blue Agent's performance
+            transition = LevelTransition.STAY
+            if self.config.use_curriculum:
+                transition = self.curriculum.update(
+                    blue_accuracy=epoch_results["blue_accuracy"],
+                    num_episodes=epoch_results.get("total_episodes", 0),
+                )
 
             # Record metrics
             results["epochs"].append(epoch)
@@ -496,6 +514,7 @@ class AdversarialTrainer:
             results["blue_precision"].append(epoch_results.get("blue_precision", 0))
             results["blue_recall"].append(epoch_results.get("blue_recall", 0))
             results["curriculum_level"].append(curr_level)
+            results["curriculum_transition"].append(transition.value)
             results["red_diversity_score"].append(
                 epoch_results.get("red_diversity_score", 0)
             )
@@ -518,6 +537,7 @@ class AdversarialTrainer:
                         "phase1/blue_precision": epoch_results.get("blue_precision", 0),
                         "phase1/blue_recall": epoch_results.get("blue_recall", 0),
                         "phase1/curriculum_level": curr_level or 0,
+                        "phase1/curriculum_transition": transition.value,
                         "phase1/red_diversity": epoch_results.get(
                             "red_diversity_score", 0
                         ),
@@ -527,12 +547,20 @@ class AdversarialTrainer:
                     step=self.state.current_step,
                 )
 
-            # Logging
+            # Logging with transition info
+            transition_str = ""
+            if transition == LevelTransition.ADVANCE:
+                transition_str = f" [ADVANCED to Level {self.curriculum.current_level}]"
+            elif transition == LevelTransition.REGRESS:
+                transition_str = (
+                    f" [REGRESSED to Level {self.curriculum.current_level}]"
+                )
+
             logger.info(
                 f"Phase 1 Epoch {epoch}: "
                 f"Red Win Rate={epoch_results['red_win_rate']:.3f}, "
                 f"Blue Accuracy={epoch_results['blue_accuracy']:.3f}, "
-                f"Curriculum Level={curr_level}"
+                f"Curriculum Level={curr_level}{transition_str}"
             )
 
             # Callbacks
@@ -559,6 +587,10 @@ class AdversarialTrainer:
             if self._check_early_stopping(epoch_results["blue_accuracy"]):
                 logger.info(f"Early stopping at epoch {epoch}")
                 break
+
+        # Log final curriculum progress report
+        if self.config.use_curriculum:
+            logger.info("\n" + self.curriculum.get_progress_report())
 
         return results
 
