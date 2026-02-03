@@ -778,12 +778,12 @@ class AdversarialTrainer:
             "total_episodes": total_episodes,
             "curriculum_level": curriculum_level,
             "red_diversity_score": red_diversity,
-            "avg_severity": total_severity / total_episodes
-            if total_episodes > 0
-            else 0,
-            "avg_confidence": total_confidence / total_episodes
-            if total_episodes > 0
-            else 0,
+            "avg_severity": (
+                total_severity / total_episodes if total_episodes > 0 else 0
+            ),
+            "avg_confidence": (
+                total_confidence / total_episodes if total_episodes > 0 else 0
+            ),
             "true_positives": true_positives,
             "false_positives": false_positives,
             "true_negatives": true_negatives,
