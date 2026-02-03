@@ -1,0 +1,125 @@
+# Experiment 1: Baseline Adversarial Training
+# 目標: 驗證對抗訓練框架可行性
+# Issue #14 Part B
+
+experiment:
+  name: "exp1_baseline"
+  description: "Basic adversarial training to validate framework feasibility"
+  version: "1.0"
+
+# Training settings
+training:
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 50
+  batch_size: 32
+
+  # Checkpointing
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  # Early stopping
+  patience: 15
+  min_delta: 0.001
+
+# Curriculum settings
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+
+  # Level thresholds (Blue accuracy needed to advance)
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+
+  # Regression thresholds
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+  # Patience settings
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+
+# Reward settings
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+
+  # Red Agent rewards
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+
+  # Blue Agent rewards
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# Agent settings
+agents:
+  # LLM backend options: mock, ollama, anthropic
+  # - mock: 使用規則為基礎的模擬（不需要 LLM，用於測試）
+  # - ollama: 使用本地 Ollama 服務（推薦用於 GPU 訓練）
+  # - anthropic: 使用 Anthropic API（需要 API Key）
+
+  red_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"  # 用於策略生成
+
+  blue_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"   # 用於推理分析
+    vision_model: "llava:13b"   # 用於圖表視覺分析
+    detection_threshold: 0.5
+
+  generator:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    max_iterations: 3
+
+# Ollama 設定（當 llm_backend = "ollama" 時使用）
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+  # 可用模型參考:
+  # 文字: qwen2.5:14b, qwen2.5:7b, llama3.2:latest, mistral:latest
+  # 視覺: llava:13b, llava:7b, bakllava:latest
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp1_baseline"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp1_baseline"
+  checkpoint_dir: "checkpoints/exp1_baseline"
+  log_dir: "logs/exp1_baseline"
+
+# Metrics to track
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - curriculum_level

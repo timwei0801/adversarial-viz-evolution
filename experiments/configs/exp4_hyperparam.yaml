@@ -1,0 +1,149 @@
+# Experiment 4: Hyperparameter Search
+# 目標: 找到最佳超參數配置
+# Issue #14 Part B
+
+experiment:
+  name: "exp4_hyperparam"
+  description: "Hyperparameter search for optimal training configuration"
+  version: "1.0"
+
+# Search strategy
+search:
+  strategy: "grid"  # Options: grid, random, bayesian
+  n_trials: 20  # For random/bayesian search
+
+  # Parameters to search
+  parameters:
+    # Curriculum parameters
+    advance_patience:
+      type: "categorical"
+      values: [2, 3, 5]
+
+    regress_patience:
+      type: "categorical"
+      values: [1, 2, 3]
+
+    min_epochs_per_level:
+      type: "categorical"
+      values: [3, 5, 7]
+
+    # Level thresholds (as a group)
+    threshold_preset:
+      type: "categorical"
+      values:
+        - name: "strict"
+          level_thresholds: {1: 0.95, 2: 0.85, 3: 0.75, 4: 0.65, 5: 0.55}
+        - name: "moderate"
+          level_thresholds: {1: 0.90, 2: 0.80, 3: 0.70, 4: 0.60, 5: 0.50}
+        - name: "lenient"
+          level_thresholds: {1: 0.85, 2: 0.75, 3: 0.65, 4: 0.55, 5: 0.45}
+
+    # Reward weights
+    reward_preset:
+      type: "categorical"
+      values:
+        - name: "balanced"
+          weights: {no_misleading: 0.30, chart_type_fit: 0.20, visual_clarity: 0.15, data_ink_ratio: 0.10, aesthetic: 0.10, accessibility: 0.15}
+        - name: "accuracy_focused"
+          weights: {no_misleading: 0.50, chart_type_fit: 0.15, visual_clarity: 0.10, data_ink_ratio: 0.05, aesthetic: 0.05, accessibility: 0.15}
+        - name: "quality_focused"
+          weights: {no_misleading: 0.20, chart_type_fit: 0.25, visual_clarity: 0.20, data_ink_ratio: 0.10, aesthetic: 0.10, accessibility: 0.15}
+
+    # Agent reward parameters
+    red_subtlety_bonus:
+      type: "uniform"
+      low: 0.05
+      high: 0.25
+
+    blue_confidence_bonus:
+      type: "uniform"
+      low: 0.05
+      high: 0.20
+
+    blue_false_positive_penalty:
+      type: "uniform"
+      low: 0.2
+      high: 0.5
+
+# Base training settings
+training:
+  phase1_epochs: 50  # Reduced for faster search
+  phase1_episodes_per_epoch: 30
+  batch_size: 32
+  checkpoint_frequency: 10
+  eval_frequency: 5
+  patience: 10
+  min_delta: 0.001
+
+# Base curriculum settings (can be overridden by search)
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 10
+
+# Agent settings
+agents:
+  # 超參數搜索使用 Ollama 以節省成本
+  red_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+
+  blue_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    vision_model: "llava:13b"
+    detection_threshold: 0.5
+
+  generator:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    max_iterations: 3
+
+# Ollama 設定
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp4_hyperparam"
+  save_sample_charts: false  # Disable to save space
+
+# Output paths
+output:
+  base_dir: "outputs/exp4_hyperparam"
+  checkpoint_dir: "checkpoints/exp4_hyperparam"
+  log_dir: "logs/exp4_hyperparam"
+
+# Optimization target
+optimization:
+  # Primary objective to maximize
+  objective: "blue_accuracy"
+  direction: "maximize"
+
+  # Secondary objectives (for multi-objective optimization)
+  secondary_objectives:
+    - name: "convergence_speed"
+      metric: "epochs_to_80_accuracy"
+      direction: "minimize"
+    - name: "stability"
+      metric: "accuracy_std_last_10"
+      direction: "minimize"
+
+# Results analysis
+analysis:
+  # Top N configurations to report
+  top_n: 5
+
+  # Statistical analysis
+  perform_anova: true
+  significance_level: 0.05
+
+  # Visualization
+  generate_plots:
+    - parallel_coordinates
+    - heatmap
+    - importance_ranking

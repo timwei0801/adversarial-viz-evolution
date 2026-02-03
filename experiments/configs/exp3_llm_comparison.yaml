@@ -1,0 +1,167 @@
+# Experiment 3: LLM Backend Comparison
+# 目標: 比較不同 LLM 作為 Agent 的效果
+# Issue #14 Part B
+# 注意: Anthropic 變體會產生 API 費用，Ollama 變體為本地推理無費用
+
+experiment:
+  name: "exp3_llm_comparison"
+  description: "Compare different LLM backends (Ollama vs Anthropic)"
+  version: "1.1"
+
+# This experiment has multiple variants for different LLM combinations
+variants:
+  # ========== Ollama 變體（本地推理，無 API 費用，推薦優先執行）==========
+  - name: "ollama_qwen"
+    description: "Both agents use Ollama with Qwen2.5 (recommended)"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "qwen2.5:14b"
+      blue_agent:
+        llm_backend: "ollama"
+        text_model: "qwen2.5:14b"
+        vision_model: "llava:13b"
+
+  - name: "ollama_llama"
+    description: "Both agents use Ollama with Llama3.2"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "llama3.2:latest"
+      blue_agent:
+        llm_backend: "ollama"
+        text_model: "llama3.2:latest"
+        vision_model: "llava:13b"
+
+  - name: "ollama_mistral"
+    description: "Both agents use Ollama with Mistral"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "mistral:latest"
+      blue_agent:
+        llm_backend: "ollama"
+        text_model: "mistral:latest"
+        vision_model: "llava:13b"
+
+  # ========== Anthropic 變體（需要 API Key，會產生費用）==========
+  - name: "claude_both"
+    description: "Both Red and Blue agents use Claude Sonnet 4"
+    agents:
+      red_agent:
+        llm_backend: "anthropic"
+        model: "claude-sonnet-4-20250514"
+      blue_agent:
+        llm_backend: "anthropic"
+        model: "claude-sonnet-4-20250514"
+
+  # ========== 混合變體 ==========
+  - name: "ollama_red_claude_blue"
+    description: "Red uses Ollama (cost-free), Blue uses Claude (higher quality)"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "qwen2.5:14b"
+      blue_agent:
+        llm_backend: "anthropic"
+        model: "claude-sonnet-4-20250514"
+
+# Training settings (reduced for faster comparison)
+training:
+  phase1_epochs: 30
+  phase1_episodes_per_epoch: 20
+  batch_size: 16
+  checkpoint_frequency: 10
+  eval_frequency: 5
+  patience: 10
+  min_delta: 0.001
+
+# Curriculum settings
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 6
+
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+
+# Reward settings
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# Default agent settings (overridden by variants)
+agents:
+  red_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+  blue_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    vision_model: "llava:13b"
+    detection_threshold: 0.5
+  generator:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    max_iterations: 3
+
+# Ollama 設定
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp3_llm_comparison"
+  save_sample_charts: true
+  sample_charts_per_epoch: 3
+
+# Output paths
+output:
+  base_dir: "outputs/exp3_llm_comparison"
+  checkpoint_dir: "checkpoints/exp3_llm_comparison"
+  log_dir: "logs/exp3_llm_comparison"
+
+# Cost tracking
+cost_tracking:
+  enabled: true
+  log_api_calls: true
+
+  # Estimated costs (as of 2025)
+  estimated_cost_per_1k_tokens:
+    ollama:
+      input: 0.0  # 本地推理無費用
+      output: 0.0
+    claude-sonnet-4:
+      input: 0.003
+      output: 0.015
+
+# Comparison metrics
+comparison:
+  primary_metric: "blue_accuracy"
+
+  metrics_to_compare:
+    - blue_accuracy
+    - red_win_rate
+    - generation_quality
+    - detection_quality
+    - api_cost_total
+    - tokens_used
+    - latency_avg
+    - inference_time
