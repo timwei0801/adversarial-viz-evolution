@@ -3,8 +3,9 @@
 ## 基本資訊
 - **Issue**: [M3] 實作對抗訓練迴圈
 - **測試日期**: 2026-01-29
+- **重新驗證日期**: 2026-01-29
 - **測試人員**: Test Engineer (Claude)
-- **狀態**: ✅ 通過（修正後重測）
+- **狀態**: ✅ 通過（重新驗證確認）
 
 ## 目標達成測試
 
@@ -170,3 +171,40 @@ Total Episodes Completed: 10
 ✅ 訓練迴圈功能測試通過！Episodes 正確完成
 ✅ 指標追蹤正常
 ```
+
+---
+
+## 重新驗證記錄 (2026-01-29)
+
+### 單元測試
+```
+============================= test session starts ==============================
+tests/training/test_trainer.py: 32 tests passed
+============================== 32 passed in 2.32s ==============================
+```
+
+### 全專案測試
+```
+================== 411 passed, 7 skipped, 8 warnings in 3.49s ==================
+```
+
+### 測試覆蓋率 (training 模組)
+- `trainer.py`: 58.54%
+- `curriculum.py`: 44.66%
+- `reward.py`: 11.76%
+- 總計: 43.44%
+
+### 整合測試結果
+1. ✅ Trainer + AdaptiveCurriculumScheduler 整合正常
+2. ✅ Trainer + RewardCalculator 整合正常
+3. ✅ Trainer + Red/Blue/Generator Agents 整合正常
+4. ✅ 完整訓練流程執行正常
+5. ✅ Curriculum 與 Trainer 互動正常
+6. ✅ 日誌檔案結構正確
+7. ✅ Checkpoint 結構正確
+8. ✅ Callback 機制正常
+9. ✅ Early Stopping 邏輯正確
+10. ✅ Agent 更新機制整合正常
+
+### 驗證結論
+**所有測試通過，Issue #12 的實作符合驗收標準。**
