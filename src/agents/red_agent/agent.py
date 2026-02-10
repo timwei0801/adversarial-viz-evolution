@@ -5,6 +5,7 @@ The Red Agent generates misleading visualizations by applying various
 manipulation strategies to normal charts.
 """
 
+import asyncio
 import random
 from dataclasses import dataclass
 from enum import Enum
@@ -15,6 +16,7 @@ from loguru import logger
 
 from src.data.chart_config import ChartConfig
 from src.data.misleader_types import MisleaderType
+from src.llm.base import LLMInterface
 
 from ..base import AgentConfig, BaseAgent
 from .manipulators import get_manipulator
@@ -88,6 +90,7 @@ class RedAgentConfig(AgentConfig):
 
     # LLM settings for llm_enhanced mode
     use_llm_creativity: bool = False
+    llm_strategy_temperature: float = 0.7
 
 
 class RedAgent(BaseAgent):
@@ -100,12 +103,17 @@ class RedAgent(BaseAgent):
     3. rl_policy: Uses learned policy network (advanced)
     """
 
-    def __init__(self, config: Optional[RedAgentConfig] = None):
+    def __init__(
+        self,
+        config: Optional[RedAgentConfig] = None,
+        llm_client: Optional[LLMInterface] = None,
+    ):
         """
         Initialize Red Agent.
 
         Args:
             config: Agent configuration
+            llm_client: LLM client for llm_enhanced mode
         """
         if config is None:
             config = RedAgentConfig()
@@ -113,8 +121,11 @@ class RedAgent(BaseAgent):
         super().__init__(config)
 
         self.config: RedAgentConfig = config
+        self.llm_client = llm_client
         self.strategy_usage: Dict[str, int] = {}  # Track strategy usage for diversity
         self.successful_strategies: List[Dict[str, Any]] = []
+        self._last_strategy_type: Optional[MisleaderType] = None
+        self._last_severity: float = 0.0
 
         # Initialize strategy selector based on mode
         self._init_strategy_selector()
@@ -129,11 +140,23 @@ class RedAgent(BaseAgent):
                 severity_range=self.config.severity_range,
             )
         elif self.config.strategy_mode == "llm_enhanced":
-            self.strategy_selector = LLMEnhancedSelector(
-                llm_model=self.config.llm_model,
-                allowed_types=self.config.allowed_misleader_types,
-                severity_range=self.config.severity_range,
-            )
+            if self.llm_client is None:
+                logger.warning(
+                    "llm_enhanced mode requires llm_client. "
+                    "Falling back to rule_based."
+                )
+                self.strategy_selector = RuleBasedSelector(
+                    allowed_types=self.config.allowed_misleader_types,
+                    severity_range=self.config.severity_range,
+                )
+            else:
+                self.strategy_selector = LLMEnhancedSelector(
+                    llm_client=self.llm_client,
+                    allowed_types=self.config.allowed_misleader_types,
+                    severity_range=self.config.severity_range,
+                    temperature=self.config.llm_strategy_temperature,
+                    use_creativity=self.config.use_llm_creativity,
+                )
         elif self.config.strategy_mode == "rl_policy":
             self.strategy_selector = RLPolicySelector(
                 allowed_types=self.config.allowed_misleader_types,
@@ -183,6 +206,8 @@ class RedAgent(BaseAgent):
             attack_surface=attack_surface,
             target_severity=target_severity,
             chart_type=original_chart.chart_type,
+            data=data,
+            config=original_chart,
         )
 
         # Step 3: Apply the manipulation
@@ -423,6 +448,9 @@ class RedAgent(BaseAgent):
         """Track strategy usage for diversity calculation."""
         type_name = strategy.misleader_type.value
         self.strategy_usage[type_name] = self.strategy_usage.get(type_name, 0) + 1
+        # Save last strategy info for performance tracking in update()
+        self._last_strategy_type = strategy.misleader_type
+        self._last_severity = strategy.severity
 
     def update(self, reward: float, feedback: "DetectionResult") -> None:
         """
@@ -432,13 +460,27 @@ class RedAgent(BaseAgent):
             reward: Reward signal (positive if Blue failed to detect)
             feedback: Detection result from Blue Agent
         """
+        detected = feedback.is_misleading if feedback else False
+        detection_confidence = feedback.confidence if feedback else 0.0
+
         self.state.record(
             {
                 "reward": reward,
                 "won": reward > 0,
-                "detected": feedback.is_misleading if feedback else False,
+                "detected": detected,
             }
         )
+
+        # Record outcome in LLM strategy selector's performance tracker
+        if self._last_strategy_type is not None and isinstance(
+            self.strategy_selector, LLMEnhancedSelector
+        ):
+            self.strategy_selector.record_outcome(
+                strategy_type=self._last_strategy_type,
+                severity=self._last_severity,
+                detected=detected,
+                detection_confidence=detection_confidence,
+            )
 
         if reward > 0:
             # Blue failed to detect - record successful strategy
@@ -520,7 +562,12 @@ class RuleBasedSelector:
         self.severity_range = severity_range
 
     def select(
-        self, attack_surface: AttackSurface, target_severity: Severity, chart_type: str
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str,
+        data: Optional[pd.DataFrame] = None,
+        config: Optional[ChartConfig] = None,
     ) -> MisleadingStrategy:
         """Select a strategy based on rules."""
         # Get applicable misleader types for this chart
@@ -604,27 +651,155 @@ class RuleBasedSelector:
 
 
 class LLMEnhancedSelector(RuleBasedSelector):
-    """Selects strategies using LLM assistance for creativity."""
+    """Selects strategies using LLM assistance for creativity.
 
-    def __init__(self, llm_model: str = "gpt-4-turbo", **kwargs):
+    Integrates with LLMStrategySelector to use LLM for:
+    1. Attack surface analysis - identifying chart vulnerabilities
+    2. Strategy recommendation - selecting optimal manipulation strategies
+    3. Performance tracking - learning from past outcomes
+    """
+
+    def __init__(
+        self,
+        llm_client: LLMInterface,
+        temperature: float = 0.7,
+        use_creativity: bool = False,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
-        self.llm_model = llm_model
-        self.llm_client = None  # Initialize LLM client when needed
+        self.llm_client = llm_client
+        self.use_creativity = use_creativity
+
+        # Import here to avoid circular imports
+        from .llm_strategy import LLMStrategySelector
+
+        self._llm_selector = LLMStrategySelector(
+            llm_client=llm_client,
+            track_performance=True,
+            temperature=temperature,
+        )
+        logger.info("LLMEnhancedSelector initialized with LLM client")
 
     def select(
-        self, attack_surface: AttackSurface, target_severity: Severity, chart_type: str
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str,
+        data: Optional[pd.DataFrame] = None,
+        config: Optional[ChartConfig] = None,
     ) -> MisleadingStrategy:
-        """Select strategy with LLM enhancement."""
-        # First try rule-based selection
-        rule_based_strategy = super().select(
-            attack_surface, target_severity, chart_type
+        """Select strategy with LLM enhancement.
+
+        Uses LLM to analyze the chart and recommend strategies.
+        Falls back to rule-based selection if LLM fails.
+        """
+        severity_float = self._severity_to_float(target_severity)
+
+        # If data and config are available, use LLM-driven selection
+        if data is not None and config is not None:
+            try:
+                llm_strategy = self._run_llm_selection(
+                    config=config,
+                    data=data,
+                    target_severity=severity_float,
+                )
+                if llm_strategy is not None:
+                    return llm_strategy
+            except Exception as e:
+                logger.warning(f"LLM strategy selection failed: {e}")
+
+        # Fallback to rule-based selection
+        logger.debug("Falling back to rule-based strategy selection")
+        return super().select(attack_surface, target_severity, chart_type)
+
+    def _run_llm_selection(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+        target_severity: float,
+    ) -> Optional[MisleadingStrategy]:
+        """Run LLM-driven strategy selection (sync wrapper for async calls).
+
+        Returns:
+            MisleadingStrategy if LLM succeeds, None otherwise
+        """
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                # We're inside an existing event loop (e.g. Jupyter, async trainer)
+                import concurrent.futures
+
+                with concurrent.futures.ThreadPoolExecutor() as pool:
+                    result = pool.submit(
+                        asyncio.run,
+                        self._async_llm_selection(config, data, target_severity),
+                    ).result()
+                return result
+            else:
+                return loop.run_until_complete(
+                    self._async_llm_selection(config, data, target_severity)
+                )
+        except RuntimeError:
+            # No event loop exists, create one
+            return asyncio.run(self._async_llm_selection(config, data, target_severity))
+
+    async def _async_llm_selection(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+        target_severity: float,
+    ) -> Optional[MisleadingStrategy]:
+        """Async LLM strategy selection pipeline."""
+        # Step 1: Analyze attack surface via LLM
+        llm_attack_surface = await self._llm_selector.analyze_attack_surface(
+            config=config,
+            data=data,
         )
 
-        # TODO: Optionally ask LLM for creative alternatives
-        # This would involve sending the attack surface to LLM and asking
-        # for novel misleading strategies
+        # Step 2: Get strategy recommendation
+        recommendation = await self._llm_selector.select_strategy(
+            attack_surface=llm_attack_surface,
+            target_severity=target_severity,
+            curriculum_level=1,
+        )
 
-        return rule_based_strategy
+        # Step 3: Convert StrategyRecommendation to MisleadingStrategy
+        return MisleadingStrategy(
+            misleader_type=recommendation.primary_strategy,
+            parameters={
+                "secondary_strategies": [
+                    s.value for s in recommendation.secondary_strategies
+                ],
+                "detection_evasion_tips": recommendation.detection_evasion_tips,
+            },
+            severity=recommendation.severity,
+            details={
+                "selection_method": "llm_enhanced",
+                "combination_rationale": recommendation.combination_rationale,
+                "expected_deception_level": recommendation.expected_deception_level,
+                "confidence": recommendation.confidence,
+                "vulnerability_score": llm_attack_surface.vulnerability_score,
+            },
+        )
+
+    def record_outcome(
+        self,
+        strategy_type: MisleaderType,
+        severity: float,
+        detected: bool,
+        detection_confidence: float,
+    ) -> None:
+        """Record strategy outcome for performance tracking."""
+        self._llm_selector.record_outcome(
+            strategy_type=strategy_type,
+            severity=severity,
+            detected=detected,
+            detection_confidence=detection_confidence,
+        )
+
+    def get_performance_summary(self) -> Dict[str, Any]:
+        """Get performance summary from the LLM selector."""
+        return self._llm_selector.get_performance_summary()
 
 
 class RLPolicySelector(RuleBasedSelector):
@@ -635,7 +810,12 @@ class RLPolicySelector(RuleBasedSelector):
         self.policy_network = None  # Will be trained
 
     def select(
-        self, attack_surface: AttackSurface, target_severity: Severity, chart_type: str
+        self,
+        attack_surface: AttackSurface,
+        target_severity: Severity,
+        chart_type: str,
+        data: Optional[pd.DataFrame] = None,
+        config: Optional[ChartConfig] = None,
     ) -> MisleadingStrategy:
         """Select strategy using policy network."""
         if self.policy_network is None:
