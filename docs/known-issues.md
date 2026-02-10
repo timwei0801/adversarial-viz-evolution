@@ -1,0 +1,55 @@
+# Known Issues
+
+## Issue #14 - Phase 1 GPU 訓練 (2026-02-10)
+
+### KI-001: run_experiment.py 未注入 LLM 到 Blue Agent
+
+- **發現時間**: Part B GPU 訓練啟動時
+- **嚴重度**: High（導致 Blue Agent 不使用 LLM 推理）
+- **狀態**: 已修復
+- **描述**: `run_experiment.py` 原始版本直接使用預設 Agent 建構，未根據 YAML config 中的 `llm_backend` 設定建立 OllamaClient 並注入 Blue Agent。導致訓練時 Blue Agent 僅使用規則引擎，不呼叫 LLM。
+- **修復**: 新增 `create_agents()` 方法，根據 config 建立帶 LLM 的 agents。
+- **根因**: Part A 僅用 mock agent 測試，未涵蓋真實 LLM 整合路徑。
+
+### KI-002: Exp 4 Grid Search 無法套用 Nested Config
+
+- **發現時間**: Exp 4 首次執行時
+- **嚴重度**: High（導致超參數搜索無效）
+- **狀態**: 已修復
+- **描述**: `run_experiment.py` 的 kwargs override 僅處理 `TrainerConfig` 頂層屬性，無法套用到 nested 的 `CurriculumConfig`（如 `advance_patience`）和 `RewardConfig`（如 reward weights）。
+- **修復**: 在 `run_experiment()` 中新增 nested config override 邏輯，處理 `curriculum_params`、`threshold_preset` 和 `reward_preset`。
+- **根因**: 原始設計未考慮 grid search 參數可能映射到巢狀 dataclass。
+
+### KI-003: CLAUDE.md Python 路徑不適用於 Linux 伺服器
+
+- **發現時間**: GPU 伺服器首次設定時
+- **嚴重度**: Low（僅影響開發體驗）
+- **狀態**: 待處理
+- **描述**: `CLAUDE.md` 中的 Python 環境路徑為 macOS 格式 (`/Users/weiqihong/miniconda3/envs/adviz/bin/python`)，在 GPU 伺服器上路徑為 `/mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python`。
+- **建議**: 考慮使用 `conda run -n adviz` 或環境變數取代硬編碼路徑。
+
+### KI-004: Ollama CLI snap 限制
+
+- **發現時間**: Exp 3 下載額外模型時
+- **嚴重度**: Low（有 workaround）
+- **狀態**: 已 workaround
+- **描述**: GPU 伺服器上 `ollama pull` 命令因 snap 沙箱限制無法存取 `/mnt/nfs/` 外的 home 目錄，導致下載失敗。
+- **Workaround**: 改用 Ollama HTTP API (`curl http://localhost:11434/api/pull`) 下載模型。
+
+### KI-005: Exp 3 未包含 API 模型對比
+
+- **發現時間**: Exp 3 設計階段
+- **嚴重度**: Medium（研究完整性）
+- **狀態**: 待處理
+- **描述**: 原設計 Exp 3 應比較 Ollama vs Anthropic Claude vs OpenAI GPT-4，但 GPU 伺服器無 API Keys，改為比較 3 個 Ollama 本地模型。
+- **建議**: 後續可在有 API Key 的環境補充 API 模型對比實驗。
+
+### KI-006: Part A dry-run 結果汙染分析報告
+
+- **發現時間**: 品質檢查時
+- **嚴重度**: High（導致分析報告結論錯誤）
+- **狀態**: 已修復
+- **描述**: `experiments/results/exp1_baseline_20260206_173702.json` 為 Part A 時期的 dry-run（3 epochs, 4.8 秒, Level 1），被 `analyze_results.py` 納入計算，導致報告出現兩筆 `exp1_baseline`，且 "Best Configuration" 錯誤指向 dry-run 的 1.000 accuracy（實為 Level 1 無意義結果）。
+- **修復**: 將 dry-run JSON 移至 `experiments/results/archived/`，重新執行分析產生乾淨報告。
+- **根因**: 分析腳本讀取 `results/` 下所有 JSON，未區分正式實驗與 dry-run。
+- **建議**: 未來考慮在結果 JSON 加入 `is_dry_run` 標記，或在分析腳本加入過濾邏輯。

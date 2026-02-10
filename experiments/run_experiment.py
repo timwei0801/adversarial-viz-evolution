@@ -31,6 +31,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 import pandas as pd  # noqa: E402
 
+from src.agents.blue_agent.agent import BlueAgent  # noqa: E402
+from src.agents.red_agent.agent import RedAgent, RedAgentConfig  # noqa: E402
+from src.llm.ollama_client import OllamaClient  # noqa: E402
 from src.training.curriculum import CurriculumConfig  # noqa: E402
 from src.training.reward import RewardConfig  # noqa: E402
 from src.training.trainer import AdversarialTrainer, TrainerConfig  # noqa: E402
@@ -199,6 +202,66 @@ class ExperimentRunner:
 
         return data
 
+    def create_agents(
+        self, config: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Create agents with LLM integration based on YAML config.
+
+        Reads the 'agents' and 'ollama' sections from the experiment config
+        and creates properly initialized Red/Blue agents with LLM clients.
+
+        Args:
+            config: Full experiment config dict (from YAML)
+
+        Returns:
+            Dict with 'red_agent' and 'blue_agent' keys
+        """
+        agents_config = config.get("agents", {})
+        ollama_config = config.get("ollama", {})
+
+        red_cfg = agents_config.get("red_agent", {})
+        blue_cfg = agents_config.get("blue_agent", {})
+
+        agents: Dict[str, Any] = {}
+
+        # --- Red Agent ---
+        red_agent_config = RedAgentConfig()
+        if red_cfg.get("llm_backend") == "ollama":
+            red_agent_config.strategy_mode = "rule_based"  # Phase 1 uses rule-based
+        agents["red_agent"] = RedAgent(config=red_agent_config)
+
+        # --- Blue Agent with LLM ---
+        blue_agent = BlueAgent()
+
+        if blue_cfg.get("llm_backend") == "ollama":
+            text_model = blue_cfg.get("text_model", "qwen2.5:14b")
+            vision_model = blue_cfg.get("vision_model", "llava:13b")
+            base_url = ollama_config.get("base_url", "http://localhost:11434")
+            timeout = ollama_config.get("timeout", 120)
+
+            try:
+                llm_client = OllamaClient(
+                    base_url=base_url,
+                    text_model=text_model,
+                    vision_model=vision_model,
+                    timeout=timeout,
+                )
+                blue_agent.set_llm_client(llm_client)
+                logger.info(
+                    f"Blue Agent LLM enabled: text={text_model}, "
+                    f"vision={vision_model}"
+                )
+            except Exception as e:
+                logger.warning(
+                    f"Failed to initialize Ollama client: {e}. "
+                    f"Blue Agent will use rule-based fallback."
+                )
+
+        agents["blue_agent"] = blue_agent
+
+        return agents
+
     def run_experiment(
         self,
         exp_num: int,
@@ -231,10 +294,57 @@ class ExperimentRunner:
         # Create trainer config
         trainer_config = self.create_trainer_config(config, variant)
 
-        # Override with kwargs
+        # Override with kwargs (flat TrainerConfig attributes)
         for key, value in kwargs.items():
             if hasattr(trainer_config, key):
                 setattr(trainer_config, key, value)
+
+        # Handle nested CurriculumConfig overrides (for Exp 4 grid search)
+        curriculum_params = [
+            "advance_patience",
+            "regress_patience",
+            "min_epochs_per_level",
+        ]
+        for param in curriculum_params:
+            if param in kwargs and hasattr(
+                trainer_config.curriculum_config, param
+            ):
+                setattr(
+                    trainer_config.curriculum_config, param, kwargs[param]
+                )
+                logger.info(f"  Override curriculum: {param}={kwargs[param]}")
+
+        # Handle threshold_preset → CurriculumConfig.level_thresholds
+        if "threshold_preset" in kwargs:
+            preset_name = kwargs["threshold_preset"]
+            search_params = config.get("search", {}).get("parameters", {})
+            for preset in search_params.get("threshold_preset", {}).get(
+                "values", []
+            ):
+                if isinstance(preset, dict) and preset.get("name") == preset_name:
+                    if "level_thresholds" in preset:
+                        trainer_config.curriculum_config.level_thresholds = (
+                            preset["level_thresholds"]
+                        )
+                        logger.info(
+                            f"  Override thresholds: preset={preset_name}"
+                        )
+                    break
+
+        # Handle reward_preset → RewardConfig.weights
+        if "reward_preset" in kwargs:
+            preset_name = kwargs["reward_preset"]
+            search_params = config.get("search", {}).get("parameters", {})
+            for preset in search_params.get("reward_preset", {}).get(
+                "values", []
+            ):
+                if isinstance(preset, dict) and preset.get("name") == preset_name:
+                    if "weights" in preset:
+                        trainer_config.reward_config.weights = preset["weights"]
+                        logger.info(
+                            f"  Override reward weights: preset={preset_name}"
+                        )
+                    break
 
         # Log configuration
         logger.info(f"Experiment: {exp_name}")
@@ -252,9 +362,17 @@ class ExperimentRunner:
         train_data = self.create_sample_data(1000)
         val_data = self.create_sample_data(200)
 
-        # Initialize trainer
+        # Create agents with LLM integration
+        logger.info("Creating agents...")
+        agents = self.create_agents(config)
+
+        # Initialize trainer with agents
         logger.info("Initializing trainer...")
-        trainer = AdversarialTrainer(config=trainer_config)
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=agents["red_agent"],
+            blue_agent=agents["blue_agent"],
+        )
 
         # Run training
         logger.info("Starting training...")
@@ -302,9 +420,16 @@ class ExperimentRunner:
         trainer_config.checkpoint_frequency = 1
         trainer_config.eval_frequency = 1
 
-        # Initialize trainer
+        # Create agents with LLM integration
+        agents = self.create_agents(config)
+
+        # Initialize trainer with agents
         logger.info("Initializing trainer with minimal config...")
-        trainer = AdversarialTrainer(config=trainer_config)
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=agents["red_agent"],
+            blue_agent=agents["blue_agent"],
+        )
 
         # Run minimal training
         logger.info("Running minimal training (2 epochs, 3 episodes each)...")

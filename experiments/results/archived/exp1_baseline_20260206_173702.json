@@ -1,0 +1,64 @@
+{
+  "experiment": "exp1_baseline",
+  "variant": null,
+  "start_time": "2026-02-06T17:36:58.184039",
+  "end_time": "2026-02-06T17:37:02.980998",
+  "duration_seconds": 4.796959,
+  "config": {
+    "epochs": 3,
+    "episodes_per_epoch": 5,
+    "use_curriculum": true
+  },
+  "results": {
+    "epochs": [
+      0,
+      1,
+      2
+    ],
+    "red_win_rate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "blue_accuracy": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "blue_precision": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "blue_recall": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "curriculum_level": [
+      1,
+      1,
+      1
+    ],
+    "curriculum_transition": [
+      "stay",
+      "stay",
+      "stay"
+    ],
+    "red_diversity_score": [
+      0.7219280948873623,
+      0.8641411905327385,
+      0.9324686595314498
+    ],
+    "avg_severity": [
+      0.3,
+      0.3,
+      0.3
+    ],
+    "avg_confidence": [
+      0.75,
+      0.8399999999999999,
+      0.9199999999999999
+    ]
+  }
+}
