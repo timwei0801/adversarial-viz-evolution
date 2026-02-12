@@ -132,6 +132,11 @@ class BlueAgentConfig(AgentConfig):
     fusion_data_weight: float = 0.30
     fusion_conflict_strategy: str = "weighted_average"  # See ConflictResolutionStrategy
 
+    # EMA learning settings (for adaptive thresholds and fusion weights)
+    threshold_lr: float = 0.1  # EMA learning rate for detection thresholds
+    fusion_lr: float = 0.05  # EMA learning rate for fusion weights
+    min_fusion_weight: float = 0.1  # Minimum weight for any fusion source
+
 
 class BlueAgent(BaseAgent):
     """
@@ -1476,6 +1481,9 @@ class BlueAgent(BaseAgent):
         # Remove duplicates (same type from different analyzers)
         unique_issues = self._deduplicate_issues(issues)
 
+        # Apply per-type adaptive thresholds to filter issues
+        unique_issues = self._apply_thresholds(unique_issues)
+
         # Try LLM reasoning if enabled and available
         if self.reasoner is not None and unique_issues:
             try:
@@ -1536,6 +1544,32 @@ class BlueAgent(BaseAgent):
         finally:
             loop.close()
 
+    def _apply_thresholds(self, issues: List[DetectionIssue]) -> List[DetectionIssue]:
+        """Filter issues using per-type adaptive thresholds.
+
+        An issue is kept only if its confidence meets or exceeds
+        the learned threshold for that type. Types without a specific
+        threshold use the global confidence_threshold from config.
+
+        Args:
+            issues: List of deduplicated detection issues.
+
+        Returns:
+            Filtered list of issues that pass their thresholds.
+        """
+        filtered = []
+        for issue in issues:
+            type_key = issue.issue_type.value
+            threshold = self.thresholds.get(type_key, self.config.confidence_threshold)
+            if issue.confidence >= threshold:
+                filtered.append(issue)
+            else:
+                logger.debug(
+                    f"Issue {type_key} filtered: confidence {issue.confidence:.3f} "
+                    f"< threshold {threshold:.3f}"
+                )
+        return filtered
+
     def _deduplicate_issues(self, issues: List[DetectionIssue]) -> List[DetectionIssue]:
         """Remove duplicate issues, keeping the one with highest confidence."""
         seen = {}
@@ -1563,6 +1597,17 @@ class BlueAgent(BaseAgent):
         """
         Update agent based on feedback.
 
+        Supports enriched feedback format from Trainer:
+        {
+            "misleading_chart": MisleadingChart,
+            "missed_misleader_type": str | None,
+            "false_positive_type": str | None,
+            "correct_source": str | None,  # "visual" / "config" / "data"
+            "detection_result": DetectionResult | None,
+        }
+
+        Also supports legacy format: {"misleading_chart": MisleadingChart}
+
         Args:
             reward: Reward signal (positive if detection was correct)
             feedback: Ground truth or additional feedback
@@ -1574,15 +1619,182 @@ class BlueAgent(BaseAgent):
             }
         )
 
-        if reward <= 0:
-            # Failed to detect or false positive
-            logger.debug("Adjusting detection thresholds")
-            self._adjust_thresholds(feedback)
+        # Parse feedback (support both enriched and legacy formats)
+        if isinstance(feedback, dict):
+            missed_type = feedback.get("missed_misleader_type")
+            false_positive_type = feedback.get("false_positive_type")
+            correct_source = feedback.get("correct_source")
+        else:
+            missed_type = None
+            false_positive_type = None
+            correct_source = None
 
-    def _adjust_thresholds(self, feedback: Any) -> None:
-        """Adjust detection thresholds based on errors."""
-        # TODO: Implement adaptive threshold adjustment
-        pass
+        # Adjust thresholds on error (missed detection or false positive)
+        if missed_type or false_positive_type:
+            self._adjust_thresholds(
+                missed_type=missed_type,
+                false_positive_type=false_positive_type,
+            )
+
+        # Adjust fusion weights when we know which source was correct
+        if correct_source:
+            self._adjust_fusion_weights(correct_source)
+
+    def _adjust_thresholds(
+        self,
+        missed_type: Optional[str] = None,
+        false_positive_type: Optional[str] = None,
+    ) -> None:
+        """Adjust detection thresholds using EMA based on errors.
+
+        - Missed detection (false negative): lower threshold to increase sensitivity
+        - False positive: raise threshold to decrease sensitivity
+
+        Args:
+            missed_type: MisleaderType value that was missed (false negative).
+            false_positive_type: MisleaderType value that was falsely flagged.
+        """
+        lr = self.config.threshold_lr
+
+        if missed_type:
+            # Missed detection → lower threshold (become more sensitive)
+            old = self.thresholds.get(missed_type, 0.5)
+            new = old * (1 - lr) + 0.3 * lr  # EMA toward 0.3
+            self.thresholds[missed_type] = new
+            logger.debug(
+                f"Threshold for {missed_type}: {old:.3f} → {new:.3f} "
+                f"(lowered after miss)"
+            )
+
+        if false_positive_type:
+            # False positive → raise threshold (become less sensitive)
+            old = self.thresholds.get(false_positive_type, 0.5)
+            new = old * (1 - lr) + 0.7 * lr  # EMA toward 0.7
+            self.thresholds[false_positive_type] = new
+            logger.debug(
+                f"Threshold for {false_positive_type}: {old:.3f} → {new:.3f} "
+                f"(raised after false positive)"
+            )
+
+    def _adjust_fusion_weights(self, correct_source: str) -> None:
+        """Adjust fusion weights using EMA based on which source was most accurate.
+
+        Increases the weight of the analysis source that correctly identified
+        or rejected misleading elements, and decreases others proportionally.
+
+        Args:
+            correct_source: The source that was correct ("visual", "config", or "data").
+        """
+        lr = self.config.fusion_lr
+        min_w = self.config.min_fusion_weight
+
+        source_map = {
+            "visual": "fusion_visual_weight",
+            "config": "fusion_config_weight",
+            "data": "fusion_data_weight",
+        }
+
+        if correct_source not in source_map:
+            logger.warning(f"Unknown fusion source: {correct_source}")
+            return
+
+        # Increase correct source, decrease others
+        for source, attr in source_map.items():
+            old = getattr(self.config, attr)
+            if source == correct_source:
+                new = old + lr
+            else:
+                new = old - lr / 2
+            setattr(self.config, attr, new)
+
+        # Clamp minimum weights first, then redistribute excess to others
+        weights = {
+            "fusion_visual_weight": self.config.fusion_visual_weight,
+            "fusion_config_weight": self.config.fusion_config_weight,
+            "fusion_data_weight": self.config.fusion_data_weight,
+        }
+
+        # Normalize
+        total = sum(weights.values())
+        weights = {k: v / total for k, v in weights.items()}
+
+        # Clamp minimums and redistribute deficit from clamped weights
+        for _ in range(3):  # Iterate to handle cascading clamps
+            deficit = 0.0
+            unclamped_keys = []
+            for k, v in weights.items():
+                if v < min_w:
+                    deficit += min_w - v
+                    weights[k] = min_w
+                else:
+                    unclamped_keys.append(k)
+
+            if deficit > 0 and unclamped_keys:
+                # Subtract deficit proportionally from unclamped weights
+                unclamped_total = sum(weights[k] for k in unclamped_keys)
+                for k in unclamped_keys:
+                    weights[k] -= deficit * (weights[k] / unclamped_total)
+
+        # Final normalization to ensure exact sum = 1.0
+        total = sum(weights.values())
+        self.config.fusion_visual_weight = weights["fusion_visual_weight"] / total
+        self.config.fusion_config_weight = weights["fusion_config_weight"] / total
+        self.config.fusion_data_weight = weights["fusion_data_weight"] / total
+
+        # Update fusion engine weights if it exists
+        if self._fusion_engine is not None:
+            self._fusion_engine.visual_weight = self.config.fusion_visual_weight
+            self._fusion_engine.config_weight = self.config.fusion_config_weight
+            self._fusion_engine.data_weight = self.config.fusion_data_weight
+
+        logger.debug(
+            f"Fusion weights updated (correct={correct_source}): "
+            f"visual={self.config.fusion_visual_weight:.3f}, "
+            f"config={self.config.fusion_config_weight:.3f}, "
+            f"data={self.config.fusion_data_weight:.3f}"
+        )
+
+    def _get_model_state(self) -> Dict[str, Any]:
+        """Get model state for checkpointing (thresholds + fusion weights)."""
+        return {
+            "thresholds": dict(self.thresholds),
+            "fusion_visual_weight": self.config.fusion_visual_weight,
+            "fusion_config_weight": self.config.fusion_config_weight,
+            "fusion_data_weight": self.config.fusion_data_weight,
+        }
+
+    def _load_model_state(self, state: Dict[str, Any]) -> None:
+        """Load model state from checkpoint (thresholds + fusion weights)."""
+        if "thresholds" in state:
+            self.thresholds.update(state["thresholds"])
+            logger.info(f"Loaded {len(state['thresholds'])} thresholds from checkpoint")
+
+        for key in (
+            "fusion_visual_weight",
+            "fusion_config_weight",
+            "fusion_data_weight",
+        ):
+            if key in state:
+                setattr(self.config, key, state[key])
+
+        # Re-initialize fusion engine with restored weights
+        if self._fusion_engine is not None:
+            self._fusion_engine.visual_weight = self.config.fusion_visual_weight
+            self._fusion_engine.config_weight = self.config.fusion_config_weight
+            self._fusion_engine.data_weight = self.config.fusion_data_weight
+            logger.info("Fusion engine weights restored from checkpoint")
+
+    def get_threshold_summary(self) -> Dict[str, float]:
+        """Get current detection thresholds for logging."""
+        return dict(self.thresholds)
+
+    def get_fusion_weight_summary(self) -> Dict[str, float]:
+        """Get current fusion weights for logging."""
+        return {
+            "visual": self.config.fusion_visual_weight,
+            "config": self.config.fusion_config_weight,
+            "data": self.config.fusion_data_weight,
+        }
 
     def evaluate(
         self,
