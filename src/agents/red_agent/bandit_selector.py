@@ -7,11 +7,17 @@ effective against the Blue Agent.
 
 Each MisleaderType is treated as an arm, with reward = whether
 the strategy successfully deceived the Blue Agent.
+
+Extended in Issue #31 to support strategy combination exploration:
+- Combo arms: tuples of 2-3 MisleaderTypes tracked alongside singles
+- Dynamic combo_probability based on curriculum level
+- Integration with StrategyCombinator for synergy-aware selection
 """
 
 import random
+from dataclasses import dataclass
 from math import log, sqrt
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 from loguru import logger
@@ -21,6 +27,34 @@ from src.data.misleader_types import MisleaderType
 
 from .agent import AttackSurface, MisleadingStrategy, RuleBasedSelector, Severity
 
+# ========== Combo Probability Schedule ==========
+
+# Maps curriculum level -> combo probability
+# Lower levels focus on single strategies; higher levels explore combos
+COMBO_PROBABILITY_SCHEDULE: Dict[int, float] = {
+    1: 0.1,
+    2: 0.1,
+    3: 0.3,
+    4: 0.3,
+    5: 0.5,
+}
+
+DEFAULT_COMBO_PROBABILITY = 0.2  # Fallback when curriculum level is not set
+
+
+@dataclass
+class ComboArmStats:
+    """Statistics for a combo arm in the bandit."""
+
+    total_count: int = 0
+    success_count: int = 0
+
+    @property
+    def success_rate(self) -> float:
+        if self.total_count == 0:
+            return 0.0
+        return self.success_count / self.total_count
+
 
 class BanditStrategySelector(RuleBasedSelector):
     """UCB1-based strategy selection for Red Agent.
@@ -29,11 +63,16 @@ class BanditStrategySelector(RuleBasedSelector):
     exploration (trying new strategies) and exploitation (using
     strategies known to be effective).
 
+    Supports both single strategies and multi-strategy combos
+    (2-3 strategies applied together). Combo selection uses
+    StrategyCombinator's SYNERGY_MATRIX to find effective pairings
+    and CONFLICT_PAIRS to avoid invalid combinations.
+
     UCB1 score = mean_reward + c * sqrt(ln(N) / n_i)
 
     where:
         mean_reward = success_count[i] / total_count[i]
-        c = exploration_weight (default sqrt(2) ≈ 1.414)
+        c = exploration_weight (default sqrt(2) ~ 1.414)
         N = total pulls across all arms
         n_i = pulls for arm i
     """
@@ -41,6 +80,9 @@ class BanditStrategySelector(RuleBasedSelector):
     def __init__(
         self,
         exploration_weight: float = 1.414,
+        enable_combo: bool = True,
+        combo_probability: Optional[float] = None,
+        max_combo_size: int = 3,
         **kwargs,
     ):
         """Initialize BanditStrategySelector.
@@ -48,17 +90,53 @@ class BanditStrategySelector(RuleBasedSelector):
         Args:
             exploration_weight: UCB1 exploration parameter (default sqrt(2)).
                 Higher values encourage more exploration.
+            enable_combo: Whether to enable combo strategy selection.
+            combo_probability: Fixed combo probability (overrides schedule).
+                If None, uses COMBO_PROBABILITY_SCHEDULE based on curriculum level.
+            max_combo_size: Maximum number of strategies in a combo (2 or 3).
             **kwargs: Passed to RuleBasedSelector.
         """
         super().__init__(**kwargs)
         self.exploration_weight = exploration_weight
+
+        # Single strategy stats (existing)
         self.success_count: Dict[MisleaderType, int] = {}
         self.total_count: Dict[MisleaderType, int] = {}
 
+        # Combo strategy stats (Issue #31)
+        self.enable_combo = enable_combo
+        self._fixed_combo_probability = combo_probability
+        self.max_combo_size = min(max_combo_size, 3)
+        self.combo_stats: Dict[Tuple[MisleaderType, ...], ComboArmStats] = {}
+
+        # Tracking for epoch-level metrics
+        self._epoch_combo_count: int = 0
+        self._epoch_single_count: int = 0
+        self._epoch_combo_sizes: List[int] = []
+        self._epoch_seen_combos: set = set()
+
         logger.info(
             f"BanditStrategySelector initialized with "
-            f"exploration_weight={exploration_weight}"
+            f"exploration_weight={exploration_weight}, "
+            f"enable_combo={enable_combo}"
         )
+
+    def get_combo_probability(self, curriculum_level: Optional[int] = None) -> float:
+        """Get combo probability for the given curriculum level.
+
+        Args:
+            curriculum_level: Current curriculum level (1-5).
+
+        Returns:
+            Probability of selecting a combo strategy.
+        """
+        if self._fixed_combo_probability is not None:
+            return self._fixed_combo_probability
+        if curriculum_level is not None:
+            return COMBO_PROBABILITY_SCHEDULE.get(
+                curriculum_level, DEFAULT_COMBO_PROBABILITY
+            )
+        return DEFAULT_COMBO_PROBABILITY
 
     def select(
         self,
@@ -67,8 +145,9 @@ class BanditStrategySelector(RuleBasedSelector):
         chart_type: str,
         data: Optional[pd.DataFrame] = None,
         config: Optional[ChartConfig] = None,
-    ) -> MisleadingStrategy:
-        """Select strategy using UCB1 algorithm.
+        curriculum_level: Optional[int] = None,
+    ) -> List[MisleadingStrategy]:
+        """Select strategy (single or combo) using UCB1 algorithm.
 
         Args:
             attack_surface: Chart vulnerability analysis.
@@ -76,33 +155,208 @@ class BanditStrategySelector(RuleBasedSelector):
             chart_type: Type of chart being manipulated.
             data: Chart data (optional).
             config: Chart config (optional).
+            curriculum_level: Current curriculum level (optional).
 
         Returns:
-            Selected MisleadingStrategy.
+            List of MisleadingStrategy (1 for single, 2-3 for combo).
         """
         applicable_types = self._get_applicable_types(attack_surface, chart_type)
 
         if not applicable_types:
-            return self._get_fallback_strategy(target_severity)
+            return [self._get_fallback_strategy(target_severity)]
 
-        # Select using UCB1
+        # Decide: single or combo?
+        combo_prob = self.get_combo_probability(curriculum_level)
+        use_combo = (
+            self.enable_combo
+            and len(applicable_types) >= 2
+            and random.random() < combo_prob
+        )
+
+        if use_combo:
+            strategies = self._select_combo(
+                applicable_types, target_severity, chart_type
+            )
+            if strategies:
+                self._epoch_combo_count += 1
+                self._epoch_combo_sizes.append(len(strategies))
+                combo_key = tuple(s.misleader_type for s in strategies)
+                self._epoch_seen_combos.add(combo_key)
+                return strategies
+
+        # Single strategy selection (fallback or intended)
         selected_type = self._ucb1_select(applicable_types)
-
-        # Generate parameters based on severity
         parameters = self._generate_parameters(selected_type, target_severity)
-
-        return MisleadingStrategy(
+        strategy = MisleadingStrategy(
             misleader_type=selected_type,
             parameters=parameters,
             severity=self._severity_to_float(target_severity),
             details={
                 "selection_method": "bandit_ucb1",
+                "is_combo": False,
                 "ucb_score": self._ucb_score(
                     selected_type,
                     sum(self.total_count.get(t, 0) for t in applicable_types),
                 ),
             },
         )
+        self._epoch_single_count += 1
+        self._epoch_combo_sizes.append(1)
+        return [strategy]
+
+    def _select_combo(
+        self,
+        applicable_types: List[MisleaderType],
+        target_severity: Severity,
+        chart_type: str,
+    ) -> Optional[List[MisleadingStrategy]]:
+        """Select a combo of 2-3 strategies using synergy matrix and UCB1.
+
+        Args:
+            applicable_types: Available MisleaderTypes.
+            target_severity: Target severity level.
+            chart_type: Type of chart.
+
+        Returns:
+            List of MisleadingStrategy for the combo, or None if no valid combo.
+        """
+        from .llm_strategy import StrategyCombinator
+
+        # Step 1: Select primary strategy via UCB1
+        primary_type = self._ucb1_select(applicable_types)
+
+        # Step 2: Find synergistic partners
+        synergistic = StrategyCombinator.get_synergistic_strategies(
+            primary_type, applicable_types
+        )
+
+        if not synergistic:
+            # No synergistic partners found; fall back to random compatible partner
+            candidates = [t for t in applicable_types if t != primary_type]
+            # Filter out conflict pairs
+            candidates = [
+                t
+                for t in candidates
+                if StrategyCombinator.validate_combination([primary_type, t])
+            ]
+            if not candidates:
+                return None
+            synergistic = candidates
+
+        # Step 3: Select secondary from synergistic using UCB1 on combo arms
+        secondary_type = self._ucb_select_combo_partner(primary_type, synergistic)
+
+        combo = [primary_type, secondary_type]
+
+        # Step 4: Optionally add a third strategy (only if max_combo_size >= 3)
+        if self.max_combo_size >= 3 and random.random() < 0.3:
+            tertiary_candidates = [
+                t
+                for t in applicable_types
+                if t not in combo
+                and StrategyCombinator.validate_combination(combo + [t])
+            ]
+            if tertiary_candidates:
+                # Pick third by synergy with either primary or secondary
+                third_synergies = set()
+                for member in combo:
+                    third_synergies.update(
+                        StrategyCombinator.get_synergistic_strategies(
+                            member, tertiary_candidates
+                        )
+                    )
+                if third_synergies:
+                    combo.append(random.choice(list(third_synergies)))
+                else:
+                    combo.append(random.choice(tertiary_candidates))
+
+        # Step 5: Calculate severities using diminishing returns
+        severity_float = self._severity_to_float(target_severity)
+        strategy_severities = StrategyCombinator.calculate_combined_severity(
+            [(t, severity_float) for t in combo]
+        )
+
+        # Build MisleadingStrategy list with individual severities
+        strategies = []
+        for i, strategy_type in enumerate(combo):
+            # Diminishing severity for secondary/tertiary
+            individual_severity = severity_float * (1.0 / (i + 1))
+            individual_severity = min(individual_severity, severity_float)
+
+            parameters = self._generate_parameters(strategy_type, target_severity)
+            strategies.append(
+                MisleadingStrategy(
+                    misleader_type=strategy_type,
+                    parameters=parameters,
+                    severity=individual_severity,
+                    details={
+                        "selection_method": "bandit_combo",
+                        "is_combo": True,
+                        "combo_position": i,
+                        "combo_size": len(combo),
+                        "combo_types": [t.value for t in combo],
+                        "combined_severity": strategy_severities,
+                    },
+                )
+            )
+
+        logger.debug(
+            f"Bandit selected combo: {[t.value for t in combo]} "
+            f"(combined_severity={strategy_severities:.3f})"
+        )
+        return strategies
+
+    def _ucb_select_combo_partner(
+        self,
+        primary: MisleaderType,
+        candidates: List[MisleaderType],
+    ) -> MisleaderType:
+        """Select a combo partner using UCB1 over combo arms.
+
+        Args:
+            primary: The primary strategy type.
+            candidates: Available partner types.
+
+        Returns:
+            Selected partner MisleaderType.
+        """
+        # Check for untried combos first
+        untried = []
+        for candidate in candidates:
+            combo_key = _normalize_combo_key((primary, candidate))
+            if combo_key not in self.combo_stats:
+                untried.append(candidate)
+
+        if untried:
+            selected = random.choice(untried)
+            logger.debug(
+                f"Bandit exploring untried combo: "
+                f"{primary.value} + {selected.value}"
+            )
+            return selected
+
+        # UCB1 over combo arms
+        total_n = sum(
+            stats.total_count
+            for key, stats in self.combo_stats.items()
+            if primary in key
+        )
+        if total_n == 0:
+            return random.choice(candidates)
+
+        def combo_ucb_score(candidate: MisleaderType) -> float:
+            combo_key = _normalize_combo_key((primary, candidate))
+            stats = self.combo_stats.get(combo_key)
+            if stats is None or stats.total_count == 0:
+                return float("inf")
+            mean = stats.success_rate
+            exploration = self.exploration_weight * sqrt(
+                log(total_n) / stats.total_count
+            )
+            return mean + exploration
+
+        best = max(candidates, key=combo_ucb_score)
+        return best
 
     def _ucb1_select(self, applicable_types: List[MisleaderType]) -> MisleaderType:
         """Select a strategy type using UCB1.
@@ -154,7 +408,7 @@ class BanditStrategySelector(RuleBasedSelector):
         return mean_reward + exploration
 
     def update(self, strategy_type: MisleaderType, success: bool) -> None:
-        """Update arm statistics after an episode.
+        """Update single-arm statistics after an episode.
 
         Args:
             strategy_type: The strategy that was used.
@@ -171,6 +425,37 @@ class BanditStrategySelector(RuleBasedSelector):
         logger.debug(
             f"Bandit updated {strategy_type.value}: " f"success_rate={s}/{n}={s/n:.2f}"
         )
+
+    def update_combo(self, strategy_types: List[MisleaderType], success: bool) -> None:
+        """Update combo arm statistics after a combo episode.
+
+        Updates both individual arms and the combo arm.
+
+        Args:
+            strategy_types: The strategies used in the combo.
+            success: Whether the combo successfully deceived Blue Agent.
+        """
+        # Update individual arms
+        for strategy_type in strategy_types:
+            self.update(strategy_type, success)
+
+        # Update combo arm
+        if len(strategy_types) >= 2:
+            combo_key = _normalize_combo_key(tuple(strategy_types))
+            if combo_key not in self.combo_stats:
+                self.combo_stats[combo_key] = ComboArmStats()
+
+            self.combo_stats[combo_key].total_count += 1
+            if success:
+                self.combo_stats[combo_key].success_count += 1
+
+            stats = self.combo_stats[combo_key]
+            logger.debug(
+                f"Bandit updated combo {[t.value for t in combo_key]}: "
+                f"success_rate="
+                f"{stats.success_count}/{stats.total_count}="
+                f"{stats.success_rate:.2f}"
+            )
 
     def get_strategy_distribution(self) -> Dict[str, Dict[str, Any]]:
         """Get the current strategy success distribution.
@@ -197,16 +482,96 @@ class BanditStrategySelector(RuleBasedSelector):
             }
         return distribution
 
+    def get_combo_distribution(self) -> Dict[str, Dict[str, Any]]:
+        """Get combo strategy success distribution.
+
+        Returns:
+            Dictionary mapping combo key strings to their statistics.
+        """
+        distribution = {}
+        for combo_key, stats in self.combo_stats.items():
+            key_str = "+".join(t.value for t in combo_key)
+            distribution[key_str] = {
+                "total_count": stats.total_count,
+                "success_count": stats.success_count,
+                "success_rate": stats.success_rate,
+                "types": [t.value for t in combo_key],
+            }
+        return distribution
+
+    def get_combo_metrics(self) -> Dict[str, Any]:
+        """Get epoch-level combo metrics for wandb logging.
+
+        Returns:
+            Dictionary of combo metrics for the current epoch.
+        """
+        total = self._epoch_combo_count + self._epoch_single_count
+        combo_ratio = self._epoch_combo_count / total if total > 0 else 0.0
+        avg_size = (
+            sum(self._epoch_combo_sizes) / len(self._epoch_combo_sizes)
+            if self._epoch_combo_sizes
+            else 1.0
+        )
+
+        # Compute combo vs single win rates from all-time stats
+        combo_wins = sum(s.success_count for s in self.combo_stats.values())
+        combo_total = sum(s.total_count for s in self.combo_stats.values())
+        combo_wr = combo_wins / combo_total if combo_total > 0 else 0.0
+
+        single_total = sum(self.total_count.values())
+        single_wins = sum(self.success_count.values())
+        single_wr = single_wins / single_total if single_total > 0 else 0.0
+
+        # Top 3 combos by success rate
+        sorted_combos = sorted(
+            self.combo_stats.items(),
+            key=lambda x: (x[1].success_rate, x[1].total_count),
+            reverse=True,
+        )
+        top3 = ["+".join(t.value for t in key) for key, _ in sorted_combos[:3]]
+
+        return {
+            "combo_ratio": combo_ratio,
+            "avg_combo_size": avg_size,
+            "unique_combos": len(self._epoch_seen_combos),
+            "unique_combos_all_time": len(self.combo_stats),
+            "combo_vs_single_winrate": combo_wr - single_wr,
+            "combo_winrate": combo_wr,
+            "single_winrate": single_wr,
+            "top3_combos": top3,
+            "epoch_combo_count": self._epoch_combo_count,
+            "epoch_single_count": self._epoch_single_count,
+        }
+
+    def reset_epoch_metrics(self) -> None:
+        """Reset per-epoch combo tracking counters."""
+        self._epoch_combo_count = 0
+        self._epoch_single_count = 0
+        self._epoch_combo_sizes = []
+        self._epoch_seen_combos = set()
+
     def get_state(self) -> Dict[str, Any]:
         """Get serializable state for checkpointing.
 
         Returns:
             Dictionary containing bandit state.
         """
+        # Serialize combo_stats
+        combo_state = {}
+        for combo_key, stats in self.combo_stats.items():
+            key_str = "+".join(t.value for t in combo_key)
+            combo_state[key_str] = {
+                "total_count": stats.total_count,
+                "success_count": stats.success_count,
+            }
+
         return {
             "exploration_weight": self.exploration_weight,
             "success_count": {k.value: v for k, v in self.success_count.items()},
             "total_count": {k.value: v for k, v in self.total_count.items()},
+            "enable_combo": self.enable_combo,
+            "max_combo_size": self.max_combo_size,
+            "combo_stats": combo_state,
         }
 
     def load_state(self, state: Dict[str, Any]) -> None:
@@ -224,7 +589,40 @@ class BanditStrategySelector(RuleBasedSelector):
         self.total_count = {
             MisleaderType(k): v for k, v in state.get("total_count", {}).items()
         }
-        logger.info(f"Loaded bandit state: {len(self.total_count)} strategies tracked")
+
+        # Load combo state
+        self.enable_combo = state.get("enable_combo", self.enable_combo)
+        self.max_combo_size = state.get("max_combo_size", self.max_combo_size)
+
+        combo_state = state.get("combo_stats", {})
+        self.combo_stats = {}
+        for key_str, stats_dict in combo_state.items():
+            types = tuple(MisleaderType(t) for t in key_str.split("+"))
+            self.combo_stats[types] = ComboArmStats(
+                total_count=stats_dict["total_count"],
+                success_count=stats_dict["success_count"],
+            )
+
+        logger.info(
+            f"Loaded bandit state: {len(self.total_count)} strategies, "
+            f"{len(self.combo_stats)} combos tracked"
+        )
+
+
+def _normalize_combo_key(
+    types: Tuple[MisleaderType, ...],
+) -> Tuple[MisleaderType, ...]:
+    """Normalize a combo key by sorting the types.
+
+    This ensures (A, B) and (B, A) are treated as the same combo.
+
+    Args:
+        types: Tuple of MisleaderTypes.
+
+    Returns:
+        Sorted tuple of MisleaderTypes.
+    """
+    return tuple(sorted(types, key=lambda t: t.value))
 
 
 class PolicyNetworkSelector(RuleBasedSelector):
@@ -273,7 +671,7 @@ class PolicyNetworkSelector(RuleBasedSelector):
         Input format (for future implementation):
             - state: (attack_surface, chart_type, severity)
             - action: strategy_type
-            - reward: success (bool → float)
+            - reward: success (bool -> float)
 
         This would use policy gradient or actor-critic updates.
         """

@@ -158,13 +158,14 @@ class TestExplorationBehavior:
 
         # Only TRUNCATED_AXIS and INVERTED_AXIS are tried
         # ASPECT_RATIO_DISTORTION and THREE_D_DISTORTION are untried
-        strategy = bandit.select(
+        strategies = bandit.select(
             attack_surface=attack_surface,
             target_severity=Severity.MODERATE,
             chart_type="bar",
         )
-        # Should select one of the untried strategies
-        assert strategy.misleader_type in [
+        # select() now returns a list; primary strategy is first
+        assert isinstance(strategies, list)
+        assert strategies[0].misleader_type in [
             MisleaderType.ASPECT_RATIO_DISTORTION,
             MisleaderType.THREE_D_DISTORTION,
         ]

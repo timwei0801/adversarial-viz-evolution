@@ -7,7 +7,7 @@ manipulation strategies to normal charts.
 
 import asyncio
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
@@ -38,10 +38,13 @@ class MisleadingChart:
     """Result of misleading chart generation."""
 
     config: ChartConfig
-    misleader_type: MisleaderType
+    misleader_type: MisleaderType  # Primary strategy type
     severity: Severity
     manipulation_details: Dict[str, Any]
     original_config: ChartConfig
+    # Issue #31: strategy combo support
+    strategy_combo: List[MisleaderType] = field(default_factory=list)
+    is_combo: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
@@ -51,6 +54,8 @@ class MisleadingChart:
             "severity": self.severity.value,
             "manipulation_details": self.manipulation_details,
             "original_config": self.original_config.to_dict(),
+            "strategy_combo": [t.value for t in self.strategy_combo],
+            "is_combo": self.is_combo,
         }
 
 
@@ -88,6 +93,11 @@ class RedAgentConfig(AgentConfig):
 
     # Bandit settings (for strategy_mode="bandit")
     bandit_exploration_weight: float = 1.414  # UCB1 exploration parameter (sqrt(2))
+
+    # Combo strategy settings (Issue #31)
+    enable_combo: bool = True  # Enable multi-strategy combos in bandit mode
+    combo_probability: Optional[float] = None  # None = use curriculum schedule
+    max_combo_size: int = 3  # Maximum strategies in a combo (2 or 3)
 
     # Diversity incentive
     diversity_bonus: float = 0.2
@@ -131,6 +141,8 @@ class RedAgent(BaseAgent):
         self.successful_strategies: List[Dict[str, Any]] = []
         self._last_strategy_type: Optional[MisleaderType] = None
         self._last_severity: float = 0.0
+        self._last_strategy_combo: List[MisleaderType] = []
+        self._last_is_combo: bool = False
 
         # Initialize strategy selector based on mode
         self._init_strategy_selector()
@@ -149,6 +161,9 @@ class RedAgent(BaseAgent):
 
             self.strategy_selector = BanditStrategySelector(
                 exploration_weight=self.config.bandit_exploration_weight,
+                enable_combo=self.config.enable_combo,
+                combo_probability=self.config.combo_probability,
+                max_combo_size=self.config.max_combo_size,
                 allowed_types=self.config.allowed_misleader_types,
                 severity_range=self.config.severity_range,
             )
@@ -197,14 +212,20 @@ class RedAgent(BaseAgent):
         data: pd.DataFrame,
         original_chart: ChartConfig,
         target_severity: Severity = Severity.MODERATE,
+        curriculum_level: Optional[int] = None,
     ) -> MisleadingChart:
         """
         Generate a misleading chart from a normal chart.
+
+        Supports both single-strategy and multi-strategy combo application.
+        In bandit mode, the selector may return multiple strategies to apply
+        sequentially. The primary strategy is the first in the list.
 
         Args:
             data: The original data
             original_chart: The normal chart configuration
             target_severity: Target severity level (subtle/moderate/obvious)
+            curriculum_level: Current curriculum level for combo probability
 
         Returns:
             MisleadingChart object containing the misleading configuration
@@ -214,18 +235,34 @@ class RedAgent(BaseAgent):
         # Step 1: Analyze attack surface
         attack_surface = self._analyze_attack_surface(data, original_chart)
 
-        # Step 2: Select misleading strategy
-        strategy = self.strategy_selector.select(
-            attack_surface=attack_surface,
-            target_severity=target_severity,
-            chart_type=original_chart.chart_type,
-            data=data,
-            config=original_chart,
-        )
+        # Step 2: Select misleading strategy (may be single or combo)
+        from .bandit_selector import BanditStrategySelector
 
-        # Step 3: Apply the manipulation
-        misleading_config, manipulation_details = self._apply_manipulation(
-            original_chart, strategy, data
+        if isinstance(self.strategy_selector, BanditStrategySelector):
+            strategies = self.strategy_selector.select(
+                attack_surface=attack_surface,
+                target_severity=target_severity,
+                chart_type=original_chart.chart_type,
+                data=data,
+                config=original_chart,
+                curriculum_level=curriculum_level,
+            )
+        else:
+            # Non-bandit selectors return a single MisleadingStrategy
+            single_strategy = self.strategy_selector.select(
+                attack_surface=attack_surface,
+                target_severity=target_severity,
+                chart_type=original_chart.chart_type,
+                data=data,
+                config=original_chart,
+            )
+            strategies = [single_strategy]
+
+        is_combo = len(strategies) > 1
+
+        # Step 3: Apply manipulations sequentially
+        misleading_config, manipulation_details = self._apply_manipulations(
+            original_chart, strategies, data
         )
 
         # Step 4: Verify data integrity
@@ -233,17 +270,28 @@ class RedAgent(BaseAgent):
 
         # Step 5: Track strategy usage
         if self.config.track_strategy_usage:
-            self._track_strategy(strategy)
+            self._track_strategies(strategies)
 
-        # Merge strategy details with manipulation details
-        combined_details = {**strategy.details, **manipulation_details}
+        # Build combined details
+        primary_strategy = strategies[0]
+        combined_details = {
+            **primary_strategy.details,
+            **manipulation_details,
+            "is_combo": is_combo,
+            "combo_size": len(strategies),
+            "strategy_types": [s.misleader_type.value for s in strategies],
+        }
+
+        strategy_combo = [s.misleader_type for s in strategies]
 
         return MisleadingChart(
             config=misleading_config,
-            misleader_type=strategy.misleader_type,
+            misleader_type=primary_strategy.misleader_type,
             severity=target_severity,
             manipulation_details=combined_details,
             original_config=original_chart,
+            strategy_combo=strategy_combo,
+            is_combo=is_combo,
         )
 
     def _analyze_attack_surface(
@@ -382,47 +430,110 @@ class RedAgent(BaseAgent):
 
         return vulnerabilities
 
-    def _apply_manipulation(
+    # Manipulator application order: axis first, then visual, then design.
+    # This prevents later manipulators from breaking earlier modifications.
+    _CATEGORY_ORDER = {
+        "axis_manipulation": 0,
+        "visual_distortion": 1,
+        "data_manipulation": 2,
+        "design_deception": 3,
+        "cognitive_exploitation": 4,
+        "statistical_deception": 5,
+    }
+
+    def _apply_manipulations(
         self,
         original: ChartConfig,
-        strategy: "MisleadingStrategy",
+        strategies: List["MisleadingStrategy"],
         data: Optional[pd.DataFrame] = None,
     ) -> Tuple[ChartConfig, Dict[str, Any]]:
         """
-        Apply the misleading manipulation to the chart.
+        Apply one or more manipulations to the chart sequentially.
+
+        Strategies are ordered by category (axis -> visual -> design)
+        to avoid later manipulators breaking earlier modifications.
 
         Args:
             original: Original chart configuration
-            strategy: The misleading strategy to apply
-            data: The data being visualized (needed for some manipulations)
+            strategies: List of strategies to apply
+            data: The data being visualized
 
         Returns:
             Tuple of (modified_config, manipulation_details)
         """
-        # Get the appropriate manipulator
+        if data is None:
+            data = pd.DataFrame()
+
+        # Sort strategies by category order for safe application
+        from src.data.misleader_types import MISLEADER_TAXONOMY
+
+        def _sort_key(strategy: "MisleadingStrategy") -> int:
+            metadata = MISLEADER_TAXONOMY.get(strategy.misleader_type)
+            if metadata:
+                return self._CATEGORY_ORDER.get(metadata.category.value, 99)
+            return 99
+
+        sorted_strategies = sorted(strategies, key=_sort_key)
+
+        current_config = original
+        all_results = []
+        any_applied = False
+
+        for strategy in sorted_strategies:
+            modified, details = self._apply_single_manipulation(
+                current_config, strategy, data
+            )
+            all_results.append(
+                {
+                    "type": strategy.misleader_type.value,
+                    **details,
+                }
+            )
+            if details.get("applied", False):
+                current_config = modified
+                any_applied = True
+
+        return current_config, {
+            "status": "success" if any_applied else "failed",
+            "applied": any_applied,
+            "manipulations": all_results,
+            "combo_size": len(strategies),
+        }
+
+    def _apply_single_manipulation(
+        self,
+        config: ChartConfig,
+        strategy: "MisleadingStrategy",
+        data: pd.DataFrame,
+    ) -> Tuple[ChartConfig, Dict[str, Any]]:
+        """
+        Apply a single misleading manipulation to the chart.
+
+        Args:
+            config: Current chart configuration (may already be modified)
+            strategy: The misleading strategy to apply
+            data: The data being visualized
+
+        Returns:
+            Tuple of (modified_config, manipulation_details)
+        """
         manipulator = get_manipulator(strategy.misleader_type)
 
         if manipulator is None:
-            # No manipulator implemented for this type yet
             logger.warning(
                 f"No manipulator implemented for {strategy.misleader_type}. "
                 f"Using passthrough."
             )
-            return original.copy(), {"status": "no_manipulator", "applied": False}
+            return config, {"status": "no_manipulator", "applied": False}
 
-        # Validate that the manipulation is applicable
-        if data is None:
-            data = pd.DataFrame()  # Empty dataframe for validation
-
-        if not manipulator.validate(original, data):
+        if not manipulator.validate(config, data):
             logger.warning(
                 f"Manipulation {strategy.misleader_type} not applicable to this chart"
             )
-            return original.copy(), {"status": "not_applicable", "applied": False}
+            return config, {"status": "not_applicable", "applied": False}
 
-        # Apply the manipulation
         modified_config, result = manipulator.apply(
-            config=original,
+            config=config,
             data=data,
             severity=strategy.severity,
         )
@@ -438,7 +549,7 @@ class RedAgent(BaseAgent):
             }
         else:
             logger.warning(f"Manipulation failed: {result.description}")
-            return original.copy(), {
+            return config, {
                 "status": "failed",
                 "applied": False,
                 "reason": result.description,
@@ -458,12 +569,22 @@ class RedAgent(BaseAgent):
         pass
 
     def _track_strategy(self, strategy: "MisleadingStrategy") -> None:
-        """Track strategy usage for diversity calculation."""
+        """Track single strategy usage for diversity calculation."""
         type_name = strategy.misleader_type.value
         self.strategy_usage[type_name] = self.strategy_usage.get(type_name, 0) + 1
-        # Save last strategy info for performance tracking in update()
         self._last_strategy_type = strategy.misleader_type
         self._last_severity = strategy.severity
+
+    def _track_strategies(self, strategies: List["MisleadingStrategy"]) -> None:
+        """Track strategy combo usage for diversity calculation."""
+        self._last_strategy_combo = [s.misleader_type for s in strategies]
+        self._last_is_combo = len(strategies) > 1
+        for strategy in strategies:
+            type_name = strategy.misleader_type.value
+            self.strategy_usage[type_name] = self.strategy_usage.get(type_name, 0) + 1
+        # Also set _last_strategy_type for backward compat
+        self._last_strategy_type = strategies[0].misleader_type
+        self._last_severity = strategies[0].severity
 
     def update(self, reward: float, feedback: "DetectionResult") -> None:
         """
@@ -485,17 +606,26 @@ class RedAgent(BaseAgent):
         )
 
         # Update strategy selector based on mode
-        if self._last_strategy_type is not None:
-            from .bandit_selector import BanditStrategySelector
+        from .bandit_selector import BanditStrategySelector
 
-            if isinstance(self.strategy_selector, BanditStrategySelector):
-                # Bandit mode: success = Blue failed to detect
+        combo = getattr(self, "_last_strategy_combo", None)
+        is_combo = getattr(self, "_last_is_combo", False)
+
+        if isinstance(self.strategy_selector, BanditStrategySelector):
+            if is_combo and combo and len(combo) >= 2:
+                # Combo: update both individual and combo stats
+                self.strategy_selector.update_combo(
+                    strategy_types=combo,
+                    success=not detected,
+                )
+            elif self._last_strategy_type is not None:
+                # Single strategy
                 self.strategy_selector.update(
                     strategy_type=self._last_strategy_type,
                     success=not detected,
                 )
-            elif isinstance(self.strategy_selector, LLMEnhancedSelector):
-                # LLM mode: record outcome for performance tracking
+        elif isinstance(self.strategy_selector, LLMEnhancedSelector):
+            if self._last_strategy_type is not None:
                 self.strategy_selector.record_outcome(
                     strategy_type=self._last_strategy_type,
                     severity=self._last_severity,
@@ -504,7 +634,6 @@ class RedAgent(BaseAgent):
                 )
 
         if reward > 0:
-            # Blue failed to detect - record successful strategy
             self.successful_strategies.append(
                 {
                     "epoch": self.state.epoch,
@@ -514,7 +643,6 @@ class RedAgent(BaseAgent):
             )
             logger.debug("Successful deception recorded")
         else:
-            # Blue detected - need to be more subtle
             logger.debug("Deception detected, adjusting strategy")
 
     def _get_model_state(self) -> Dict[str, Any]:

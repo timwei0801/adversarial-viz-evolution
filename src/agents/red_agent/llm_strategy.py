@@ -658,35 +658,104 @@ class LLMStrategySelector:
 class StrategyCombinator:
     """Combines multiple manipulation strategies for layered deception."""
 
-    # Strategies that work well together
+    # Strategies that work well together (expanded in Issue #31)
+    # Covers all 17 implemented manipulators for comprehensive combo support
     SYNERGY_MATRIX = {
+        # === Axis Manipulation ===
         MisleaderType.TRUNCATED_AXIS: [
             MisleaderType.COLOR_MANIPULATION,
             MisleaderType.FRAMING_BIAS,
             MisleaderType.ASPECT_RATIO_DISTORTION,
+            MisleaderType.MISLEADING_ANNOTATION,
         ],
+        MisleaderType.INVERTED_AXIS: [
+            MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.MISLEADING_ANNOTATION,
+        ],
+        MisleaderType.DUAL_AXIS_MANIPULATION: [
+            MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.LEGEND_MANIPULATION,
+            MisleaderType.FRAMING_BIAS,
+        ],
+        MisleaderType.NON_LINEAR_SCALE: [
+            MisleaderType.MISSING_AXIS_LABELS,
+            MisleaderType.MISLEADING_ANNOTATION,
+            MisleaderType.COLOR_MANIPULATION,
+        ],
+        MisleaderType.INCONSISTENT_INTERVALS: [
+            MisleaderType.MISSING_AXIS_LABELS,
+            MisleaderType.FRAMING_BIAS,
+        ],
+        MisleaderType.MISSING_AXIS_LABELS: [
+            MisleaderType.NON_LINEAR_SCALE,
+            MisleaderType.INCONSISTENT_INTERVALS,
+            MisleaderType.TRUNCATED_AXIS,
+        ],
+        # === Visual Distortion ===
         MisleaderType.ASPECT_RATIO_DISTORTION: [
             MisleaderType.TRUNCATED_AXIS,
             MisleaderType.MISLEADING_ANNOTATION,
+            MisleaderType.COLOR_MANIPULATION,
         ],
         MisleaderType.THREE_D_DISTORTION: [
             MisleaderType.COLOR_MANIPULATION,
             MisleaderType.PERSPECTIVE_DISTORTION,
+            MisleaderType.FRAMING_BIAS,
         ],
+        MisleaderType.AREA_SIZE_MANIPULATION: [
+            MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.LEGEND_MANIPULATION,
+        ],
+        MisleaderType.PERSPECTIVE_DISTORTION: [
+            MisleaderType.THREE_D_DISTORTION,
+            MisleaderType.COLOR_MANIPULATION,
+        ],
+        MisleaderType.BUBBLE_SIZE_SCALING: [
+            MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.LEGEND_MANIPULATION,
+            MisleaderType.MISLEADING_ANNOTATION,
+        ],
+        MisleaderType.MISREPRESENTATION: [
+            MisleaderType.FRAMING_BIAS,
+            MisleaderType.COLOR_MANIPULATION,
+        ],
+        # === Design Deception ===
         MisleaderType.COLOR_MANIPULATION: [
             MisleaderType.FRAMING_BIAS,
             MisleaderType.LEGEND_MANIPULATION,
+            MisleaderType.TRUNCATED_AXIS,
+        ],
+        MisleaderType.MISLEADING_ANNOTATION: [
+            MisleaderType.FRAMING_BIAS,
+            MisleaderType.TRUNCATED_AXIS,
+            MisleaderType.COLOR_MANIPULATION,
+        ],
+        MisleaderType.LEGEND_MANIPULATION: [
+            MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.DUAL_AXIS_MANIPULATION,
         ],
         MisleaderType.FRAMING_BIAS: [
             MisleaderType.MISLEADING_ANNOTATION,
             MisleaderType.COLOR_MANIPULATION,
+            MisleaderType.TRUNCATED_AXIS,
         ],
+        # CHART_TYPE_MISMATCH excluded: it changes chart_type entirely,
+        # which would break most other manipulators if combined.
     }
 
-    # Strategies that conflict and shouldn't be combined
+    # Strategies that conflict and shouldn't be combined (expanded in Issue #31)
     CONFLICT_PAIRS = [
         (MisleaderType.TRUNCATED_AXIS, MisleaderType.INVERTED_AXIS),
         (MisleaderType.THREE_D_DISTORTION, MisleaderType.ASPECT_RATIO_DISTORTION),
+        # ChartTypeMismatch changes chart_type, conflicts with all axis manipulators
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.TRUNCATED_AXIS),
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.INVERTED_AXIS),
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.DUAL_AXIS_MANIPULATION),
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.NON_LINEAR_SCALE),
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.INCONSISTENT_INTERVALS),
+        (MisleaderType.CHART_TYPE_MISMATCH, MisleaderType.MISSING_AXIS_LABELS),
+        # Non-linear scale conflicts with inconsistent intervals (both modify scale)
+        (MisleaderType.NON_LINEAR_SCALE, MisleaderType.INCONSISTENT_INTERVALS),
     ]
 
     @classmethod
