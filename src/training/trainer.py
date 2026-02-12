@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 
 import pandas as pd
 from loguru import logger
@@ -31,6 +31,9 @@ from .curriculum import (
     LevelTransition,
 )
 from .reward import RewardCalculator, RewardConfig
+
+if TYPE_CHECKING:
+    from ..agents.blue_agent.agent import DetectionMode
 
 # ========== Configuration ==========
 
@@ -82,6 +85,10 @@ class TrainerConfig:
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
+
+    # Blue Agent detection mode for ablation study
+    # "comprehensive" (default), "config_aware", "visual_only"
+    blue_detection_mode: str = "comprehensive"
 
     # Rendering settings
     render_dpi: int = 150
@@ -681,9 +688,9 @@ class AdversarialTrainer:
             severity_value = self._severity_to_float(misleading_chart.severity)
             total_severity += severity_value
 
-            # Blue Agent tries to detect
+            # Blue Agent tries to detect (mode controlled by config)
             try:
-                detection = self.blue_agent.detect(
+                detection = self._call_blue_detect(
                     chart_image=chart_image,
                     chart_config=misleading_chart.config,
                     data=sample_data,
@@ -824,6 +831,7 @@ class AdversarialTrainer:
             "false_positives": false_positives,
             "true_negatives": true_negatives,
             "false_negatives": false_negatives,
+            "blue_detection_mode": self.config.blue_detection_mode,
         }
 
         # Add Bandit strategy distribution (if bandit mode)
@@ -852,6 +860,71 @@ class AdversarialTrainer:
                 metrics["blue_fusion_weights"] = fusion_weights
 
         return metrics
+
+    def _get_detection_mode(self) -> Optional["DetectionMode"]:
+        """Get DetectionMode enum from config string.
+
+        Returns:
+            DetectionMode enum value, or None for auto-detection.
+        """
+        from src.agents.blue_agent.agent import DetectionMode
+
+        mode_map = {
+            "visual_only": DetectionMode.VISUAL_ONLY,
+            "config_aware": DetectionMode.CONFIG_AWARE,
+            "comprehensive": DetectionMode.COMPREHENSIVE,
+        }
+        return mode_map.get(self.config.blue_detection_mode)
+
+    def _call_blue_detect(
+        self,
+        chart_image: "Image.Image",
+        chart_config: Optional[Any] = None,
+        data: Optional[Any] = None,
+    ) -> Any:
+        """Call blue_agent.detect() with parameters controlled by blue_detection_mode.
+
+        Based on the configured mode, selectively passes parameters to ensure
+        Blue Agent only receives the information it should have access to.
+
+        Args:
+            chart_image: The rendered chart image (always passed).
+            chart_config: Chart configuration (passed for config_aware/comprehensive).
+            data: Raw data (passed only for comprehensive).
+
+        Returns:
+            DetectionResult from Blue Agent.
+        """
+        mode = self._get_detection_mode()
+
+        if mode is not None:
+            from src.agents.blue_agent.agent import DetectionMode
+
+            if mode == DetectionMode.VISUAL_ONLY:
+                return self.blue_agent.detect(
+                    chart_image=chart_image,
+                    mode=mode,
+                )
+            elif mode == DetectionMode.CONFIG_AWARE:
+                return self.blue_agent.detect(
+                    chart_image=chart_image,
+                    chart_config=chart_config,
+                    mode=mode,
+                )
+            else:  # COMPREHENSIVE
+                return self.blue_agent.detect(
+                    chart_image=chart_image,
+                    chart_config=chart_config,
+                    data=data,
+                    mode=mode,
+                )
+        else:
+            # Auto-detect mode based on available parameters
+            return self.blue_agent.detect(
+                chart_image=chart_image,
+                chart_config=chart_config,
+                data=data,
+            )
 
     def _determine_correct_source(self, detection: Any) -> Optional[str]:
         """Determine which analysis source contributed the correct detection.
@@ -1129,9 +1202,11 @@ class AdversarialTrainer:
                 # Convert bytes to PIL Image
                 chart_image = Image.open(io.BytesIO(render_result.data))
 
-                # Detect
-                detection = self.blue_agent.detect(
-                    chart_image, misleading.config, sample
+                # Detect (mode controlled by config)
+                detection = self._call_blue_detect(
+                    chart_image=chart_image,
+                    chart_config=misleading.config,
+                    data=sample,
                 )
 
                 severity = self._severity_to_float(misleading.severity)

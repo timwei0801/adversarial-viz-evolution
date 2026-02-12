@@ -81,6 +81,7 @@ class ExperimentRunner:
             2: "exp2_curriculum.yaml",
             3: "exp3_llm_comparison.yaml",
             4: "exp4_hyperparam.yaml",
+            5: "exp5_ablation_mode.yaml",
         }
 
     def load_config(self, exp_num: int) -> Dict[str, Any]:
@@ -111,6 +112,8 @@ class ExperimentRunner:
             for v in config["variants"]:
                 if v["name"] == variant:
                     # Merge variant-specific settings
+                    if "training" in v:
+                        training.update(v["training"])
                     if "curriculum" in v:
                         curriculum.update(v["curriculum"])
                     if "agents" in v:
@@ -179,6 +182,7 @@ class ExperimentRunner:
             red_subtlety_bonus=reward.get("red_subtlety_bonus", 0.15),
             blue_confidence_bonus=reward.get("blue_confidence_bonus", 0.1),
             blue_false_positive_penalty=reward.get("blue_false_positive_penalty", 0.3),
+            blue_detection_mode=training.get("blue_detection_mode", "comprehensive"),
         )
 
         return trainer_config
@@ -202,9 +206,7 @@ class ExperimentRunner:
 
         return data
 
-    def create_agents(
-        self, config: Dict[str, Any]
-    ) -> Dict[str, Any]:
+    def create_agents(self, config: Dict[str, Any]) -> Dict[str, Any]:
         """
         Create agents with LLM integration based on YAML config.
 
@@ -306,44 +308,32 @@ class ExperimentRunner:
             "min_epochs_per_level",
         ]
         for param in curriculum_params:
-            if param in kwargs and hasattr(
-                trainer_config.curriculum_config, param
-            ):
-                setattr(
-                    trainer_config.curriculum_config, param, kwargs[param]
-                )
+            if param in kwargs and hasattr(trainer_config.curriculum_config, param):
+                setattr(trainer_config.curriculum_config, param, kwargs[param])
                 logger.info(f"  Override curriculum: {param}={kwargs[param]}")
 
         # Handle threshold_preset → CurriculumConfig.level_thresholds
         if "threshold_preset" in kwargs:
             preset_name = kwargs["threshold_preset"]
             search_params = config.get("search", {}).get("parameters", {})
-            for preset in search_params.get("threshold_preset", {}).get(
-                "values", []
-            ):
+            for preset in search_params.get("threshold_preset", {}).get("values", []):
                 if isinstance(preset, dict) and preset.get("name") == preset_name:
                     if "level_thresholds" in preset:
-                        trainer_config.curriculum_config.level_thresholds = (
-                            preset["level_thresholds"]
-                        )
-                        logger.info(
-                            f"  Override thresholds: preset={preset_name}"
-                        )
+                        trainer_config.curriculum_config.level_thresholds = preset[
+                            "level_thresholds"
+                        ]
+                        logger.info(f"  Override thresholds: preset={preset_name}")
                     break
 
         # Handle reward_preset → RewardConfig.weights
         if "reward_preset" in kwargs:
             preset_name = kwargs["reward_preset"]
             search_params = config.get("search", {}).get("parameters", {})
-            for preset in search_params.get("reward_preset", {}).get(
-                "values", []
-            ):
+            for preset in search_params.get("reward_preset", {}).get("values", []):
                 if isinstance(preset, dict) and preset.get("name") == preset_name:
                     if "weights" in preset:
                         trainer_config.reward_config.weights = preset["weights"]
-                        logger.info(
-                            f"  Override reward weights: preset={preset_name}"
-                        )
+                        logger.info(f"  Override reward weights: preset={preset_name}")
                     break
 
         # Log configuration
@@ -529,9 +519,11 @@ class ExperimentRunner:
         if results and not dry_run:
             best_trial = max(
                 results,
-                key=lambda x: x.get("results", {}).get("blue_accuracy", [0])[-1]
-                if isinstance(x.get("results", {}).get("blue_accuracy"), list)
-                else 0,
+                key=lambda x: (
+                    x.get("results", {}).get("blue_accuracy", [0])[-1]
+                    if isinstance(x.get("results", {}).get("blue_accuracy"), list)
+                    else 0
+                ),
             )
             logger.info(f"Best configuration: {best_trial.get('params')}")
 
@@ -606,9 +598,9 @@ def main():
     parser.add_argument(
         "--exp",
         type=int,
-        choices=[1, 2, 3, 4],
+        choices=[1, 2, 3, 4, 5],
         required=True,
-        help="Experiment number (1-4)",
+        help="Experiment number (1-5)",
     )
     parser.add_argument(
         "--variant",
