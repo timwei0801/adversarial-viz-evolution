@@ -189,9 +189,11 @@ class BanditStrategySelector(RuleBasedSelector):
                 "total_count": n,
                 "success_count": s,
                 "success_rate": s / n if n > 0 else 0.0,
-                "ucb_score": self._ucb_score(strategy_type, total_n)
-                if total_n > 0
-                else float("inf"),
+                "ucb_score": (
+                    self._ucb_score(strategy_type, total_n)
+                    if total_n > 0
+                    else float("inf")
+                ),
             }
         return distribution
 

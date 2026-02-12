@@ -122,9 +122,9 @@ class TestEnrichedFeedback:
         # Build enriched feedback as the trainer would
         blue_feedback = {"misleading_chart": misleading_chart}
         if True and not False:  # actual_misleading and not detected
-            blue_feedback[
-                "missed_misleader_type"
-            ] = misleading_chart.misleader_type.value
+            blue_feedback["missed_misleader_type"] = (
+                misleading_chart.misleader_type.value
+            )
 
         trainer.blue_agent.update(blue_reward, blue_feedback)
 

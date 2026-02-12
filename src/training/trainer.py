@@ -745,9 +745,9 @@ class AdversarialTrainer:
             }
             if actual_misleading and not detected:
                 # False negative: Blue missed this type
-                blue_feedback[
-                    "missed_misleader_type"
-                ] = misleading_chart.misleader_type.value
+                blue_feedback["missed_misleader_type"] = (
+                    misleading_chart.misleader_type.value
+                )
             elif not actual_misleading and detected:
                 # False positive: determine which type Blue falsely flagged
                 if detection.issues:
@@ -834,9 +834,9 @@ class AdversarialTrainer:
                 getattr(self.red_agent, "strategy_selector", None),
                 BanditStrategySelector,
             ):
-                metrics[
-                    "bandit_strategy_distribution"
-                ] = self.red_agent.strategy_selector.get_strategy_distribution()
+                metrics["bandit_strategy_distribution"] = (
+                    self.red_agent.strategy_selector.get_strategy_distribution()
+                )
         except (AttributeError, ImportError):
             pass
 
