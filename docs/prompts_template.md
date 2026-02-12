@@ -74,7 +74,9 @@
 - Commit message 格式：`feat/fix/refactor: 簡述內容 (Closes #issue編號)`
 
 ## 你可以透過 issue project 看到之前的發項目跟開發順序
+## 我在剛剛的issue 有先切 branch 並都已經ＰＲ到main 了，你可以先幫我切回去 main 拉取最新的code 然後再切新的分支
 ## 現在要開發issue29 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
+
 ```
 
 ---

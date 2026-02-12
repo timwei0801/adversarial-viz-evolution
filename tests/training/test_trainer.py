@@ -85,13 +85,17 @@ def mock_red_agent():
     agent.get_metrics.return_value = {"total_generations": 10, "diversity": 0.5}
 
     # Mock generate_misleading_chart
-    def mock_generate(data, original_chart, target_severity=None):
+    def mock_generate(
+        data, original_chart, target_severity=None, curriculum_level=None
+    ):
         return MisleadingChart(
             config=ChartConfig(chart_type="bar", x_field="category", y_field="value"),
             misleader_type=MisleaderType.TRUNCATED_AXIS,
             severity=target_severity or Severity.MODERATE,
             manipulation_details={"applied": True, "method": "truncate_axis"},
-            original_config=original_chart,  # Add required parameter
+            original_config=original_chart,
+            strategy_combo=[MisleaderType.TRUNCATED_AXIS],
+            is_combo=False,
         )
 
     agent.generate_misleading_chart.side_effect = mock_generate

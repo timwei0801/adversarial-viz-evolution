@@ -130,7 +130,7 @@ class EpisodeResult:
     """Result of a single training episode."""
 
     episode_id: int
-    misleader_type: str
+    misleader_type: str  # Primary strategy type
     severity: float
     detected: bool
     confidence: float
@@ -139,6 +139,9 @@ class EpisodeResult:
     critic_score: Optional[float] = None
     issues_found: List[str] = field(default_factory=list)
     detection_mode: str = "comprehensive"
+    # Issue #31: strategy combo support
+    strategy_combo: List[str] = field(default_factory=list)
+    is_combo: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -152,6 +155,8 @@ class EpisodeResult:
             "critic_score": self.critic_score,
             "issues_found": self.issues_found,
             "detection_mode": self.detection_mode,
+            "strategy_combo": self.strategy_combo,
+            "is_combo": self.is_combo,
         }
 
 
@@ -561,6 +566,31 @@ class AdversarialTrainer:
                         "success_rate", 0
                     )
 
+                # Issue #31: Log combo strategy metrics
+                combo_metrics = epoch_results.get("combo_metrics", {})
+                if combo_metrics:
+                    wandb_metrics["phase1/red_combo_ratio"] = combo_metrics.get(
+                        "combo_ratio", 0
+                    )
+                    wandb_metrics["phase1/red_avg_combo_size"] = combo_metrics.get(
+                        "avg_combo_size", 1
+                    )
+                    wandb_metrics["phase1/red_unique_combos"] = combo_metrics.get(
+                        "unique_combos", 0
+                    )
+                    wandb_metrics["phase1/red_unique_combos_all_time"] = (
+                        combo_metrics.get("unique_combos_all_time", 0)
+                    )
+                    wandb_metrics["phase1/red_combo_vs_single_winrate"] = (
+                        combo_metrics.get("combo_vs_single_winrate", 0)
+                    )
+                    wandb_metrics["phase1/red_combo_winrate"] = combo_metrics.get(
+                        "combo_winrate", 0
+                    )
+                    wandb_metrics["phase1/red_single_winrate"] = combo_metrics.get(
+                        "single_winrate", 0
+                    )
+
                 self.wandb_logger.log(
                     wandb_metrics,
                     step=self.state.current_step,
@@ -660,6 +690,7 @@ class AdversarialTrainer:
                     data=sample_data,
                     original_chart=baseline_chart,
                     target_severity=severity_enum,
+                    curriculum_level=curriculum_level,
                 )
             except Exception as e:
                 logger.warning(f"Red Agent generation failed: {e}")
@@ -729,7 +760,7 @@ class AdversarialTrainer:
             else:  # not actual_misleading and detected
                 false_positives += 1
 
-            # Create episode result
+            # Create episode result (with combo info from Issue #31)
             episode_result = EpisodeResult(
                 episode_id=episode,
                 misleader_type=misleading_chart.misleader_type.value,
@@ -740,6 +771,8 @@ class AdversarialTrainer:
                 blue_reward=blue_reward,
                 issues_found=[issue.issue_type.value for issue in detection.issues],
                 detection_mode=detection.detection_mode.value,
+                strategy_combo=[t.value for t in misleading_chart.strategy_combo],
+                is_combo=misleading_chart.is_combo,
             )
             episode_results.append(episode_result)
 
@@ -834,7 +867,7 @@ class AdversarialTrainer:
             "blue_detection_mode": self.config.blue_detection_mode,
         }
 
-        # Add Bandit strategy distribution (if bandit mode)
+        # Add Bandit strategy distribution and combo metrics (if bandit mode)
         try:
             from src.agents.red_agent.bandit_selector import BanditStrategySelector
 
@@ -842,9 +875,15 @@ class AdversarialTrainer:
                 getattr(self.red_agent, "strategy_selector", None),
                 BanditStrategySelector,
             ):
+                selector = self.red_agent.strategy_selector
                 metrics["bandit_strategy_distribution"] = (
-                    self.red_agent.strategy_selector.get_strategy_distribution()
+                    selector.get_strategy_distribution()
                 )
+                # Issue #31: combo metrics
+                metrics["combo_metrics"] = selector.get_combo_metrics()
+                metrics["combo_distribution"] = selector.get_combo_distribution()
+                # Reset epoch-level counters for next epoch
+                selector.reset_epoch_metrics()
         except (AttributeError, ImportError):
             pass
 
