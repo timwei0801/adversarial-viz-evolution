@@ -183,7 +183,9 @@ class BaseAgent(ABC):
                 path, map_location=self.config.device, weights_only=True
             )
         except ImportError:
-            with open(path) as f:
+            json_path = path.with_suffix(".json")
+            load_path = json_path if json_path.exists() else path
+            with open(load_path) as f:
                 checkpoint = json.load(f)
 
         self.config = AgentConfig.from_dict(checkpoint["config"])

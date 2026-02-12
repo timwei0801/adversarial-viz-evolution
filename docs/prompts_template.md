@@ -73,7 +73,8 @@
 - 遵循 `CLAUDE.md` 中的程式碼風格
 - Commit message 格式：`feat/fix/refactor: 簡述內容 (Closes #issue編號)`
 
-## 現在要開發issue12 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
+## 你可以透過 issue project 看到之前的發項目跟開發順序
+## 現在要開發issue29 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
 ```
 
 ---
@@ -160,7 +161,8 @@
 
 如果發現**目標對齊問題**，這是**阻擋性問題**，必須修改後才能繼續。
 
-## 現在剛開發完issue12 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
+## 你可以透過 issue project 看到之前的發項目跟開發順序
+## 現在要開發issue29 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
 ```
 
 ---
@@ -248,9 +250,9 @@
 
 如果**驗收標準未達成**，這是**阻擋性問題**，必須修改後才能繼續。
 
-## 現在剛開發完issue12 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
+## 你可以透過 issue project 看到之前的發項目跟開發順序
+## 現在要開發issue29 之前的你可以docs/decisions 跟docs/test-reports 資料夾內的內容
 ```
-
 ---
 
 ## 📋 三個角色的目標對齊檢查重點

@@ -681,7 +681,8 @@ CHARTQA_DIR = Path(
     "/data/external/MisleadingChartQA"
 )
 HTP_DIR = Path(
-    "/Users/weiqihong/Desktop/碩士班/論文/adversarial-viz-evolution" "/data/external/HTP"
+    "/Users/weiqihong/Desktop/碩士班/論文/adversarial-viz-evolution"
+    "/data/external/HTP"
 )
 
 

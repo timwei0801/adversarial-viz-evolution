@@ -529,21 +529,33 @@ class AdversarialTrainer:
 
             # Log to wandb
             if self.wandb_logger:
+                wandb_metrics = {
+                    "phase1/epoch": epoch,
+                    "phase1/red_win_rate": epoch_results["red_win_rate"],
+                    "phase1/blue_accuracy": epoch_results["blue_accuracy"],
+                    "phase1/blue_precision": epoch_results.get("blue_precision", 0),
+                    "phase1/blue_recall": epoch_results.get("blue_recall", 0),
+                    "phase1/curriculum_level": curr_level or 0,
+                    "phase1/curriculum_transition": transition.value,
+                    "phase1/red_diversity": epoch_results.get("red_diversity_score", 0),
+                    "phase1/avg_severity": epoch_results.get("avg_severity", 0),
+                    "phase1/avg_confidence": epoch_results.get("avg_confidence", 0),
+                }
+
+                # Log Blue Agent learning metrics
+                blue_weights = epoch_results.get("blue_fusion_weights", {})
+                for source, weight in blue_weights.items():
+                    wandb_metrics[f"phase1/blue_fusion_{source}"] = weight
+
+                # Log Bandit strategy metrics
+                bandit_dist = epoch_results.get("bandit_strategy_distribution", {})
+                for strategy, stats in bandit_dist.items():
+                    wandb_metrics[f"phase1/bandit_{strategy}_success_rate"] = stats.get(
+                        "success_rate", 0
+                    )
+
                 self.wandb_logger.log(
-                    {
-                        "phase1/epoch": epoch,
-                        "phase1/red_win_rate": epoch_results["red_win_rate"],
-                        "phase1/blue_accuracy": epoch_results["blue_accuracy"],
-                        "phase1/blue_precision": epoch_results.get("blue_precision", 0),
-                        "phase1/blue_recall": epoch_results.get("blue_recall", 0),
-                        "phase1/curriculum_level": curr_level or 0,
-                        "phase1/curriculum_transition": transition.value,
-                        "phase1/red_diversity": epoch_results.get(
-                            "red_diversity_score", 0
-                        ),
-                        "phase1/avg_severity": epoch_results.get("avg_severity", 0),
-                        "phase1/avg_confidence": epoch_results.get("avg_confidence", 0),
-                    },
+                    wandb_metrics,
                     step=self.state.current_step,
                 )
 
@@ -727,9 +739,32 @@ class AdversarialTrainer:
             # Log episode
             self.log_manager.log_episode(episode_result, epoch)
 
+            # Build enriched feedback for Blue Agent
+            blue_feedback: Dict[str, Any] = {
+                "misleading_chart": misleading_chart,
+            }
+            if actual_misleading and not detected:
+                # False negative: Blue missed this type
+                blue_feedback["missed_misleader_type"] = (
+                    misleading_chart.misleader_type.value
+                )
+            elif not actual_misleading and detected:
+                # False positive: determine which type Blue falsely flagged
+                if detection.issues:
+                    blue_feedback["false_positive_type"] = detection.issues[
+                        0
+                    ].issue_type.value
+
+            # Determine which analysis source was correct (for fusion weight update)
+            if actual_misleading and detected and detection.issues:
+                # Find which source contributed the correct detection
+                correct_source = self._determine_correct_source(detection)
+                if correct_source:
+                    blue_feedback["correct_source"] = correct_source
+
             # Update agents
             self.red_agent.update(red_reward, detection)
-            self.blue_agent.update(blue_reward, {"misleading_chart": misleading_chart})
+            self.blue_agent.update(blue_reward, blue_feedback)
 
             total_episodes += 1
 
@@ -770,7 +805,8 @@ class AdversarialTrainer:
         # Red Agent diversity score
         red_diversity = self.red_agent.get_diversity_score()
 
-        return {
+        # Collect learning metrics
+        metrics: Dict[str, Any] = {
             "red_win_rate": red_win_rate,
             "blue_accuracy": blue_accuracy,
             "blue_precision": precision,
@@ -789,6 +825,74 @@ class AdversarialTrainer:
             "true_negatives": true_negatives,
             "false_negatives": false_negatives,
         }
+
+        # Add Bandit strategy distribution (if bandit mode)
+        try:
+            from src.agents.red_agent.bandit_selector import BanditStrategySelector
+
+            if isinstance(
+                getattr(self.red_agent, "strategy_selector", None),
+                BanditStrategySelector,
+            ):
+                metrics["bandit_strategy_distribution"] = (
+                    self.red_agent.strategy_selector.get_strategy_distribution()
+                )
+        except (AttributeError, ImportError):
+            pass
+
+        # Add Blue Agent adaptive metrics (guard against mocked agents)
+        if hasattr(self.blue_agent, "get_threshold_summary") and callable(
+            getattr(self.blue_agent, "get_threshold_summary", None)
+        ):
+            thresholds = self.blue_agent.get_threshold_summary()
+            if isinstance(thresholds, dict):
+                metrics["blue_thresholds"] = thresholds
+            fusion_weights = self.blue_agent.get_fusion_weight_summary()
+            if isinstance(fusion_weights, dict):
+                metrics["blue_fusion_weights"] = fusion_weights
+
+        return metrics
+
+    def _determine_correct_source(self, detection: Any) -> Optional[str]:
+        """Determine which analysis source contributed the correct detection.
+
+        Heuristic: check detection mode and issue locations to infer source.
+
+        Args:
+            detection: The DetectionResult from Blue Agent.
+
+        Returns:
+            "visual", "config", or "data", or None if indeterminate.
+        """
+        from src.agents.blue_agent.agent import DetectionMode
+
+        if detection.detection_mode == DetectionMode.VISUAL_ONLY:
+            return "visual"
+
+        if not detection.issues:
+            return None
+
+        # Count issues by location to infer source
+        source_scores = {"visual": 0, "config": 0, "data": 0}
+        for issue in detection.issues:
+            location = (issue.location or "").lower()
+            if any(
+                kw in location
+                for kw in ["data", "aggregation", "outlier", "normalization"]
+            ):
+                source_scores["data"] += issue.confidence
+            elif any(
+                kw in location
+                for kw in ["axis", "dual", "3d", "color", "aspect", "chart"]
+            ):
+                source_scores["config"] += issue.confidence
+            else:
+                source_scores["visual"] += issue.confidence
+
+        if not any(source_scores.values()):
+            return None
+
+        return max(source_scores, key=source_scores.get)
 
     def _calculate_episode_rewards(
         self,

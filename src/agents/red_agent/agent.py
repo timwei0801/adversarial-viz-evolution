@@ -80,9 +80,14 @@ class RedAgentConfig(AgentConfig):
     name: str = "red_agent"
 
     # Strategy selection
-    strategy_mode: str = "rule_based"  # "rule_based", "llm_enhanced", "rl_policy"
+    strategy_mode: str = (
+        "rule_based"  # "rule_based", "llm_enhanced", "bandit", "rl_policy"
+    )
     allowed_misleader_types: Optional[List[str]] = None  # None = all types
     severity_range: Tuple[float, float] = (0.1, 1.0)
+
+    # Bandit settings (for strategy_mode="bandit")
+    bandit_exploration_weight: float = 1.414  # UCB1 exploration parameter (sqrt(2))
 
     # Diversity incentive
     diversity_bonus: float = 0.2
@@ -136,6 +141,14 @@ class RedAgent(BaseAgent):
         """Initialize the strategy selector based on mode."""
         if self.config.strategy_mode == "rule_based":
             self.strategy_selector = RuleBasedSelector(
+                allowed_types=self.config.allowed_misleader_types,
+                severity_range=self.config.severity_range,
+            )
+        elif self.config.strategy_mode == "bandit":
+            from .bandit_selector import BanditStrategySelector
+
+            self.strategy_selector = BanditStrategySelector(
+                exploration_weight=self.config.bandit_exploration_weight,
                 allowed_types=self.config.allowed_misleader_types,
                 severity_range=self.config.severity_range,
             )
@@ -471,16 +484,24 @@ class RedAgent(BaseAgent):
             }
         )
 
-        # Record outcome in LLM strategy selector's performance tracker
-        if self._last_strategy_type is not None and isinstance(
-            self.strategy_selector, LLMEnhancedSelector
-        ):
-            self.strategy_selector.record_outcome(
-                strategy_type=self._last_strategy_type,
-                severity=self._last_severity,
-                detected=detected,
-                detection_confidence=detection_confidence,
-            )
+        # Update strategy selector based on mode
+        if self._last_strategy_type is not None:
+            from .bandit_selector import BanditStrategySelector
+
+            if isinstance(self.strategy_selector, BanditStrategySelector):
+                # Bandit mode: success = Blue failed to detect
+                self.strategy_selector.update(
+                    strategy_type=self._last_strategy_type,
+                    success=not detected,
+                )
+            elif isinstance(self.strategy_selector, LLMEnhancedSelector):
+                # LLM mode: record outcome for performance tracking
+                self.strategy_selector.record_outcome(
+                    strategy_type=self._last_strategy_type,
+                    severity=self._last_severity,
+                    detected=detected,
+                    detection_confidence=detection_confidence,
+                )
 
         if reward > 0:
             # Blue failed to detect - record successful strategy
@@ -495,12 +516,31 @@ class RedAgent(BaseAgent):
         else:
             # Blue detected - need to be more subtle
             logger.debug("Deception detected, adjusting strategy")
-            self._adjust_strategy_weights(feedback)
 
-    def _adjust_strategy_weights(self, feedback: Any) -> None:
-        """Adjust strategy weights based on detection feedback."""
-        # TODO: Implement strategy weight adjustment
-        pass
+    def _get_model_state(self) -> Dict[str, Any]:
+        """Get model state for checkpointing."""
+        from .bandit_selector import BanditStrategySelector
+
+        state: Dict[str, Any] = {
+            "strategy_usage": self.strategy_usage,
+            "strategy_mode": self.config.strategy_mode,
+        }
+
+        if isinstance(self.strategy_selector, BanditStrategySelector):
+            state["bandit_state"] = self.strategy_selector.get_state()
+
+        return state
+
+    def _load_model_state(self, state: Dict[str, Any]) -> None:
+        """Load model state from checkpoint."""
+        from .bandit_selector import BanditStrategySelector
+
+        self.strategy_usage = state.get("strategy_usage", {})
+
+        if isinstance(self.strategy_selector, BanditStrategySelector):
+            bandit_state = state.get("bandit_state")
+            if bandit_state:
+                self.strategy_selector.load_state(bandit_state)
 
     def get_diversity_score(self) -> float:
         """
