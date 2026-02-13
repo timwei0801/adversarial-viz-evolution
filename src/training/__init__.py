@@ -11,12 +11,14 @@ from .curriculum import (
 )
 from .reward import RewardCalculator, RewardConfig
 from .trainer import (
+    SEED_LIST,
     AdversarialTrainer,
     EpisodeResult,
     TrainerConfig,
     TrainingLogManager,
     TrainingState,
     WandbLogger,
+    set_global_seed,
 )
 
 __all__ = [
@@ -25,6 +27,9 @@ __all__ = [
     "TrainerConfig",
     "TrainingState",
     "EpisodeResult",
+    # Seed control
+    "set_global_seed",
+    "SEED_LIST",
     # Logging
     "WandbLogger",
     "TrainingLogManager",

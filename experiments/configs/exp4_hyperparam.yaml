@@ -65,14 +65,19 @@ search:
       low: 0.2
       high: 0.5
 
+# Reproducibility (Issue #32)
+reproducibility:
+  seeds: [42, 123, 456, 789, 1024]
+  deterministic: true
+
 # Base training settings
 training:
-  phase1_epochs: 50  # Reduced for faster search
+  phase1_epochs: 200
   phase1_episodes_per_epoch: 30
   batch_size: 32
   checkpoint_frequency: 10
   eval_frequency: 5
-  patience: 10
+  patience: 25
   min_delta: 0.001
 
 # Base curriculum settings (can be overridden by search)

@@ -1,0 +1,129 @@
+# Experiment F (Exp 11): LLM Model Comparison (Multi-Seed)
+# 目標: 驗證不同 LLM 模型對訓練結果的影響
+# Issue #32: 多 Seed 統計嚴謹度強化
+# 統計方法: paired t-test (qwen vs mistral)
+
+experiment:
+  name: "exp11_llm_model"
+  description: "LLM model comparison (qwen vs mistral) with multi-seed"
+  version: "1.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456, 789, 1024]
+  deterministic: true
+
+# Variants for different LLM models
+variants:
+  - name: "qwen"
+    description: "Both agents use Qwen2.5:14b"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "qwen2.5:14b"
+      blue_agent:
+        llm_backend: "ollama"
+        text_model: "qwen2.5:14b"
+        vision_model: "llava:13b"
+
+  - name: "mistral"
+    description: "Both agents use Mistral"
+    agents:
+      red_agent:
+        llm_backend: "ollama"
+        text_model: "mistral:latest"
+      blue_agent:
+        llm_backend: "ollama"
+        text_model: "mistral:latest"
+        vision_model: "llava:13b"
+
+# Training settings
+training:
+  phase1_epochs: 200
+  phase1_episodes_per_epoch: 50
+  batch_size: 32
+  checkpoint_frequency: 10
+  eval_frequency: 5
+  patience: 25
+  min_delta: 0.001
+
+# Curriculum settings
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 40
+
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+
+# Reward settings
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# Agent settings (default, overridden by variants)
+agents:
+  red_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+
+  blue_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    vision_model: "llava:13b"
+    detection_threshold: 0.5
+
+  generator:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    max_iterations: 3
+
+# Ollama settings
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp11_llm"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp11_llm"
+  checkpoint_dir: "checkpoints/exp11_llm"
+  log_dir: "logs/exp11_llm"
+
+# Statistical comparison
+comparison:
+  primary_metric: "blue_accuracy"
+  statistical_test: "paired_t_test"
+  significance_level: 0.05

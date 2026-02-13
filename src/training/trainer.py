@@ -10,11 +10,13 @@ Issue #12: 實作對抗訓練迴圈
 
 import io
 import json
+import random
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 
+import numpy as np
 import pandas as pd
 from loguru import logger
 from PIL import Image
@@ -94,6 +96,9 @@ class TrainerConfig:
     render_dpi: int = 150
     save_sample_charts: bool = True
     sample_charts_per_epoch: int = 5
+
+    # Reproducibility
+    seed: Optional[int] = None  # Random seed for reproducibility
 
 
 @dataclass
@@ -300,6 +305,35 @@ class TrainingLogManager:
         return chart_file
 
 
+# ========== Seed Control ==========
+
+# Standard seed list for multi-seed experiments
+SEED_LIST = [42, 123, 456, 789, 1024]
+
+
+def set_global_seed(seed: int) -> None:
+    """Set all random seeds for reproducibility.
+
+    Controls random, numpy, and torch (if available) seeds.
+    Note: LLM inference randomness (e.g., Ollama temperature > 0)
+    is NOT controlled by this function.
+
+    Args:
+        seed: The random seed to set.
+    """
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except ImportError:
+        pass
+    logger.info(f"Global seed set to {seed}")
+
+
 # ========== Main Trainer Class ==========
 
 
@@ -329,6 +363,10 @@ class AdversarialTrainer:
             generator: Pre-initialized Generator (or creates new one)
         """
         self.config = config or TrainerConfig()
+
+        # Set global seed for reproducibility
+        if self.config.seed is not None:
+            set_global_seed(self.config.seed)
 
         # Initialize agents
         self.red_agent = red_agent or RedAgent()
@@ -376,6 +414,7 @@ class AdversarialTrainer:
                     "phase2_epochs": self.config.phase2_epochs,
                     "use_curriculum": self.config.use_curriculum,
                     "patience": self.config.patience,
+                    "seed": self.config.seed,
                 },
             )
 

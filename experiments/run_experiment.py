@@ -36,7 +36,11 @@ from src.agents.red_agent.agent import RedAgent, RedAgentConfig  # noqa: E402
 from src.llm.ollama_client import OllamaClient  # noqa: E402
 from src.training.curriculum import CurriculumConfig  # noqa: E402
 from src.training.reward import RewardConfig  # noqa: E402
-from src.training.trainer import AdversarialTrainer, TrainerConfig  # noqa: E402
+from src.training.trainer import (  # noqa: E402
+    SEED_LIST,
+    AdversarialTrainer,
+    TrainerConfig,
+)
 
 
 @dataclass
@@ -82,6 +86,13 @@ class ExperimentRunner:
             3: "exp3_llm_comparison.yaml",
             4: "exp4_hyperparam.yaml",
             5: "exp5_ablation_mode.yaml",
+            # Issue #32: New multi-seed experiments
+            6: "exp6_baseline_no_learning.yaml",
+            7: "exp7_learning_mechanism.yaml",
+            8: "exp8_detection_mode_ablation.yaml",
+            9: "exp9_curriculum_ablation.yaml",
+            10: "exp10_combo_strategy.yaml",
+            11: "exp11_llm_model.yaml",
         }
 
     def load_config(self, exp_num: int) -> Dict[str, Any]:
@@ -98,7 +109,10 @@ class ExperimentRunner:
         return config
 
     def create_trainer_config(
-        self, config: Dict[str, Any], variant: Optional[str] = None
+        self,
+        config: Dict[str, Any],
+        variant: Optional[str] = None,
+        seed: Optional[int] = None,
     ) -> TrainerConfig:
         """Create TrainerConfig from experiment config dict."""
         training = config.get("training", {})
@@ -183,15 +197,23 @@ class ExperimentRunner:
             blue_confidence_bonus=reward.get("blue_confidence_bonus", 0.1),
             blue_false_positive_penalty=reward.get("blue_false_positive_penalty", 0.3),
             blue_detection_mode=training.get("blue_detection_mode", "comprehensive"),
+            seed=seed,
         )
 
         return trainer_config
 
-    def create_sample_data(self, n_samples: int = 1000) -> pd.DataFrame:
-        """Create sample training data."""
+    def create_sample_data(
+        self, n_samples: int = 1000, data_seed: int = 42
+    ) -> pd.DataFrame:
+        """Create sample training data.
+
+        Args:
+            n_samples: Number of data samples.
+            data_seed: Seed for data generation (fixed for consistent data).
+        """
         import numpy as np
 
-        np.random.seed(42)
+        np.random.seed(data_seed)
 
         # Generate diverse sample data
         data = pd.DataFrame(
@@ -269,15 +291,17 @@ class ExperimentRunner:
         exp_num: int,
         variant: Optional[str] = None,
         dry_run: bool = False,
+        seed: Optional[int] = None,
         **kwargs,
     ) -> Dict[str, Any]:
         """
         Run a single experiment.
 
         Args:
-            exp_num: Experiment number (1-4)
+            exp_num: Experiment number (1-5)
             variant: Variant name for experiments with multiple configurations
             dry_run: If True, only validate setup without training
+            seed: Random seed for reproducibility
             **kwargs: Additional arguments to override config
 
         Returns:
@@ -287,14 +311,16 @@ class ExperimentRunner:
         logger.info(f"Running Experiment {exp_num}")
         if variant:
             logger.info(f"Variant: {variant}")
+        if seed is not None:
+            logger.info(f"Seed: {seed}")
         logger.info("=" * 60)
 
         # Load config
         config = self.load_config(exp_num)
         exp_name = config.get("experiment", {}).get("name", f"exp{exp_num}")
 
-        # Create trainer config
-        trainer_config = self.create_trainer_config(config, variant)
+        # Create trainer config with seed
+        trainer_config = self.create_trainer_config(config, variant, seed=seed)
 
         # Override with kwargs (flat TrainerConfig attributes)
         for key, value in kwargs.items():
@@ -377,6 +403,7 @@ class ExperimentRunner:
         results_summary = {
             "experiment": exp_name,
             "variant": variant,
+            "seed": seed,
             "start_time": start_time.isoformat(),
             "end_time": end_time.isoformat(),
             "duration_seconds": duration,
@@ -384,6 +411,7 @@ class ExperimentRunner:
                 "epochs": trainer_config.phase1_epochs,
                 "episodes_per_epoch": trainer_config.phase1_episodes_per_epoch,
                 "use_curriculum": trainer_config.use_curriculum,
+                "seed": seed,
             },
             "results": results,
         }
@@ -436,13 +464,69 @@ class ExperimentRunner:
             "final_red_win_rate": results["red_win_rate"][-1],
         }
 
+    def run_multi_seed(
+        self,
+        exp_num: int,
+        variant: Optional[str] = None,
+        seeds: Optional[List[int]] = None,
+        dry_run: bool = False,
+        **kwargs,
+    ) -> Dict[str, Any]:
+        """
+        Run experiment with multiple seeds for statistical rigor.
+
+        Args:
+            exp_num: Experiment number
+            variant: Variant name
+            seeds: List of random seeds (defaults to SEED_LIST)
+            dry_run: If True, only validate setup
+            **kwargs: Additional arguments to override config
+
+        Returns:
+            Dict with individual run results and aggregated summary.
+        """
+        seeds = seeds or SEED_LIST
+        logger.info(f"Multi-seed experiment: {len(seeds)} seeds = {seeds}")
+
+        runs = []
+        for i, seed in enumerate(seeds):
+            logger.info(f"=== Run {i + 1}/{len(seeds)}, seed={seed} ===")
+            result = self.run_experiment(
+                exp_num, variant=variant, dry_run=dry_run, seed=seed, **kwargs
+            )
+            result["run_id"] = i
+            runs.append(result)
+
+        # Build multi-seed summary
+        multi_seed_result = {
+            "experiment": runs[0].get("experiment") if runs else f"exp{exp_num}",
+            "variant": variant,
+            "seeds": seeds,
+            "n_runs": len(runs),
+            "runs": runs,
+        }
+
+        # Save aggregated results
+        exp_name = multi_seed_result["experiment"]
+        self._save_results(exp_name, variant, multi_seed_result, multi_seed=True)
+
+        return multi_seed_result
+
     def _save_results(
-        self, exp_name: str, variant: Optional[str], results: Dict[str, Any]
+        self,
+        exp_name: str,
+        variant: Optional[str],
+        results: Dict[str, Any],
+        multi_seed: bool = False,
     ) -> Path:
         """Save experiment results to file."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         variant_suffix = f"_{variant}" if variant else ""
-        filename = f"{exp_name}{variant_suffix}_{timestamp}.json"
+        seed_suffix = "_multiseed" if multi_seed else ""
+        seed_val = results.get("seed")
+        if seed_val is not None and not multi_seed:
+            seed_suffix = f"_seed{seed_val}"
+        filename = f"{exp_name}{variant_suffix}{seed_suffix}_{timestamp}.json"
 
         results_file = self.results_dir / filename
 
@@ -598,9 +682,9 @@ def main():
     parser.add_argument(
         "--exp",
         type=int,
-        choices=[1, 2, 3, 4, 5],
+        choices=list(range(1, 12)),
         required=True,
-        help="Experiment number (1-5)",
+        help="Experiment number (1-11)",
     )
     parser.add_argument(
         "--variant",
@@ -631,6 +715,19 @@ def main():
         default=None,
         help="Override episodes per epoch",
     )
+    parser.add_argument(
+        "--seeds",
+        type=str,
+        default=None,
+        help="Comma-separated seeds for multi-seed runs (e.g., '42,123,456'). "
+        "Use 'default' for standard 5-seed list [42,123,456,789,1024].",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Single seed for reproducible run",
+    )
 
     args = parser.parse_args()
 
@@ -652,8 +749,25 @@ def main():
     if args.episodes:
         kwargs["phase1_episodes_per_epoch"] = args.episodes
 
+    # Parse seeds
+    seeds = None
+    if args.seeds:
+        if args.seeds.lower() == "default":
+            seeds = SEED_LIST
+        else:
+            seeds = [int(s.strip()) for s in args.seeds.split(",")]
+
     # Run experiment
-    if args.exp == 2 and args.variant is None:
+    if seeds:
+        # Multi-seed execution
+        results = runner.run_multi_seed(
+            args.exp,
+            variant=args.variant,
+            seeds=seeds,
+            dry_run=args.dry_run,
+            **kwargs,
+        )
+    elif args.exp == 2 and args.variant is None:
         # Run both variants for curriculum comparison
         results = runner.run_curriculum_comparison(dry_run=args.dry_run)
     elif args.exp == 4:
@@ -664,7 +778,11 @@ def main():
     else:
         # Run single experiment
         results = runner.run_experiment(
-            args.exp, variant=args.variant, dry_run=args.dry_run, **kwargs
+            args.exp,
+            variant=args.variant,
+            dry_run=args.dry_run,
+            seed=args.seed,
+            **kwargs,
         )
 
     logger.info("Experiment run completed!")
