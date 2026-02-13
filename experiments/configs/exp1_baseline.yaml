@@ -7,9 +7,14 @@ experiment:
   description: "Basic adversarial training to validate framework feasibility"
   version: "1.0"
 
+# Reproducibility (Issue #32)
+reproducibility:
+  seeds: [42, 123, 456, 789, 1024]
+  deterministic: true
+
 # Training settings
 training:
-  phase1_epochs: 100
+  phase1_epochs: 200
   phase1_episodes_per_epoch: 50
   batch_size: 32
 
@@ -18,7 +23,7 @@ training:
   eval_frequency: 5
 
   # Early stopping
-  patience: 15
+  patience: 25
   min_delta: 0.001
 
 # Curriculum settings

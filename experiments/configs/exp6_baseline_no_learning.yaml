@@ -1,0 +1,114 @@
+# Experiment A (Exp 6): Baseline without Learning Mechanism
+# 目標: 無學習機制的基準線，作為所有比較的 baseline
+# Issue #32: 多 Seed 統計嚴謹度強化
+# 統計方法: 作為 baseline，無需 vs 比較
+
+experiment:
+  name: "exp6_baseline_no_learning"
+  description: "Baseline without agent learning mechanism (Bandit/EMA disabled)"
+  version: "1.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456, 789, 1024]
+  deterministic: true
+
+# Training settings
+training:
+  phase1_epochs: 200
+  phase1_episodes_per_epoch: 50
+  batch_size: 32
+  checkpoint_frequency: 10
+  eval_frequency: 5
+  patience: 25
+  min_delta: 0.001
+
+# Curriculum settings
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 40
+
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+
+# Reward settings
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# Agent settings - Learning mechanisms DISABLED
+agents:
+  red_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    # strategy_mode remains rule_based, no bandit learning
+
+  blue_agent:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    vision_model: "llava:13b"
+    detection_threshold: 0.5
+    # No adaptive threshold or fusion weight learning
+
+  generator:
+    llm_backend: "ollama"
+    text_model: "qwen2.5:14b"
+    max_iterations: 3
+
+# Ollama settings
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp6_baseline_no_learning"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp6_baseline_no_learning"
+  checkpoint_dir: "checkpoints/exp6_baseline_no_learning"
+  log_dir: "logs/exp6_baseline_no_learning"
+
+# Metrics to track
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - curriculum_level

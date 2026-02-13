@@ -21,14 +21,19 @@ variants:
       use_curriculum: false
       use_adaptive_curriculum: false
 
+# Reproducibility (Issue #32)
+reproducibility:
+  seeds: [42, 123, 456, 789, 1024]
+  deterministic: true
+
 # Common training settings (shared by both variants)
 training:
-  phase1_epochs: 100
+  phase1_epochs: 200
   phase1_episodes_per_epoch: 50
   batch_size: 32
   checkpoint_frequency: 10
   eval_frequency: 5
-  patience: 15
+  patience: 25
   min_delta: 0.001
 
 # Curriculum settings (for with_curriculum variant)

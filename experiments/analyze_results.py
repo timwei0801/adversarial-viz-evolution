@@ -28,6 +28,9 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 
+import numpy as np  # noqa: E402
+
+
 @dataclass
 class ExperimentResult:
     """Structured experiment result."""
@@ -41,6 +44,19 @@ class ExperimentResult:
     red_win_rate: List[float]
     curriculum_level: List[Optional[int]]
     config: Dict[str, Any]
+    raw_data: Dict[str, Any]
+    seed: Optional[int] = None
+
+
+@dataclass
+class MultiSeedResult:
+    """Aggregated result from multiple seed runs."""
+
+    name: str
+    variant: Optional[str]
+    seeds: List[int]
+    n_runs: int
+    runs: List[ExperimentResult]
     raw_data: Dict[str, Any]
 
 
@@ -100,10 +116,54 @@ class ResultsAnalyzer:
                 curriculum_level=results_data.get("curriculum_level", []),
                 config=data.get("config", {}),
                 raw_data=data,
+                seed=data.get("seed"),
             )
         except Exception as e:
             logger.warning(f"Failed to parse result: {e}")
             return None
+
+    def load_multi_seed_results(
+        self, pattern: str = "*_multiseed_*.json"
+    ) -> List[MultiSeedResult]:
+        """Load multi-seed aggregated result files.
+
+        Args:
+            pattern: Glob pattern for multi-seed files.
+
+        Returns:
+            List of MultiSeedResult objects.
+        """
+        results = []
+
+        for result_file in self.results_dir.glob(pattern):
+            try:
+                with open(result_file, "r") as f:
+                    data = json.load(f)
+
+                if "runs" not in data or "seeds" not in data:
+                    continue
+
+                runs = []
+                for run_data in data["runs"]:
+                    parsed = self._parse_result(run_data)
+                    if parsed:
+                        runs.append(parsed)
+
+                if runs:
+                    ms_result = MultiSeedResult(
+                        name=data.get("experiment", "unknown"),
+                        variant=data.get("variant"),
+                        seeds=data.get("seeds", []),
+                        n_runs=data.get("n_runs", len(runs)),
+                        runs=runs,
+                        raw_data=data,
+                    )
+                    results.append(ms_result)
+            except Exception as e:
+                logger.warning(f"Failed to load multi-seed {result_file}: {e}")
+
+        logger.info(f"Loaded {len(results)} multi-seed result files")
+        return results
 
     def plot_training_curves(
         self,
@@ -248,18 +308,18 @@ class ResultsAnalyzer:
                 "variant": result.variant,
                 "epochs": len(result.epochs),
                 "duration": result.duration,
-                "final_blue_accuracy": result.blue_accuracy[-1]
-                if result.blue_accuracy
-                else 0,
-                "final_red_win_rate": result.red_win_rate[-1]
-                if result.red_win_rate
-                else 0,
-                "max_blue_accuracy": max(result.blue_accuracy)
-                if result.blue_accuracy
-                else 0,
-                "min_red_win_rate": min(result.red_win_rate)
-                if result.red_win_rate
-                else 0,
+                "final_blue_accuracy": (
+                    result.blue_accuracy[-1] if result.blue_accuracy else 0
+                ),
+                "final_red_win_rate": (
+                    result.red_win_rate[-1] if result.red_win_rate else 0
+                ),
+                "max_blue_accuracy": (
+                    max(result.blue_accuracy) if result.blue_accuracy else 0
+                ),
+                "min_red_win_rate": (
+                    min(result.red_win_rate) if result.red_win_rate else 0
+                ),
                 "avg_blue_accuracy": (
                     sum(result.blue_accuracy) / len(result.blue_accuracy)
                     if result.blue_accuracy
@@ -372,12 +432,12 @@ class ResultsAnalyzer:
                 "rank": i + 1,
                 "name": result.name,
                 "variant": result.variant,
-                "final_blue_accuracy": result.blue_accuracy[-1]
-                if result.blue_accuracy
-                else 0,
-                "final_red_win_rate": result.red_win_rate[-1]
-                if result.red_win_rate
-                else 0,
+                "final_blue_accuracy": (
+                    result.blue_accuracy[-1] if result.blue_accuracy else 0
+                ),
+                "final_red_win_rate": (
+                    result.red_win_rate[-1] if result.red_win_rate else 0
+                ),
                 "config": result.config,
             }
             top_configs.append(config_summary)
@@ -530,6 +590,245 @@ class ResultsAnalyzer:
         logger.info(f"Report saved to {output_file}")
         return report_content
 
+    # ========== Multi-Seed Analysis Methods ==========
+
+    def plot_multi_seed_curves(
+        self,
+        multi_seed_results: List[MultiSeedResult],
+        title: str = "Multi-Seed Training Curves",
+        save_path: Optional[Path] = None,
+    ) -> None:
+        """Plot training curves with shaded area (mean ± std) for multi-seed runs.
+
+        Args:
+            multi_seed_results: List of MultiSeedResult objects.
+            title: Plot title.
+            save_path: Path to save the figure.
+        """
+        try:
+            import matplotlib.pyplot as plt
+        except ImportError:
+            logger.warning("matplotlib not installed. Skipping plot.")
+            return
+
+        from experiments.analysis.statistical_tests import aggregate_training_curves
+
+        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+        colors = plt.cm.tab10.colors
+
+        for idx, ms_result in enumerate(multi_seed_results):
+            label = ms_result.name
+            if ms_result.variant:
+                label += f" ({ms_result.variant})"
+            label += f" (n={ms_result.n_runs})"
+
+            color = colors[idx % len(colors)]
+
+            # Aggregate curves from raw run data
+            run_dicts = ms_result.raw_data.get("runs", [])
+            curves = aggregate_training_curves(run_dicts)
+
+            for metric_idx, metric in enumerate(["blue_accuracy", "red_win_rate"]):
+                ax = axes[metric_idx]
+                if metric in curves:
+                    data = curves[metric]
+                    epochs = data["epochs"]
+                    mean = np.array(data["mean"])
+                    std = np.array(data["std"])
+
+                    ax.plot(epochs, mean, label=label, color=color, linewidth=2)
+                    ax.fill_between(
+                        epochs,
+                        mean - std,
+                        mean + std,
+                        alpha=0.2,
+                        color=color,
+                    )
+
+        # Format axes
+        axes[0].set_xlabel("Epoch")
+        axes[0].set_ylabel("Blue Accuracy")
+        axes[0].set_title("Blue Agent Accuracy (mean ± std)")
+        axes[0].legend(fontsize=8)
+        axes[0].grid(True, alpha=0.3)
+        axes[0].set_ylim([0, 1.05])
+
+        axes[1].set_xlabel("Epoch")
+        axes[1].set_ylabel("Red Win Rate")
+        axes[1].set_title("Red Agent Win Rate (mean ± std)")
+        axes[1].legend(fontsize=8)
+        axes[1].grid(True, alpha=0.3)
+        axes[1].set_ylim([0, 1.05])
+
+        plt.suptitle(title, fontsize=14, fontweight="bold")
+        plt.tight_layout()
+
+        if save_path:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+            logger.info(f"Multi-seed plot saved to {save_path}")
+
+        plt.close()
+
+    def plot_box_comparison(
+        self,
+        multi_seed_results: List[MultiSeedResult],
+        metric: str = "blue_accuracy",
+        title: str = "Configuration Comparison",
+        save_path: Optional[Path] = None,
+    ) -> None:
+        """Plot box plot comparing final metric across configurations.
+
+        Args:
+            multi_seed_results: List of MultiSeedResult objects.
+            metric: Which metric to compare.
+            title: Plot title.
+            save_path: Path to save the figure.
+        """
+        try:
+            import matplotlib.pyplot as plt
+        except ImportError:
+            logger.warning("matplotlib not installed. Skipping plot.")
+            return
+
+        labels = []
+        data_groups = []
+
+        for ms_result in multi_seed_results:
+            label = ms_result.name
+            if ms_result.variant:
+                label += f"\n({ms_result.variant})"
+            labels.append(label)
+
+            # Extract final metric from each run
+            values = []
+            for run in ms_result.runs:
+                metric_list = getattr(run, metric, [])
+                if metric_list:
+                    values.append(metric_list[-1])
+            data_groups.append(values)
+
+        fig, ax = plt.subplots(figsize=(10, 6))
+
+        bp = ax.boxplot(
+            data_groups,
+            labels=labels,
+            patch_artist=True,
+            showmeans=True,
+            meanline=True,
+        )
+
+        # Color boxes
+        colors = plt.cm.tab10.colors
+        for i, patch in enumerate(bp["boxes"]):
+            patch.set_facecolor(colors[i % len(colors)])
+            patch.set_alpha(0.6)
+
+        # Add individual data points
+        for i, values in enumerate(data_groups):
+            x = np.random.normal(i + 1, 0.04, len(values))
+            ax.scatter(x, values, alpha=0.7, s=30, zorder=5, color="black")
+
+        ax.set_ylabel(metric.replace("_", " ").title())
+        ax.set_title(
+            f"{title} (n={multi_seed_results[0].n_runs if multi_seed_results else '?'} seeds)"
+        )
+        ax.grid(True, alpha=0.3, axis="y")
+        plt.xticks(rotation=45, ha="right")
+        plt.tight_layout()
+
+        if save_path:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+            logger.info(f"Box plot saved to {save_path}")
+
+        plt.close()
+
+    def generate_multi_seed_report(
+        self,
+        multi_seed_results: List[MultiSeedResult],
+        output_file: Optional[Path] = None,
+    ) -> str:
+        """Generate a statistical report for multi-seed experiments.
+
+        Args:
+            multi_seed_results: List of MultiSeedResult objects.
+            output_file: Optional path to save the report.
+
+        Returns:
+            Report content as string.
+        """
+        from experiments.analysis.statistical_tests import (
+            aggregate_multi_seed_results,
+            generate_statistical_report,
+        )
+
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        lines = [
+            "# Multi-Seed Experiment Analysis Report",
+            f"\nGenerated: {timestamp}",
+            f"\nConfigurations analyzed: {len(multi_seed_results)}",
+            "",
+        ]
+
+        # Per-configuration summary
+        lines.append("## Configuration Summary\n")
+        lines.append(
+            "| Configuration | Blue Accuracy (mean±std) | 95% CI | "
+            "Red Win Rate (mean±std) | Seeds |"
+        )
+        lines.append(
+            "|---------------|-------------------------|--------|"
+            "-------------------------|-------|"
+        )
+
+        for ms_result in multi_seed_results:
+            run_dicts = ms_result.raw_data.get("runs", [])
+            agg = aggregate_multi_seed_results(run_dicts)
+
+            name = ms_result.name
+            if ms_result.variant:
+                name += f" ({ms_result.variant})"
+
+            blue = agg.get("blue_accuracy")
+            red = agg.get("red_win_rate")
+
+            blue_str = f"{blue.mean:.4f} ± {blue.std:.4f}" if blue else "N/A"
+            blue_ci = f"[{blue.ci_lower:.4f}, {blue.ci_upper:.4f}]" if blue else "N/A"
+            red_str = f"{red.mean:.4f} ± {red.std:.4f}" if red else "N/A"
+
+            lines.append(
+                f"| {name} | {blue_str} | {blue_ci} | "
+                f"{red_str} | {ms_result.n_runs} |"
+            )
+
+        lines.append("")
+
+        # Statistical comparison (if multiple configs)
+        if len(multi_seed_results) >= 2:
+            groups = {}
+            for ms_result in multi_seed_results:
+                group_name = ms_result.name
+                if ms_result.variant:
+                    group_name += f" ({ms_result.variant})"
+                groups[group_name] = ms_result.raw_data.get("runs", [])
+
+            stat_report = generate_statistical_report(groups, metric="blue_accuracy")
+            lines.append(stat_report)
+            lines.append("")
+
+        report_content = "\n".join(lines)
+
+        if output_file is None:
+            output_file = (
+                self.output_dir
+                / f"multiseed_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+            )
+
+        with open(output_file, "w") as f:
+            f.write(report_content)
+
+        logger.info(f"Multi-seed report saved to {output_file}")
+        return report_content
+
 
 def main():
     """Main entry point."""
@@ -537,9 +836,14 @@ def main():
     parser.add_argument(
         "--exp",
         type=int,
-        choices=[1, 2, 3, 4],
+        choices=[1, 2, 3, 4, 5],
         default=None,
-        help="Analyze specific experiment (1-4)",
+        help="Analyze specific experiment (1-5)",
+    )
+    parser.add_argument(
+        "--multi-seed",
+        action="store_true",
+        help="Analyze multi-seed experiment results",
     )
     parser.add_argument(
         "--all",
@@ -624,6 +928,38 @@ def main():
         report = analyzer.generate_report(results, output_file=output_path)
         print("\n" + "=" * 60)
         print(report)
+
+    # Multi-seed analysis
+    if args.multi_seed:
+        if args.exp:
+            ms_pattern = f"exp*{args.exp}*_multiseed_*.json"
+        else:
+            ms_pattern = "*_multiseed_*.json"
+
+        ms_results = analyzer.load_multi_seed_results(ms_pattern)
+
+        if ms_results:
+            # Generate report
+            ms_report = analyzer.generate_multi_seed_report(ms_results)
+            print("\n" + "=" * 60)
+            print(ms_report)
+
+            if args.plot:
+                # Shaded area training curves
+                curve_path = (
+                    analyzer.output_dir
+                    / f"multiseed_curves_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                )
+                analyzer.plot_multi_seed_curves(ms_results, save_path=curve_path)
+
+                # Box plot comparison
+                box_path = (
+                    analyzer.output_dir
+                    / f"multiseed_boxplot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                )
+                analyzer.plot_box_comparison(ms_results, save_path=box_path)
+        else:
+            logger.warning("No multi-seed results found")
 
     logger.info("Analysis completed!")
 
