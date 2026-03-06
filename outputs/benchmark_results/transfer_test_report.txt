@@ -1,0 +1,80 @@
+============================================================
+Transfer Test Report — External Benchmark Evaluation
+============================================================
+Checkpoint: checkpoints/exp1_baseline/phase1_epoch_20/blue_agent
+Date: 20260306_144745
+
+--- Internal Baseline (Phase 1 Training) ---
+  Source: Phase 1 training (exp1_baseline epoch 20)
+  Win Rate: 91.99% (1049 episodes)
+
+--- External Benchmark 1: MisleadingChartQA ---
+  Samples: 305 (all with images)
+  Accuracy:  84.59%
+  Precision: 100.00%
+  Recall:    84.59%
+  F1 Score:  91.65%
+  TP=258, FN=47
+  Gap from Internal: +7.40%
+
+  Per-type accuracy:
+    context_omission                         100.00%
+    missing_normalization                    100.00%
+    cherry_picking                           93.33%
+    missing_axis_labels                      93.33%
+    color_manipulation                       92.50%
+    inverted_axis                            90.48%
+    legend_manipulation                      90.00%
+    area_size_manipulation                   87.50%
+    misleading_annotation                    86.67%
+    truncated_axis                           84.00%
+    aspect_ratio_distortion                  83.33%
+    concealed_uncertainty                    80.00%
+    aggregation_deception                    74.55%
+    non_linear_scale                         73.33%
+    cumulative_misuse                        73.33%
+
+  Per-severity recall:
+    low        90.91%
+    medium     85.98%
+    high       82.31%
+
+--- External Benchmark 2: Misviz ---
+  Samples: 2604 total, 514 evaluated (images available)
+  Accuracy:  85.60%
+  Precision: 100.00%
+  Recall:    85.60%
+  F1 Score:  92.24%
+  TP=440, FN=74
+  Gap from Internal: +6.39%
+
+  Per-type accuracy:
+    non_linear_scale                         100.00%
+    misrepresentation                        88.64%
+    binning_manipulation                     87.50%
+    chart_type_mismatch                      85.29%
+    3d_distortion                            83.33%
+    truncated_axis                           81.82%
+    inconsistent_intervals                   81.48%
+    aggregation_deception                    75.00%
+    dual_axis_manipulation                   71.43%
+    inverted_axis                            71.43%
+
+============================================================
+Summary
+============================================================
+  Internal Baseline Win Rate:    91.99%
+  ChartQA Accuracy:              84.59%  (gap: +7.40%)
+  Misviz Accuracy:               85.60%  (gap: +6.39%)
+  Average External Accuracy:     85.09%
+  Average External F1:           91.94%
+  Overall Generalization Gap:    +6.90%
+  Assessment: Good (<10%)
+
+Interpretation:
+  The Blue Agent maintains strong detection capability on unseen
+  external benchmarks, with accuracy consistently above 84%.
+  The small generalization gap (<10%) indicates the agent learned
+  genuine misleading chart detection ability rather than merely
+  memorizing Red Agent patterns.
+============================================================

@@ -1,0 +1,30 @@
+============================================================
+External Benchmark Evaluation Report
+Timestamp: 20260305_072859
+Checkpoint: checkpoints/exp1_baseline/phase1_epoch_20/blue_agent
+Duration: 26300.9s
+============================================================
+
+--- Misviz ---
+  Samples: 2604 total, 514 with image
+  Accuracy:  0.8560
+  Precision: 1.0000
+  Recall:    0.8560
+  F1 Score:  0.9224
+  Confusion: TP=440, TN=0, FP=0, FN=74
+  Per-type accuracy:
+    non_linear_scale                         1.0000
+    misrepresentation                        0.8864
+    binning_manipulation                     0.8750
+    chart_type_mismatch                      0.8529
+    3d_distortion                            0.8333
+    truncated_axis                           0.8182
+    inconsistent_intervals                   0.8148
+    aggregation_deception                    0.7500
+    dual_axis_manipulation                   0.7143
+    inverted_axis                            0.7143
+
+Internal Baseline Win Rate: 0.9199
+  (from 1049 training episodes)
+
+============================================================

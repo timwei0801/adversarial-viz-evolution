@@ -1,0 +1,24 @@
+============================================================
+External Benchmark Evaluation Report
+Timestamp: 20260304_145550
+Checkpoint: checkpoints/exp1_baseline/phase1_epoch_20/blue_agent
+Duration: 203.7s
+============================================================
+
+--- MisleadingChartQA ---
+  Samples: 3 total, 3 with image
+  Accuracy:  1.0000
+  Precision: 1.0000
+  Recall:    1.0000
+  F1 Score:  1.0000
+  Confusion: TP=3, TN=0, FP=0, FN=0
+  Per-type accuracy:
+    aggregation_deception                    1.0000
+  Per-severity recall:
+    medium     1.0000
+    high       1.0000
+
+Internal Baseline Win Rate: 0.9199
+  (from 1049 training episodes)
+
+============================================================

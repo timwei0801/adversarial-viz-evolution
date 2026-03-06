@@ -1,0 +1,39 @@
+============================================================
+External Benchmark Evaluation Report
+Timestamp: 20260304_191230
+Checkpoint: checkpoints/exp1_baseline/phase1_epoch_20/blue_agent
+Duration: 15215.5s
+============================================================
+
+--- MisleadingChartQA ---
+  Samples: 305 total, 305 with image
+  Accuracy:  0.8459
+  Precision: 1.0000
+  Recall:    0.8459
+  F1 Score:  0.9165
+  Confusion: TP=258, TN=0, FP=0, FN=47
+  Per-type accuracy:
+    context_omission                         1.0000
+    missing_normalization                    1.0000
+    cherry_picking                           0.9333
+    missing_axis_labels                      0.9333
+    color_manipulation                       0.9250
+    inverted_axis                            0.9048
+    legend_manipulation                      0.9000
+    area_size_manipulation                   0.8750
+    misleading_annotation                    0.8667
+    truncated_axis                           0.8400
+    aspect_ratio_distortion                  0.8333
+    concealed_uncertainty                    0.8000
+    aggregation_deception                    0.7455
+    non_linear_scale                         0.7333
+    cumulative_misuse                        0.7333
+  Per-severity recall:
+    low        0.9091
+    medium     0.8598
+    high       0.8231
+
+Internal Baseline Win Rate: 0.9199
+  (from 1049 training episodes)
+
+============================================================

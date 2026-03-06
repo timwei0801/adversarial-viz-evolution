@@ -53,3 +53,14 @@
 - **修復**: 將 dry-run JSON 移至 `experiments/results/archived/`，重新執行分析產生乾淨報告。
 - **根因**: 分析腳本讀取 `results/` 下所有 JSON，未區分正式實驗與 dry-run。
 - **建議**: 未來考慮在結果 JSON 加入 `is_dry_run` 標記，或在分析腳本加入過濾邏輯。
+
+## Issue #28 - 外部 Benchmark 評估 (2026-03-06)
+
+### KI-007: BaseAgent.load_checkpoint 未保留 subclass config type
+
+- **發現時間**: Issue #28 外部 Benchmark 評估時
+- **嚴重度**: Medium（導致 BlueAgentConfig 特有欄位丟失）
+- **狀態**: 已修復
+- **描述**: `BaseAgent.load_checkpoint()` 使用 `AgentConfig.from_dict()` 還原 config，但此方法只建立 base class `AgentConfig` 實例，導致 subclass（如 `BlueAgentConfig`）的特有欄位（`fusion_visual_weight`、`confidence_threshold` 等）在載入 checkpoint 後丟失為預設值。後續存取這些欄位時會引發 `AttributeError`。
+- **修復**: 將 `AgentConfig.from_dict(checkpoint["config"])` 改為 `type(self.config).from_dict(checkpoint["config"])`，使用實際 config subclass 來還原。
+- **根因**: 原始設計未考慮 `AgentConfig` 有多個 subclass（`BlueAgentConfig`、`RedAgentConfig` 等）。

@@ -13,6 +13,8 @@ This directly addresses Advisor Review #3:
 "Blue Agent trained by Red, evaluated by Red = self-evaluation"
 """
 
+import signal
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -96,10 +98,19 @@ class TransferTestReport:
         return "\n".join(lines)
 
 
+class _SampleTimeout(Exception):
+    """Raised when a single sample exceeds the time limit."""
+
+
+def _timeout_handler(signum: int, frame: object) -> None:
+    raise _SampleTimeout("Sample evaluation timed out")
+
+
 def evaluate_on_benchmark(
     blue_agent: BlueAgent,
     dataset: BenchmarkDataset,
     max_samples: Optional[int] = None,
+    per_sample_timeout: int = 300,
 ) -> TransferTestResult:
     """
     Evaluate Blue Agent on an external benchmark dataset.
@@ -108,6 +119,7 @@ def evaluate_on_benchmark(
         blue_agent: The Blue Agent to evaluate
         dataset: External benchmark dataset
         max_samples: Maximum samples to evaluate (None = all)
+        per_sample_timeout: Max seconds per sample (default 300s)
 
     Returns:
         TransferTestResult with detection metrics
@@ -115,21 +127,30 @@ def evaluate_on_benchmark(
     dataset.load()
     calculator = MetricsCalculator()
     n_with_image = 0
+    n_timeout = 0
 
     samples = list(dataset)
     if max_samples:
         samples = samples[:max_samples]
 
+    start_time = time.time()
+
     for i, sample in enumerate(samples):
         image = sample.load_image()
         if image is None:
-            logger.debug(f"Skipping {sample.sample_id}: no image available")
             continue
 
         n_with_image += 1
 
         try:
+            # Set per-sample alarm timeout
+            old_handler = signal.signal(signal.SIGALRM, _timeout_handler)
+            signal.alarm(per_sample_timeout)
+
             detection: DetectionResult = blue_agent.detect(chart_image=image)
+
+            signal.alarm(0)  # Cancel alarm
+            signal.signal(signal.SIGALRM, old_handler)
 
             calculator.record_detection(
                 predicted_misleading=detection.is_misleading,
@@ -139,14 +160,33 @@ def evaluate_on_benchmark(
                 ),
                 severity=sample.severity,
             )
+        except _SampleTimeout:
+            signal.alarm(0)
+            n_timeout += 1
+            logger.warning(
+                f"Timeout for {sample.sample_id} after {per_sample_timeout}s, skipping"
+            )
+            continue
         except Exception as e:
+            signal.alarm(0)
             logger.warning(f"Detection failed for {sample.sample_id}: {e}")
             continue
 
-        if (i + 1) % 50 == 0:
-            logger.info(f"  Evaluated {i + 1}/{len(samples)} samples...")
+        if (i + 1) % 10 == 0:
+            elapsed = time.time() - start_time
+            rate = n_with_image / elapsed if elapsed > 0 else 0
+            logger.info(
+                f"  Progress {i + 1}/{len(samples)} "
+                f"(evaluated: {n_with_image}, timeouts: {n_timeout}, "
+                f"rate: {rate:.2f} samples/s)"
+            )
 
     metrics = calculator.calculate_detection_metrics()
+
+    logger.info(
+        f"Evaluation complete: {n_with_image} samples evaluated, "
+        f"{n_timeout} timeouts"
+    )
 
     return TransferTestResult(
         source_name=dataset.name,

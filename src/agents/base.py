@@ -188,7 +188,7 @@ class BaseAgent(ABC):
             with open(load_path) as f:
                 checkpoint = json.load(f)
 
-        self.config = AgentConfig.from_dict(checkpoint["config"])
+        self.config = type(self.config).from_dict(checkpoint["config"])
         self.state.epoch = checkpoint["state"]["epoch"]
         self.state.step = checkpoint["state"]["step"]
         self.state.total_reward = checkpoint["state"]["total_reward"]

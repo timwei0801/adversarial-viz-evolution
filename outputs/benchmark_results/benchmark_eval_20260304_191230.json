@@ -1,0 +1,49 @@
+{
+  "timestamp": "20260304_191230",
+  "checkpoint": "checkpoints/exp1_baseline/phase1_epoch_20/blue_agent",
+  "total_duration_seconds": 15215.5,
+  "datasets": {
+    "MisleadingChartQA": {
+      "n_samples": 305,
+      "n_with_image": 305,
+      "accuracy": 0.8459,
+      "precision": 1.0,
+      "recall": 0.8459,
+      "f1_score": 0.9165,
+      "confusion_matrix": {
+        "true_positives": 258,
+        "true_negatives": 0,
+        "false_positives": 0,
+        "false_negatives": 47
+      },
+      "per_type_accuracy": {
+        "aggregation_deception": 0.7455,
+        "non_linear_scale": 0.7333,
+        "truncated_axis": 0.84,
+        "inverted_axis": 0.9048,
+        "cherry_picking": 0.9333,
+        "color_manipulation": 0.925,
+        "concealed_uncertainty": 0.8,
+        "area_size_manipulation": 0.875,
+        "aspect_ratio_distortion": 0.8333,
+        "legend_manipulation": 0.9,
+        "missing_axis_labels": 0.9333,
+        "misleading_annotation": 0.8667,
+        "context_omission": 1.0,
+        "missing_normalization": 1.0,
+        "cumulative_misuse": 0.7333
+      },
+      "per_type_recall": {},
+      "per_severity_recall": {
+        "low": 0.9091,
+        "medium": 0.8598,
+        "high": 0.8231
+      }
+    }
+  },
+  "internal_baseline": {
+    "note": "From Phase 1 training state (exp1_baseline epoch 20)",
+    "win_rate": 0.9199,
+    "total_episodes": 1049
+  }
+}

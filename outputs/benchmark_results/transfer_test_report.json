@@ -1,0 +1,81 @@
+{
+  "timestamp": "20260306_144745",
+  "checkpoint": "checkpoints/exp1_baseline/phase1_epoch_20/blue_agent",
+  "internal_baseline": {
+    "source": "Phase 1 training (exp1_baseline epoch 20)",
+    "win_rate": 0.9199,
+    "total_episodes": 1049
+  },
+  "external_benchmarks": {
+    "MisleadingChartQA": {
+      "n_samples": 305,
+      "n_with_image": 305,
+      "accuracy": 0.8459,
+      "precision": 1.0,
+      "recall": 0.8459,
+      "f1_score": 0.9165,
+      "confusion_matrix": {
+        "true_positives": 258,
+        "true_negatives": 0,
+        "false_positives": 0,
+        "false_negatives": 47
+      },
+      "per_type_accuracy": {
+        "aggregation_deception": 0.7455,
+        "non_linear_scale": 0.7333,
+        "truncated_axis": 0.84,
+        "inverted_axis": 0.9048,
+        "cherry_picking": 0.9333,
+        "color_manipulation": 0.925,
+        "concealed_uncertainty": 0.8,
+        "area_size_manipulation": 0.875,
+        "aspect_ratio_distortion": 0.8333,
+        "legend_manipulation": 0.9,
+        "missing_axis_labels": 0.9333,
+        "misleading_annotation": 0.8667,
+        "context_omission": 1.0,
+        "missing_normalization": 1.0,
+        "cumulative_misuse": 0.7333
+      },
+      "per_severity_recall": {
+        "low": 0.9091,
+        "medium": 0.8598,
+        "high": 0.8231
+      },
+      "generalization_gap": 0.074
+    },
+    "Misviz": {
+      "n_samples": 2604,
+      "n_evaluated": 514,
+      "accuracy": 0.856,
+      "precision": 1.0,
+      "recall": 0.856,
+      "f1_score": 0.9224,
+      "confusion_matrix": {
+        "true_positives": 440,
+        "true_negatives": 0,
+        "false_positives": 0,
+        "false_negatives": 74
+      },
+      "per_type_accuracy": {
+        "misrepresentation": 0.8864,
+        "truncated_axis": 0.8182,
+        "3d_distortion": 0.8333,
+        "inconsistent_intervals": 0.8148,
+        "dual_axis_manipulation": 0.7143,
+        "binning_manipulation": 0.875,
+        "inverted_axis": 0.7143,
+        "aggregation_deception": 0.75,
+        "non_linear_scale": 1.0,
+        "chart_type_mismatch": 0.8529
+      },
+      "generalization_gap": 0.0639
+    }
+  },
+  "summary": {
+    "overall_generalization_gap": 0.069,
+    "avg_external_accuracy": 0.8509,
+    "avg_external_f1": 0.9194,
+    "assessment": "Good (<10%)"
+  }
+}
