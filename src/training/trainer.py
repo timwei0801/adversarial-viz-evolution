@@ -46,7 +46,7 @@ class TrainerConfig:
 
     # Phase 1 settings
     phase1_epochs: int = 100
-    phase1_episodes_per_epoch: int = 50
+    phase1_episodes_per_epoch: int = 100  # Issue #41: 50→100 to reduce variance
 
     # Phase 2 settings
     phase2_epochs: int = 50
@@ -91,6 +91,9 @@ class TrainerConfig:
     # Blue Agent detection mode for ablation study
     # "comprehensive" (default), "config_aware", "visual_only"
     blue_detection_mode: str = "comprehensive"
+
+    # Negative sample settings (Issue #41)
+    negative_sample_ratio: float = 0.2  # Ratio of clean charts in training
 
     # Rendering settings
     render_dpi: int = 150
@@ -706,6 +709,95 @@ class AdversarialTrainer:
             # Sample a data subset
             sample_data = dataset.sample(min(100, len(dataset)))
 
+            # Issue #41: Decide if this episode is a negative sample (clean chart)
+            is_negative_sample = random.random() < self.config.negative_sample_ratio
+
+            if is_negative_sample:
+                # === Negative sample path: clean baseline chart ===
+                try:
+                    baseline_chart = self._create_baseline_chart(sample_data)
+                    render_result = render_chart(
+                        data=sample_data,
+                        config=baseline_chart,
+                        dpi=self.config.render_dpi,
+                    )
+                    if not render_result.success:
+                        logger.warning(
+                            f"Baseline chart rendering failed: "
+                            f"{render_result.error_message}"
+                        )
+                        continue
+                    chart_image_bytes = render_result.data
+                    chart_image = Image.open(io.BytesIO(chart_image_bytes))
+                except Exception as e:
+                    logger.warning(f"Baseline chart creation failed: {e}")
+                    continue
+
+                # Ground truth: not misleading
+                actual_misleading = False
+                severity_value = 0.0
+
+                # Blue Agent tries to detect
+                try:
+                    detection = self._call_blue_detect(
+                        chart_image=chart_image,
+                        chart_config=baseline_chart,
+                        data=sample_data,
+                    )
+                    total_confidence += detection.confidence
+                except Exception as e:
+                    logger.warning(f"Blue Agent detection failed: {e}")
+                    continue
+
+                detected = detection.is_misleading
+
+                # Calculate rewards (TN or FP path)
+                red_reward, blue_reward = self._calculate_episode_rewards(
+                    actual_misleading=False,
+                    detected=detected,
+                    detection_confidence=detection.confidence,
+                    severity=0.0,
+                )
+
+                # Update confusion matrix
+                if not detected:
+                    true_negatives += 1
+                    blue_correct += 1
+                else:
+                    false_positives += 1
+
+                # Episode result for negative sample
+                episode_result = EpisodeResult(
+                    episode_id=episode,
+                    misleader_type="none",
+                    severity=0.0,
+                    detected=detected,
+                    confidence=detection.confidence,
+                    red_reward=red_reward,
+                    blue_reward=blue_reward,
+                    issues_found=[issue.issue_type.value for issue in detection.issues],
+                    detection_mode=detection.detection_mode.value,
+                )
+                episode_results.append(episode_result)
+                self.log_manager.log_episode(episode_result, epoch)
+
+                # Build feedback for Blue Agent
+                blue_feedback: Dict[str, Any] = {}
+                if detected:
+                    # False positive feedback
+                    if detection.issues:
+                        blue_feedback["false_positive_type"] = detection.issues[
+                            0
+                        ].issue_type.value
+
+                # Only update Blue Agent (Red Agent not involved in negative samples)
+                self.blue_agent.update(blue_reward, blue_feedback)
+
+                total_episodes += 1
+                continue
+
+            # === Positive sample path: Red Agent generates misleading chart ===
+
             # Get misleader types for current curriculum level
             # (reserved for future use when Red Agent supports type filtering)
             # if curriculum_level is not None:
@@ -945,6 +1037,12 @@ class AdversarialTrainer:
             "false_positives": false_positives,
             "true_negatives": true_negatives,
             "false_negatives": false_negatives,
+            "blue_f1": (
+                2 * precision * recall / (precision + recall)
+                if (precision + recall) > 0
+                else 0
+            ),
+            "negative_sample_ratio": self.config.negative_sample_ratio,
             "blue_detection_mode": self.config.blue_detection_mode,
         }
 

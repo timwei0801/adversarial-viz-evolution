@@ -32,17 +32,19 @@ from pathlib import Path
 # Ensure project root is on path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from loguru import logger
+from loguru import logger  # noqa: E402
 
-from src.agents.blue_agent import BlueAgent
-from src.evaluation.benchmarks.misleading_chartqa import MisleadingChartQADataset
-from src.evaluation.benchmarks.misviz import MisvizDataset
-from src.evaluation.transfer_test import (
+from src.agents.blue_agent import BlueAgent  # noqa: E402
+from src.evaluation.benchmarks.htp import HTPDataset  # noqa: E402
+from src.evaluation.benchmarks.misleading_chartqa import (  # noqa: E402
+    MisleadingChartQADataset,
+)
+from src.evaluation.benchmarks.misviz import MisvizDataset  # noqa: E402
+from src.evaluation.transfer_test import (  # noqa: E402
     TransferTestReport,
     evaluate_on_benchmark,
-    run_transfer_test,
 )
-from src.llm.ollama_client import OllamaClient
+from src.llm.ollama_client import OllamaClient  # noqa: E402
 
 
 def find_best_checkpoint() -> Path:
@@ -194,7 +196,9 @@ def build_text_report(output: dict) -> str:
     internal = output.get("internal_baseline", {})
     if internal:
         lines.append(f"Internal Baseline Win Rate: {internal.get('win_rate', 'N/A')}")
-        lines.append(f"  (from {internal.get('total_episodes', '?')} training episodes)")
+        lines.append(
+            f"  (from {internal.get('total_episodes', '?')} training episodes)"
+        )
 
     gap = output.get("generalization_gap")
     if gap is not None:
@@ -231,8 +235,8 @@ def main():
         "--datasets",
         type=str,
         default="all",
-        choices=["chartqa", "misviz", "all"],
-        help="Which datasets to evaluate",
+        choices=["chartqa", "misviz", "htp", "all"],
+        help="Which datasets to evaluate (htp = negative samples for FP rate)",
     )
     parser.add_argument(
         "--misviz-split",
@@ -240,6 +244,12 @@ def main():
         default=None,
         choices=["dev", "val", "test"],
         help="Misviz split to use (None = all)",
+    )
+    parser.add_argument(
+        "--htp-samples",
+        type=int,
+        default=500,
+        help="Number of HTP negative samples to evaluate (default: 500)",
     )
     parser.add_argument(
         "--output-dir",
@@ -268,9 +278,7 @@ def main():
     # Prepare datasets
     datasets = []
     if args.datasets in ("chartqa", "all"):
-        chartqa = MisleadingChartQADataset(
-            root_dir="data/external/MisleadingChartQA"
-        )
+        chartqa = MisleadingChartQADataset(root_dir="data/external/MisleadingChartQA")
         datasets.append(chartqa)
 
     if args.datasets in ("misviz", "all"):
@@ -279,6 +287,15 @@ def main():
             split=args.misviz_split,
         )
         datasets.append(misviz)
+
+    # Issue #41: HTP negative samples for false positive rate evaluation
+    if args.datasets in ("htp", "all"):
+        htp = HTPDataset(
+            root_dir="data/external/HTP",
+            n_samples=args.htp_samples,
+            image_extracted=True,
+        )
+        datasets.append(htp)
 
     # Run evaluation
     results = {}
