@@ -1,0 +1,532 @@
+"""
+Free-form Manipulation for Red Agent (Issue #39)
+
+This module enables the Red Agent to go beyond the 28 predefined MisleaderType
+enum values by letting an LLM directly propose ChartConfig field modifications.
+
+Key components:
+- ConfigFieldMapper: Safely maps LLM-proposed field paths to ChartConfig attributes
+- FreeFormManipulator: Orchestrates LLM-driven free-form config manipulation
+- FreeFormManipulationRecord: Records each free-form modification for analysis
+"""
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Tuple
+
+import pandas as pd
+from loguru import logger
+
+from src.data.chart_config import ChartConfig, ScaleType
+from src.llm.base import LLMInterface
+
+# ========== Data Structures ==========
+
+
+@dataclass
+class ConfigModification:
+    """A single field modification proposed by the LLM."""
+
+    field: str  # Dot-separated field path, e.g. "y_axis.min_value"
+    value: Any  # New value to set
+    action: str = "set"  # "set" or "add" (for annotations)
+    reason: str = ""  # LLM's rationale for this modification
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "field": self.field,
+            "value": self.value,
+            "action": self.action,
+            "reason": self.reason,
+        }
+
+
+@dataclass
+class FreeFormManipulationRecord:
+    """Complete record of a free-form manipulation attempt."""
+
+    modifications: List[ConfigModification]
+    intended_deception: str
+    novelty_claim: str  # "known_combo" | "possible_new"
+    original_config: ChartConfig
+    modified_config: ChartConfig
+    applied_count: int = 0
+    rejected_count: int = 0
+    rejection_reasons: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "modifications": [m.to_dict() for m in self.modifications],
+            "intended_deception": self.intended_deception,
+            "novelty_claim": self.novelty_claim,
+            "applied_count": self.applied_count,
+            "rejected_count": self.rejected_count,
+            "rejection_reasons": self.rejection_reasons,
+        }
+
+
+# ========== Config Field Mapper ==========
+
+
+class ConfigFieldMapper:
+    """Safely maps LLM-proposed field paths to ChartConfig attribute modifications.
+
+    Only allows modifications to whitelisted fields to prevent arbitrary
+    code execution or unsafe attribute access.
+    """
+
+    # Whitelist of allowed field paths and their expected types
+    ALLOWED_FIELDS: Dict[str, Tuple[type, ...]] = {
+        # Axis settings
+        "x_axis.min_value": (int, float, type(None)),
+        "x_axis.max_value": (int, float, type(None)),
+        "x_axis.reversed": (bool,),
+        "x_axis.scale_type": (str,),
+        "x_axis.show_axis": (bool,),
+        "x_axis.show_labels": (bool,),
+        "x_axis.show_grid": (bool,),
+        "x_axis.show_title": (bool,),
+        "x_axis.tick_count": (int, type(None)),
+        "x_axis.tick_format": (str, type(None)),
+        "x_axis.title": (str, type(None)),
+        "y_axis.min_value": (int, float, type(None)),
+        "y_axis.max_value": (int, float, type(None)),
+        "y_axis.reversed": (bool,),
+        "y_axis.scale_type": (str,),
+        "y_axis.show_axis": (bool,),
+        "y_axis.show_labels": (bool,),
+        "y_axis.show_grid": (bool,),
+        "y_axis.show_title": (bool,),
+        "y_axis.tick_count": (int, type(None)),
+        "y_axis.tick_format": (str, type(None)),
+        "y_axis.title": (str, type(None)),
+        # Color settings
+        "color.scheme": (str,),
+        "color.scale_type": (str,),
+        "color.primary_color": (str, type(None)),
+        "color.secondary_color": (str, type(None)),
+        "color.highlight_color": (str, type(None)),
+        "color.background_color": (str,),
+        # Legend settings
+        "legend.show": (bool,),
+        "legend.position": (str,),
+        "legend.orientation": (str,),
+        "legend.title": (str, type(None)),
+        # Layout settings
+        "title": (str, type(None)),
+        "subtitle": (str, type(None)),
+        "width": (int,),
+        "height": (int,),
+        "aspect_ratio": (int, float),
+        # 3D settings
+        "use_3d": (bool,),
+        "tilt_angle": (int, float),
+        "rotation_angle": (int, float),
+        # Annotations (special handling)
+        "annotations": (dict, list),
+    }
+
+    # Valid scale type values
+    VALID_SCALE_TYPES = {"linear", "log", "sqrt", "pow", "time", "categorical"}
+
+    # Valid legend positions
+    VALID_LEGEND_POSITIONS = {"top", "bottom", "left", "right"}
+
+    # Valid legend orientations
+    VALID_LEGEND_ORIENTATIONS = {"vertical", "horizontal"}
+
+    # Valid color scale types
+    VALID_COLOR_SCALE_TYPES = {"categorical", "sequential", "diverging"}
+
+    @classmethod
+    def is_allowed(cls, field_path: str) -> bool:
+        """Check if a field path is in the whitelist."""
+        return field_path in cls.ALLOWED_FIELDS
+
+    @classmethod
+    def validate_value(cls, field_path: str, value: Any) -> bool:
+        """Validate that a value is of the correct type for the field."""
+        if field_path not in cls.ALLOWED_FIELDS:
+            return False
+
+        expected_types = cls.ALLOWED_FIELDS[field_path]
+        if not isinstance(value, expected_types):
+            return False
+
+        # Additional validation for specific fields
+        if field_path.endswith(".scale_type") and field_path.startswith(
+            ("x_axis", "y_axis")
+        ):
+            return value in cls.VALID_SCALE_TYPES
+
+        if field_path == "legend.position":
+            return value in cls.VALID_LEGEND_POSITIONS
+
+        if field_path == "legend.orientation":
+            return value in cls.VALID_LEGEND_ORIENTATIONS
+
+        if field_path == "color.scale_type":
+            return value in cls.VALID_COLOR_SCALE_TYPES
+
+        # Range validation (value already type-checked as numeric above)
+        if field_path == "aspect_ratio":
+            assert isinstance(value, (int, float))
+            return 0.1 <= value <= 10.0
+
+        if field_path in ("width", "height"):
+            assert isinstance(value, int)
+            return 100 <= value <= 5000
+
+        if field_path == "tilt_angle":
+            assert isinstance(value, (int, float))
+            return -90.0 <= value <= 90.0
+
+        if field_path == "rotation_angle":
+            assert isinstance(value, (int, float))
+            return -360.0 <= value <= 360.0
+
+        return True
+
+    @classmethod
+    def apply_modifications(
+        cls,
+        config: ChartConfig,
+        modifications: List[ConfigModification],
+    ) -> Tuple[ChartConfig, int, int, List[str]]:
+        """Apply a list of modifications to a ChartConfig.
+
+        Only modifications to whitelisted fields with valid values are applied.
+        Invalid modifications are rejected and logged.
+
+        Args:
+            config: Original chart configuration (not mutated)
+            modifications: List of proposed modifications
+
+        Returns:
+            Tuple of (modified_config, applied_count, rejected_count, rejection_reasons)
+        """
+        modified = config.copy()
+        applied = 0
+        rejected = 0
+        rejection_reasons = []
+
+        for mod in modifications:
+            if not cls.is_allowed(mod.field):
+                rejected += 1
+                reason = f"Field '{mod.field}' not in whitelist"
+                rejection_reasons.append(reason)
+                logger.debug(f"Rejected modification: {reason}")
+                continue
+
+            if not cls.validate_value(mod.field, mod.value):
+                rejected += 1
+                reason = (
+                    f"Invalid value for '{mod.field}': "
+                    f"{mod.value} (type: {type(mod.value).__name__})"
+                )
+                rejection_reasons.append(reason)
+                logger.debug(f"Rejected modification: {reason}")
+                continue
+
+            try:
+                if mod.field == "annotations" and mod.action == "add":
+                    cls._apply_annotation_add(modified, mod.value)
+                else:
+                    cls._apply_field_set(modified, mod.field, mod.value)
+                applied += 1
+                logger.debug(
+                    f"Applied modification: {mod.field} = {mod.value} "
+                    f"({mod.reason})"
+                )
+            except Exception as e:
+                rejected += 1
+                reason = f"Error applying '{mod.field}': {e}"
+                rejection_reasons.append(reason)
+                logger.warning(f"Failed to apply modification: {reason}")
+
+        return modified, applied, rejected, rejection_reasons
+
+    @classmethod
+    def _apply_field_set(cls, config: ChartConfig, field_path: str, value: Any) -> None:
+        """Set a field value on the config using dot-separated path."""
+        parts = field_path.split(".")
+
+        if len(parts) == 1:
+            # Top-level field
+            setattr(config, parts[0], value)
+        elif len(parts) == 2:
+            parent_name, child_name = parts
+            parent = getattr(config, parent_name)
+
+            # Handle scale_type specially (needs enum conversion)
+            if child_name == "scale_type" and parent_name in ("x_axis", "y_axis"):
+                value = ScaleType(value)
+
+            setattr(parent, child_name, value)
+        else:
+            raise ValueError(f"Unsupported field path depth: {field_path}")
+
+    @classmethod
+    def _apply_annotation_add(cls, config: ChartConfig, annotation: Any) -> None:
+        """Add an annotation to the config."""
+        if isinstance(annotation, dict):
+            ann_type = annotation.get("type", "text")
+            if ann_type == "text":
+                config.annotations.add_text(
+                    text=str(annotation.get("text", "")),
+                    x=annotation.get("x", 0),
+                    y=annotation.get("y", 0),
+                    font_size=annotation.get("font_size", 12),
+                    color=str(annotation.get("color", "black")),
+                )
+            elif ann_type == "line":
+                config.annotations.add_line(
+                    x1=annotation.get("x1", 0),
+                    y1=annotation.get("y1", 0),
+                    x2=annotation.get("x2", 0),
+                    y2=annotation.get("y2", 0),
+                    color=str(annotation.get("color", "gray")),
+                )
+            elif ann_type == "reference_line":
+                config.annotations.add_reference_line(
+                    axis=str(annotation.get("axis", "y")),
+                    value=annotation.get("value", 0),
+                    label=annotation.get("label"),
+                    color=str(annotation.get("color", "red")),
+                )
+            else:
+                # Generic annotation dict
+                config.annotations.annotations.append(annotation)
+
+
+# ========== LLM Prompt Template ==========
+
+
+FREEFORM_MANIPULATION_PROMPT = """You are an expert in visualization deception.
+Given a chart configuration, propose specific field modifications to make the chart misleading.
+
+## Chart Configuration
+- Type: {chart_type}
+- Title: {title}
+- X-axis field: {x_field}
+- Y-axis field: {y_field}
+- Data points: {n_points}
+
+## Data Statistics
+{data_stats}
+
+## Current Config (simplified)
+{config_summary}
+
+## Available Fields You Can Modify
+Axis: x_axis/y_axis.(min_value, max_value, reversed, scale_type, show_axis, show_labels, show_grid, show_title, tick_count, title)
+Color: color.(scheme, scale_type, primary_color, secondary_color, highlight_color, background_color)
+Legend: legend.(show, position, orientation, title)
+Layout: title, subtitle, width, height, aspect_ratio
+3D: use_3d, tilt_angle, rotation_angle
+Annotations: annotations (action: "add", with type: text/line/reference_line)
+
+## Task
+Propose modifications that create a misleading visualization. Be creative — you may combine
+multiple subtle changes or try unconventional approaches. Focus on deceptions that are
+hard to detect at first glance.
+
+Respond with a JSON object:
+{{
+    "config_modifications": [
+        {{"field": "y_axis.min_value", "value": 83, "action": "set", "reason": "Truncate Y-axis to exaggerate differences"}},
+        {{"field": "annotations", "value": {{"type": "text", "text": "Significant growth!", "x": 0.5, "y": 0.9}}, "action": "add", "reason": "Add misleading annotation"}}
+    ],
+    "intended_deception": "Brief description of the overall deceptive effect",
+    "novelty_claim": "known_combo" or "possible_new"
+}}
+"""
+
+
+# ========== Free-form Manipulator ==========
+
+
+class FreeFormManipulator:
+    """Orchestrates LLM-driven free-form chart config manipulation.
+
+    Instead of selecting from predefined MisleaderType categories,
+    the LLM directly proposes ChartConfig field modifications.
+    This enables exploration of novel misleading techniques beyond
+    the 28 predefined types.
+    """
+
+    def __init__(
+        self,
+        llm_client: LLMInterface,
+        temperature: float = 0.8,
+    ):
+        """Initialize the FreeFormManipulator.
+
+        Args:
+            llm_client: LLM client for generating modifications
+            temperature: LLM temperature (higher = more creative)
+        """
+        self.llm_client = llm_client
+        self.temperature = temperature
+        self.field_mapper = ConfigFieldMapper()
+
+    async def generate_manipulation(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+    ) -> FreeFormManipulationRecord:
+        """Generate a free-form manipulation for the given chart.
+
+        Args:
+            config: Original chart configuration
+            data: The data being visualized
+
+        Returns:
+            FreeFormManipulationRecord with modifications and metadata
+        """
+        # Prepare prompt context
+        data_stats = self._compute_data_stats(data, config)
+        config_summary = self._summarize_config(config)
+
+        prompt = FREEFORM_MANIPULATION_PROMPT.format(
+            chart_type=config.chart_type,
+            title=config.title or "Untitled",
+            x_field=config.x_field or "N/A",
+            y_field=config.y_field or "N/A",
+            n_points=len(data),
+            data_stats=json.dumps(data_stats, indent=2),
+            config_summary=json.dumps(config_summary, indent=2),
+        )
+
+        try:
+            response = await self.llm_client.generate_json(
+                prompt=prompt,
+                system_prompt=(
+                    "You are a visualization deception expert. "
+                    "Propose creative chart modifications."
+                ),
+                temperature=self.temperature,
+            )
+            return self._process_response(response, config)
+
+        except Exception as e:
+            logger.warning(f"FreeForm LLM call failed: {e}")
+            return self._fallback_manipulation(config)
+
+    def _process_response(
+        self,
+        response: Dict[str, Any],
+        original_config: ChartConfig,
+    ) -> FreeFormManipulationRecord:
+        """Process LLM response into a FreeFormManipulationRecord."""
+        raw_mods = response.get("config_modifications", [])
+        modifications = []
+
+        for raw in raw_mods:
+            modifications.append(
+                ConfigModification(
+                    field=str(raw.get("field", "")),
+                    value=raw.get("value"),
+                    action=str(raw.get("action", "set")),
+                    reason=str(raw.get("reason", "")),
+                )
+            )
+
+        # Apply modifications through ConfigFieldMapper
+        modified_config, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(original_config, modifications)
+        )
+
+        return FreeFormManipulationRecord(
+            modifications=modifications,
+            intended_deception=str(
+                response.get("intended_deception", "Unknown deception")
+            ),
+            novelty_claim=str(response.get("novelty_claim", "known_combo")),
+            original_config=original_config,
+            modified_config=modified_config,
+            applied_count=applied,
+            rejected_count=rejected,
+            rejection_reasons=reasons,
+        )
+
+    def _fallback_manipulation(
+        self, original_config: ChartConfig
+    ) -> FreeFormManipulationRecord:
+        """Provide a fallback manipulation when LLM fails."""
+        fallback_mods = [
+            ConfigModification(
+                field="aspect_ratio",
+                value=3.0,
+                action="set",
+                reason="Distort aspect ratio to exaggerate trends (fallback)",
+            ),
+        ]
+
+        modified_config, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(original_config, fallback_mods)
+        )
+
+        return FreeFormManipulationRecord(
+            modifications=fallback_mods,
+            intended_deception="Aspect ratio distortion (fallback)",
+            novelty_claim="known_combo",
+            original_config=original_config,
+            modified_config=modified_config,
+            applied_count=applied,
+            rejected_count=rejected,
+            rejection_reasons=reasons,
+        )
+
+    def _compute_data_stats(
+        self, data: pd.DataFrame, config: ChartConfig
+    ) -> Dict[str, Any]:
+        """Compute data statistics for the LLM prompt."""
+        stats: Dict[str, Any] = {
+            "n_rows": len(data),
+            "columns": list(data.columns),
+        }
+
+        numeric_cols = data.select_dtypes(include=["number"]).columns
+        for col in numeric_cols[:5]:  # Limit to 5 columns
+            stats[f"{col}"] = {
+                "min": float(data[col].min()),
+                "max": float(data[col].max()),
+                "mean": round(float(data[col].mean()), 2),
+            }
+
+        return stats
+
+    def _summarize_config(self, config: ChartConfig) -> Dict[str, Any]:
+        """Create a concise config summary for the LLM prompt."""
+        summary: Dict[str, Any] = {
+            "chart_type": config.chart_type,
+            "title": config.title,
+            "aspect_ratio": config.aspect_ratio,
+            "use_3d": config.use_3d,
+        }
+
+        if config.y_axis:
+            summary["y_axis"] = {
+                "min": config.y_axis.min_value,
+                "max": config.y_axis.max_value,
+                "reversed": config.y_axis.reversed,
+                "scale": config.y_axis.scale_type.value,
+                "show_labels": config.y_axis.show_labels,
+            }
+
+        if config.x_axis:
+            summary["x_axis"] = {
+                "min": config.x_axis.min_value,
+                "max": config.x_axis.max_value,
+                "reversed": config.x_axis.reversed,
+                "scale": config.x_axis.scale_type.value,
+            }
+
+        if config.color:
+            summary["color"] = {
+                "scheme": config.color.scheme,
+                "scale_type": config.color.scale_type,
+            }
+
+        return summary
