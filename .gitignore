@@ -142,3 +142,7 @@ temp/
 # Development documentation (personal notes, not for version control)
 docs/development/
 !docs/development/.gitkeep
+
+# Thesis documents (managed separately)
+docs/thesis/
+docs/slides/
