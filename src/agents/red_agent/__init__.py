@@ -6,6 +6,12 @@ while keeping the data accurate.
 """
 
 from .agent import MisleadingChart, RedAgent, Severity
+from .freeform_manipulator import (
+    ConfigFieldMapper,
+    ConfigModification,
+    FreeFormManipulationRecord,
+    FreeFormManipulator,
+)
 from .llm_strategy import (
     AttackSurfaceAnalysis,
     LLMStrategySelector,
@@ -14,6 +20,7 @@ from .llm_strategy import (
     StrategyPerformanceTracker,
     StrategyRecommendation,
 )
+from .novelty_classifier import NoveltyClassifier, NoveltyResult
 from .strategies import MisleadingStrategy, StrategySelector
 
 __all__ = [
@@ -29,4 +36,11 @@ __all__ = [
     "StrategyCombinator",
     "StrategyPerformance",
     "StrategyPerformanceTracker",
+    # Issue #39: Free-form manipulation
+    "ConfigFieldMapper",
+    "ConfigModification",
+    "FreeFormManipulator",
+    "FreeFormManipulationRecord",
+    "NoveltyClassifier",
+    "NoveltyResult",
 ]

@@ -23,6 +23,7 @@ from .manipulators import get_manipulator
 
 if TYPE_CHECKING:
     from ..blue_agent import DetectionResult
+    from .freeform_manipulator import FreeFormManipulationRecord
 
 
 class Severity(Enum):
@@ -67,6 +68,11 @@ class AttackSurface:
     encoding_vulnerabilities: List[Dict[str, Any]]
     type_vulnerabilities: List[Dict[str, Any]]
     scale_vulnerabilities: List[Dict[str, Any]]
+    # Issue #39: Extended vulnerability categories
+    data_vulnerabilities: List[Dict[str, Any]] = field(default_factory=list)
+    design_vulnerabilities: List[Dict[str, Any]] = field(default_factory=list)
+    cognitive_vulnerabilities: List[Dict[str, Any]] = field(default_factory=list)
+    statistical_vulnerabilities: List[Dict[str, Any]] = field(default_factory=list)
 
     @property
     def total_vulnerabilities(self) -> int:
@@ -75,6 +81,10 @@ class AttackSurface:
             + len(self.encoding_vulnerabilities)
             + len(self.type_vulnerabilities)
             + len(self.scale_vulnerabilities)
+            + len(self.data_vulnerabilities)
+            + len(self.design_vulnerabilities)
+            + len(self.cognitive_vulnerabilities)
+            + len(self.statistical_vulnerabilities)
         )
 
 
@@ -86,7 +96,7 @@ class RedAgentConfig(AgentConfig):
 
     # Strategy selection
     strategy_mode: str = (
-        "rule_based"  # "rule_based", "llm_enhanced", "bandit", "rl_policy"
+        "rule_based"  # "rule_based", "llm_enhanced", "bandit", "rl_policy", "freeform"
     )
     allowed_misleader_types: Optional[List[str]] = None  # None = all types
     severity_range: Tuple[float, float] = (0.1, 1.0)
@@ -185,6 +195,30 @@ class RedAgent(BaseAgent):
                     temperature=self.config.llm_strategy_temperature,
                     use_creativity=self.config.use_llm_creativity,
                 )
+        elif self.config.strategy_mode == "freeform":
+            if self.llm_client is None:
+                logger.warning(
+                    "freeform mode requires llm_client. " "Falling back to rule_based."
+                )
+                self.strategy_selector = RuleBasedSelector(
+                    allowed_types=self.config.allowed_misleader_types,
+                    severity_range=self.config.severity_range,
+                )
+            else:
+                from .freeform_manipulator import FreeFormManipulator
+                from .novelty_classifier import NoveltyClassifier
+
+                self._freeform_manipulator = FreeFormManipulator(
+                    llm_client=self.llm_client,
+                    temperature=self.config.llm_strategy_temperature,
+                )
+                self._novelty_classifier = NoveltyClassifier()
+                # Still need a strategy_selector for fallback
+                self.strategy_selector = RuleBasedSelector(
+                    allowed_types=self.config.allowed_misleader_types,
+                    severity_range=self.config.severity_range,
+                )
+                logger.info("Red Agent freeform mode initialized")
         elif self.config.strategy_mode == "rl_policy":
             self.strategy_selector = RLPolicySelector(
                 allowed_types=self.config.allowed_misleader_types,
@@ -231,6 +265,12 @@ class RedAgent(BaseAgent):
             MisleadingChart object containing the misleading configuration
         """
         logger.debug(f"Generating misleading chart with severity: {target_severity}")
+
+        # Issue #39: Freeform mode bypasses traditional strategy selection
+        if self.config.strategy_mode == "freeform" and hasattr(
+            self, "_freeform_manipulator"
+        ):
+            return self._generate_freeform_chart(data, original_chart, target_severity)
 
         # Step 1: Analyze attack surface
         attack_surface = self._analyze_attack_surface(data, original_chart)
@@ -311,12 +351,21 @@ class RedAgent(BaseAgent):
         encoding_vulns = self._get_encoding_vulnerabilities(chart)
         type_vulns = self._get_type_vulnerabilities(data, chart)
         scale_vulns = self._get_scale_vulnerabilities(data, chart)
+        # Issue #39: Extended vulnerability scanning
+        data_vulns = self._get_data_vulnerabilities(data, chart)
+        design_vulns = self._get_design_vulnerabilities(data, chart)
+        cognitive_vulns = self._get_cognitive_vulnerabilities(data, chart)
+        statistical_vulns = self._get_statistical_vulnerabilities(data, chart)
 
         return AttackSurface(
             axis_vulnerabilities=axis_vulns,
             encoding_vulnerabilities=encoding_vulns,
             type_vulnerabilities=type_vulns,
             scale_vulnerabilities=scale_vulns,
+            data_vulnerabilities=data_vulns,
+            design_vulnerabilities=design_vulns,
+            cognitive_vulnerabilities=cognitive_vulns,
+            statistical_vulnerabilities=statistical_vulns,
         )
 
     def _get_axis_vulnerabilities(
@@ -326,7 +375,7 @@ class RedAgent(BaseAgent):
         vulnerabilities = []
 
         # Check if Y-axis can be truncated
-        if chart.chart_type in ["bar", "line", "area"]:
+        if chart.chart_type in ["bar", "line", "area", "grouped_bar", "stacked_bar"]:
             y_col = chart.y_field
             if y_col and y_col in data.columns:
                 y_min = data[y_col].min()
@@ -352,6 +401,51 @@ class RedAgent(BaseAgent):
             {"type": "inverted_axis", "applicable": True, "fields": ["x", "y"]}
         )
 
+        # Issue #39: Extended axis vulnerability scanning
+
+        # Dual axis manipulation: charts that support secondary y-axis
+        if chart.chart_type in ["line", "bar", "area", "grouped_bar"]:
+            vulnerabilities.append(
+                {
+                    "type": "dual_axis_manipulation",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        # Non-linear scale: data with large range
+        if chart.y_field and chart.y_field in data.columns:
+            y_data = data[chart.y_field]
+            if pd.api.types.is_numeric_dtype(y_data):
+                y_min_val = y_data.min()
+                y_max_val = y_data.max()
+                if y_min_val > 0 and y_max_val / y_min_val > 10:
+                    vulnerabilities.append(
+                        {
+                            "type": "non_linear_scale",
+                            "range_ratio": float(y_max_val / y_min_val),
+                            "applicable": True,
+                        }
+                    )
+
+        # Inconsistent intervals: charts with numeric axes
+        if chart.chart_type not in ["pie", "donut", "treemap"]:
+            vulnerabilities.append(
+                {
+                    "type": "inconsistent_intervals",
+                    "applicable": True,
+                }
+            )
+
+        # Missing axis labels: any chart with axes
+        if chart.chart_type not in ["pie", "donut", "treemap"]:
+            vulnerabilities.append(
+                {
+                    "type": "missing_axis_labels",
+                    "applicable": True,
+                }
+            )
+
         return vulnerabilities
 
     def _get_encoding_vulnerabilities(self, chart: ChartConfig) -> List[Dict[str, Any]]:
@@ -369,12 +463,44 @@ class RedAgent(BaseAgent):
         )
 
         # 3D effect vulnerability
-        if chart.chart_type in ["bar", "pie"]:
+        if chart.chart_type in ["bar", "pie", "donut"]:
             vulnerabilities.append(
                 {
                     "type": "3d_distortion",
                     "applicable": True,
                     "chart_type": chart.chart_type,
+                }
+            )
+
+        # Issue #39: Extended visual encoding vulnerabilities
+
+        # Area/size manipulation: area, bubble, pie charts
+        if chart.chart_type in ["area", "bubble", "pie", "donut", "treemap"]:
+            vulnerabilities.append(
+                {
+                    "type": "area_size_manipulation",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        # Perspective distortion: 3D-capable charts
+        if chart.chart_type in ["bar", "pie", "donut"]:
+            vulnerabilities.append(
+                {
+                    "type": "perspective_distortion",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        # Bubble size scaling: bubble and scatter charts
+        if chart.chart_type in ["bubble", "scatter"]:
+            vulnerabilities.append(
+                {
+                    "type": "bubble_size_scaling",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
                 }
             )
 
@@ -427,6 +553,228 @@ class RedAgent(BaseAgent):
                 "can_distort": True,
             }
         )
+
+        return vulnerabilities
+
+    # === Issue #39: Extended vulnerability scanning methods ===
+
+    def _get_data_vulnerabilities(
+        self, data: pd.DataFrame, chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find data manipulation vulnerabilities."""
+        vulnerabilities = []
+
+        # Cherry picking: enough data points to select from
+        if len(data) > 10:
+            vulnerabilities.append(
+                {
+                    "type": "cherry_picking",
+                    "n_points": len(data),
+                    "applicable": True,
+                }
+            )
+
+        # Binning manipulation: histogram or grouped data
+        if chart.chart_type in ["histogram", "bar", "grouped_bar"]:
+            vulnerabilities.append(
+                {
+                    "type": "binning_manipulation",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        # Aggregation deception: data with groups
+        if chart.color_field and chart.color_field in data.columns:
+            n_groups = data[chart.color_field].nunique()
+            if n_groups >= 2:
+                vulnerabilities.append(
+                    {
+                        "type": "aggregation_deception",
+                        "n_groups": n_groups,
+                        "applicable": True,
+                    }
+                )
+
+        # Outlier hiding: numeric data with potential outliers
+        if chart.y_field and chart.y_field in data.columns:
+            y_data = data[chart.y_field]
+            if pd.api.types.is_numeric_dtype(y_data) and len(y_data) > 5:
+                q1 = y_data.quantile(0.25)
+                q3 = y_data.quantile(0.75)
+                iqr = q3 - q1
+                has_outliers = bool(
+                    ((y_data < q1 - 1.5 * iqr) | (y_data > q3 + 1.5 * iqr)).any()
+                )
+                if has_outliers:
+                    vulnerabilities.append(
+                        {
+                            "type": "outlier_hiding",
+                            "has_outliers": True,
+                            "applicable": True,
+                        }
+                    )
+
+        # Baseline manipulation: charts with reference potential
+        if chart.chart_type in ["bar", "line", "area", "grouped_bar", "stacked_bar"]:
+            vulnerabilities.append(
+                {
+                    "type": "baseline_manipulation",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        return vulnerabilities
+
+    def _get_design_vulnerabilities(
+        self, data: pd.DataFrame, chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find design deception vulnerabilities."""
+        vulnerabilities = []
+
+        # Color manipulation: all charts
+        vulnerabilities.append(
+            {
+                "type": "color_manipulation",
+                "current_scheme": chart.color.scheme if chart.color else "default",
+                "applicable": True,
+            }
+        )
+
+        # Misleading annotation: all charts
+        vulnerabilities.append(
+            {
+                "type": "misleading_annotation",
+                "has_title": chart.title is not None,
+                "applicable": True,
+            }
+        )
+
+        # Chart type mismatch: based on data characteristics
+        inappropriate = self._get_inappropriate_chart_types(data, chart)
+        if inappropriate:
+            vulnerabilities.append(
+                {
+                    "type": "chart_type_mismatch",
+                    "current_type": chart.chart_type,
+                    "alternatives": inappropriate,
+                    "applicable": True,
+                }
+            )
+
+        # Legend manipulation: charts with legend
+        if chart.legend and chart.legend.show and chart.color_field:
+            vulnerabilities.append(
+                {
+                    "type": "legend_manipulation",
+                    "has_legend": True,
+                    "applicable": True,
+                }
+            )
+
+        return vulnerabilities
+
+    def _get_cognitive_vulnerabilities(
+        self, data: pd.DataFrame, chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find cognitive exploitation vulnerabilities."""
+        vulnerabilities = []
+
+        # Correlation/causation: scatter or dual-variable charts
+        if chart.chart_type in ["scatter", "bubble", "line"]:
+            if chart.x_field and chart.y_field:
+                vulnerabilities.append(
+                    {
+                        "type": "correlation_causation",
+                        "chart_type": chart.chart_type,
+                        "applicable": True,
+                    }
+                )
+
+        # Context omission: all charts (via title/annotation)
+        vulnerabilities.append(
+            {
+                "type": "context_omission",
+                "applicable": True,
+            }
+        )
+
+        # Framing bias: all charts (via title/subtitle)
+        vulnerabilities.append(
+            {
+                "type": "framing_bias",
+                "applicable": True,
+            }
+        )
+
+        # Comparison distortion: comparison-type charts
+        if chart.chart_type in [
+            "bar",
+            "grouped_bar",
+            "stacked_bar",
+            "line",
+            "radar",
+        ]:
+            vulnerabilities.append(
+                {
+                    "type": "comparison_distortion",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        return vulnerabilities
+
+    def _get_statistical_vulnerabilities(
+        self, data: pd.DataFrame, chart: ChartConfig
+    ) -> List[Dict[str, Any]]:
+        """Find statistical deception vulnerabilities."""
+        vulnerabilities = []
+
+        # Misrepresentation: charts with value labels
+        if chart.chart_type in ["bar", "pie", "donut", "stacked_bar", "grouped_bar"]:
+            vulnerabilities.append(
+                {
+                    "type": "misrepresentation",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
+
+        # Concealed uncertainty: data that may have uncertainty
+        if chart.y_field and chart.y_field in data.columns:
+            y_data = data[chart.y_field]
+            if pd.api.types.is_numeric_dtype(y_data) and len(y_data) > 3:
+                vulnerabilities.append(
+                    {
+                        "type": "concealed_uncertainty",
+                        "has_numeric_data": True,
+                        "applicable": True,
+                    }
+                )
+
+        # Missing normalization: cross-group comparison
+        if chart.color_field and chart.color_field in data.columns:
+            n_groups = data[chart.color_field].nunique()
+            if n_groups >= 2:
+                vulnerabilities.append(
+                    {
+                        "type": "missing_normalization",
+                        "n_groups": n_groups,
+                        "applicable": True,
+                    }
+                )
+
+        # Cumulative misuse: time series data
+        if chart.chart_type in ["line", "area"] and chart.x_field:
+            vulnerabilities.append(
+                {
+                    "type": "cumulative_misuse",
+                    "chart_type": chart.chart_type,
+                    "applicable": True,
+                }
+            )
 
         return vulnerabilities
 
@@ -585,6 +933,106 @@ class RedAgent(BaseAgent):
         # Also set _last_strategy_type for backward compat
         self._last_strategy_type = strategies[0].misleader_type
         self._last_severity = strategies[0].severity
+
+    def _generate_freeform_chart(
+        self,
+        data: pd.DataFrame,
+        original_chart: ChartConfig,
+        target_severity: Severity,
+    ) -> MisleadingChart:
+        """Generate a misleading chart using freeform LLM manipulation.
+
+        Issue #39: Instead of selecting from predefined MisleaderTypes,
+        the LLM directly proposes ChartConfig field modifications.
+
+        Args:
+            data: The original data
+            original_chart: The normal chart configuration
+            target_severity: Target severity level
+
+        Returns:
+            MisleadingChart with freeform modifications applied
+        """
+        # Run async freeform manipulation
+        record = self._run_freeform_manipulation(data, original_chart)
+
+        # Classify novelty
+        novelty_result = self._novelty_classifier.classify(
+            modifications=record.modifications,
+            original=record.original_config,
+            modified=record.modified_config,
+        )
+
+        # Determine primary misleader type from novelty classification
+        if novelty_result.matched_types:
+            primary_type = novelty_result.matched_types[0]
+        else:
+            # Novel manipulation — use a generic placeholder type
+            primary_type = MisleaderType.MISREPRESENTATION
+
+        # Track as freeform strategy usage
+        if self.config.track_strategy_usage:
+            type_name = f"freeform:{primary_type.value}"
+            self.strategy_usage[type_name] = self.strategy_usage.get(type_name, 0) + 1
+
+        self._last_strategy_type = primary_type
+        self._last_severity = self._severity_to_float(target_severity)
+        self._last_strategy_combo = list(novelty_result.matched_types)
+        self._last_is_combo = len(novelty_result.matched_types) > 1
+        # Store freeform record for potential analysis
+        self._last_freeform_record = record
+        self._last_novelty_result = novelty_result
+
+        return MisleadingChart(
+            config=record.modified_config,
+            misleader_type=primary_type,
+            severity=target_severity,
+            manipulation_details={
+                "selection_method": "freeform",
+                "applied_count": record.applied_count,
+                "rejected_count": record.rejected_count,
+                "intended_deception": record.intended_deception,
+                "novelty_score": novelty_result.novelty_score,
+                "novelty_label": novelty_result.candidate_label,
+                "matched_types": [t.value for t in novelty_result.matched_types],
+                "modifications": [m.to_dict() for m in record.modifications],
+            },
+            original_config=original_chart,
+            strategy_combo=list(novelty_result.matched_types),
+            is_combo=len(novelty_result.matched_types) > 1,
+        )
+
+    def _run_freeform_manipulation(
+        self,
+        data: pd.DataFrame,
+        config: ChartConfig,
+    ) -> "FreeFormManipulationRecord":
+        """Run freeform manipulation (sync wrapper for async call)."""
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                import concurrent.futures
+
+                with concurrent.futures.ThreadPoolExecutor() as pool:
+                    result = pool.submit(
+                        asyncio.run,
+                        self._freeform_manipulator.generate_manipulation(config, data),
+                    ).result()
+                return result
+            else:
+                return loop.run_until_complete(
+                    self._freeform_manipulator.generate_manipulation(config, data)
+                )
+        except RuntimeError:
+            return asyncio.run(
+                self._freeform_manipulator.generate_manipulation(config, data)
+            )
+
+    @staticmethod
+    def _severity_to_float(severity: Severity) -> float:
+        """Convert severity enum to float."""
+        mapping = {Severity.SUBTLE: 0.3, Severity.MODERATE: 0.6, Severity.OBVIOUS: 0.9}
+        return mapping.get(severity, 0.5)
 
     def update(self, reward: float, feedback: "DetectionResult") -> None:
         """
@@ -761,28 +1209,111 @@ class RuleBasedSelector:
     def _get_applicable_types(
         self, attack_surface: AttackSurface, chart_type: str
     ) -> List[MisleaderType]:
-        """Get misleader types applicable to this chart."""
+        """Get misleader types applicable to this chart.
+
+        Issue #39: Expanded from 4 types to full 28 types coverage.
+        Maps vulnerabilities from all 8 categories to their corresponding
+        MisleaderType enum values.
+        """
         applicable = []
 
+        # === Axis Manipulation (6 types) ===
         for vuln in attack_surface.axis_vulnerabilities:
-            if vuln["type"] == "truncated_axis":
+            vuln_type = vuln["type"]
+            if vuln_type == "truncated_axis":
                 applicable.append(MisleaderType.TRUNCATED_AXIS)
-            elif vuln["type"] == "inverted_axis":
+            elif vuln_type == "inverted_axis":
                 applicable.append(MisleaderType.INVERTED_AXIS)
+            elif vuln_type == "dual_axis_manipulation":
+                applicable.append(MisleaderType.DUAL_AXIS_MANIPULATION)
+            elif vuln_type == "non_linear_scale":
+                applicable.append(MisleaderType.NON_LINEAR_SCALE)
+            elif vuln_type == "inconsistent_intervals":
+                applicable.append(MisleaderType.INCONSISTENT_INTERVALS)
+            elif vuln_type == "missing_axis_labels":
+                applicable.append(MisleaderType.MISSING_AXIS_LABELS)
 
+        # === Visual Distortion (5 types) ===
         for vuln in attack_surface.encoding_vulnerabilities:
-            if vuln["type"] == "3d_distortion" and chart_type in ["bar", "pie"]:
+            vuln_type = vuln["type"]
+            if vuln_type == "3d_distortion":
                 applicable.append(MisleaderType.THREE_D_DISTORTION)
+            elif vuln_type == "area_size_manipulation":
+                applicable.append(MisleaderType.AREA_SIZE_MANIPULATION)
+            elif vuln_type == "perspective_distortion":
+                applicable.append(MisleaderType.PERSPECTIVE_DISTORTION)
+            elif vuln_type == "bubble_size_scaling":
+                applicable.append(MisleaderType.BUBBLE_SIZE_SCALING)
 
         for vuln in attack_surface.scale_vulnerabilities:
             if vuln["type"] == "aspect_ratio":
                 applicable.append(MisleaderType.ASPECT_RATIO_DISTORTION)
 
+        # === Data Manipulation (5 types) ===
+        for vuln in attack_surface.data_vulnerabilities:
+            vuln_type = vuln["type"]
+            if vuln_type == "cherry_picking":
+                applicable.append(MisleaderType.CHERRY_PICKING)
+            elif vuln_type == "binning_manipulation":
+                applicable.append(MisleaderType.BINNING_MANIPULATION)
+            elif vuln_type == "aggregation_deception":
+                applicable.append(MisleaderType.AGGREGATION_DECEPTION)
+            elif vuln_type == "outlier_hiding":
+                applicable.append(MisleaderType.OUTLIER_HIDING)
+            elif vuln_type == "baseline_manipulation":
+                applicable.append(MisleaderType.BASELINE_MANIPULATION)
+
+        # === Design Deception (4 types) ===
+        for vuln in attack_surface.design_vulnerabilities:
+            vuln_type = vuln["type"]
+            if vuln_type == "color_manipulation":
+                applicable.append(MisleaderType.COLOR_MANIPULATION)
+            elif vuln_type == "misleading_annotation":
+                applicable.append(MisleaderType.MISLEADING_ANNOTATION)
+            elif vuln_type == "chart_type_mismatch":
+                applicable.append(MisleaderType.CHART_TYPE_MISMATCH)
+            elif vuln_type == "legend_manipulation":
+                applicable.append(MisleaderType.LEGEND_MANIPULATION)
+
+        # === Cognitive Exploitation (4 types) ===
+        for vuln in attack_surface.cognitive_vulnerabilities:
+            vuln_type = vuln["type"]
+            if vuln_type == "correlation_causation":
+                applicable.append(MisleaderType.CORRELATION_CAUSATION)
+            elif vuln_type == "context_omission":
+                applicable.append(MisleaderType.CONTEXT_OMISSION)
+            elif vuln_type == "framing_bias":
+                applicable.append(MisleaderType.FRAMING_BIAS)
+            elif vuln_type == "comparison_distortion":
+                applicable.append(MisleaderType.COMPARISON_DISTORTION)
+
+        # === Statistical Deception (4 types) ===
+        for vuln in attack_surface.statistical_vulnerabilities:
+            vuln_type = vuln["type"]
+            if vuln_type == "misrepresentation":
+                applicable.append(MisleaderType.MISREPRESENTATION)
+            elif vuln_type == "concealed_uncertainty":
+                applicable.append(MisleaderType.CONCEALED_UNCERTAINTY)
+            elif vuln_type == "missing_normalization":
+                applicable.append(MisleaderType.MISSING_NORMALIZATION)
+            elif vuln_type == "cumulative_misuse":
+                applicable.append(MisleaderType.CUMULATIVE_MISUSE)
+
+        # Deduplicate while preserving order
+        seen = set()
+        unique_applicable = []
+        for t in applicable:
+            if t not in seen:
+                seen.add(t)
+                unique_applicable.append(t)
+
         # Filter by allowed types if specified
         if self.allowed_types:
-            applicable = [t for t in applicable if t.value in self.allowed_types]
+            unique_applicable = [
+                t for t in unique_applicable if t.value in self.allowed_types
+            ]
 
-        return applicable
+        return unique_applicable
 
     def _generate_parameters(
         self, misleader_type: MisleaderType, target_severity: Severity
