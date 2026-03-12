@@ -32,7 +32,14 @@ from .fusion import (
     SourceWeight,
     create_fusion_engine,
 )
+from .pattern_library import LearnedPattern, PatternLibrary, PatternSignature
 from .reasoner import LLMReasoner, LLMReasonerSync, ReasoningResult
+from .unknown_pattern_detector import (
+    AnomalyResult,
+    ConfigDiff,
+    UnknownPatternDetector,
+    compute_config_diff,
+)
 from .vision_analyzer import (
     LLMVisionAnalyzer,
     LLMVisionAnalyzerSync,
@@ -71,4 +78,12 @@ __all__ = [
     "LLMReasoner",
     "LLMReasonerSync",
     "ReasoningResult",
+    # Unknown pattern detection (Issue #40)
+    "UnknownPatternDetector",
+    "AnomalyResult",
+    "ConfigDiff",
+    "compute_config_diff",
+    "PatternLibrary",
+    "PatternSignature",
+    "LearnedPattern",
 ]

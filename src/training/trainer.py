@@ -845,6 +845,48 @@ class AdversarialTrainer:
             self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, blue_feedback)
 
+            # Unknown pattern detection and adaptation (Issue #40)
+            if (
+                hasattr(self.blue_agent, "_unknown_pattern_detector")
+                and self.blue_agent._unknown_pattern_detector is not None
+                and hasattr(misleading_chart, "config")
+            ):
+                try:
+                    original_config = getattr(
+                        misleading_chart,
+                        "original_config",
+                        getattr(misleading_chart, "_original_config", None),
+                    )
+                    if original_config is None and hasattr(
+                        misleading_chart, "manipulation_details"
+                    ):
+                        original_config = misleading_chart.manipulation_details.get(
+                            "original_config"
+                        )
+
+                    if original_config is not None:
+                        anomaly_result = (
+                            self.blue_agent._unknown_pattern_detector.detect_anomaly(
+                                config=misleading_chart.config,
+                                original_config=original_config,
+                            )
+                        )
+                        # Get source label from Red Agent's freeform record
+                        source_label = ""
+                        if hasattr(misleading_chart, "manipulation_details"):
+                            source_label = misleading_chart.manipulation_details.get(
+                                "novelty_claim", ""
+                            )
+
+                        self.blue_agent._adjust_for_unknown_pattern(
+                            anomaly_result=anomaly_result,
+                            detection_success=detected if actual_misleading else True,
+                            epoch=epoch,
+                            source_label=source_label,
+                        )
+                except Exception as e:
+                    logger.debug(f"Unknown pattern detection skipped: {e}")
+
             total_episodes += 1
 
             # Save sample charts (use bytes, not PIL Image)
@@ -936,6 +978,14 @@ class AdversarialTrainer:
             fusion_weights = self.blue_agent.get_fusion_weight_summary()
             if isinstance(fusion_weights, dict):
                 metrics["blue_fusion_weights"] = fusion_weights
+
+        # Add Pattern Library metrics (Issue #40)
+        if hasattr(self.blue_agent, "get_pattern_library_summary") and callable(
+            getattr(self.blue_agent, "get_pattern_library_summary", None)
+        ):
+            pattern_summary = self.blue_agent.get_pattern_library_summary()
+            if isinstance(pattern_summary, dict) and pattern_summary:
+                metrics["pattern_library"] = pattern_summary
 
         return metrics
 

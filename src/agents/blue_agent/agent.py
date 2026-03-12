@@ -32,7 +32,9 @@ from .fusion import (
     MultiModalFusionEngine,
     create_fusion_engine,
 )
+from .pattern_library import PatternLibrary
 from .reasoner import LLMReasoner, ReasoningResult
+from .unknown_pattern_detector import AnomalyResult, UnknownPatternDetector
 from .vision_analyzer import LLMVisionAnalyzer, VisualAnalysisResult
 
 if TYPE_CHECKING:
@@ -137,6 +139,15 @@ class BlueAgentConfig(AgentConfig):
     fusion_lr: float = 0.05  # EMA learning rate for fusion weights
     min_fusion_weight: float = 0.1  # Minimum weight for any fusion source
 
+    # Unknown pattern detection settings (Issue #40)
+    enable_unknown_pattern_detection: bool = True
+    anomaly_sensitivity_boost: float = (
+        0.05  # How much to lower thresholds on novel attack
+    )
+    unknown_pattern_anomaly_threshold: float = (
+        0.3  # Min anomaly score to trigger recording
+    )
+
 
 class BlueAgent(BaseAgent):
     """
@@ -186,6 +197,14 @@ class BlueAgent(BaseAgent):
             "inverted_axis": 0.7,
             "inappropriate_color": 0.6,
         }
+
+        # Unknown pattern detection (Issue #40)
+        self._unknown_pattern_detector: Optional[UnknownPatternDetector] = None
+        self._pattern_library: Optional[PatternLibrary] = None
+        self._last_anomaly_result: Optional[AnomalyResult] = None
+        if config.enable_unknown_pattern_detection:
+            self._unknown_pattern_detector = UnknownPatternDetector()
+            self._pattern_library = PatternLibrary()
 
         logger.info(f"Blue Agent initialized with mode: {config.default_mode}")
 
@@ -1593,6 +1612,138 @@ class BlueAgent(BaseAgent):
 
         return "Detected issues:\n" + "\n".join(explanations)
 
+    # ========== Unknown Pattern Detection (Issue #40) ==========
+
+    @property
+    def pattern_library(self) -> Optional[PatternLibrary]:
+        """Access the pattern library."""
+        return self._pattern_library
+
+    @property
+    def unknown_pattern_detector(self) -> Optional[UnknownPatternDetector]:
+        """Access the unknown pattern detector."""
+        return self._unknown_pattern_detector
+
+    @property
+    def last_anomaly_result(self) -> Optional[AnomalyResult]:
+        """Get the last anomaly result from detect_with_anomaly()."""
+        return self._last_anomaly_result
+
+    def detect_with_anomaly(
+        self,
+        chart_image: Image.Image,
+        chart_config: Optional["ChartConfig"] = None,
+        original_config: Optional["ChartConfig"] = None,
+        data: Optional[pd.DataFrame] = None,
+        mode: Optional[DetectionMode] = None,
+    ) -> DetectionResult:
+        """Detect misleading elements with unknown pattern analysis.
+
+        Extends the standard detect() by also running UnknownPatternDetector
+        when both chart_config and original_config are available.
+
+        Args:
+            chart_image: The chart image to analyze
+            chart_config: Modified chart configuration
+            original_config: Original chart configuration (before manipulation)
+            data: Original data (optional, for white box)
+            mode: Detection mode
+
+        Returns:
+            DetectionResult with findings (also stores anomaly result internally)
+        """
+        # Run standard detection
+        result = self.detect(chart_image, chart_config, data, mode)
+
+        # Run anomaly detection if both configs are available
+        self._last_anomaly_result = None
+        if (
+            self._unknown_pattern_detector is not None
+            and chart_config is not None
+            and original_config is not None
+        ):
+            anomaly_result = self._unknown_pattern_detector.detect_anomaly(
+                config=chart_config,
+                original_config=original_config,
+            )
+            self._last_anomaly_result = anomaly_result
+
+            # Get sensitivity boost from pattern library
+            if (
+                self._pattern_library is not None
+                and anomaly_result.has_unknown_patterns
+            ):
+                from .unknown_pattern_detector import compute_config_diff
+
+                diffs = compute_config_diff(original_config, chart_config)
+                boost = self._pattern_library.get_sensitivity_boost(diffs)
+                if boost > 0 and not result.is_misleading:
+                    # Apply sensitivity boost: lower effective threshold
+                    boosted_confidence = result.confidence + boost
+                    if boosted_confidence >= self.config.confidence_threshold:
+                        result = DetectionResult(
+                            is_misleading=True,
+                            confidence=boosted_confidence,
+                            issues=result.issues,
+                            explanation=(
+                                result.explanation
+                                + f"\n[Anomaly boost: +{boost:.3f} from pattern history]"
+                            ),
+                            detection_mode=result.detection_mode,
+                        )
+                        logger.debug(f"Anomaly sensitivity boost applied: +{boost:.3f}")
+
+        return result
+
+    def _adjust_for_unknown_pattern(
+        self,
+        anomaly_result: AnomalyResult,
+        detection_success: bool,
+        epoch: int = 0,
+        source_label: str = "",
+    ) -> None:
+        """Adjust detection strategy based on unknown pattern encounter.
+
+        Called by the training loop after each episode where anomaly detection ran.
+
+        Args:
+            anomaly_result: The anomaly detection result
+            detection_success: Whether Blue Agent successfully detected the attack
+            epoch: Current training epoch
+            source_label: Label from NoveltyClassifier
+        """
+        if anomaly_result.anomaly_score < self.config.unknown_pattern_anomaly_threshold:
+            return
+
+        # Record pattern in library
+        if self._pattern_library is not None:
+            self._pattern_library.record_new_pattern(
+                config_diffs=anomaly_result.unmatched_diffs,
+                detection_success=detection_success,
+                anomaly_score=anomaly_result.anomaly_score,
+                epoch=epoch,
+                source_label=source_label,
+            )
+
+        if not detection_success and anomaly_result.anomaly_score > 0.5:
+            # Detection failed + high anomaly = novel attack succeeded
+            # → Globally lower thresholds to increase sensitivity
+            boost = self.config.anomaly_sensitivity_boost
+            for key in self.thresholds:
+                old = self.thresholds[key]
+                self.thresholds[key] = max(0.1, old - boost)
+            logger.info(
+                f"Unknown pattern missed (anomaly={anomaly_result.anomaly_score:.3f}): "
+                f"global thresholds lowered by {boost}"
+            )
+
+        elif detection_success and anomaly_result.anomaly_score > 0.5:
+            # Detection succeeded + high anomaly = successfully defended novel attack
+            logger.info(
+                f"Unknown pattern detected (anomaly={anomaly_result.anomaly_score:.3f}): "
+                f"pattern recorded as detectable"
+            )
+
     def update(self, reward: float, feedback: Any) -> None:
         """
         Update agent based on feedback.
@@ -1755,16 +1906,20 @@ class BlueAgent(BaseAgent):
         )
 
     def _get_model_state(self) -> Dict[str, Any]:
-        """Get model state for checkpointing (thresholds + fusion weights)."""
-        return {
+        """Get model state for checkpointing (thresholds + fusion weights + patterns)."""
+        state = {
             "thresholds": dict(self.thresholds),
             "fusion_visual_weight": self.config.fusion_visual_weight,
             "fusion_config_weight": self.config.fusion_config_weight,
             "fusion_data_weight": self.config.fusion_data_weight,
         }
+        # Include pattern library state
+        if self._pattern_library is not None:
+            state["pattern_library"] = self._pattern_library.get_state()
+        return state
 
     def _load_model_state(self, state: Dict[str, Any]) -> None:
-        """Load model state from checkpoint (thresholds + fusion weights)."""
+        """Load model state from checkpoint (thresholds + fusion weights + patterns)."""
         if "thresholds" in state:
             self.thresholds.update(state["thresholds"])
             logger.info(f"Loaded {len(state['thresholds'])} thresholds from checkpoint")
@@ -1784,6 +1939,11 @@ class BlueAgent(BaseAgent):
             self._fusion_engine.data_weight = self.config.fusion_data_weight
             logger.info("Fusion engine weights restored from checkpoint")
 
+        # Restore pattern library state
+        if "pattern_library" in state and self._pattern_library is not None:
+            self._pattern_library.load_state(state["pattern_library"])
+            logger.info("Pattern library restored from checkpoint")
+
     def get_threshold_summary(self) -> Dict[str, float]:
         """Get current detection thresholds for logging."""
         return dict(self.thresholds)
@@ -1795,6 +1955,12 @@ class BlueAgent(BaseAgent):
             "config": self.config.fusion_config_weight,
             "data": self.config.fusion_data_weight,
         }
+
+    def get_pattern_library_summary(self) -> Dict[str, Any]:
+        """Get pattern library summary for logging."""
+        if self._pattern_library is None:
+            return {}
+        return self._pattern_library.get_summary()
 
     def evaluate(
         self,
