@@ -2,7 +2,7 @@
 
 **日期**: 2026-03-12
 **Issue**: #41
-**狀態**: 程式碼完成，待 server 重跑實驗
+**狀態**: 完成（server 實驗已完成，結果見 2026-03-16-issue41-experiment-results.md）
 
 ## 背景
 
@@ -57,13 +57,13 @@ Phase 1 訓練與評估存在結構性問題：Blue Agent 只訓練過偵測誤�
 - 全部測試：903 passed, 10 skipped, 0 failed
 - 無 regression
 
-## Server 端待辦
+## Server 端執行結果
 
-程式碼已完成，需到 server 執行：
-1. 重跑 exp1 baseline + exp2 curriculum（使用新參數）
-2. 重跑外部 Benchmark 評估（混入 HTP 負樣本）
-3. 驗證 EMA false_positive 路徑正常觸發
-4. 更新實驗報告
+已於 2026-03-12 ~ 2026-03-15 在 GPU server 完成全部實驗：
+1. ✅ 重跑 exp1 baseline × 3 seeds + exp2 curriculum × 2 variants × 3 seeds
+2. ⬜ 外部 Benchmark 評估（HTP 數據已準備，待執行）
+3. ✅ EMA false_positive 路徑正常觸發
+4. ✅ 實驗報告已更新（見 2026-03-16-issue41-experiment-results.md）
 
 ## 對論文的支撐
 

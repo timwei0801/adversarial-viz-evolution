@@ -64,3 +64,27 @@
 - **描述**: `BaseAgent.load_checkpoint()` 使用 `AgentConfig.from_dict()` 還原 config，但此方法只建立 base class `AgentConfig` 實例，導致 subclass（如 `BlueAgentConfig`）的特有欄位（`fusion_visual_weight`、`confidence_threshold` 等）在載入 checkpoint 後丟失為預設值。後續存取這些欄位時會引發 `AttributeError`。
 - **修復**: 將 `AgentConfig.from_dict(checkpoint["config"])` 改為 `type(self.config).from_dict(checkpoint["config"])`，使用實際 config subclass 來還原。
 - **根因**: 原始設計未考慮 `AgentConfig` 有多個 subclass（`BlueAgentConfig`、`RedAgentConfig` 等）。
+
+## Issue #41 - Phase 1 負樣本修正與實驗重跑 (2026-03-16)
+
+### KI-008: Blue Agent Accuracy ~56%（接近隨機猜測）
+
+- **發現時間**: Issue #41 修正後 server 重跑實驗
+- **嚴重度**: Critical（影響論文核心假說）
+- **狀態**: 待開新 issue 處理
+- **描述**: Issue #41 修正了 Precision 永遠 = 1.0 的虛假指標問題（訓練從未包含正常圖表，導致 FP = 0）。修正後的真實指標顯示 Blue Agent accuracy 只有 ~56%，遠低於修正前報告的 94%。
+- **實驗數據**:
+  - Exp1 baseline (3-seed avg): Accuracy 0.560, Precision 0.560, Recall 0.745, F1 0.639
+  - Exp2 with_curriculum (3-seed avg): Accuracy 0.547, Precision 0.533, Recall 0.767, F1 0.639
+  - Exp2 without_curriculum (3-seed avg): Accuracy 0.553, Precision 0.568, Recall 0.759, F1 0.649
+  - 三組實驗差異不大，curriculum 效果不明顯
+  - Curriculum 始終卡在 Level 1
+- **影響**:
+  - 論文 H1（Blue Agent 超越 GPT-4V）目前無法支撐
+  - 56% accuracy 接近隨機猜測，需要顯著改善
+- **可能原因**:
+  1. LLM 推理能力瓶頸（qwen2.5:14b 對視覺化誤導理解力不足）
+  2. LLM-based agent 訓練信號太弱（無法直接梯度更新）
+  3. 負樣本多樣性不足（只有簡單 bar chart）
+  4. Prompt 設計可能需要優化
+- **建議**: 開新 issue 進行系統性分析與改善

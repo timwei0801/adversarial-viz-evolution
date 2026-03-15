@@ -23,13 +23,14 @@ variants:
 
 # Reproducibility (Issue #32)
 reproducibility:
-  seeds: [42, 123, 456, 789, 1024]
+  seeds: [42, 123, 456]
   deterministic: true
 
 # Common training settings (shared by both variants)
 training:
-  phase1_epochs: 200
-  phase1_episodes_per_epoch: 50
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
   batch_size: 32
   checkpoint_frequency: 10
   eval_frequency: 5
@@ -57,7 +58,7 @@ curriculum:
     4: 0.40
     5: 0.35
 
-  advance_patience: 3
+  advance_patience: 5
   regress_patience: 2
   min_epochs_per_level: 5
 

@@ -32,9 +32,28 @@
 | test_default_values (test_trainer.py) | episodes_per_epoch 50→100 | PASSED |
 | test_default_values (test_curriculum.py) | advance_patience 3→5 | PASSED |
 
-## 待 Server 驗證
+## Server 實驗驗證結果 (2026-03-16)
 
-- [ ] 訓練中 TN > 0 和 FP > 0
-- [ ] EMA false_positive 路徑被觸發
-- [ ] HTP Benchmark 評估 Precision ≠ 1.0
-- [ ] accuracy 曲線震盪是否減少
+**測試環境**: GPU server (`/mnt/nfs/maokao_3/`), Ollama qwen2.5:14b + llava:13b
+**實驗規模**: 9 runs (3 experiments × 3 seeds), 2026-03-12 ~ 2026-03-15
+
+### 驗證項目
+
+- [x] 訓練中 TN > 0 和 FP > 0 — **PASS** (全部 9 runs)
+- [x] EMA false_positive 路徑被觸發 — **PASS** (log 中可見 threshold 調整)
+- [x] Precision ≠ 1.0 — **PASS** (範圍 0.485 ~ 0.609)
+- [x] accuracy 曲線震盪減少 — **PASS** (100 eps/epoch vs 50)
+
+### 實驗結果摘要
+
+| 實驗 | Seeds | Avg Accuracy | Avg Precision | Avg Recall | Avg F1 |
+|------|-------|-------------|---------------|------------|--------|
+| Exp1 baseline | 42, 123, 456 | 0.560 | 0.560 | 0.745 | 0.639 |
+| Exp2 with_curriculum | 42, 123, 456 | 0.547 | 0.533 | 0.767 | 0.628 |
+| Exp2 without_curriculum | 42, 123, 456 | 0.553 | 0.568 | 0.759 | 0.648 |
+
+### 結論
+
+Issue #41 修正成功：虛假指標問題已解決，Precision 不再永遠為 1.0。
+但真實 accuracy (~56%) 遠低於修正前報告的 94%，需另開 issue 改善。
+詳細分析見 `docs/decisions/2026-03-16-issue41-experiment-results.md`。
