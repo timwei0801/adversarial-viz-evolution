@@ -71,7 +71,7 @@ class TestCurriculumConfig:
         assert config.num_levels == 5
         assert config.epochs_per_level == 20
         assert config.min_epochs_per_level == 5
-        assert config.advance_patience == 3
+        assert config.advance_patience == 5  # Issue #41: 3→5
         assert config.regress_patience == 2
 
     def test_level_thresholds(self):

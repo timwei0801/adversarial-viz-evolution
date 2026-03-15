@@ -159,7 +159,7 @@ class TestTrainerConfig:
         config = TrainerConfig()
 
         assert config.phase1_epochs == 100
-        assert config.phase1_episodes_per_epoch == 50
+        assert config.phase1_episodes_per_epoch == 100  # Issue #41: 50→100
         assert config.phase2_epochs == 50
         assert config.use_wandb is True
         assert config.wandb_project == "adversarial-viz-evolution"
@@ -691,6 +691,200 @@ class TestCurriculumIntegration:
 
         assert len(level3_misleaders) >= len(level1_misleaders)
         assert len(level5_misleaders) >= len(level3_misleaders)
+
+
+# ========== Issue #41: Negative Sample Tests ==========
+
+
+class TestNegativeSamples:
+    """Tests for Issue #41 negative sample training logic."""
+
+    def test_negative_sample_ratio_config(self):
+        """Test negative_sample_ratio default and custom values."""
+        config = TrainerConfig()
+        assert config.negative_sample_ratio == 0.2
+
+        config = TrainerConfig(negative_sample_ratio=0.3)
+        assert config.negative_sample_ratio == 0.3
+
+    def test_negative_sample_ratio_zero(self):
+        """Test that ratio=0 disables negative samples (backward compatible)."""
+        config = TrainerConfig(negative_sample_ratio=0.0)
+        assert config.negative_sample_ratio == 0.0
+
+    @patch("src.training.trainer.render_chart")
+    def test_negative_samples_produce_tn_or_fp(
+        self,
+        mock_render,
+        trainer_config,
+        small_dataset,
+        mock_red_agent,
+        mock_blue_agent,
+        mock_render_result,
+    ):
+        """Test that negative samples produce TN or FP (not TP/FN)."""
+        mock_render.return_value = mock_render_result
+
+        # Force all episodes to be negative samples
+        trainer_config.negative_sample_ratio = 1.0
+        trainer_config.phase1_episodes_per_epoch = 10
+
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=mock_red_agent,
+            blue_agent=mock_blue_agent,
+        )
+
+        results = trainer._run_phase1_epoch(small_dataset, curriculum_level=1, epoch=0)
+
+        assert results["total_episodes"] > 0
+        # With ratio=1.0, all episodes are negative samples
+        # So TP and FN should be 0 (no misleading charts)
+        assert results["true_positives"] == 0
+        assert results["false_negatives"] == 0
+        # Should have either TN or FP (depending on Blue Agent behavior)
+        assert results["true_negatives"] + results["false_positives"] > 0
+
+    @patch("src.training.trainer.render_chart")
+    def test_negative_samples_blue_always_detects_gets_fp(
+        self,
+        mock_render,
+        trainer_config,
+        small_dataset,
+        mock_red_agent,
+        mock_render_result,
+    ):
+        """Blue Agent that always says 'misleading' should get FP on negative samples."""
+        mock_render.return_value = mock_render_result
+
+        # Blue Agent always detects misleading
+        blue_agent = MagicMock()
+        blue_agent.get_metrics.return_value = {}
+
+        def always_detect(**kwargs):
+            return DetectionResult(
+                is_misleading=True,
+                confidence=0.9,
+                issues=[],
+                detection_mode=DetectionMode.COMPREHENSIVE,
+            )
+
+        blue_agent.detect.side_effect = always_detect
+
+        trainer_config.negative_sample_ratio = 1.0
+        trainer_config.phase1_episodes_per_epoch = 5
+
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=mock_red_agent,
+            blue_agent=blue_agent,
+        )
+
+        results = trainer._run_phase1_epoch(small_dataset, curriculum_level=1, epoch=0)
+
+        # All negative samples flagged as misleading → all FP
+        assert results["false_positives"] == results["total_episodes"]
+        assert results["true_negatives"] == 0
+
+    @patch("src.training.trainer.render_chart")
+    def test_negative_samples_blue_never_detects_gets_tn(
+        self,
+        mock_render,
+        trainer_config,
+        small_dataset,
+        mock_red_agent,
+        mock_render_result,
+    ):
+        """Blue Agent that never detects should get TN on negative samples."""
+        mock_render.return_value = mock_render_result
+
+        # Blue Agent never detects misleading
+        blue_agent = MagicMock()
+        blue_agent.get_metrics.return_value = {}
+
+        def never_detect(**kwargs):
+            return DetectionResult(
+                is_misleading=False,
+                confidence=0.1,
+                issues=[],
+                detection_mode=DetectionMode.COMPREHENSIVE,
+            )
+
+        blue_agent.detect.side_effect = never_detect
+
+        trainer_config.negative_sample_ratio = 1.0
+        trainer_config.phase1_episodes_per_epoch = 5
+
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=mock_red_agent,
+            blue_agent=blue_agent,
+        )
+
+        results = trainer._run_phase1_epoch(small_dataset, curriculum_level=1, epoch=0)
+
+        # All negative samples not flagged → all TN
+        assert results["true_negatives"] == results["total_episodes"]
+        assert results["false_positives"] == 0
+
+    @patch("src.training.trainer.render_chart")
+    def test_negative_samples_no_red_agent_update(
+        self,
+        mock_render,
+        trainer_config,
+        small_dataset,
+        mock_red_agent,
+        mock_blue_agent,
+        mock_render_result,
+    ):
+        """Red Agent should NOT be updated during negative sample episodes."""
+        mock_render.return_value = mock_render_result
+
+        trainer_config.negative_sample_ratio = 1.0
+        trainer_config.phase1_episodes_per_epoch = 5
+
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=mock_red_agent,
+            blue_agent=mock_blue_agent,
+        )
+
+        mock_red_agent.update.reset_mock()
+        trainer._run_phase1_epoch(small_dataset, curriculum_level=1, epoch=0)
+
+        # Red Agent should NOT be called during negative samples
+        mock_red_agent.update.assert_not_called()
+        # But Blue Agent should be updated
+        assert mock_blue_agent.update.call_count > 0
+
+    @patch("src.training.trainer.render_chart")
+    def test_mixed_positive_negative_samples(
+        self,
+        mock_render,
+        trainer_config,
+        small_dataset,
+        mock_red_agent,
+        mock_blue_agent,
+        mock_render_result,
+    ):
+        """Test that F1 and negative_sample_ratio appear in metrics."""
+        mock_render.return_value = mock_render_result
+
+        trainer_config.negative_sample_ratio = 0.5
+        trainer_config.phase1_episodes_per_epoch = 20
+
+        trainer = AdversarialTrainer(
+            config=trainer_config,
+            red_agent=mock_red_agent,
+            blue_agent=mock_blue_agent,
+        )
+
+        results = trainer._run_phase1_epoch(small_dataset, curriculum_level=1, epoch=0)
+
+        assert "blue_f1" in results
+        assert "negative_sample_ratio" in results
+        assert results["negative_sample_ratio"] == 0.5
+        assert results["total_episodes"] > 0
 
 
 if __name__ == "__main__":

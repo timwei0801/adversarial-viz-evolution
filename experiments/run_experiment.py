@@ -197,6 +197,7 @@ class ExperimentRunner:
             blue_confidence_bonus=reward.get("blue_confidence_bonus", 0.1),
             blue_false_positive_penalty=reward.get("blue_false_positive_penalty", 0.3),
             blue_detection_mode=training.get("blue_detection_mode", "comprehensive"),
+            negative_sample_ratio=training.get("negative_sample_ratio", 0.2),
             seed=seed,
         )
 

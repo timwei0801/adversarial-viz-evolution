@@ -114,7 +114,9 @@ class CurriculumConfig:
     performance_window: int = 5
 
     # Consecutive epochs needed for transition
-    advance_patience: int = 3  # Need 3 consecutive good epochs to advance
+    advance_patience: int = (
+        5  # Issue #41: 3→5 to prevent premature curriculum advancement
+    )
     regress_patience: int = 2  # Need 2 consecutive bad epochs to regress
 
     # Legacy compatibility
