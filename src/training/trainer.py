@@ -32,6 +32,8 @@ from .curriculum import (
     CurriculumScheduler,
     LevelTransition,
 )
+from .episode_collector import EpisodeCollector, EpisodeCollectorConfig
+from .lora_finetuner import LoRAConfig, LoRAFineTuner
 from .reward import RewardCalculator, RewardConfig
 
 if TYPE_CHECKING:
@@ -99,6 +101,13 @@ class TrainerConfig:
     render_dpi: int = 150
     save_sample_charts: bool = True
     sample_charts_per_epoch: int = 5
+
+    # LoRA fine-tuning settings (Issue #46)
+    enable_lora_finetune: bool = False  # Enable LoRA fine-tuning in training loop
+    lora_config: LoRAConfig = field(default_factory=LoRAConfig)
+    episode_collector_config: EpisodeCollectorConfig = field(
+        default_factory=EpisodeCollectorConfig
+    )
 
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
@@ -389,6 +398,19 @@ class AdversarialTrainer:
         # Callbacks
         self.callbacks: List[Callable] = []
 
+        # LoRA fine-tuning components (Issue #46)
+        self.episode_collector: Optional[EpisodeCollector] = None
+        self.lora_finetuner: Optional[LoRAFineTuner] = None
+        if self.config.enable_lora_finetune:
+            self.episode_collector = EpisodeCollector(
+                self.config.episode_collector_config
+            )
+            self.lora_finetuner = LoRAFineTuner(self.config.lora_config)
+            logger.info(
+                f"LoRA fine-tuning enabled: every "
+                f"{self.config.lora_config.finetune_every_n_epochs} epochs"
+            )
+
         # Setup directories
         self._setup_directories()
 
@@ -670,6 +692,30 @@ class AdversarialTrainer:
                         step=self.state.current_step,
                     )
 
+            # Issue #46: LoRA fine-tuning trigger
+            if (
+                self.lora_finetuner is not None
+                and self.episode_collector is not None
+                and self.lora_finetuner.should_finetune(epoch, self.episode_collector)
+            ):
+                finetune_result = self._trigger_lora_finetune(epoch)
+                if finetune_result.get("success"):
+                    if self.wandb_logger:
+                        self.wandb_logger.log(
+                            {
+                                "phase1/lora_finetune_count": (
+                                    self.lora_finetuner.finetune_count
+                                ),
+                                "phase1/lora_training_loss": finetune_result.get(
+                                    "training_loss", 0
+                                ),
+                                "phase1/lora_num_samples": finetune_result.get(
+                                    "num_samples", 0
+                                ),
+                            },
+                            step=self.state.current_step,
+                        )
+
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
                 self._save_checkpoint(f"phase1_epoch_{epoch}")
@@ -792,6 +838,21 @@ class AdversarialTrainer:
 
                 # Only update Blue Agent (Red Agent not involved in negative samples)
                 self.blue_agent.update(blue_reward, blue_feedback)
+
+                # Issue #46: Collect episode for LoRA fine-tuning
+                if self.episode_collector is not None:
+                    self.episode_collector.collect(
+                        actual_misleading=False,
+                        detected=detected,
+                        chart_config_summary=self._chart_config_to_summary(
+                            baseline_chart
+                        ),
+                        misleader_type="none",
+                        severity=0.0,
+                        confidence=detection.confidence,
+                        issues_found=[i.issue_type.value for i in detection.issues],
+                        explanation=getattr(detection, "explanation", ""),
+                    )
 
                 total_episodes += 1
                 continue
@@ -936,6 +997,21 @@ class AdversarialTrainer:
             # Update agents
             self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, blue_feedback)
+
+            # Issue #46: Collect episode for LoRA fine-tuning
+            if self.episode_collector is not None:
+                self.episode_collector.collect(
+                    actual_misleading=actual_misleading,
+                    detected=detected,
+                    chart_config_summary=self._chart_config_to_summary(
+                        misleading_chart.config
+                    ),
+                    misleader_type=misleading_chart.misleader_type.value,
+                    severity=severity_value,
+                    confidence=detection.confidence,
+                    issues_found=[i.issue_type.value for i in detection.issues],
+                    explanation=getattr(detection, "explanation", ""),
+                )
 
             # Unknown pattern detection and adaptation (Issue #40)
             if (
@@ -1192,6 +1268,115 @@ class AdversarialTrainer:
             return None
 
         return max(source_scores, key=source_scores.get)
+
+    # ========== LoRA Fine-tuning (Issue #46) ==========
+
+    def _chart_config_to_summary(self, config: ChartConfig) -> str:
+        """Convert a ChartConfig to a text summary for SFT training data."""
+        parts = []
+        parts.append(f"圖表類型: {config.chart_type}")
+        if config.title:
+            parts.append(f"標題: {config.title}")
+        if config.x_field:
+            parts.append(f"X軸欄位: {config.x_field}")
+        if config.y_field:
+            parts.append(f"Y軸欄位: {config.y_field}")
+
+        if config.x_axis:
+            ax = config.x_axis
+            ax_parts = []
+            if ax.title:
+                ax_parts.append(f"標題={ax.title}")
+            if ax.min_value is not None:
+                ax_parts.append(f"最小值={ax.min_value}")
+            if ax.max_value is not None:
+                ax_parts.append(f"最大值={ax.max_value}")
+            if ax.reversed:
+                ax_parts.append("反轉=True")
+            if ax_parts:
+                parts.append(f"X軸設定: {', '.join(ax_parts)}")
+
+        if config.y_axis:
+            ay = config.y_axis
+            ay_parts = []
+            if ay.title:
+                ay_parts.append(f"標題={ay.title}")
+            if ay.min_value is not None:
+                ay_parts.append(f"最小值={ay.min_value}")
+            if ay.max_value is not None:
+                ay_parts.append(f"最大值={ay.max_value}")
+            if ay.reversed:
+                ay_parts.append("反轉=True")
+            if (
+                hasattr(ay, "scale_type")
+                and ay.scale_type
+                and ay.scale_type.value != "linear"
+            ):
+                ay_parts.append(f"刻度類型={ay.scale_type.value}")
+            if ay_parts:
+                parts.append(f"Y軸設定: {', '.join(ay_parts)}")
+
+        if config.use_3d:
+            parts.append(f"3D效果: 啟用 (傾斜角={config.tilt_angle}°)")
+        if config.aspect_ratio and config.aspect_ratio != 1.0:
+            parts.append(f"長寬比: {config.aspect_ratio}")
+
+        return "\n".join(parts)
+
+    def _trigger_lora_finetune(self, epoch: int) -> Dict[str, Any]:
+        """
+        Trigger LoRA fine-tuning and switch Blue Agent's model.
+
+        Args:
+            epoch: Current training epoch
+
+        Returns:
+            Fine-tuning result dict
+        """
+        logger.info(f"Triggering LoRA fine-tuning at epoch {epoch}...")
+
+        result = self.lora_finetuner.finetune(
+            collector=self.episode_collector,
+            epoch=epoch,
+        )
+
+        if result.get("success"):
+            new_model_name = result["ollama_model_name"]
+            logger.info(
+                f"LoRA fine-tuning successful. "
+                f"Switching Blue Agent to model: {new_model_name}"
+            )
+            self._switch_blue_agent_model(new_model_name)
+        else:
+            logger.warning(f"LoRA fine-tuning failed: {result.get('error', 'unknown')}")
+
+        return result
+
+    def _switch_blue_agent_model(self, new_model_name: str) -> None:
+        """
+        Switch Blue Agent's LLM to the fine-tuned model.
+
+        Updates the Ollama client to use the new model name.
+
+        Args:
+            new_model_name: New Ollama model name (e.g. "blue-agent-evolved:v1")
+        """
+        from ..llm.ollama_client import OllamaClient
+
+        llm_client = self.blue_agent._llm_client
+        if isinstance(llm_client, OllamaClient):
+            old_model = llm_client.text_model
+            llm_client.text_model = new_model_name
+            # Reset cached analyzers so they pick up the new model
+            self.blue_agent._vision_analyzer = None
+            self.blue_agent._reasoner = None
+            logger.info(f"Blue Agent LLM switched: {old_model} → {new_model_name}")
+        else:
+            logger.warning(
+                f"Blue Agent LLM is not OllamaClient "
+                f"(type={type(llm_client).__name__}), "
+                f"cannot switch model automatically"
+            )
 
     def _calculate_episode_rewards(
         self,

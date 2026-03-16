@@ -9,6 +9,12 @@ from .curriculum import (
     CurriculumConfig,
     CurriculumScheduler,
 )
+from .episode_collector import (
+    CollectedEpisode,
+    EpisodeCollector,
+    EpisodeCollectorConfig,
+)
+from .lora_finetuner import LoRAConfig, LoRAFineTuner
 from .reward import RewardCalculator, RewardConfig
 from .trainer import (
     SEED_LIST,
@@ -40,4 +46,11 @@ __all__ = [
     # Reward
     "RewardCalculator",
     "RewardConfig",
+    # Episode Collection (Issue #46)
+    "EpisodeCollector",
+    "EpisodeCollectorConfig",
+    "CollectedEpisode",
+    # LoRA Fine-tuning (Issue #46)
+    "LoRAFineTuner",
+    "LoRAConfig",
 ]
