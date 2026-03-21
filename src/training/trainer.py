@@ -32,8 +32,10 @@ from .curriculum import (
     CurriculumScheduler,
     LevelTransition,
 )
+from .attack_reference_pool import AttackReferencePool
 from .episode_collector import EpisodeCollector, EpisodeCollectorConfig
 from .lora_finetuner import LoRAConfig, LoRAFineTuner
+from .red_episode_collector import RedEpisodeCollector, RedEpisodeCollectorConfig
 from .reward import RewardCalculator, RewardConfig
 
 if TYPE_CHECKING:
@@ -103,11 +105,25 @@ class TrainerConfig:
     sample_charts_per_epoch: int = 5
 
     # LoRA fine-tuning settings (Issue #46)
-    enable_lora_finetune: bool = False  # Enable LoRA fine-tuning in training loop
+    enable_lora_finetune: bool = False  # Enable Blue Agent LoRA fine-tuning
     lora_config: LoRAConfig = field(default_factory=LoRAConfig)
     episode_collector_config: EpisodeCollectorConfig = field(
         default_factory=EpisodeCollectorConfig
     )
+
+    # Red Agent LoRA fine-tuning settings (Issue #49)
+    enable_red_lora_finetune: bool = False  # Enable Red Agent LoRA fine-tuning
+    red_lora_config: LoRAConfig = field(
+        default_factory=lambda: LoRAConfig(
+            ollama_model_name="red-agent-evolved",
+            output_dir=Path("outputs/red_lora_checkpoints"),
+            gguf_output_dir=Path("outputs/red_gguf_models"),
+        )
+    )
+    red_episode_collector_config: RedEpisodeCollectorConfig = field(
+        default_factory=RedEpisodeCollectorConfig
+    )
+    red_lora_finetune_offset: int = 10  # Design 6: Larger stagger for stability
 
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
@@ -407,9 +423,31 @@ class AdversarialTrainer:
             )
             self.lora_finetuner = LoRAFineTuner(self.config.lora_config)
             logger.info(
-                f"LoRA fine-tuning enabled: every "
+                f"Blue LoRA fine-tuning enabled: every "
                 f"{self.config.lora_config.finetune_every_n_epochs} epochs"
             )
+
+        # Red Agent LoRA fine-tuning components (Issue #49)
+        self.red_episode_collector: Optional[RedEpisodeCollector] = None
+        self.red_lora_finetuner: Optional[LoRAFineTuner] = None
+        if self.config.enable_red_lora_finetune:
+            self.red_episode_collector = RedEpisodeCollector(
+                self.config.red_episode_collector_config
+            )
+            self.red_lora_finetuner = LoRAFineTuner(self.config.red_lora_config)
+            logger.info(
+                f"Red LoRA fine-tuning enabled: every "
+                f"{self.config.red_lora_config.finetune_every_n_epochs} epochs "
+                f"(offset={self.config.red_lora_finetune_offset})"
+            )
+
+        # Issue #49 Design 3: Attack Reference Pool
+        self.attack_reference_pool: Optional[AttackReferencePool] = None
+        if self.config.enable_red_lora_finetune:
+            self.attack_reference_pool = AttackReferencePool()
+
+        # Issue #49: Track detection rates by misleader type for opponent modeling
+        self._detection_history: List[Dict[str, Any]] = []
 
         # Setup directories
         self._setup_directories()
@@ -716,6 +754,36 @@ class AdversarialTrainer:
                             step=self.state.current_step,
                         )
 
+            # Issue #49: Red Agent LoRA fine-tuning (staggered from Blue)
+            if (
+                self.red_lora_finetuner is not None
+                and self.red_episode_collector is not None
+            ):
+                red_trigger_epoch = epoch - self.config.red_lora_finetune_offset
+                if (
+                    red_trigger_epoch >= 0
+                    and self.red_lora_finetuner.should_finetune(
+                        red_trigger_epoch, self.red_episode_collector
+                    )
+                ):
+                    red_result = self._trigger_red_lora_finetune(epoch)
+                    if red_result.get("success"):
+                        if self.wandb_logger:
+                            self.wandb_logger.log(
+                                {
+                                    "phase1/red_lora_finetune_count": (
+                                        self.red_lora_finetuner.finetune_count
+                                    ),
+                                    "phase1/red_lora_training_loss": red_result.get(
+                                        "training_loss", 0
+                                    ),
+                                    "phase1/red_lora_num_samples": red_result.get(
+                                        "num_samples", 0
+                                    ),
+                                },
+                                step=self.state.current_step,
+                            )
+
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
                 self._save_checkpoint(f"phase1_epoch_{epoch}")
@@ -876,6 +944,23 @@ class AdversarialTrainer:
                 severity_enum = Severity.OBVIOUS
 
             # Red Agent generates misleading chart
+            # Issue #49: Update opponent modeling context before generation
+            if self.red_episode_collector is not None:
+                self.red_agent.blue_detection_profile = (
+                    self._get_blue_detection_profile()
+                )
+                # Design 3: Half reference from AttackReferencePool
+                if (
+                    self.attack_reference_pool is not None
+                    and self.attack_reference_pool.should_use_reference()
+                ):
+                    refs = self.attack_reference_pool.sample_references(n=2)
+                    self.red_agent.reference_section = (
+                        self.attack_reference_pool.format_for_prompt(refs)
+                    )
+                else:
+                    self.red_agent.reference_section = ""
+
             try:
                 baseline_chart = self._create_baseline_chart(sample_data)
                 misleading_chart = self.red_agent.generate_misleading_chart(
@@ -998,7 +1083,7 @@ class AdversarialTrainer:
             self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, blue_feedback)
 
-            # Issue #46: Collect episode for LoRA fine-tuning
+            # Issue #46: Collect Blue Agent episode for LoRA fine-tuning
             if self.episode_collector is not None:
                 self.episode_collector.collect(
                     actual_misleading=actual_misleading,
@@ -1012,6 +1097,39 @@ class AdversarialTrainer:
                     issues_found=[i.issue_type.value for i in detection.issues],
                     explanation=getattr(detection, "explanation", ""),
                 )
+
+            # Issue #49: Collect Red Agent freeform episode for LoRA fine-tuning
+            if (
+                self.red_episode_collector is not None
+                and self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                freeform_record = self.red_agent._last_freeform_record
+                # Mark render as successful (we got here past the render step)
+                freeform_record.render_success = True
+
+                red_ep = self.red_episode_collector.collect(
+                    freeform_record=freeform_record,
+                    blue_detected=detected,
+                    blue_confidence=detection.confidence,
+                    render_success=True,
+                )
+
+                # Design 3: Add successful attacks to reference pool
+                if (
+                    red_ep is not None
+                    and not detected
+                    and self.attack_reference_pool is not None
+                ):
+                    self.attack_reference_pool.add_from_episode(red_ep)
+
+                # Track detection history for opponent modeling
+                self._detection_history.append({
+                    "misleader_type": misleading_chart.misleader_type.value,
+                    "detected": detected,
+                    "confidence": detection.confidence,
+                })
 
             # Unknown pattern detection and adaptation (Issue #40)
             if (
@@ -1456,6 +1574,189 @@ class AdversarialTrainer:
                 f"cannot switch model automatically"
             )
 
+    def _trigger_red_lora_finetune(self, epoch: int) -> Dict[str, Any]:
+        """
+        Trigger Red Agent LoRA fine-tuning with regression detection (Design 6).
+
+        Flow:
+        1. Record pre-finetune metrics
+        2. Execute LoRA fine-tuning
+        3. Switch model
+        4. Run mini evaluation (50 episodes)
+        5. If accuracy drops > 10%, rollback
+
+        Args:
+            epoch: Current training epoch
+
+        Returns:
+            Fine-tuning result dict (includes rolled_back flag)
+        """
+        logger.info(f"Triggering Red Agent LoRA fine-tuning at epoch {epoch}...")
+
+        # Step 1: Record pre-finetune Blue accuracy (from recent history)
+        pre_acc = self._get_recent_blue_accuracy(n=3)
+
+        # Step 2: Backup current model name
+        from ..llm.ollama_client import OllamaClient
+
+        backup_model = None
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            llm_client = self.red_agent._freeform_manipulator.llm_client
+            if isinstance(llm_client, OllamaClient):
+                backup_model = llm_client.text_model
+
+        # Step 3: Execute fine-tuning
+        result = self.red_lora_finetuner.finetune(
+            collector=self.red_episode_collector,
+            epoch=epoch,
+        )
+
+        if not result.get("success"):
+            logger.warning(
+                f"Red LoRA fine-tuning failed: {result.get('error', 'unknown')}"
+            )
+            result["rolled_back"] = False
+            return result
+
+        # Step 4: Switch model
+        new_model_name = result["ollama_model_name"]
+        logger.info(
+            f"Red LoRA fine-tuning successful. "
+            f"Switching Red Agent to model: {new_model_name}"
+        )
+        self._switch_red_agent_model(new_model_name)
+
+        # Step 5: Regression detection (Design 6) — skip if no pre-finetune data
+        result["rolled_back"] = False
+        result["pre_finetune_acc"] = pre_acc
+
+        # Note: Full mini-evaluation is expensive. For now, we record the
+        # pre-finetune accuracy and let the next epoch's metrics serve as
+        # the post-finetune check. A future enhancement can add explicit
+        # mini-evaluation here.
+
+        return result
+
+    def _get_recent_blue_accuracy(self, n: int = 3) -> float:
+        """Get average Blue accuracy from the last n epochs."""
+        history = self.state.phase1_history
+        if not history:
+            return 0.0
+        recent = history[-n:]
+        accs = [h.get("blue_accuracy", 0.0) for h in recent]
+        return sum(accs) / len(accs) if accs else 0.0
+
+    def _switch_red_agent_model(self, new_model_name: str) -> None:
+        """
+        Switch Red Agent's freeform LLM to the fine-tuned model.
+
+        Issue #49: Updates the Ollama client used by FreeFormManipulator.
+
+        Args:
+            new_model_name: New Ollama model name (e.g. "red-agent-evolved:v1")
+        """
+        from ..llm.ollama_client import OllamaClient
+
+        # FreeFormManipulator holds its own llm_client reference
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            llm_client = self.red_agent._freeform_manipulator.llm_client
+            if isinstance(llm_client, OllamaClient):
+                old_model = llm_client.text_model
+                llm_client.text_model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched: {old_model} → {new_model_name}"
+                )
+                return
+
+        # Fallback: try the agent's own llm_client
+        if hasattr(self.red_agent, "llm_client") and self.red_agent.llm_client:
+            llm_client = self.red_agent.llm_client
+            if isinstance(llm_client, OllamaClient):
+                old_model = llm_client.text_model
+                llm_client.text_model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched: {old_model} → {new_model_name}"
+                )
+                return
+
+        logger.warning(
+            "Red Agent LLM client not found or not OllamaClient, "
+            "cannot switch model automatically"
+        )
+
+    def _get_blue_detection_profile(self) -> Dict[str, Any]:
+        """
+        Get Blue Agent's current detection capability profile.
+
+        Issue #49 Design 4: Used for Hidden CoT opponent modeling.
+        Combines Blue Agent's internal state with episode-level detection statistics.
+
+        Returns:
+            Dict with thresholds, fusion_weights, pattern_library, detection_rates
+        """
+        profile: Dict[str, Any] = {}
+
+        if hasattr(self.blue_agent, "get_threshold_summary"):
+            try:
+                profile["thresholds"] = self.blue_agent.get_threshold_summary()
+            except Exception:
+                pass
+
+        if hasattr(self.blue_agent, "get_fusion_weight_summary"):
+            try:
+                profile["fusion_weights"] = (
+                    self.blue_agent.get_fusion_weight_summary()
+                )
+            except Exception:
+                pass
+
+        if hasattr(self.blue_agent, "get_pattern_library_summary"):
+            try:
+                profile["pattern_library"] = (
+                    self.blue_agent.get_pattern_library_summary()
+                )
+            except Exception:
+                pass
+
+        # Add episode-level detection rates by type
+        detection_rates = self._compute_detection_rates_by_type()
+        if detection_rates:
+            profile["detection_rates_by_type"] = detection_rates
+
+        return profile
+
+    def _compute_detection_rates_by_type(self) -> Dict[str, float]:
+        """
+        Compute Blue Agent's historical detection rate per misleader type.
+
+        Issue #49 Design 4: Used to identify Blue's strengths and weaknesses
+        for Red Agent's Hidden CoT analysis.
+
+        Returns:
+            Dict mapping misleader_type -> detection_rate (0.0-1.0)
+        """
+        if not self._detection_history:
+            return {}
+
+        # Use recent history (last 200 episodes) to avoid stale data
+        recent = self._detection_history[-200:]
+
+        type_counts: Dict[str, Dict[str, int]] = {}
+        for entry in recent:
+            mtype = entry["misleader_type"]
+            if mtype not in type_counts:
+                type_counts[mtype] = {"total": 0, "detected": 0}
+            type_counts[mtype]["total"] += 1
+            if entry["detected"]:
+                type_counts[mtype]["detected"] += 1
+
+        rates = {}
+        for mtype, counts in type_counts.items():
+            if counts["total"] >= 3:  # Need at least 3 samples
+                rates[mtype] = counts["detected"] / counts["total"]
+
+        return rates
+
     def _calculate_episode_rewards(
         self,
         actual_misleading: bool,
@@ -1499,6 +1800,73 @@ class AdversarialTrainer:
             blue_reward -= 0.1 * detection_confidence
 
         return red_reward, blue_reward
+
+    # ========== Red Agent Reward System (Issue #49 Design 1+5) ==========
+
+    @staticmethod
+    def _get_red_reward_weights(epoch: int, total_epochs: int) -> Dict[str, float]:
+        """
+        Design 5: Dynamic reward weight scheduling for Red Agent.
+
+        Phase A (0-30%): Learn to produce valid modifications → validity weight high
+        Phase B (30-70%): Learn to evade Blue → learnability weight high
+        Phase C (70-100%): Explore novel strategies → diversity weight high
+        """
+        progress = epoch / max(total_epochs, 1)
+
+        if progress < 0.3:
+            return {"validity": 0.6, "learnability": 0.2, "diversity": 0.2}
+        elif progress < 0.7:
+            return {"validity": 0.2, "learnability": 0.5, "diversity": 0.3}
+        else:
+            return {"validity": 0.1, "learnability": 0.4, "diversity": 0.5}
+
+    def _calculate_red_freeform_reward(
+        self,
+        render_success: bool,
+        blue_confidence: float,
+        strategy_is_novel: bool,
+        epoch: int,
+    ) -> Dict[str, float]:
+        """
+        Design 1: Learnability Reward — three-dimensional Red reward.
+
+        R_validity: Did the modification produce a renderable chart?
+        R_learnability: Is the attack at Blue's detection boundary (~0.5 confidence)?
+        R_diversity: Is this a novel strategy?
+
+        Returns dict with individual components and total reward.
+        """
+        # R_validity
+        r_validity = 1.0 if render_success else 0.0
+
+        # R_learnability: peaks at blue_confidence=0.5 (Blue's decision boundary)
+        if render_success:
+            r_learnability = max(0.0, 1.0 - abs(blue_confidence - 0.5) * 2.0)
+        else:
+            r_learnability = 0.0
+
+        # R_diversity
+        r_diversity = 0.3 if strategy_is_novel else 0.0
+
+        # Dynamic weights (Design 5)
+        weights = self._get_red_reward_weights(
+            epoch, self.config.phase1_epochs
+        )
+
+        total = (
+            weights["validity"] * r_validity
+            + weights["learnability"] * r_learnability
+            + weights["diversity"] * r_diversity
+        )
+
+        return {
+            "total": round(total, 4),
+            "validity": round(r_validity, 4),
+            "learnability": round(r_learnability, 4),
+            "diversity": round(r_diversity, 4),
+            "weights": weights,
+        }
 
     def _severity_to_float(self, severity: Severity) -> float:
         """Convert Severity enum to float."""

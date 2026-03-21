@@ -153,6 +153,12 @@ class RedAgent(BaseAgent):
         self._last_severity: float = 0.0
         self._last_strategy_combo: List[MisleaderType] = []
         self._last_is_combo: bool = False
+        self._last_freeform_record: Optional[Any] = None  # Issue #49
+
+        # Issue #49: Set by trainer before each episode in freeform mode
+        self.blue_detection_profile: Optional[Dict[str, Any]] = None
+        # Issue #49 Design 3: Reference section from AttackReferencePool
+        self.reference_section: str = ""
 
         # Initialize strategy selector based on mode
         self._init_strategy_selector()
@@ -1008,25 +1014,24 @@ class RedAgent(BaseAgent):
         config: ChartConfig,
     ) -> "FreeFormManipulationRecord":
         """Run freeform manipulation (sync wrapper for async call)."""
+        # Issue #49: Pass Blue detection profile + reference section
+        coro = self._freeform_manipulator.generate_manipulation(
+            config, data,
+            blue_detection_profile=self.blue_detection_profile,
+            reference_section=self.reference_section,
+        )
         try:
             loop = asyncio.get_event_loop()
             if loop.is_running():
                 import concurrent.futures
 
                 with concurrent.futures.ThreadPoolExecutor() as pool:
-                    result = pool.submit(
-                        asyncio.run,
-                        self._freeform_manipulator.generate_manipulation(config, data),
-                    ).result()
+                    result = pool.submit(asyncio.run, coro).result()
                 return result
             else:
-                return loop.run_until_complete(
-                    self._freeform_manipulator.generate_manipulation(config, data)
-                )
+                return loop.run_until_complete(coro)
         except RuntimeError:
-            return asyncio.run(
-                self._freeform_manipulator.generate_manipulation(config, data)
-            )
+            return asyncio.run(coro)
 
     @staticmethod
     def _severity_to_float(severity: Severity) -> float:

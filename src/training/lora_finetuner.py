@@ -1,7 +1,7 @@
 """
-LoRA Fine-tuner for Blue Agent
+LoRA Fine-tuner for Agent LLM Backbone
 
-Uses Unsloth + TRL SFTTrainer to fine-tune the Blue Agent's LLM backbone
+Uses Unsloth + TRL SFTTrainer to fine-tune agent LLM backbones
 (qwen2.5:14b) using adversarial training episodes.
 
 Pipeline:
@@ -10,19 +10,32 @@ Pipeline:
 3. Merge LoRA weights → save full model
 4. Convert to GGUF format
 5. Register with Ollama via `ollama create`
-6. Blue Agent switches to fine-tuned model
+6. Agent switches to fine-tuned model
 
 Issue #46: Blue Agent LoRA 微調學習機制
+Issue #49: Red Agent LoRA 微調學習機制
 """
 
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 
 from loguru import logger
 
-from .episode_collector import EpisodeCollector
+
+@runtime_checkable
+class EpisodeCollectorProtocol(Protocol):
+    """Protocol for episode collectors compatible with LoRAFineTuner.
+
+    Both EpisodeCollector (Blue) and RedEpisodeCollector implement this.
+    """
+
+    @property
+    def total_episodes(self) -> int: ...
+    def is_ready_for_finetune(self) -> bool: ...
+    def get_stats(self) -> Dict[str, Any]: ...
+    def save_jsonl(self, output_path: Optional[Path] = None) -> Path: ...
 
 
 @dataclass
@@ -32,8 +45,8 @@ class LoRAConfig:
     # Base model
     base_model: str = "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
 
-    # LoRA hyperparameters
-    lora_r: int = 16
+    # LoRA hyperparameters (Design 6: conservative defaults to reduce overfitting)
+    lora_r: int = 8
     lora_alpha: int = 16
     lora_dropout: float = 0.0
     target_modules: List[str] = field(
@@ -48,9 +61,9 @@ class LoRAConfig:
         ]
     )
 
-    # Training hyperparameters
-    learning_rate: float = 2e-4
-    num_train_epochs: int = 3
+    # Training hyperparameters (Design 6: conservative defaults)
+    learning_rate: float = 1e-4
+    num_train_epochs: int = 2
     per_device_train_batch_size: int = 4
     gradient_accumulation_steps: int = 4
     warmup_steps: int = 10
@@ -76,9 +89,10 @@ class LoRAConfig:
 
 class LoRAFineTuner:
     """
-    Manages LoRA fine-tuning lifecycle for Blue Agent.
+    Manages LoRA fine-tuning lifecycle for agent LLM backbones.
 
     Handles the full pipeline from episode collection to Ollama model loading.
+    Used by both Blue Agent (#46) and Red Agent (#49).
     """
 
     def __init__(self, config: Optional[LoRAConfig] = None):
@@ -105,7 +119,7 @@ class LoRAFineTuner:
             return "qwen2.5:14b"  # Original model
         return f"{self.config.ollama_model_name}:v{self._finetune_count}"
 
-    def should_finetune(self, epoch: int, collector: EpisodeCollector) -> bool:
+    def should_finetune(self, epoch: int, collector: EpisodeCollectorProtocol) -> bool:
         """
         Check if fine-tuning should be triggered.
 
@@ -132,7 +146,7 @@ class LoRAFineTuner:
 
     def finetune(
         self,
-        collector: EpisodeCollector,
+        collector: EpisodeCollectorProtocol,
         epoch: int,
     ) -> Dict[str, Any]:
         """

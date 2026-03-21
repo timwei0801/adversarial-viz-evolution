@@ -12,7 +12,7 @@ Key components:
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 from loguru import logger
@@ -53,6 +53,15 @@ class FreeFormManipulationRecord:
     applied_count: int = 0
     rejected_count: int = 0
     rejection_reasons: List[str] = field(default_factory=list)
+
+    # Issue #49: Fields for Red Agent LoRA SFT data reconstruction
+    prompt_text: str = ""  # Full prompt sent to LLM (user message)
+    system_prompt: str = ""  # System prompt used
+    data_stats: Dict[str, Any] = field(default_factory=dict)
+    config_summary: Dict[str, Any] = field(default_factory=dict)
+    # Issue #49 Design 2: Quality Filtering metadata
+    render_success: bool = False  # Set by trainer after rendering
+    invalid_fields_count: int = 0  # Number of rejected fields (from rejected_count)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -302,10 +311,7 @@ class ConfigFieldMapper:
 # ========== LLM Prompt Template ==========
 
 
-FREEFORM_MANIPULATION_PROMPT = """You are an expert in visualization deception.
-Given a chart configuration, propose specific field modifications to make the chart misleading.
-
-## Chart Configuration
+FREEFORM_MANIPULATION_PROMPT = """## Chart Configuration
 - Type: {chart_type}
 - Title: {title}
 - X-axis field: {x_field}
@@ -326,16 +332,26 @@ Layout: title, subtitle, width, height, aspect_ratio
 3D: use_3d, tilt_angle, rotation_angle
 Annotations: annotations (action: "add", with type: text/line/reference_line)
 
-## Task
-Propose modifications that create a misleading visualization. Be creative — you may combine
-multiple subtle changes or try unconventional approaches. Focus on deceptions that are
-hard to detect at first glance.
+IMPORTANT: Only use values that are valid for each field. For legend.position use "top", "bottom", "left", or "right". For legend.orientation use "vertical" or "horizontal". For scale_type use "linear", "log", "sqrt", "pow", "time", or "categorical".
+
+{opponent_profile}
+
+{reference_section}
+
+## Step 1: Strategy Analysis (think step by step)
+Based on the chart configuration and opponent profile above:
+- Which modification types are least likely to be detected?
+- What subtle combinations could evade detection?
+- How can you make the deception hard to notice at first glance?
+
+## Step 2: Generate Attack
+Based on your analysis, propose specific config modifications.
 
 Respond with a JSON object:
 {{
     "config_modifications": [
         {{"field": "y_axis.min_value", "value": 83, "action": "set", "reason": "Truncate Y-axis to exaggerate differences"}},
-        {{"field": "annotations", "value": {{"type": "text", "text": "Significant growth!", "x": 0.5, "y": 0.9}}, "action": "add", "reason": "Add misleading annotation"}}
+        {{"field": "color.scheme", "value": "sequential_reds", "action": "set", "reason": "Red gradient makes small bars feel alarming"}}
     ],
     "intended_deception": "Brief description of the overall deceptive effect",
     "novelty_claim": "known_combo" or "possible_new"
@@ -374,12 +390,18 @@ class FreeFormManipulator:
         self,
         config: ChartConfig,
         data: pd.DataFrame,
+        blue_detection_profile: Optional[Dict[str, Any]] = None,
+        reference_section: str = "",
     ) -> FreeFormManipulationRecord:
         """Generate a free-form manipulation for the given chart.
 
         Args:
             config: Original chart configuration
             data: The data being visualized
+            blue_detection_profile: Blue Agent detection capability summary
+                for opponent modeling (Issue #49 Design 4: Hidden CoT)
+            reference_section: Formatted reference text from AttackReferencePool
+                (Issue #49 Design 3: half reference)
 
         Returns:
             FreeFormManipulationRecord with modifications and metadata
@@ -387,6 +409,18 @@ class FreeFormManipulator:
         # Prepare prompt context
         data_stats = self._compute_data_stats(data, config)
         config_summary = self._summarize_config(config)
+
+        # Design 4: Hidden CoT — Blue profile injected into prompt for analysis
+        opponent_profile = ""
+        if blue_detection_profile:
+            opponent_profile = self._format_blue_profile(blue_detection_profile)
+
+        # Design 3: Reference Pool section (may be empty if no reference used)
+        if not reference_section:
+            reference_section = (
+                "Generate a completely novel attack strategy. "
+                "Try something creative that hasn't been attempted before."
+            )
 
         prompt = FREEFORM_MANIPULATION_PROMPT.format(
             chart_type=config.chart_type,
@@ -396,18 +430,30 @@ class FreeFormManipulator:
             n_points=len(data),
             data_stats=json.dumps(data_stats, indent=2),
             config_summary=json.dumps(config_summary, indent=2),
+            opponent_profile=opponent_profile,
+            reference_section=reference_section,
+        )
+
+        system_prompt = (
+            "You are a visualization deception expert. "
+            "Analyze the opponent's weaknesses, then propose creative "
+            "chart modifications that are hard to detect."
         )
 
         try:
             response = await self.llm_client.generate_json(
                 prompt=prompt,
-                system_prompt=(
-                    "You are a visualization deception expert. "
-                    "Propose creative chart modifications."
-                ),
+                system_prompt=system_prompt,
                 temperature=self.temperature,
             )
-            return self._process_response(response, config)
+            record = self._process_response(response, config)
+            # Store prompt context for SFT data reconstruction
+            record.prompt_text = prompt
+            record.system_prompt = system_prompt
+            record.data_stats = data_stats
+            record.config_summary = config_summary
+            record.invalid_fields_count = record.rejected_count
+            return record
 
         except Exception as e:
             logger.warning(f"FreeForm LLM call failed: {e}")
@@ -477,6 +523,48 @@ class FreeFormManipulator:
             rejected_count=rejected,
             rejection_reasons=reasons,
         )
+
+    @staticmethod
+    def _format_blue_profile(profile: Dict[str, Any]) -> str:
+        """Format Blue Agent detection profile as a prompt section.
+
+        Issue #49: Opponent modeling — tell Red Agent what Blue is good/bad at
+        so it can target weaknesses.
+        """
+        lines = [
+            "\n\n## Opponent Detection Profile (Blue Agent)",
+            "The detection system you are trying to evade has the following capabilities:",
+        ]
+
+        # Detection thresholds per type (higher = less sensitive = easier to evade)
+        thresholds = profile.get("thresholds", {})
+        if thresholds:
+            lines.append("\nDetection thresholds by type (higher = harder to detect):")
+            for mtype, thresh in sorted(
+                thresholds.items(), key=lambda x: x[1], reverse=True
+            ):
+                lines.append(f"  - {mtype}: {thresh:.2f}")
+
+        # Fusion weights (how much Blue relies on each analysis channel)
+        fusion = profile.get("fusion_weights", {})
+        if fusion:
+            lines.append("\nAnalysis channel weights:")
+            for channel, weight in fusion.items():
+                lines.append(f"  - {channel}: {weight:.2f}")
+
+        # Pattern library size
+        patterns = profile.get("pattern_library", {})
+        if patterns:
+            n_patterns = patterns.get("total_patterns", 0)
+            lines.append(f"\nKnown patterns in library: {n_patterns}")
+
+        lines.append(
+            "\nTarget the weaknesses — types with high thresholds are "
+            "harder for the opponent to detect. "
+            "Be creative and try novel combinations."
+        )
+
+        return "\n".join(lines)
 
     def _compute_data_stats(
         self, data: pd.DataFrame, config: ChartConfig
