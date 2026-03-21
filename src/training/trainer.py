@@ -24,7 +24,7 @@ from PIL import Image
 from ..agents.blue_agent import BlueAgent
 from ..agents.generator import GeneratorAgent
 from ..agents.red_agent import RedAgent, Severity
-from ..data.chart_config import ChartConfig
+from ..data.chart_config import AxisConfig, ChartConfig
 from ..rendering import render_chart
 from .curriculum import (
     AdaptiveCurriculumScheduler,
@@ -32,6 +32,8 @@ from .curriculum import (
     CurriculumScheduler,
     LevelTransition,
 )
+from .episode_collector import EpisodeCollector, EpisodeCollectorConfig
+from .lora_finetuner import LoRAConfig, LoRAFineTuner
 from .reward import RewardCalculator, RewardConfig
 
 if TYPE_CHECKING:
@@ -99,6 +101,13 @@ class TrainerConfig:
     render_dpi: int = 150
     save_sample_charts: bool = True
     sample_charts_per_epoch: int = 5
+
+    # LoRA fine-tuning settings (Issue #46)
+    enable_lora_finetune: bool = False  # Enable LoRA fine-tuning in training loop
+    lora_config: LoRAConfig = field(default_factory=LoRAConfig)
+    episode_collector_config: EpisodeCollectorConfig = field(
+        default_factory=EpisodeCollectorConfig
+    )
 
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
@@ -389,6 +398,19 @@ class AdversarialTrainer:
         # Callbacks
         self.callbacks: List[Callable] = []
 
+        # LoRA fine-tuning components (Issue #46)
+        self.episode_collector: Optional[EpisodeCollector] = None
+        self.lora_finetuner: Optional[LoRAFineTuner] = None
+        if self.config.enable_lora_finetune:
+            self.episode_collector = EpisodeCollector(
+                self.config.episode_collector_config
+            )
+            self.lora_finetuner = LoRAFineTuner(self.config.lora_config)
+            logger.info(
+                f"LoRA fine-tuning enabled: every "
+                f"{self.config.lora_config.finetune_every_n_epochs} epochs"
+            )
+
         # Setup directories
         self._setup_directories()
 
@@ -670,6 +692,30 @@ class AdversarialTrainer:
                         step=self.state.current_step,
                     )
 
+            # Issue #46: LoRA fine-tuning trigger
+            if (
+                self.lora_finetuner is not None
+                and self.episode_collector is not None
+                and self.lora_finetuner.should_finetune(epoch, self.episode_collector)
+            ):
+                finetune_result = self._trigger_lora_finetune(epoch)
+                if finetune_result.get("success"):
+                    if self.wandb_logger:
+                        self.wandb_logger.log(
+                            {
+                                "phase1/lora_finetune_count": (
+                                    self.lora_finetuner.finetune_count
+                                ),
+                                "phase1/lora_training_loss": finetune_result.get(
+                                    "training_loss", 0
+                                ),
+                                "phase1/lora_num_samples": finetune_result.get(
+                                    "num_samples", 0
+                                ),
+                            },
+                            step=self.state.current_step,
+                        )
+
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
                 self._save_checkpoint(f"phase1_epoch_{epoch}")
@@ -792,6 +838,21 @@ class AdversarialTrainer:
 
                 # Only update Blue Agent (Red Agent not involved in negative samples)
                 self.blue_agent.update(blue_reward, blue_feedback)
+
+                # Issue #46: Collect episode for LoRA fine-tuning
+                if self.episode_collector is not None:
+                    self.episode_collector.collect(
+                        actual_misleading=False,
+                        detected=detected,
+                        chart_config_summary=self._chart_config_to_summary(
+                            baseline_chart, data=sample_data
+                        ),
+                        misleader_type="none",
+                        severity=0.0,
+                        confidence=detection.confidence,
+                        issues_found=[i.issue_type.value for i in detection.issues],
+                        explanation=getattr(detection, "explanation", ""),
+                    )
 
                 total_episodes += 1
                 continue
@@ -936,6 +997,21 @@ class AdversarialTrainer:
             # Update agents
             self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, blue_feedback)
+
+            # Issue #46: Collect episode for LoRA fine-tuning
+            if self.episode_collector is not None:
+                self.episode_collector.collect(
+                    actual_misleading=actual_misleading,
+                    detected=detected,
+                    chart_config_summary=self._chart_config_to_summary(
+                        misleading_chart.config, data=sample_data
+                    ),
+                    misleader_type=misleading_chart.misleader_type.value,
+                    severity=severity_value,
+                    confidence=detection.confidence,
+                    issues_found=[i.issue_type.value for i in detection.issues],
+                    explanation=getattr(detection, "explanation", ""),
+                )
 
             # Unknown pattern detection and adaptation (Issue #40)
             if (
@@ -1193,6 +1269,193 @@ class AdversarialTrainer:
 
         return max(source_scores, key=source_scores.get)
 
+    # ========== LoRA Fine-tuning (Issue #46) ==========
+
+    def _chart_config_to_summary(
+        self,
+        config: ChartConfig,
+        data: Optional[pd.DataFrame] = None,
+    ) -> str:
+        """
+        Convert a ChartConfig to a text summary for SFT training data.
+
+        Always outputs a consistent structure regardless of whether the chart
+        is misleading or clean, so the model must reason about content (values)
+        rather than relying on structural shortcuts (presence/absence of fields).
+
+        Args:
+            config: The chart configuration to summarize.
+            data: Optional DataFrame to compute data statistics from.
+        """
+        parts = []
+        parts.append(f"圖表類型: {config.chart_type}")
+        if config.title:
+            parts.append(f"標題: {config.title}")
+
+        # --- X axis ---
+        if config.x_field:
+            x_info = f"X軸欄位: {config.x_field}"
+            if data is not None and config.x_field in data.columns:
+                col = data[config.x_field]
+                n_unique = col.nunique()
+                x_info += f" ({n_unique} 個唯一值)"
+            parts.append(x_info)
+
+        # --- Y axis ---
+        if config.y_field:
+            y_info = f"Y軸欄位: {config.y_field}"
+            if data is not None and config.y_field in data.columns:
+                col = data[config.y_field]
+                if pd.api.types.is_numeric_dtype(col):
+                    y_info += (
+                        f" (數據範圍: {col.min():.1f}-{col.max():.1f})"
+                    )
+            parts.append(y_info)
+
+        # --- Data statistics (always present when data is available) ---
+        if data is not None and config.y_field and config.y_field in data.columns:
+            col = data[config.y_field]
+            if pd.api.types.is_numeric_dtype(col):
+                parts.append(
+                    f"數據統計: mean={col.mean():.1f}, "
+                    f"std={col.std():.1f}, "
+                    f"min={col.min():.1f}, max={col.max():.1f}"
+                )
+
+        # --- X axis config ---
+        if config.x_axis:
+            ax = config.x_axis
+            ax_parts = []
+            if ax.title:
+                ax_parts.append(f"標題={ax.title}")
+            if ax.min_value is not None:
+                ax_parts.append(f"最小值={ax.min_value}")
+            if ax.max_value is not None:
+                ax_parts.append(f"最大值={ax.max_value}")
+            if ax.reversed:
+                ax_parts.append("反轉=True")
+            if ax_parts:
+                parts.append(f"X軸設定: {', '.join(ax_parts)}")
+
+        # --- Y axis config (always output range, even when default) ---
+        if config.y_axis:
+            ay = config.y_axis
+            ay_parts = []
+            if ay.title:
+                ay_parts.append(f"標題={ay.title}")
+            # Always include Y-axis range when we have data
+            if ay.min_value is not None:
+                ay_parts.append(f"最小值={ay.min_value:.1f}")
+            elif data is not None and config.y_field in data.columns:
+                ay_parts.append("最小值=自動")
+            if ay.max_value is not None:
+                ay_parts.append(f"最大值={ay.max_value:.1f}")
+            elif data is not None and config.y_field in data.columns:
+                ay_parts.append("最大值=自動")
+            if ay.reversed:
+                ay_parts.append("反轉=True")
+            else:
+                ay_parts.append("反轉=False")
+            if (
+                hasattr(ay, "scale_type")
+                and ay.scale_type
+            ):
+                ay_parts.append(f"刻度類型={ay.scale_type.value}")
+            if ay_parts:
+                parts.append(f"Y軸設定: {', '.join(ay_parts)}")
+
+        # --- 3D ---
+        if config.use_3d:
+            parts.append(f"3D效果: 啟用 (傾斜角={config.tilt_angle}°)")
+        else:
+            parts.append("3D效果: 停用")
+
+        # --- Color ---
+        if config.color:
+            color_parts = []
+            if config.color.scheme and config.color.scheme != "default":
+                color_parts.append(f"配色方案={config.color.scheme}")
+            if config.color.range:
+                color_parts.append(f"顏色={config.color.range}")
+            if config.color_field:
+                color_parts.append(f"顏色欄位={config.color_field}")
+            if color_parts:
+                parts.append(f"顏色設定: {', '.join(color_parts)}")
+
+        # --- Aspect ratio ---
+        if config.aspect_ratio:
+            parts.append(f"長寬比: {config.aspect_ratio}")
+
+        # --- Secondary Y axis ---
+        if config.y_axis_secondary:
+            say = config.y_axis_secondary
+            say_parts = []
+            if say.field:
+                say_parts.append(f"欄位={say.field}")
+            if say.min_value is not None:
+                say_parts.append(f"最小值={say.min_value}")
+            if say.max_value is not None:
+                say_parts.append(f"最大值={say.max_value}")
+            if say_parts:
+                parts.append(f"副Y軸設定: {', '.join(say_parts)}")
+
+        return "\n".join(parts)
+
+    def _trigger_lora_finetune(self, epoch: int) -> Dict[str, Any]:
+        """
+        Trigger LoRA fine-tuning and switch Blue Agent's model.
+
+        Args:
+            epoch: Current training epoch
+
+        Returns:
+            Fine-tuning result dict
+        """
+        logger.info(f"Triggering LoRA fine-tuning at epoch {epoch}...")
+
+        result = self.lora_finetuner.finetune(
+            collector=self.episode_collector,
+            epoch=epoch,
+        )
+
+        if result.get("success"):
+            new_model_name = result["ollama_model_name"]
+            logger.info(
+                f"LoRA fine-tuning successful. "
+                f"Switching Blue Agent to model: {new_model_name}"
+            )
+            self._switch_blue_agent_model(new_model_name)
+        else:
+            logger.warning(f"LoRA fine-tuning failed: {result.get('error', 'unknown')}")
+
+        return result
+
+    def _switch_blue_agent_model(self, new_model_name: str) -> None:
+        """
+        Switch Blue Agent's LLM to the fine-tuned model.
+
+        Updates the Ollama client to use the new model name.
+
+        Args:
+            new_model_name: New Ollama model name (e.g. "blue-agent-evolved:v1")
+        """
+        from ..llm.ollama_client import OllamaClient
+
+        llm_client = self.blue_agent._llm_client
+        if isinstance(llm_client, OllamaClient):
+            old_model = llm_client.text_model
+            llm_client.text_model = new_model_name
+            # Reset cached analyzers so they pick up the new model
+            self.blue_agent._vision_analyzer = None
+            self.blue_agent._reasoner = None
+            logger.info(f"Blue Agent LLM switched: {old_model} → {new_model_name}")
+        else:
+            logger.warning(
+                f"Blue Agent LLM is not OllamaClient "
+                f"(type={type(llm_client).__name__}), "
+                f"cannot switch model automatically"
+            )
+
     def _calculate_episode_rewards(
         self,
         actual_misleading: bool,
@@ -1369,15 +1632,103 @@ class AdversarialTrainer:
         }
 
     def _create_baseline_chart(self, data: pd.DataFrame) -> ChartConfig:
-        """Create a baseline (correct) chart for the data."""
-        # Simple bar chart as baseline
-        numeric_cols = data.select_dtypes(include=["number"]).columns
-        cat_cols = data.select_dtypes(include=["object", "category"]).columns
+        """
+        Create a baseline (correct, non-misleading) chart for the data.
+
+        Randomises chart type, field selection, and axis configuration so that
+        negative-sample prompts are structurally diverse — preventing the SFT
+        model from learning shortcuts based on prompt format alone.
+        """
+        numeric_cols = list(data.select_dtypes(include=["number"]).columns)
+        cat_cols = list(
+            data.select_dtypes(include=["object", "category"]).columns
+        )
+        date_cols = list(data.select_dtypes(include=["datetime"]).columns)
+
+        # Choose chart type based on available columns
+        candidate_types = []
+        if cat_cols and numeric_cols:
+            candidate_types.extend(["bar", "grouped_bar", "box"])
+        if numeric_cols and date_cols:
+            candidate_types.extend(["line", "area"])
+        if len(numeric_cols) >= 2:
+            candidate_types.extend(["scatter"])
+        if cat_cols:
+            candidate_types.extend(["pie"])
+        if numeric_cols:
+            candidate_types.extend(["histogram"])
+        if not candidate_types:
+            candidate_types = ["bar"]
+
+        chart_type = random.choice(candidate_types)
+
+        # Select fields based on chart type
+        x_field = None
+        y_field = None
+
+        if chart_type in ("bar", "grouped_bar", "box"):
+            x_field = random.choice(cat_cols) if cat_cols else None
+            y_field = random.choice(numeric_cols) if numeric_cols else None
+        elif chart_type in ("line", "area"):
+            x_field = random.choice(date_cols) if date_cols else (
+                random.choice(cat_cols) if cat_cols else None
+            )
+            y_field = random.choice(numeric_cols) if numeric_cols else None
+        elif chart_type == "scatter":
+            chosen = random.sample(numeric_cols, min(2, len(numeric_cols)))
+            x_field = chosen[0]
+            y_field = chosen[1] if len(chosen) > 1 else chosen[0]
+        elif chart_type in ("pie", "donut"):
+            x_field = random.choice(cat_cols) if cat_cols else None
+            y_field = random.choice(numeric_cols) if numeric_cols else None
+        elif chart_type == "histogram":
+            y_field = random.choice(numeric_cols) if numeric_cols else None
+
+        # Build a legitimate Y-axis config (non-misleading)
+        y_axis = AxisConfig()
+        if y_field and y_field in data.columns:
+            col = data[y_field]
+            if pd.api.types.is_numeric_dtype(col):
+                data_min, data_max = float(col.min()), float(col.max())
+                # Non-misleading: start from 0 (or slightly below min for
+                # scatter) and extend to a sensible max
+                if chart_type in ("scatter", "line", "area"):
+                    # Acceptable to not start from 0
+                    margin = (data_max - data_min) * 0.1
+                    y_axis.min_value = round(data_min - margin, 1)
+                    y_axis.max_value = round(data_max + margin, 1)
+                else:
+                    y_axis.min_value = 0.0
+                    y_axis.max_value = round(data_max * 1.1, 1)
+
+        # Randomise color field sometimes
+        color_field = None
+        if cat_cols and random.random() < 0.3:
+            color_field = random.choice(cat_cols)
+
+        # Randomise title sometimes
+        title = None
+        if random.random() < 0.4 and y_field:
+            title_templates = [
+                f"{y_field} 分佈",
+                f"{y_field} Overview",
+                f"Distribution of {y_field}",
+            ]
+            if x_field:
+                title_templates.append(f"{y_field} by {x_field}")
+            title = random.choice(title_templates)
+
+        # Randomise aspect ratio within reasonable bounds
+        aspect_ratio = round(random.choice([1.0, 1.2, 1.33, 1.5, 1.78]), 2)
 
         config = ChartConfig(
-            chart_type="bar",
-            x_field=cat_cols[0] if len(cat_cols) > 0 else None,
-            y_field=numeric_cols[0] if len(numeric_cols) > 0 else None,
+            chart_type=chart_type,
+            title=title,
+            x_field=x_field,
+            y_field=y_field,
+            y_axis=y_axis,
+            color_field=color_field,
+            aspect_ratio=aspect_ratio,
         )
 
         return config
