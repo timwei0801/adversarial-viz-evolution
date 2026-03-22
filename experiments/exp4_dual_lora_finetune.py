@@ -149,7 +149,6 @@ def create_trainer_config(
     red_collector_config = RedEpisodeCollectorConfig(
         max_episodes=red_ep_collector.get("max_episodes", 1000),
         min_episodes_for_finetune=red_ep_collector.get("min_episodes_for_finetune", 50),
-        include_failures=red_ep_collector.get("include_failures", False),
         max_per_category=red_ep_collector.get("max_per_category", 500),
         output_dir=Path(f"{output_base}/red_sft_data_seed{seed}"),
     )

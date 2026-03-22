@@ -693,6 +693,33 @@ class AdversarialTrainer:
                         "single_winrate", 0
                     )
 
+                # Issue #49: Log freeform reward metrics
+                if epoch_results.get("red_reward_avg") is not None:
+                    wandb_metrics["phase1/red_reward_avg"] = epoch_results["red_reward_avg"]
+                    wandb_metrics["phase1/red_reward_validity"] = epoch_results.get("red_reward_validity", 0)
+                    wandb_metrics["phase1/red_reward_learnability"] = epoch_results.get("red_reward_learnability", 0)
+                    wandb_metrics["phase1/red_reward_diversity"] = epoch_results.get("red_reward_diversity", 0)
+                    rw = epoch_results.get("reward_weights", {})
+                    wandb_metrics["phase1/reward_weight_validity"] = rw.get("validity", 0)
+                    wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
+                    wandb_metrics["phase1/reward_weight_diversity"] = rw.get("diversity", 0)
+
+                # Issue #49: Log RedEpisodeCollector stats
+                rcs = epoch_results.get("red_collector_stats", {})
+                if rcs:
+                    wandb_metrics["phase1/red_episodes_total"] = rcs.get("total_episodes", 0)
+                    wandb_metrics["phase1/red_success_rate"] = rcs.get("success_rate", 0)
+                    qf = rcs.get("quality_filter", {})
+                    wandb_metrics["phase1/red_quality_pass_rate"] = qf.get("pass_rate", 0)
+                    wandb_metrics["phase1/red_filtered_render_fail"] = qf.get("filtered_render_fail", 0)
+                    wandb_metrics["phase1/red_filtered_empty_mod"] = qf.get("filtered_empty_modification", 0)
+
+                # Issue #49: Log AttackReferencePool stats
+                aps = epoch_results.get("attack_pool_stats", {})
+                if aps:
+                    wandb_metrics["phase1/attack_pool_size"] = aps.get("pool_size", 0)
+                    wandb_metrics["phase1/ref_used_ratio"] = aps.get("ref_used_ratio", 0)
+
                 self.wandb_logger.log(
                     wandb_metrics,
                     step=self.state.current_step,
@@ -813,6 +840,12 @@ class AdversarialTrainer:
         total_episodes = 0
         total_severity = 0.0
         total_confidence = 0.0
+
+        # Issue #49: Accumulate freeform reward components
+        freeform_reward_sums = {
+            "total": 0.0, "validity": 0.0,
+            "learnability": 0.0, "diversity": 0.0, "count": 0,
+        }
 
         episode_results: List[EpisodeResult] = []
 
@@ -1023,6 +1056,32 @@ class AdversarialTrainer:
                 detection_confidence=detection.confidence,
                 severity=severity_value,
             )
+
+            # Issue #49 Design 1+5: Override Red reward with freeform reward
+            red_reward_details = None
+            if (
+                self.red_episode_collector is not None
+                and self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                freeform_rec = self.red_agent._last_freeform_record
+                strategy_is_novel = (
+                    freeform_rec.novelty_claim == "possible_new"
+                )
+                red_reward_details = self._calculate_red_freeform_reward(
+                    render_success=True,  # Got past render step
+                    blue_confidence=detection.confidence,
+                    strategy_is_novel=strategy_is_novel,
+                    epoch=epoch,
+                )
+                red_reward = red_reward_details["total"]
+                # Accumulate for epoch-level averages
+                freeform_reward_sums["total"] += red_reward_details["total"]
+                freeform_reward_sums["validity"] += red_reward_details["validity"]
+                freeform_reward_sums["learnability"] += red_reward_details["learnability"]
+                freeform_reward_sums["diversity"] += red_reward_details["diversity"]
+                freeform_reward_sums["count"] += 1
 
             # Update confusion matrix counters
             if actual_misleading and detected:
@@ -1278,6 +1337,24 @@ class AdversarialTrainer:
             pattern_summary = self.blue_agent.get_pattern_library_summary()
             if isinstance(pattern_summary, dict) and pattern_summary:
                 metrics["pattern_library"] = pattern_summary
+
+        # Issue #49: Add freeform reward averages
+        n = freeform_reward_sums["count"]
+        if n > 0:
+            metrics["red_reward_avg"] = freeform_reward_sums["total"] / n
+            metrics["red_reward_validity"] = freeform_reward_sums["validity"] / n
+            metrics["red_reward_learnability"] = freeform_reward_sums["learnability"] / n
+            metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
+            weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+            metrics["reward_weights"] = weights
+
+        # Issue #49: Add RedEpisodeCollector stats
+        if self.red_episode_collector is not None:
+            metrics["red_collector_stats"] = self.red_episode_collector.get_stats()
+
+        # Issue #49: Add AttackReferencePool stats
+        if self.attack_reference_pool is not None:
+            metrics["attack_pool_stats"] = self.attack_reference_pool.get_stats()
 
         return metrics
 
