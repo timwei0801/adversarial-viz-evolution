@@ -600,6 +600,11 @@ class AdversarialTrainer:
             "red_diversity_score": [],
             "avg_severity": [],
             "avg_confidence": [],
+            # Issue #49: Freeform reward tracking
+            "red_reward_avg": [],
+            "red_reward_validity": [],
+            "red_reward_learnability": [],
+            "red_reward_diversity": [],
         }
 
         for epoch in range(self.config.phase1_epochs):
@@ -634,6 +639,11 @@ class AdversarialTrainer:
             )
             results["avg_severity"].append(epoch_results.get("avg_severity", 0))
             results["avg_confidence"].append(epoch_results.get("avg_confidence", 0))
+            # Issue #49: Freeform reward per epoch
+            results["red_reward_avg"].append(epoch_results.get("red_reward_avg", 0))
+            results["red_reward_validity"].append(epoch_results.get("red_reward_validity", 0))
+            results["red_reward_learnability"].append(epoch_results.get("red_reward_learnability", 0))
+            results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
 
             self.state.phase1_history.append(epoch_results)
 
