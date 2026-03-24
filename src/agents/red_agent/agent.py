@@ -994,6 +994,7 @@ class RedAgent(BaseAgent):
             misleader_type=primary_type,
             severity=target_severity,
             manipulation_details={
+                "applied": record.applied_count > 0,
                 "selection_method": "freeform",
                 "applied_count": record.applied_count,
                 "rejected_count": record.rejected_count,
