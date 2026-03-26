@@ -59,14 +59,14 @@ blue_lora:
   finetune_every_n_epochs: 10
   min_episodes_for_finetune: 100
 
-# Red Agent LoRA configuration (Design 6: conservative params)
+# Red Agent LoRA configuration (ultra-conservative to prevent JSON format forgetting)
 red_lora:
   base_model: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
-  lora_r: 8               # Design 6: reduced from 16
-  lora_alpha: 16
+  lora_r: 4               # 8→4: minimize interference with base model's JSON capability
+  lora_alpha: 8            # Keep alpha = 2*r
   lora_dropout: 0.0
-  learning_rate: 0.0001    # Design 6: reduced from 2e-4
-  num_train_epochs: 2      # Design 6: reduced from 3
+  learning_rate: 0.00005   # 1e-4→5e-5: gentler updates
+  num_train_epochs: 1      # 2→1: single pass to minimize catastrophic forgetting
   per_device_train_batch_size: 4
   gradient_accumulation_steps: 4
   warmup_steps: 10

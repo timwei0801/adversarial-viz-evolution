@@ -293,13 +293,23 @@ class RedEpisodeCollector:
         for ep in all_episodes:
             ideal_response = self._build_ideal_response(ep)
             assistant_content = json.dumps(
-                ideal_response, ensure_ascii=False
+                ideal_response, ensure_ascii=False, indent=2
             )
+
+            # Reinforce JSON format in system prompt to prevent
+            # catastrophic forgetting of structured output capability
+            enhanced_system = ep.system_prompt
+            if "JSON" not in enhanced_system:
+                enhanced_system += (
+                    "\n\nIMPORTANT: You MUST respond with a valid JSON object. "
+                    "Use double quotes for all keys and string values. "
+                    "Do not include any text before or after the JSON object."
+                )
 
             messages_list.append(
                 {
                     "messages": [
-                        {"role": "system", "content": ep.system_prompt},
+                        {"role": "system", "content": enhanced_system},
                         {"role": "user", "content": ep.prompt_text},
                         {"role": "assistant", "content": assistant_content},
                     ]

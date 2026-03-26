@@ -356,6 +356,9 @@ Respond with a JSON object:
     "intended_deception": "Brief description of the overall deceptive effect",
     "novelty_claim": "known_combo" or "possible_new"
 }}
+
+CRITICAL: Your response must be a single, valid JSON object with double-quoted keys.
+Do not wrap it in markdown code blocks. Do not add any text before or after the JSON.
 """
 
 
