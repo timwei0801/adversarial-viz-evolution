@@ -42,6 +42,9 @@ class EpisodeCollectorProtocol(Protocol):
 class LoRAConfig:
     """Configuration for LoRA fine-tuning."""
 
+    # Backend: "ollama" (legacy GGUF pipeline) or "vllm" (direct adapter)
+    backend: str = "vllm"
+
     # Base model
     base_model: str = "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
 
@@ -75,16 +78,19 @@ class LoRAConfig:
     output_dir: Path = field(default_factory=lambda: Path("outputs/lora_checkpoints"))
     gguf_output_dir: Path = field(default_factory=lambda: Path("outputs/gguf_models"))
 
-    # Ollama settings
+    # Ollama settings (used when backend="ollama")
     ollama_model_name: str = "blue-agent-evolved"
     ollama_base_url: str = "http://localhost:11434"
+
+    # vLLM adapter name (used when backend="vllm")
+    vllm_adapter_name: str = "blue-agent-evolved"
 
     # Fine-tune trigger settings
     finetune_every_n_epochs: int = 10
     min_episodes_for_finetune: int = 100
 
-    # GGUF quantization
-    gguf_quantization: str = "q4_k_m"  # Good balance of quality and size
+    # GGUF quantization (ignored when backend="vllm")
+    gguf_quantization: str = "q4_k_m"
 
 
 class LoRAFineTuner:
@@ -114,9 +120,17 @@ class LoRAFineTuner:
 
     @property
     def current_model_name(self) -> str:
-        """Get the current Ollama model name (versioned)."""
+        """Get the current model identifier (versioned).
+
+        For vLLM backend, returns the adapter name used in API model field.
+        For Ollama backend, returns the Ollama model name.
+        """
         if self._finetune_count == 0:
-            return "qwen2.5:14b"  # Original model
+            if self.config.backend == "vllm":
+                return "Qwen/Qwen2.5-14B-Instruct"  # Base model
+            return "qwen2.5:14b"  # Original Ollama model
+        if self.config.backend == "vllm":
+            return f"{self.config.vllm_adapter_name}-v{self._finetune_count}"
         return f"{self.config.ollama_model_name}:v{self._finetune_count}"
 
     def should_finetune(self, epoch: int, collector: EpisodeCollectorProtocol) -> bool:
@@ -201,26 +215,39 @@ class LoRAFineTuner:
             result["training_loss"] = train_result.get("training_loss")
             result["train_runtime"] = train_result.get("train_runtime")
 
-            # Step 4: Merge and save
-            logger.info("Step 4: Merging LoRA weights...")
-            merged_path = self._merge_and_save(model, tokenizer, run_id)
-            result["merged_path"] = str(merged_path)
+            if self.config.backend == "vllm":
+                # vLLM pipeline: save adapter weights only, skip merge/GGUF/Ollama
+                logger.info("Step 4 (vLLM): Saving LoRA adapter weights...")
+                adapter_path = self._register_vllm_adapter(model, tokenizer, run_id)
+                result["adapter_path"] = str(adapter_path)
+                result["adapter_name"] = self.current_model_name
+                result["success"] = True
+                logger.info(
+                    f"=== LoRA Fine-tuning #{self._finetune_count} completed "
+                    f"(vLLM adapter): {self.current_model_name} ==="
+                )
+            else:
+                # Ollama pipeline: merge → GGUF → register
+                # Step 4: Merge and save
+                logger.info("Step 4: Merging LoRA weights...")
+                merged_path = self._merge_and_save(model, tokenizer, run_id)
+                result["merged_path"] = str(merged_path)
 
-            # Step 5: Convert to GGUF
-            logger.info("Step 5: Converting to GGUF...")
-            gguf_path = self._convert_to_gguf(model, tokenizer, run_id)
-            result["gguf_path"] = str(gguf_path)
+                # Step 5: Convert to GGUF
+                logger.info("Step 5: Converting to GGUF...")
+                gguf_path = self._convert_to_gguf(model, tokenizer, run_id)
+                result["gguf_path"] = str(gguf_path)
 
-            # Step 6: Register with Ollama
-            logger.info("Step 6: Registering with Ollama...")
-            model_name = self._register_ollama(gguf_path)
-            result["ollama_model_name"] = model_name
+                # Step 6: Register with Ollama
+                logger.info("Step 6: Registering with Ollama...")
+                model_name = self._register_ollama(gguf_path)
+                result["ollama_model_name"] = model_name
 
-            result["success"] = True
-            logger.info(
-                f"=== LoRA Fine-tuning #{self._finetune_count} completed: "
-                f"{model_name} ==="
-            )
+                result["success"] = True
+                logger.info(
+                    f"=== LoRA Fine-tuning #{self._finetune_count} completed: "
+                    f"{model_name} ==="
+                )
 
         except Exception as e:
             logger.error(f"LoRA fine-tuning failed: {e}")
@@ -498,6 +525,34 @@ class LoRAFineTuner:
 
         logger.info(f"Ollama model registered: {model_name}")
         return model_name
+
+    def _register_vllm_adapter(self, model, tokenizer, run_id: str) -> Path:
+        """Save LoRA adapter weights for vLLM dynamic loading.
+
+        Unlike the Ollama pipeline, vLLM can load LoRA adapters directly
+        without merging or GGUF conversion. This preserves full FP16 precision
+        and eliminates the quantization-induced JSON format degradation.
+
+        Args:
+            model: The fine-tuned model with LoRA weights
+            tokenizer: The tokenizer
+            run_id: Fine-tuning run identifier
+
+        Returns:
+            Path to the saved adapter directory
+        """
+        adapter_path = self.config.output_dir / run_id / "lora_adapter"
+        adapter_path.mkdir(parents=True, exist_ok=True)
+
+        # Save only the LoRA adapter weights (not the full merged model)
+        model.save_pretrained(str(adapter_path))
+        tokenizer.save_pretrained(str(adapter_path))
+
+        logger.info(
+            f"vLLM LoRA adapter saved: {adapter_path} "
+            f"(adapter_name={self.current_model_name})"
+        )
+        return adapter_path
 
     def _cleanup_model(self) -> None:
         """Free GPU memory by deleting loaded model."""

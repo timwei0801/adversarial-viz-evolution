@@ -43,6 +43,7 @@ training:
 
 # Blue Agent LoRA configuration (Design 6: conservative params)
 blue_lora:
+  backend: "vllm"          # "vllm" skips merge/GGUF/Ollama; "ollama" for legacy
   base_model: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
   lora_r: 8               # Design 6: reduced from 16
   lora_alpha: 16
@@ -54,13 +55,15 @@ blue_lora:
   warmup_steps: 10
   max_seq_length: 2048
   bf16: true
-  gguf_quantization: "q4_k_m"
+  gguf_quantization: "q4_k_m"  # Ignored when backend="vllm"
   ollama_model_name: "blue-agent-evolved"
+  vllm_adapter_name: "blue-agent-evolved"
   finetune_every_n_epochs: 10
   min_episodes_for_finetune: 100
 
 # Red Agent LoRA configuration (ultra-conservative to prevent JSON format forgetting)
 red_lora:
+  backend: "vllm"          # "vllm" skips merge/GGUF/Ollama; "ollama" for legacy
   base_model: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
   lora_r: 4               # 8→4: minimize interference with base model's JSON capability
   lora_alpha: 8            # Keep alpha = 2*r
@@ -72,8 +75,9 @@ red_lora:
   warmup_steps: 10
   max_seq_length: 2048
   bf16: true
-  gguf_quantization: "q4_k_m"
+  gguf_quantization: "q4_k_m"  # Ignored when backend="vllm"
   ollama_model_name: "red-agent-evolved"
+  vllm_adapter_name: "red-agent-evolved"
   finetune_every_n_epochs: 10
   min_episodes_for_finetune: 50   # Design 2: uses VALID count, not SUCCESS
 
@@ -135,23 +139,32 @@ reward:
   blue_confidence_bonus: 0.1
   blue_false_positive_penalty: 0.3
 
+# LLM backend: "vllm" (recommended) or "ollama" (legacy)
+llm_backend: "vllm"
+
 # Agent settings
 agents:
   red_agent:
     strategy_mode: "freeform"       # Freeform for LoRA co-evolution
-    llm_backend: "ollama"
-    text_model: "qwen2.5:14b"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
   blue_agent:
-    llm_backend: "ollama"
-    text_model: "qwen2.5:14b"
-    vision_model: "llava:13b"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
+    vision_model: "Qwen/Qwen2.5-14B-Instruct"  # vLLM uses same model for vision
     detection_threshold: 0.5
   generator:
-    llm_backend: "ollama"
-    text_model: "qwen2.5:14b"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
     max_iterations: 3
 
-# Ollama settings
+# vLLM settings (used when llm_backend="vllm")
+vllm:
+  base_url: "http://localhost:8000"
+  model: "Qwen/Qwen2.5-14B-Instruct"
+  timeout: 120
+
+# Ollama settings (used when llm_backend="ollama", legacy)
 ollama:
   base_url: "http://localhost:11434"
   timeout: 120

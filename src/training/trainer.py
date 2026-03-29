@@ -1610,6 +1610,8 @@ class AdversarialTrainer:
         """
         Trigger LoRA fine-tuning and switch Blue Agent's model.
 
+        Supports both Ollama and vLLM backends.
+
         Args:
             epoch: Current training epoch
 
@@ -1624,39 +1626,66 @@ class AdversarialTrainer:
         )
 
         if result.get("success"):
-            new_model_name = result["ollama_model_name"]
-            logger.info(
-                f"LoRA fine-tuning successful. "
-                f"Switching Blue Agent to model: {new_model_name}"
-            )
-            self._switch_blue_agent_model(new_model_name)
+            backend = self.lora_finetuner.config.backend
+            if backend == "vllm":
+                adapter_name = result["adapter_name"]
+                adapter_path = result["adapter_path"]
+                logger.info(
+                    f"LoRA fine-tuning successful (vLLM). "
+                    f"Switching Blue Agent to adapter: {adapter_name}"
+                )
+                self._switch_blue_agent_model(
+                    adapter_name, adapter_path=adapter_path
+                )
+            else:
+                new_model_name = result["ollama_model_name"]
+                logger.info(
+                    f"LoRA fine-tuning successful. "
+                    f"Switching Blue Agent to model: {new_model_name}"
+                )
+                self._switch_blue_agent_model(new_model_name)
         else:
             logger.warning(f"LoRA fine-tuning failed: {result.get('error', 'unknown')}")
 
         return result
 
-    def _switch_blue_agent_model(self, new_model_name: str) -> None:
+    def _switch_blue_agent_model(
+        self,
+        new_model_name: str,
+        *,
+        adapter_path: Optional[str] = None,
+    ) -> None:
         """
         Switch Blue Agent's LLM to the fine-tuned model.
 
-        Updates the Ollama client to use the new model name.
+        Supports both OllamaClient (text_model swap) and VLLMClient
+        (model field swap + adapter registration).
 
         Args:
-            new_model_name: New Ollama model name (e.g. "blue-agent-evolved:v1")
+            new_model_name: New model/adapter name
+            adapter_path: LoRA adapter path (vLLM only)
         """
         from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
 
         llm_client = self.blue_agent._llm_client
-        if isinstance(llm_client, OllamaClient):
+        if isinstance(llm_client, VLLMClient):
+            old_model = llm_client.model
+            if adapter_path:
+                llm_client.register_adapter(new_model_name, adapter_path)
+            llm_client.model = new_model_name
+            self.blue_agent._vision_analyzer = None
+            self.blue_agent._reasoner = None
+            logger.info(f"Blue Agent LLM switched (vLLM): {old_model} → {new_model_name}")
+        elif isinstance(llm_client, OllamaClient):
             old_model = llm_client.text_model
             llm_client.text_model = new_model_name
-            # Reset cached analyzers so they pick up the new model
             self.blue_agent._vision_analyzer = None
             self.blue_agent._reasoner = None
             logger.info(f"Blue Agent LLM switched: {old_model} → {new_model_name}")
         else:
             logger.warning(
-                f"Blue Agent LLM is not OllamaClient "
+                f"Blue Agent LLM is not OllamaClient/VLLMClient "
                 f"(type={type(llm_client).__name__}), "
                 f"cannot switch model automatically"
             )
@@ -1664,6 +1693,8 @@ class AdversarialTrainer:
     def _trigger_red_lora_finetune(self, epoch: int) -> Dict[str, Any]:
         """
         Trigger Red Agent LoRA fine-tuning with regression detection (Design 6).
+
+        Supports both Ollama and vLLM backends.
 
         Flow:
         1. Record pre-finetune metrics
@@ -1685,12 +1716,17 @@ class AdversarialTrainer:
 
         # Step 2: Backup current model name
         from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
 
         backup_model = None
         if hasattr(self.red_agent, "_freeform_manipulator"):
             llm_client = self.red_agent._freeform_manipulator.llm_client
-            if isinstance(llm_client, OllamaClient):
-                backup_model = llm_client.text_model
+            if isinstance(llm_client, (OllamaClient, VLLMClient)):
+                backup_model = (
+                    llm_client.model
+                    if isinstance(llm_client, VLLMClient)
+                    else llm_client.text_model
+                )
 
         # Step 3: Execute fine-tuning
         result = self.red_lora_finetuner.finetune(
@@ -1705,13 +1741,25 @@ class AdversarialTrainer:
             result["rolled_back"] = False
             return result
 
-        # Step 4: Switch model
-        new_model_name = result["ollama_model_name"]
-        logger.info(
-            f"Red LoRA fine-tuning successful. "
-            f"Switching Red Agent to model: {new_model_name}"
-        )
-        self._switch_red_agent_model(new_model_name)
+        # Step 4: Switch model (handle vLLM vs Ollama)
+        backend = self.red_lora_finetuner.config.backend
+        if backend == "vllm":
+            new_model_name = result["adapter_name"]
+            adapter_path = result["adapter_path"]
+            logger.info(
+                f"Red LoRA fine-tuning successful (vLLM). "
+                f"Switching Red Agent to adapter: {new_model_name}"
+            )
+            self._switch_red_agent_model(
+                new_model_name, adapter_path=adapter_path
+            )
+        else:
+            new_model_name = result["ollama_model_name"]
+            logger.info(
+                f"Red LoRA fine-tuning successful. "
+                f"Switching Red Agent to model: {new_model_name}"
+            )
+            self._switch_red_agent_model(new_model_name)
 
         # Step 5: Regression detection (Design 6) — skip if no pre-finetune data
         result["rolled_back"] = False
@@ -1733,41 +1781,58 @@ class AdversarialTrainer:
         accs = [h.get("blue_accuracy", 0.0) for h in recent]
         return sum(accs) / len(accs) if accs else 0.0
 
-    def _switch_red_agent_model(self, new_model_name: str) -> None:
+    def _switch_red_agent_model(
+        self,
+        new_model_name: str,
+        *,
+        adapter_path: Optional[str] = None,
+    ) -> None:
         """
         Switch Red Agent's freeform LLM to the fine-tuned model.
 
-        Issue #49: Updates the Ollama client used by FreeFormManipulator.
+        Issue #49: Supports both OllamaClient and VLLMClient.
 
         Args:
-            new_model_name: New Ollama model name (e.g. "red-agent-evolved:v1")
+            new_model_name: New model/adapter name
+            adapter_path: LoRA adapter path (vLLM only)
         """
         from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
+
+        def _try_switch(llm_client, source: str) -> bool:
+            if isinstance(llm_client, VLLMClient):
+                old_model = llm_client.model
+                if adapter_path:
+                    llm_client.register_adapter(new_model_name, adapter_path)
+                llm_client.model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched (vLLM, {source}): "
+                    f"{old_model} → {new_model_name}"
+                )
+                return True
+            if isinstance(llm_client, OllamaClient):
+                old_model = llm_client.text_model
+                llm_client.text_model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched ({source}): "
+                    f"{old_model} → {new_model_name}"
+                )
+                return True
+            return False
 
         # FreeFormManipulator holds its own llm_client reference
         if hasattr(self.red_agent, "_freeform_manipulator"):
             llm_client = self.red_agent._freeform_manipulator.llm_client
-            if isinstance(llm_client, OllamaClient):
-                old_model = llm_client.text_model
-                llm_client.text_model = new_model_name
-                logger.info(
-                    f"Red Agent LLM switched: {old_model} → {new_model_name}"
-                )
+            if _try_switch(llm_client, "freeform_manipulator"):
                 return
 
         # Fallback: try the agent's own llm_client
         if hasattr(self.red_agent, "llm_client") and self.red_agent.llm_client:
-            llm_client = self.red_agent.llm_client
-            if isinstance(llm_client, OllamaClient):
-                old_model = llm_client.text_model
-                llm_client.text_model = new_model_name
-                logger.info(
-                    f"Red Agent LLM switched: {old_model} → {new_model_name}"
-                )
+            if _try_switch(self.red_agent.llm_client, "agent"):
                 return
 
         logger.warning(
-            "Red Agent LLM client not found or not OllamaClient, "
+            "Red Agent LLM client not found or not OllamaClient/VLLMClient, "
             "cannot switch model automatically"
         )
 

@@ -16,6 +16,7 @@ class LLMProvider(str, Enum):
 
     OLLAMA = "ollama"
     ANTHROPIC = "anthropic"
+    VLLM = "vllm"
 
 
 class LLMSettings(BaseSettings):
@@ -43,6 +44,20 @@ class LLMSettings(BaseSettings):
     ollama_timeout: int = Field(
         default=120,
         description="Ollama 請求超時（秒）",
+    )
+
+    # vLLM 設定
+    vllm_base_url: str = Field(
+        default="http://localhost:8000",
+        description="vLLM OpenAI-compatible API 基礎 URL",
+    )
+    vllm_model: str = Field(
+        default="Qwen/Qwen2.5-14B-Instruct",
+        description="vLLM 基礎模型名稱",
+    )
+    vllm_timeout: int = Field(
+        default=120,
+        description="vLLM 請求超時（秒）",
     )
 
     # Anthropic 設定
