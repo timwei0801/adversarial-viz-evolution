@@ -135,9 +135,15 @@ class VLLMClient(LLMInterface):
         if max_tokens:
             payload["max_tokens"] = max_tokens
 
-        # vLLM guided_json 透過 extra_body 傳入
+        # vLLM 結構化輸出：使用 OpenAI response_format.json_schema
         if guided_json:
-            payload["extra_body"] = {"guided_json": guided_json}
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "response",
+                    "schema": guided_json,
+                },
+            }
 
         # 發送請求
         async with httpx.AsyncClient(timeout=self.timeout) as client:
@@ -234,7 +240,13 @@ class VLLMClient(LLMInterface):
             payload["max_tokens"] = max_tokens
 
         if guided_json:
-            payload["extra_body"] = {"guided_json": guided_json}
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "response",
+                    "schema": guided_json,
+                },
+            }
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(

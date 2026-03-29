@@ -160,7 +160,7 @@ agents:
 
 # vLLM settings (used when llm_backend="vllm")
 vllm:
-  base_url: "http://localhost:8000"
+  base_url: "http://localhost:8001"
   model: "Qwen/Qwen2.5-14B-Instruct"
   timeout: 120
 

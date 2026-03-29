@@ -48,7 +48,7 @@ class LLMSettings(BaseSettings):
 
     # vLLM 設定
     vllm_base_url: str = Field(
-        default="http://localhost:8000",
+        default="http://localhost:8001",
         description="vLLM OpenAI-compatible API 基礎 URL",
     )
     vllm_model: str = Field(

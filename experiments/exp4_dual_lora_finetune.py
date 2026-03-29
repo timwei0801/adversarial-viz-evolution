@@ -36,6 +36,7 @@ import pandas as pd  # noqa: E402
 from src.agents.blue_agent.agent import BlueAgent  # noqa: E402
 from src.agents.red_agent.agent import RedAgent, RedAgentConfig  # noqa: E402
 from src.llm.ollama_client import OllamaClient  # noqa: E402
+from src.llm.vllm_client import VLLMClient  # noqa: E402
 from src.training.curriculum import CurriculumConfig  # noqa: E402
 from src.training.episode_collector import EpisodeCollectorConfig  # noqa: E402
 from src.training.lora_finetuner import LoRAConfig  # noqa: E402
@@ -58,6 +59,7 @@ def _build_lora_config(
 ) -> LoRAConfig:
     """Build a LoRAConfig from a YAML section."""
     return LoRAConfig(
+        backend=lora_section.get("backend", "vllm"),
         base_model=lora_section.get(
             "base_model", "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
         ),
@@ -73,6 +75,7 @@ def _build_lora_config(
         bf16=lora_section.get("bf16", True),
         gguf_quantization=lora_section.get("gguf_quantization", "q4_k_m"),
         ollama_model_name=lora_section.get("ollama_model_name", name),
+        vllm_adapter_name=lora_section.get("vllm_adapter_name", name),
         finetune_every_n_epochs=lora_section.get("finetune_every_n_epochs", 10),
         min_episodes_for_finetune=lora_section.get("min_episodes_for_finetune", 100),
         output_dir=Path(f"{output_base}/{name}_lora_checkpoints_seed{seed}"),
@@ -209,14 +212,34 @@ def create_trainer_config(
     return trainer_config
 
 
+def _create_llm_client(
+    backend: str, config: Dict[str, Any], text_model: str, vision_model: str = ""
+):
+    """Create LLM client based on backend type."""
+    if backend == "vllm":
+        vllm_config = config.get("vllm", {})
+        base_url = vllm_config.get("base_url", "http://localhost:8001")
+        model = text_model or vllm_config.get("model", "Qwen/Qwen2.5-14B-Instruct")
+        timeout = vllm_config.get("timeout", 120)
+        return VLLMClient(base_url=base_url, model=model, timeout=timeout)
+    else:
+        ollama_config = config.get("ollama", {})
+        base_url = ollama_config.get("base_url", "http://localhost:11434")
+        timeout = ollama_config.get("timeout", 120)
+        return OllamaClient(
+            base_url=base_url,
+            text_model=text_model,
+            vision_model=vision_model,
+            timeout=timeout,
+        )
+
+
 def create_agents(config: Dict[str, Any]) -> Dict[str, Any]:
     """Create Red and Blue agents with LLM integration."""
     agents_config = config.get("agents", {})
-    ollama_config = config.get("ollama", {})
+    llm_backend = config.get("llm_backend", "ollama")
     red_cfg = agents_config.get("red_agent", {})
     blue_cfg = agents_config.get("blue_agent", {})
-    base_url = ollama_config.get("base_url", "http://localhost:11434")
-    timeout = ollama_config.get("timeout", 120)
 
     # Red Agent in freeform mode with LLM (Issue #49)
     red_agent_config = RedAgentConfig()
@@ -226,15 +249,16 @@ def create_agents(config: Dict[str, Any]) -> Dict[str, Any]:
     if red_agent_config.strategy_mode == "freeform":
         try:
             red_text_model = red_cfg.get("text_model", "qwen2.5:14b")
-            red_llm_client = OllamaClient(
-                base_url=base_url,
+            red_llm_client = _create_llm_client(
+                red_cfg.get("llm_backend", llm_backend),
+                config,
                 text_model=red_text_model,
-                vision_model="",  # Red doesn't need vision
-                timeout=timeout,
             )
-            logger.info(f"Red Agent LLM (freeform): text={red_text_model}")
+            logger.info(
+                f"Red Agent LLM (freeform, {llm_backend}): text={red_text_model}"
+            )
         except Exception as e:
-            logger.warning(f"Failed to init Red Ollama client: {e}")
+            logger.warning(f"Failed to init Red LLM client: {e}")
             red_agent_config.strategy_mode = "rule_based"
             logger.info("Falling back to rule_based mode")
 
@@ -246,16 +270,16 @@ def create_agents(config: Dict[str, Any]) -> Dict[str, Any]:
     vision_model = blue_cfg.get("vision_model", "llava:13b")
 
     try:
-        llm_client = OllamaClient(
-            base_url=base_url,
+        llm_client = _create_llm_client(
+            blue_cfg.get("llm_backend", llm_backend),
+            config,
             text_model=text_model,
             vision_model=vision_model,
-            timeout=timeout,
         )
         blue_agent.set_llm_client(llm_client)
-        logger.info(f"Blue Agent LLM: text={text_model}, vision={vision_model}")
+        logger.info(f"Blue Agent LLM ({llm_backend}): text={text_model}")
     except Exception as e:
-        logger.warning(f"Failed to init Blue Ollama client: {e}")
+        logger.warning(f"Failed to init Blue LLM client: {e}")
 
     return {"red_agent": red_agent, "blue_agent": blue_agent}
 
