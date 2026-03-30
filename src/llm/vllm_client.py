@@ -68,15 +68,43 @@ class VLLMClient(LLMInterface):
     def supports_vision(self) -> bool:
         return True
 
-    def register_adapter(self, name: str, adapter_path: str) -> None:
-        """註冊 LoRA adapter 供後續切換使用。
+    async def register_adapter(self, name: str, adapter_path: str) -> None:
+        """註冊並載入 LoRA adapter 到 vLLM server。
+
+        透過 POST /v1/load_lora_adapter 動態載入 adapter，
+        載入後可透過 generate(model=name) 使用。
 
         Args:
             name: Adapter 識別名稱（如 "red-agent-evolved:v1"）
             adapter_path: Adapter 權重目錄路徑
         """
-        self._adapters[name] = adapter_path
-        logger.info(f"Registered LoRA adapter: {name} -> {adapter_path}")
+        payload = {
+            "lora_name": name,
+            "lora_path": adapter_path,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=60) as client:
+                response = await client.post(
+                    f"{self.base_url}/v1/load_lora_adapter",
+                    json=payload,
+                )
+                response.raise_for_status()
+            self._adapters[name] = adapter_path
+            logger.info(f"Loaded LoRA adapter into vLLM: {name} -> {adapter_path}")
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                # vLLM server 版本不支援動態載入，fallback 到本地記錄
+                logger.warning(
+                    f"vLLM server does not support /v1/load_lora_adapter "
+                    f"(404). Falling back to local registration only. "
+                    f"Ensure adapter is pre-loaded via --lora-modules."
+                )
+                self._adapters[name] = adapter_path
+            else:
+                raise
+        except httpx.HTTPError as e:
+            logger.error(f"Failed to load LoRA adapter into vLLM: {e}")
+            raise
 
     def get_registered_adapters(self) -> dict[str, str]:
         """取得所有已註冊的 adapter。"""
@@ -349,7 +377,7 @@ class VLLMClientSync:
         self._async_client.model = value
 
     def register_adapter(self, name: str, adapter_path: str) -> None:
-        self._async_client.register_adapter(name, adapter_path)
+        asyncio.run(self._async_client.register_adapter(name, adapter_path))
 
     def get_registered_adapters(self) -> dict[str, str]:
         return self._async_client.get_registered_adapters()

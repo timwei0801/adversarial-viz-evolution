@@ -81,9 +81,10 @@ red_lora:
   finetune_every_n_epochs: 10
   min_episodes_for_finetune: 50   # Design 2: uses VALID count, not SUCCESS
 
-# Design 6: Larger stagger for stability
-# Blue triggers at epoch 10, 30, 50... Red at epoch 20, 40, 60...
-red_lora_finetune_offset: 10
+# Design 6: Staggered LoRA scheduling for stability
+# Blue triggers at epoch 9, 19, 29... Red at epoch 14, 24, 34...
+# (offset=5 ensures 5-epoch gap, avoiding dual SFT in same epoch)
+red_lora_finetune_offset: 5
 
 # Blue Agent episode collector
 episode_collector:

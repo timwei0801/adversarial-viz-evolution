@@ -16,6 +16,7 @@ Issue #46: Blue Agent LoRA 微調學習機制
 Issue #49: Red Agent LoRA 微調學習機制
 """
 
+import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -88,6 +89,9 @@ class LoRAConfig:
     # Fine-tune trigger settings
     finetune_every_n_epochs: int = 10
     min_episodes_for_finetune: int = 100
+
+    # GPU device for LoRA training (default GPU 1, GPU 0 reserved for vLLM server)
+    training_device: str = "1"
 
     # GGUF quantization (ignored when backend="vllm")
     gguf_quantization: str = "q4_k_m"
@@ -197,6 +201,14 @@ class LoRAFineTuner:
             "episodes_stats": collector.get_stats(),
         }
 
+        # Isolate GPU for training (avoid conflict with vLLM server on GPU 0)
+        original_cuda = os.environ.get("CUDA_VISIBLE_DEVICES")
+        os.environ["CUDA_VISIBLE_DEVICES"] = self.config.training_device
+        logger.info(
+            f"Set CUDA_VISIBLE_DEVICES={self.config.training_device} "
+            f"for LoRA training (was: {original_cuda})"
+        )
+
         try:
             # Step 1: Save training data
             data_path = self.config.output_dir / run_id / "training_data.jsonl"
@@ -259,6 +271,15 @@ class LoRAFineTuner:
         finally:
             # Free GPU memory
             self._cleanup_model()
+
+            # Restore original CUDA_VISIBLE_DEVICES
+            if original_cuda is not None:
+                os.environ["CUDA_VISIBLE_DEVICES"] = original_cuda
+            else:
+                os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+            logger.debug(
+                f"Restored CUDA_VISIBLE_DEVICES={original_cuda}"
+            )
 
         self._history.append(result)
         return result
@@ -587,6 +608,8 @@ class LoRAFineTuner:
                     "training_loss": h.get("training_loss"),
                     "num_samples": h.get("num_samples"),
                     "ollama_model_name": h.get("ollama_model_name"),
+                    "adapter_name": h.get("adapter_name"),
+                    "adapter_path": h.get("adapter_path"),
                 }
                 for h in self._history
             ],

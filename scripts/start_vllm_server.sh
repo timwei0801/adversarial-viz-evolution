@@ -16,7 +16,7 @@ set -euo pipefail
 
 # --- 可覆寫參數 ---
 MODEL="${MODEL:-Qwen/Qwen2.5-14B-Instruct}"
-PORT="${PORT:-8000}"
+PORT="${PORT:-8001}"
 GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.85}"
 MAX_LORA_RANK="${MAX_LORA_RANK:-16}"
 MAX_LORAS="${MAX_LORAS:-4}"

@@ -78,6 +78,7 @@ def _build_lora_config(
         vllm_adapter_name=lora_section.get("vllm_adapter_name", name),
         finetune_every_n_epochs=lora_section.get("finetune_every_n_epochs", 10),
         min_episodes_for_finetune=lora_section.get("min_episodes_for_finetune", 100),
+        training_device=lora_section.get("training_device", "1"),
         output_dir=Path(f"{output_base}/{name}_lora_checkpoints_seed{seed}"),
         gguf_output_dir=Path(f"{output_base}/{name}_gguf_models_seed{seed}"),
     )
@@ -160,7 +161,7 @@ def create_trainer_config(
     phase1_epochs = training.get("phase1_epochs", 100)
     episodes_per_epoch = training.get("phase1_episodes_per_epoch", 100)
     if dry_run:
-        phase1_epochs = 17  # Enough for Blue LoRA at 10, Red LoRA at 15
+        phase1_epochs = 25  # Blue LoRA at epoch 9, Red LoRA at epoch 14
         episodes_per_epoch = 15
         blue_lora_config.num_train_epochs = 1
         red_lora_config.num_train_epochs = 1

@@ -768,11 +768,13 @@ class AdversarialTrainer:
                     )
 
             # Issue #46: LoRA fine-tuning trigger
+            blue_lora_triggered = False
             if (
                 self.lora_finetuner is not None
                 and self.episode_collector is not None
                 and self.lora_finetuner.should_finetune(epoch, self.episode_collector)
             ):
+                blue_lora_triggered = True
                 finetune_result = self._trigger_lora_finetune(epoch)
                 if finetune_result.get("success"):
                     if self.wandb_logger:
@@ -803,23 +805,31 @@ class AdversarialTrainer:
                         red_trigger_epoch, self.red_episode_collector
                     )
                 ):
-                    red_result = self._trigger_red_lora_finetune(epoch)
-                    if red_result.get("success"):
-                        if self.wandb_logger:
-                            self.wandb_logger.log(
-                                {
-                                    "phase1/red_lora_finetune_count": (
-                                        self.red_lora_finetuner.finetune_count
-                                    ),
-                                    "phase1/red_lora_training_loss": red_result.get(
-                                        "training_loss", 0
-                                    ),
-                                    "phase1/red_lora_num_samples": red_result.get(
-                                        "num_samples", 0
-                                    ),
-                                },
-                                step=self.state.current_step,
-                            )
+                    if blue_lora_triggered:
+                        # Avoid dual SFT in same epoch (GPU OOM risk)
+                        logger.warning(
+                            f"Epoch {epoch}: Red LoRA also triggered but "
+                            f"Blue LoRA already ran this epoch — skipping "
+                            f"Red to avoid GPU OOM. Will retry next cycle."
+                        )
+                    else:
+                        red_result = self._trigger_red_lora_finetune(epoch)
+                        if red_result.get("success"):
+                            if self.wandb_logger:
+                                self.wandb_logger.log(
+                                    {
+                                        "phase1/red_lora_finetune_count": (
+                                            self.red_lora_finetuner.finetune_count
+                                        ),
+                                        "phase1/red_lora_training_loss": red_result.get(
+                                            "training_loss", 0
+                                        ),
+                                        "phase1/red_lora_num_samples": red_result.get(
+                                            "num_samples", 0
+                                        ),
+                                    },
+                                    step=self.state.current_step,
+                                )
 
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
@@ -1672,7 +1682,8 @@ class AdversarialTrainer:
         if isinstance(llm_client, VLLMClient):
             old_model = llm_client.model
             if adapter_path:
-                llm_client.register_adapter(new_model_name, adapter_path)
+                import asyncio
+                asyncio.run(llm_client.register_adapter(new_model_name, adapter_path))
             llm_client.model = new_model_name
             self.blue_agent._vision_analyzer = None
             self.blue_agent._reasoner = None
@@ -1803,7 +1814,8 @@ class AdversarialTrainer:
             if isinstance(llm_client, VLLMClient):
                 old_model = llm_client.model
                 if adapter_path:
-                    llm_client.register_adapter(new_model_name, adapter_path)
+                    import asyncio
+                    asyncio.run(llm_client.register_adapter(new_model_name, adapter_path))
                 llm_client.model = new_model_name
                 logger.info(
                     f"Red Agent LLM switched (vLLM, {source}): "
