@@ -16,7 +16,10 @@ Issue #46: Blue Agent LoRA 微調學習機制
 Issue #49: Red Agent LoRA 微調學習機制
 """
 
+import json
+import os
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
@@ -169,13 +172,10 @@ class LoRAFineTuner:
         """
         Execute the full LoRA fine-tuning pipeline.
 
-        Steps:
-        1. Save training data as JSONL
-        2. Load base model with Unsloth
-        3. Fine-tune with SFT
-        4. Merge LoRA → save merged model
-        5. Convert to GGUF
-        6. Register with Ollama
+        For vLLM backend: runs training in a subprocess to ensure GPU isolation
+        (CUDA_VISIBLE_DEVICES must be set before import torch).
+
+        For Ollama backend: runs in-process (legacy pipeline).
 
         Args:
             collector: Episode collector with training data
@@ -208,29 +208,36 @@ class LoRAFineTuner:
             result["data_path"] = str(data_path)
             result["num_samples"] = collector.total_episodes
 
-            # Step 2: Load model with Unsloth
-            logger.info("Step 2: Loading base model with Unsloth...")
-            model, tokenizer = self._load_model()
-
-            # Step 3: Fine-tune
-            logger.info("Step 3: Fine-tuning with SFT...")
-            train_result = self._run_sft(model, tokenizer, data_path, run_id)
-            result["training_loss"] = train_result.get("training_loss")
-            result["train_runtime"] = train_result.get("train_runtime")
-
             if self.config.backend == "vllm":
-                # vLLM pipeline: save adapter weights only, skip merge/GGUF/Ollama
-                logger.info("Step 4 (vLLM): Saving LoRA adapter weights...")
-                adapter_path = self._register_vllm_adapter(model, tokenizer, run_id)
-                result["adapter_path"] = str(adapter_path)
-                result["adapter_name"] = self.current_model_name
-                result["success"] = True
-                logger.info(
-                    f"=== LoRA Fine-tuning #{self._finetune_count} completed "
-                    f"(vLLM adapter): {self.current_model_name} ==="
-                )
+                # vLLM pipeline: train in subprocess for GPU isolation
+                sub_result = self._finetune_in_subprocess(data_path, run_id)
+
+                if sub_result.get("success"):
+                    result["training_loss"] = sub_result["training_loss"]
+                    result["train_runtime"] = sub_result.get("train_runtime")
+                    result["adapter_path"] = sub_result["adapter_path"]
+                    result["adapter_name"] = self.current_model_name
+                    result["success"] = True
+                    logger.info(
+                        f"=== LoRA Fine-tuning #{self._finetune_count} completed "
+                        f"(vLLM adapter): {self.current_model_name} ==="
+                    )
+                else:
+                    raise RuntimeError(
+                        sub_result.get("error", "Unknown subprocess error")
+                    )
             else:
-                # Ollama pipeline: merge → GGUF → register
+                # Ollama pipeline: run in-process
+                # Step 2: Load model with Unsloth
+                logger.info("Step 2: Loading base model with Unsloth...")
+                model, tokenizer = self._load_model()
+
+                # Step 3: Fine-tune
+                logger.info("Step 3: Fine-tuning with SFT...")
+                train_result = self._run_sft(model, tokenizer, data_path, run_id)
+                result["training_loss"] = train_result.get("training_loss")
+                result["train_runtime"] = train_result.get("train_runtime")
+
                 # Step 4: Merge and save
                 logger.info("Step 4: Merging LoRA weights...")
                 merged_path = self._merge_and_save(model, tokenizer, run_id)
@@ -260,25 +267,113 @@ class LoRAFineTuner:
             self._finetune_count -= 1
 
         finally:
-            # Free GPU memory
+            # Free GPU memory (only needed for Ollama in-process path)
             self._cleanup_model()
 
         self._history.append(result)
         return result
 
-    def _load_model(self):
-        """Load the base model with Unsloth for LoRA fine-tuning."""
-        from unsloth import FastLanguageModel
+    def _finetune_in_subprocess(
+        self,
+        data_path: Path,
+        run_id: str,
+    ) -> Dict[str, Any]:
+        """在獨立子進程中執行 LoRA 訓練，確保 GPU 隔離。
 
-        device = f"cuda:{self.config.training_device}"
-        logger.info(f"Loading model on {device} (training_device={self.config.training_device})")
+        主進程的 PyTorch CUDA context 已綁定 GPU 0（vLLM 推理），
+        且 bitsandbytes 4-bit 量化會忽略 device_map。
+        必須在全新子進程中設定 CUDA_VISIBLE_DEVICES 才能真正隔離。
+
+        Args:
+            data_path: Path to training data JSONL
+            run_id: Fine-tuning run identifier
+
+        Returns:
+            Dict with training results from subprocess
+        """
+        # Prepare params for subprocess
+        params = {
+            "data_path": str(data_path),
+            "run_id": run_id,
+            "base_model": self.config.base_model,
+            "max_seq_length": self.config.max_seq_length,
+            "lora_r": self.config.lora_r,
+            "lora_alpha": self.config.lora_alpha,
+            "lora_dropout": self.config.lora_dropout,
+            "target_modules": self.config.target_modules,
+            "learning_rate": self.config.learning_rate,
+            "num_train_epochs": self.config.num_train_epochs,
+            "per_device_train_batch_size": self.config.per_device_train_batch_size,
+            "gradient_accumulation_steps": self.config.gradient_accumulation_steps,
+            "warmup_steps": self.config.warmup_steps,
+            "fp16": self.config.fp16,
+            "bf16": self.config.bf16,
+            "output_dir": str(self.config.output_dir),
+        }
+
+        params_path = self.config.output_dir / run_id / "subprocess_params.json"
+        result_path = self.config.output_dir / run_id / "subprocess_result.json"
+        params_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(params_path, "w") as f:
+            json.dump(params, f, indent=2)
+
+        # Worker script path
+        script_path = Path(__file__).parent / "lora_subprocess_worker.py"
+        if not script_path.exists():
+            raise FileNotFoundError(f"Worker script not found: {script_path}")
+
+        # Launch subprocess with GPU isolation
+        env = os.environ.copy()
+        env["CUDA_VISIBLE_DEVICES"] = self.config.training_device
+
+        logger.info(
+            f"Launching LoRA subprocess on GPU {self.config.training_device} "
+            f"(worker: {script_path})"
+        )
+
+        proc = subprocess.run(
+            [sys.executable, str(script_path), str(params_path), str(result_path)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=3600,  # 1 hour max
+        )
+
+        # Log subprocess output
+        if proc.stdout:
+            for line in proc.stdout.strip().split("\n"):
+                logger.info(f"[subprocess] {line}")
+        if proc.stderr:
+            for line in proc.stderr.strip().split("\n")[-10:]:
+                logger.warning(f"[subprocess:stderr] {line}")
+
+        # Read result
+        if not result_path.exists():
+            return {
+                "success": False,
+                "error": (
+                    f"Subprocess exited with rc={proc.returncode} "
+                    f"but no result file. stderr: {proc.stderr[-500:]}"
+                ),
+            }
+
+        with open(result_path) as f:
+            return json.load(f)
+
+    def _load_model(self):
+        """Load the base model with Unsloth for LoRA fine-tuning.
+
+        Note: Only used by Ollama backend (in-process path).
+        vLLM backend uses _finetune_in_subprocess() instead.
+        """
+        from unsloth import FastLanguageModel
 
         model, tokenizer = FastLanguageModel.from_pretrained(
             model_name=self.config.base_model,
             max_seq_length=self.config.max_seq_length,
             dtype=None,  # Auto-detect
             load_in_4bit=True,
-            device_map={"": device},
         )
 
         # Apply LoRA
