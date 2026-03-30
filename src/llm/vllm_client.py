@@ -131,10 +131,8 @@ class VLLMClient(LLMInterface):
             logger.warning(f"Error stopping vLLM server: {e}")
 
         # Step 2: Build startup command with --lora-modules
-        # Use sys.executable to ensure we use the same Python (conda env)
-        # that has vllm installed
-        import sys
-        python_exe = sys.executable
+        # Find the Python that has vllm installed (may differ from sys.executable)
+        python_exe = self._find_vllm_python()
 
         settings = get_llm_settings()
         base_model = settings.vllm_model
@@ -192,6 +190,45 @@ class VLLMClient(LLMInterface):
         raise RuntimeError(
             f"vLLM server failed to restart within {max_wait}s. "
             f"Check logs at {log_path}"
+        )
+
+    @staticmethod
+    def _find_vllm_python() -> str:
+        """找到安裝了 vllm 的 Python 執行檔。
+
+        依序嘗試：
+        1. sys.executable（當前進程的 Python）
+        2. 已知的 conda env 路徑
+        3. PATH 中的 python3
+        """
+        import shutil
+        import sys
+
+        candidates = [
+            sys.executable,
+            # Known conda env paths for this project
+            "/mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python",
+            shutil.which("python3") or "",
+            shutil.which("python") or "",
+        ]
+
+        for python_path in candidates:
+            if not python_path or not Path(python_path).exists():
+                continue
+            try:
+                result = subprocess.run(
+                    [python_path, "-c", "import vllm; print('ok')"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                if result.returncode == 0:
+                    logger.debug(f"Found vllm Python: {python_path}")
+                    return python_path
+            except Exception:
+                continue
+
+        raise RuntimeError(
+            "Cannot find Python with vllm installed. "
+            "Tried: " + ", ".join(c for c in candidates if c)
         )
 
     def get_registered_adapters(self) -> dict[str, str]:
