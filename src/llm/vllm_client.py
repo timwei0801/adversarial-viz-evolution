@@ -131,11 +131,16 @@ class VLLMClient(LLMInterface):
             logger.warning(f"Error stopping vLLM server: {e}")
 
         # Step 2: Build startup command with --lora-modules
+        # Use sys.executable to ensure we use the same Python (conda env)
+        # that has vllm installed
+        import sys
+        python_exe = sys.executable
+
         settings = get_llm_settings()
         base_model = settings.vllm_model
 
         cmd = [
-            "python", "-m", "vllm.entrypoints.openai.api_server",
+            python_exe, "-m", "vllm.entrypoints.openai.api_server",
             "--model", base_model,
             "--tensor-parallel-size", "1",
             "--gpu-memory-utilization", "0.85",
