@@ -2,15 +2,20 @@
 
 透過 OpenAI 相容 API 連接 vLLM server，支援：
 - 結構化 JSON 輸出（guided_json）
-- LoRA adapter 動態切換
+- LoRA adapter 動態切換（透過 server 重啟 + --lora-modules）
 - 多 adapter 管理（red-agent / blue-agent）
 
 Issue #49: 從 Ollama 遷移至 vLLM，消除 GGUF 量化導致的 JSON 崩壞問題。
 """
 
 import asyncio
+import os
+import signal
+import subprocess
+import time
 from pathlib import Path
 from typing import Optional, Union
+from urllib.parse import urlparse
 
 import httpx
 from loguru import logger
@@ -69,42 +74,120 @@ class VLLMClient(LLMInterface):
         return True
 
     async def register_adapter(self, name: str, adapter_path: str) -> None:
-        """註冊並載入 LoRA adapter 到 vLLM server。
+        """註冊 LoRA adapter 並重啟 vLLM server 以載入。
 
-        透過 POST /v1/load_lora_adapter 動態載入 adapter，
-        載入後可透過 generate(model=name) 使用。
+        由於當前 vLLM 版本不支援動態 LoRA 載入 API，
+        透過重啟 server 並加上 --lora-modules 參數來載入 adapter。
 
         Args:
-            name: Adapter 識別名稱（如 "red-agent-evolved:v1"）
+            name: Adapter 識別名稱（如 "blue-agent-evolved-v1"）
             adapter_path: Adapter 權重目錄路徑
         """
-        payload = {
-            "lora_name": name,
-            "lora_path": adapter_path,
-        }
+        adapter_path = str(Path(adapter_path).resolve())
+        self._adapters[name] = adapter_path
+        logger.info(f"Registered adapter: {name} -> {adapter_path}")
+
+        # Restart vLLM server with all registered adapters
+        await self._restart_vllm_with_adapters()
+
+    async def _restart_vllm_with_adapters(self) -> None:
+        """重啟 vLLM server，載入所有已註冊的 LoRA adapter。
+
+        Steps:
+        1. 找到並終止現有的 vLLM server 進程
+        2. 用 --lora-modules 參數重啟 server
+        3. 等待 health check 通過
+        """
+        parsed = urlparse(self.base_url)
+        port = str(parsed.port or 8001)
+
+        # Step 1: Find and kill existing vLLM server
+        logger.info(f"Restarting vLLM server on port {port} with {len(self._adapters)} adapter(s)...")
         try:
-            async with httpx.AsyncClient(timeout=60) as client:
-                response = await client.post(
-                    f"{self.base_url}/v1/load_lora_adapter",
-                    json=payload,
-                )
-                response.raise_for_status()
-            self._adapters[name] = adapter_path
-            logger.info(f"Loaded LoRA adapter into vLLM: {name} -> {adapter_path}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                # vLLM server 版本不支援動態載入，fallback 到本地記錄
-                logger.warning(
-                    f"vLLM server does not support /v1/load_lora_adapter "
-                    f"(404). Falling back to local registration only. "
-                    f"Ensure adapter is pre-loaded via --lora-modules."
-                )
-                self._adapters[name] = adapter_path
-            else:
-                raise
-        except httpx.HTTPError as e:
-            logger.error(f"Failed to load LoRA adapter into vLLM: {e}")
-            raise
+            # Find vLLM server PID by port
+            result = subprocess.run(
+                ["lsof", "-ti", f":{port}"],
+                capture_output=True, text=True, timeout=10,
+            )
+            if result.stdout.strip():
+                pids = result.stdout.strip().split("\n")
+                for pid in pids:
+                    pid = pid.strip()
+                    if pid:
+                        logger.info(f"Killing vLLM server process PID={pid}")
+                        os.kill(int(pid), signal.SIGTERM)
+                # Wait for process to die
+                time.sleep(3)
+                # Force kill if still alive
+                for pid in pids:
+                    pid = pid.strip()
+                    if pid:
+                        try:
+                            os.kill(int(pid), signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                time.sleep(2)
+        except Exception as e:
+            logger.warning(f"Error stopping vLLM server: {e}")
+
+        # Step 2: Build startup command with --lora-modules
+        settings = get_llm_settings()
+        base_model = settings.vllm_model
+
+        cmd = [
+            "python", "-m", "vllm.entrypoints.openai.api_server",
+            "--model", base_model,
+            "--tensor-parallel-size", "1",
+            "--gpu-memory-utilization", "0.85",
+            "--enable-lora",
+            "--max-lora-rank", "16",
+            "--max-loras", "4",
+            "--port", port,
+            "--dtype", "bfloat16",
+        ]
+
+        # Add all registered adapters as --lora-modules
+        if self._adapters:
+            lora_modules = []
+            for adapter_name, adapter_path in self._adapters.items():
+                lora_modules.append(f"{adapter_name}={adapter_path}")
+            cmd.extend(["--lora-modules", *lora_modules])
+
+        # Step 3: Start new server (GPU 0 only, matching start_vllm_server.sh)
+        env = os.environ.copy()
+        env["CUDA_VISIBLE_DEVICES"] = "0"
+
+        logger.info(f"Starting vLLM server: {' '.join(cmd)}")
+        log_path = Path("logs/vllm_server.log")
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_file = open(log_path, "a")
+
+        subprocess.Popen(
+            cmd,
+            env=env,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+
+        # Step 4: Wait for server to come back up
+        logger.info("Waiting for vLLM server to start...")
+        max_wait = 180  # 3 minutes max
+        start_time = time.time()
+        while time.time() - start_time < max_wait:
+            if await self.health_check():
+                elapsed = time.time() - start_time
+                logger.info(f"vLLM server restarted successfully in {elapsed:.1f}s")
+                # Verify adapters are loaded
+                models = await self.list_models()
+                logger.info(f"Available models after restart: {models}")
+                return
+            await asyncio.sleep(3)
+
+        raise RuntimeError(
+            f"vLLM server failed to restart within {max_wait}s. "
+            f"Check logs at {log_path}"
+        )
 
     def get_registered_adapters(self) -> dict[str, str]:
         """取得所有已註冊的 adapter。"""

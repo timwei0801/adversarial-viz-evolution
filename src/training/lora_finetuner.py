@@ -16,7 +16,6 @@ Issue #46: Blue Agent LoRA 微調學習機制
 Issue #49: Red Agent LoRA 微調學習機制
 """
 
-import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -201,14 +200,6 @@ class LoRAFineTuner:
             "episodes_stats": collector.get_stats(),
         }
 
-        # Isolate GPU for training (avoid conflict with vLLM server on GPU 0)
-        original_cuda = os.environ.get("CUDA_VISIBLE_DEVICES")
-        os.environ["CUDA_VISIBLE_DEVICES"] = self.config.training_device
-        logger.info(
-            f"Set CUDA_VISIBLE_DEVICES={self.config.training_device} "
-            f"for LoRA training (was: {original_cuda})"
-        )
-
         try:
             # Step 1: Save training data
             data_path = self.config.output_dir / run_id / "training_data.jsonl"
@@ -272,15 +263,6 @@ class LoRAFineTuner:
             # Free GPU memory
             self._cleanup_model()
 
-            # Restore original CUDA_VISIBLE_DEVICES
-            if original_cuda is not None:
-                os.environ["CUDA_VISIBLE_DEVICES"] = original_cuda
-            else:
-                os.environ.pop("CUDA_VISIBLE_DEVICES", None)
-            logger.debug(
-                f"Restored CUDA_VISIBLE_DEVICES={original_cuda}"
-            )
-
         self._history.append(result)
         return result
 
@@ -288,11 +270,15 @@ class LoRAFineTuner:
         """Load the base model with Unsloth for LoRA fine-tuning."""
         from unsloth import FastLanguageModel
 
+        device = f"cuda:{self.config.training_device}"
+        logger.info(f"Loading model on {device} (training_device={self.config.training_device})")
+
         model, tokenizer = FastLanguageModel.from_pretrained(
             model_name=self.config.base_model,
             max_seq_length=self.config.max_seq_length,
             dtype=None,  # Auto-detect
             load_in_4bit=True,
+            device_map={"": device},
         )
 
         # Apply LoRA
