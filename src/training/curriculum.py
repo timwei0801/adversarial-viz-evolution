@@ -126,6 +126,12 @@ class CurriculumConfig:
     include_lower_levels: bool = True  # Include easier types after unlocking harder
     lower_level_ratio: float = 0.3  # Ratio of easier types to include
 
+    # Issue #49 Phase 1: Dynamic advancement based on Red win rate
+    use_dynamic_advancement: bool = True
+    dynamic_advance_window: int = 10  # Look at recent N epochs
+    dynamic_advance_min_red_wr: float = 0.15  # Red win rate avg > 15%
+    dynamic_advance_require_trend: bool = True  # Require upward trend
+
 
 class CurriculumScheduler:
     """
@@ -164,6 +170,9 @@ class CurriculumScheduler:
         # Consecutive counters for patience-based transitions
         self._advance_counter = 0
         self._regress_counter = 0
+
+        # Issue #49 Phase 1: Red win rate history for dynamic advancement
+        self._red_wr_history: List[float] = []
 
         # Build level mappings
         self._build_level_mappings()
@@ -302,7 +311,12 @@ class CurriculumScheduler:
         threshold = self.get_regress_threshold()
         return blue_accuracy < threshold
 
-    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+    def update(
+        self,
+        blue_accuracy: float,
+        num_episodes: int = 0,
+        red_win_rate: float = 0.0,
+    ) -> LevelTransition:
         """
         Update curriculum state based on current performance.
 
@@ -311,6 +325,7 @@ class CurriculumScheduler:
         Args:
             blue_accuracy: Blue Agent accuracy this epoch
             num_episodes: Number of episodes in this epoch
+            red_win_rate: Red Agent win rate this epoch (Issue #49)
 
         Returns:
             LevelTransition indicating what happened
@@ -323,6 +338,14 @@ class CurriculumScheduler:
         progress.record_epoch(blue_accuracy)
         progress.total_episodes += num_episodes
 
+        # Issue #49 Phase 1: dynamic advancement based on Red win rate
+        if self.config.use_dynamic_advancement:
+            return self._dynamic_update(red_win_rate)
+
+        return self._fixed_update(blue_accuracy)
+
+    def _fixed_update(self, blue_accuracy: float) -> LevelTransition:
+        """Original fixed-threshold advancement logic."""
         # Check thresholds
         advance_threshold = self.get_advance_threshold()
         regress_threshold = self.get_regress_threshold()
@@ -356,6 +379,53 @@ class CurriculumScheduler:
             transition = LevelTransition.REGRESS
 
         return transition
+
+    def _dynamic_update(self, red_win_rate: float) -> LevelTransition:
+        """Dynamic advancement based on Red win rate trend (Issue #49 Phase 1).
+
+        Instead of requiring Blue accuracy >= 0.90 (which is unreachable in
+        adversarial settings), advancement is triggered when Red demonstrates
+        sustained attack capability — indicating the current level is
+        sufficiently mastered by both sides.
+        """
+        self._red_wr_history.append(red_win_rate)
+
+        window = self.config.dynamic_advance_window
+        if len(self._red_wr_history) < window:
+            return LevelTransition.STAY
+
+        recent = self._red_wr_history[-window:]
+        avg_wr = sum(recent) / len(recent)
+
+        # Upward trend: second half average > first half average
+        half = window // 2
+        first_half = sum(recent[:half]) / half
+        second_half = sum(recent[half:]) / (window - half)
+        trending_up = second_half > first_half
+
+        # Advancement condition
+        should_advance = avg_wr > self.config.dynamic_advance_min_red_wr
+        if self.config.dynamic_advance_require_trend:
+            should_advance = should_advance and trending_up
+
+        if should_advance:
+            self._advance_counter += 1
+        else:
+            self._advance_counter = 0
+
+        # In dynamic mode, no regression — Red win rate being high means
+        # the game is active, not that Blue is failing
+        self._regress_counter = 0
+
+        if (
+            self._advance_counter >= self.config.advance_patience
+            and self.epochs_at_current_level >= self.config.min_epochs_per_level
+        ):
+            self.advance_level()
+            self._red_wr_history.clear()  # Reset history after advancement
+            return LevelTransition.ADVANCE
+
+        return LevelTransition.STAY
 
     def advance_level(self) -> int:
         """Advance to the next curriculum level."""
@@ -683,11 +753,17 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
             return self.get_adaptive_level()
         return super().get_current_level(epoch)
 
-    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+    def update(
+        self,
+        blue_accuracy: float,
+        num_episodes: int = 0,
+        red_win_rate: float = 0.0,
+    ) -> LevelTransition:
         """
         Override update to use adaptive logic.
 
         The adaptive scheduler can make larger jumps than just +1/-1.
+        If dynamic advancement is enabled, delegates to _dynamic_update.
         """
         # First, update performance history
         self.update_performance(blue_accuracy)
@@ -700,6 +776,10 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
         progress = self.level_progress[self.current_level]
         progress.record_epoch(blue_accuracy)
         progress.total_episodes += num_episodes
+
+        # Issue #49 Phase 1: dynamic advancement takes precedence
+        if self.config.use_dynamic_advancement:
+            return self._dynamic_update(red_win_rate)
 
         # Get adaptive level recommendation
         if len(self.performance_history) >= self.window_size:

@@ -273,6 +273,62 @@ class LoRAFineTuner:
         self._history.append(result)
         return result
 
+    def coldstart_finetune(self, data_path: Path) -> Dict[str, Any]:
+        """Cold-start SFT using pre-generated high-quality data.
+
+        Called before adversarial training begins to give the agent
+        a baseline capability. Uses the same subprocess GPU isolation
+        as regular finetune().
+
+        Issue #49 Phase 1: Red Agent bootstrap.
+
+        Args:
+            data_path: Path to pre-generated JSONL training data
+
+        Returns:
+            Dict with fine-tuning results
+        """
+        self._finetune_count += 1
+        run_id = f"coldstart_v{self._finetune_count}"
+
+        logger.info(
+            f"=== Cold-start LoRA Fine-tuning #{self._finetune_count} "
+            f"from {data_path} ==="
+        )
+
+        result: Dict[str, Any] = {
+            "run_id": run_id,
+            "is_coldstart": True,
+            "data_path": str(data_path),
+            "success": False,
+        }
+
+        try:
+            sub_result = self._finetune_in_subprocess(data_path, run_id)
+
+            if sub_result.get("success"):
+                result["training_loss"] = sub_result["training_loss"]
+                result["train_runtime"] = sub_result.get("train_runtime")
+                result["adapter_path"] = sub_result["adapter_path"]
+                result["adapter_name"] = self.current_model_name
+                result["success"] = True
+                logger.info(
+                    f"=== Cold-start completed: {self.current_model_name} ==="
+                )
+            else:
+                raise RuntimeError(
+                    sub_result.get("error", "Unknown subprocess error")
+                )
+        except Exception as e:
+            logger.error(f"Cold-start fine-tuning failed: {e}")
+            result["error"] = str(e)
+            self._finetune_count -= 1
+        finally:
+            self._cleanup_model()
+
+        self._history.append(result)
+        return result
+
     def _finetune_in_subprocess(
         self,
         data_path: Path,

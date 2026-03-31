@@ -31,8 +31,8 @@ training:
   checkpoint_frequency: 10
   eval_frequency: 5
 
-  # Early stopping
-  patience: 25
+  # Early stopping (Issue #49: raised from 25 to give more time)
+  patience: 30
   min_delta: 0.001
 
   # Blue Agent LoRA fine-tuning (Issue #46)
@@ -40,6 +40,9 @@ training:
 
   # Red Agent LoRA fine-tuning (Issue #49)
   enable_red_lora_finetune: true
+
+  # Issue #49 Phase 1: Red Agent cold-start SFT data
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft.jsonl"
 
 # Blue Agent LoRA configuration (Design 6: conservative params)
 blue_lora:
@@ -104,12 +107,21 @@ attack_reference_pool:
   max_size: 200
   reference_probability: 0.5      # Half reference mode
 
-# Curriculum settings
+# Curriculum settings (Issue #49 Phase 1: dynamic advancement)
 curriculum:
   use_curriculum: true
   use_adaptive_curriculum: true
   num_levels: 5
   epochs_per_level: 20
+  # Dynamic advancement: use Red win rate instead of fixed Blue acc thresholds
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.15
+  dynamic_advance_require_trend: true
+  advance_patience: 3               # 5→3: faster advancement in dynamic mode
+  regress_patience: 2
+  min_epochs_per_level: 5
+  # Kept as fallback (use_dynamic_advancement=false)
   level_thresholds:
     1: 0.90
     2: 0.80
@@ -122,9 +134,6 @@ curriculum:
     3: 0.45
     4: 0.40
     5: 0.35
-  advance_patience: 5
-  regress_patience: 2
-  min_epochs_per_level: 5
 
 # Reward settings
 reward:

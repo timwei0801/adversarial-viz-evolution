@@ -125,6 +125,9 @@ class TrainerConfig:
     )
     red_lora_finetune_offset: int = 10  # Design 6: Larger stagger for stability
 
+    # Issue #49 Phase 1: Red Agent cold-start SFT data path
+    red_coldstart_sft_path: Optional[str] = None
+
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
 
@@ -589,6 +592,48 @@ class AdversarialTrainer:
         Red Agent learns to generate more sophisticated misleading charts.
         Blue Agent learns to detect increasingly subtle manipulations.
         """
+        # === Issue #49 Phase 1: Cold-start Red Agent ===
+        if (
+            self.config.enable_red_lora_finetune
+            and self.config.red_coldstart_sft_path
+            and self.red_lora_finetuner is not None
+            and self.red_lora_finetuner.finetune_count == 0
+        ):
+            coldstart_path = Path(self.config.red_coldstart_sft_path)
+            if coldstart_path.exists():
+                logger.info(
+                    f"Cold-starting Red Agent with SFT data: {coldstart_path}"
+                )
+                cs_result = self.red_lora_finetuner.coldstart_finetune(
+                    coldstart_path
+                )
+                if cs_result.get("success"):
+                    adapter_name = cs_result["adapter_name"]
+                    adapter_path = cs_result["adapter_path"]
+                    self._switch_red_agent_model(
+                        adapter_name, adapter_path=adapter_path
+                    )
+                    logger.info(f"Red Agent cold-started: {adapter_name}")
+                    if self.wandb_logger:
+                        self.wandb_logger.log({
+                            "phase1/red_coldstart_success": 1,
+                            "phase1/red_coldstart_loss": cs_result.get(
+                                "training_loss", 0
+                            ),
+                        })
+                else:
+                    logger.warning(
+                        f"Red Agent cold-start failed: {cs_result.get('error')}"
+                    )
+                    if self.wandb_logger:
+                        self.wandb_logger.log({
+                            "phase1/red_coldstart_success": 0,
+                        })
+            else:
+                logger.warning(
+                    f"Cold-start SFT data not found: {coldstart_path}"
+                )
+
         results = {
             "epochs": [],
             "red_win_rate": [],
@@ -624,6 +669,7 @@ class AdversarialTrainer:
                 transition = self.curriculum.update(
                     blue_accuracy=epoch_results["blue_accuracy"],
                     num_episodes=epoch_results.get("total_episodes", 0),
+                    red_win_rate=epoch_results.get("red_win_rate", 0.0),
                 )
 
             # Record metrics
@@ -835,8 +881,11 @@ class AdversarialTrainer:
             if epoch % self.config.checkpoint_frequency == 0:
                 self._save_checkpoint(f"phase1_epoch_{epoch}")
 
-            # Early stopping check
-            if self._check_early_stopping(epoch_results["blue_accuracy"]):
+            # Early stopping check (Issue #49: monitors both Blue acc + Red WR)
+            if self._check_early_stopping(
+                epoch_results["blue_accuracy"],
+                red_win_rate=epoch_results.get("red_win_rate", 0.0),
+            ):
                 logger.info(f"Early stopping at epoch {epoch}")
                 break
 
@@ -2363,16 +2412,36 @@ class AdversarialTrainer:
             "timestamp": datetime.now().isoformat(),
         }
 
-    def _check_early_stopping(self, current_metric: float) -> bool:
-        """Check if early stopping criteria is met."""
-        if current_metric > self.state.best_metric + self.config.min_delta:
+    def _check_early_stopping(
+        self, current_metric: float, red_win_rate: float = 0.0
+    ) -> bool:
+        """Check if early stopping criteria is met.
+
+        Issue #49 Phase 1: monitors both Blue accuracy and Red win rate.
+        Training continues as long as either side is still improving,
+        preventing premature stopping in adversarial deadlocks.
+        """
+        blue_improving = current_metric > self.state.best_metric + self.config.min_delta
+
+        # Track Red win rate best value
+        if not hasattr(self.state, "best_red_wr"):
+            self.state.best_red_wr = 0.0
+        red_improving = red_win_rate > self.state.best_red_wr + 0.01
+
+        if blue_improving:
             self.state.best_metric = current_metric
             self.state.best_epoch = self.state.current_epoch
+
+        if red_improving:
+            self.state.best_red_wr = red_win_rate
+
+        # Either side improving → don't stop
+        if blue_improving or red_improving:
             self.state.patience_counter = 0
             return False
-        else:
-            self.state.patience_counter += 1
-            return self.state.patience_counter >= self.config.patience
+
+        self.state.patience_counter += 1
+        return self.state.patience_counter >= self.config.patience
 
     def _save_checkpoint(self, name: str) -> None:
         """Save training checkpoint."""
