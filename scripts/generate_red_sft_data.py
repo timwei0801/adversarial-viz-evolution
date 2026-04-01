@@ -449,6 +449,9 @@ async def generate_samples_for_type(
                     await asyncio.sleep(0.5)
             except Exception as e:
                 error_msg = str(e)
+                if "401" in error_msg or "authentication" in error_msg.lower():
+                    print(f"    FATAL: Authentication failed. Check ANTHROPIC_API_KEY.")
+                    return samples  # Early exit on auth failure
                 if "rate_limit" in error_msg.lower() or "429" in error_msg:
                     wait_time = 30 * (attempt + 1)
                     print(f"    Rate limited, waiting {wait_time}s...")
@@ -456,7 +459,7 @@ async def generate_samples_for_type(
                 elif attempt < max_retries - 1:
                     await asyncio.sleep(1)
                 else:
-                    print(f"    Error: {error_msg[:100]}")
+                    print(f"    Error: {error_msg[:100]}", flush=True)
         else:
             failed += 1
 
