@@ -100,7 +100,7 @@ def create_trainer_config(
 
     output_base = output.get("base_dir", "outputs/exp4_dual_lora_finetune")
 
-    # Build CurriculumConfig
+    # Build CurriculumConfig (Issue #49 Phase 1: dynamic advancement)
     curriculum_config = CurriculumConfig(
         num_levels=curriculum.get("num_levels", 5),
         epochs_per_level=curriculum.get("epochs_per_level", 20),
@@ -113,6 +113,10 @@ def create_trainer_config(
         advance_patience=curriculum.get("advance_patience", 5),
         regress_patience=curriculum.get("regress_patience", 2),
         min_epochs_per_level=curriculum.get("min_epochs_per_level", 5),
+        use_dynamic_advancement=curriculum.get("use_dynamic_advancement", True),
+        dynamic_advance_window=curriculum.get("dynamic_advance_window", 10),
+        dynamic_advance_min_red_wr=curriculum.get("dynamic_advance_min_red_wr", 0.15),
+        dynamic_advance_require_trend=curriculum.get("dynamic_advance_require_trend", True),
     )
 
     # Build RewardConfig
@@ -208,6 +212,8 @@ def create_trainer_config(
         red_lora_config=red_lora_config,
         red_episode_collector_config=red_collector_config,
         red_lora_finetune_offset=config.get("red_lora_finetune_offset", 5),
+        # Issue #49 Phase 1: Red Agent cold-start SFT
+        red_coldstart_sft_path=training.get("red_coldstart_sft_path"),
     )
 
     return trainer_config
