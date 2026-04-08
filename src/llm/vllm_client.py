@@ -175,7 +175,7 @@ class VLLMClient(LLMInterface):
 
         # Step 4: Wait for server to come back up
         logger.info("Waiting for vLLM server to start...")
-        max_wait = 180  # 3 minutes max
+        max_wait = 300  # 5 minutes max
         start_time = time.time()
         while time.time() - start_time < max_wait:
             if await self.health_check():
