@@ -101,7 +101,7 @@ class VLLMClient(LLMInterface):
         parsed = urlparse(self.base_url)
         port = str(parsed.port or 8001)
 
-        # Step 1: Find and kill existing vLLM server
+        # Step 1: Find and kill existing vLLM server (including all child processes)
         logger.info(f"Restarting vLLM server on port {port} with {len(self._adapters)} adapter(s)...")
         try:
             # Find vLLM server PID by port
@@ -114,21 +114,80 @@ class VLLMClient(LLMInterface):
                 for pid in pids:
                     pid = pid.strip()
                     if pid:
-                        logger.info(f"Killing vLLM server process PID={pid}")
-                        os.kill(int(pid), signal.SIGTERM)
-                # Wait for process to die
-                time.sleep(3)
-                # Force kill if still alive
+                        logger.info(f"Killing vLLM server process group PID={pid}")
+                        try:
+                            # Kill the entire process group to catch all subprocesses
+                            # (vLLM spawns EngineCore_DP0 worker which holds GPU memory)
+                            pgid = os.getpgid(int(pid))
+                            os.killpg(pgid, signal.SIGTERM)
+                        except ProcessLookupError:
+                            pass
+                # Wait for graceful shutdown
+                time.sleep(5)
+                # Force kill any survivors
                 for pid in pids:
                     pid = pid.strip()
                     if pid:
                         try:
+                            pgid = os.getpgid(int(pid))
+                            os.killpg(pgid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                time.sleep(3)
+        except Exception as e:
+            logger.warning(f"Error stopping vLLM server: {e}")
+
+        # Step 1.5: Also kill any orphan vLLM processes (defensive)
+        # These can survive if a previous restart didn't clean up properly
+        try:
+            ps_result = subprocess.run(
+                ["pgrep", "-f", "vllm.entrypoints.openai.api_server"],
+                capture_output=True, text=True, timeout=10,
+            )
+            if ps_result.stdout.strip():
+                orphan_pids = ps_result.stdout.strip().split("\n")
+                for pid in orphan_pids:
+                    pid = pid.strip()
+                    if pid:
+                        try:
+                            logger.info(f"Killing orphan vLLM process PID={pid}")
                             os.kill(int(pid), signal.SIGKILL)
                         except ProcessLookupError:
                             pass
                 time.sleep(2)
         except Exception as e:
-            logger.warning(f"Error stopping vLLM server: {e}")
+            logger.warning(f"Error checking orphan processes: {e}")
+
+        # Step 1.7: Wait for GPU memory to be actually released before starting new server
+        # vLLM EngineCore can hold GPU memory for several seconds after process death
+        gpu_wait_start = time.time()
+        gpu_wait_max = 60  # 1 minute max
+        while time.time() - gpu_wait_start < gpu_wait_max:
+            try:
+                gpu_result = subprocess.run(
+                    ["nvidia-smi", "--query-gpu=memory.free",
+                     "--format=csv,noheader,nounits", "-i", "0"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                free_mb = int(gpu_result.stdout.strip())
+                # Need at least 50GB free for vLLM 14B model
+                if free_mb >= 50000:
+                    logger.info(
+                        f"GPU 0 has {free_mb} MiB free, starting new vLLM server"
+                    )
+                    break
+                logger.info(
+                    f"GPU 0 only has {free_mb} MiB free, waiting for memory release..."
+                )
+                time.sleep(3)
+            except Exception as e:
+                logger.warning(f"Error checking GPU memory: {e}")
+                time.sleep(3)
+        else:
+            logger.warning(
+                f"GPU memory did not fully release after {gpu_wait_max}s, "
+                "proceeding anyway (may OOM)"
+            )
 
         # Step 2: Build startup command with --lora-modules
         # Find the Python that has vllm installed (may differ from sys.executable)
