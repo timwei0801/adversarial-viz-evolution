@@ -41,6 +41,9 @@ class CollectedEpisode:
     # Ideal response (constructed from ground truth)
     ideal_response: Optional[Dict[str, Any]] = None
 
+    # Chart image path (for vision LoRA training)
+    chart_image_path: Optional[str] = None
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "category": self.category,
@@ -146,6 +149,7 @@ class EpisodeCollector:
         confidence: float,
         issues_found: Optional[List[str]] = None,
         explanation: str = "",
+        chart_image_bytes: Optional[bytes] = None,
     ) -> CollectedEpisode:
         """
         Collect a single episode from training.
@@ -159,6 +163,7 @@ class EpisodeCollector:
             confidence: Blue Agent's confidence
             issues_found: List of detected issue types
             explanation: Blue Agent's explanation
+            chart_image_bytes: PNG bytes of the chart (for vision LoRA training)
 
         Returns:
             The collected episode
@@ -173,6 +178,17 @@ class EpisodeCollector:
         else:  # actual_misleading and not detected
             category = "FN"
 
+        # Save chart image if provided (for vision LoRA training)
+        image_path = None
+        if chart_image_bytes is not None:
+            img_dir = self.config.output_dir / "chart_images"
+            img_dir.mkdir(parents=True, exist_ok=True)
+            image_path = str(
+                img_dir / f"ep_{self._total_collected:06d}_{category}.png"
+            )
+            with open(image_path, "wb") as f:
+                f.write(chart_image_bytes)
+
         episode = CollectedEpisode(
             category=category,
             chart_config_summary=chart_config_summary,
@@ -183,6 +199,7 @@ class EpisodeCollector:
             confidence=confidence,
             issues_found=issues_found or [],
             explanation=explanation,
+            chart_image_path=image_path,
         )
 
         # Build ideal response based on ground truth
@@ -564,15 +581,17 @@ class EpisodeCollector:
             user_content = self._format_as_findings(ep)
             assistant_content = json.dumps(ep.ideal_response, ensure_ascii=False)
 
-            messages_list.append(
-                {
-                    "messages": [
-                        {"role": "system", "content": SFT_SYSTEM_PROMPT},
-                        {"role": "user", "content": user_content},
-                        {"role": "assistant", "content": assistant_content},
-                    ]
-                }
-            )
+            entry = {
+                "messages": [
+                    {"role": "system", "content": SFT_SYSTEM_PROMPT},
+                    {"role": "user", "content": user_content},
+                    {"role": "assistant", "content": assistant_content},
+                ],
+            }
+            # Include image path for vision LoRA training (worker reads this)
+            if ep.chart_image_path:
+                entry["chart_image_path"] = ep.chart_image_path
+            messages_list.append(entry)
 
         logger.info(
             f"Generated {len(messages_list)} ChatML training samples "

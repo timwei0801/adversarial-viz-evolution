@@ -98,6 +98,13 @@ class LoRAConfig:
     # GGUF quantization (ignored when backend="vllm")
     gguf_quantization: str = "q4_k_m"
 
+    # Vision model support (VL-7B: uses FastVisionModel instead of FastLanguageModel)
+    use_vision_model: bool = False
+    finetune_vision_layers: bool = True
+    finetune_language_layers: bool = True
+    finetune_attention_modules: bool = True
+    finetune_mlp_modules: bool = True
+
 
 class LoRAFineTuner:
     """
@@ -367,6 +374,16 @@ class LoRAFineTuner:
             "output_dir": str(self.config.output_dir),
         }
 
+        # Vision model params (used by lora_subprocess_worker_vision.py)
+        if self.config.use_vision_model:
+            params.update({
+                "use_vision_model": True,
+                "finetune_vision_layers": self.config.finetune_vision_layers,
+                "finetune_language_layers": self.config.finetune_language_layers,
+                "finetune_attention_modules": self.config.finetune_attention_modules,
+                "finetune_mlp_modules": self.config.finetune_mlp_modules,
+            })
+
         params_path = self.config.output_dir / run_id / "subprocess_params.json"
         result_path = self.config.output_dir / run_id / "subprocess_result.json"
         params_path.parent.mkdir(parents=True, exist_ok=True)
@@ -374,8 +391,13 @@ class LoRAFineTuner:
         with open(params_path, "w") as f:
             json.dump(params, f, indent=2)
 
-        # Worker script path
-        script_path = Path(__file__).parent / "lora_subprocess_worker.py"
+        # Worker script path: vision worker for VL models, text worker for LLMs
+        worker_name = (
+            "lora_subprocess_worker_vision.py"
+            if self.config.use_vision_model
+            else "lora_subprocess_worker.py"
+        )
+        script_path = Path(__file__).parent / worker_name
         if not script_path.exists():
             raise FileNotFoundError(f"Worker script not found: {script_path}")
 

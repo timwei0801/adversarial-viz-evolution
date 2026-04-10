@@ -160,24 +160,27 @@ class VLLMClient(LLMInterface):
 
         # Step 1.7: Wait for GPU memory to be actually released before starting new server
         # vLLM EngineCore can hold GPU memory for several seconds after process death
+        settings = get_llm_settings()
+        gpu_id = settings.vllm_gpu_id
+        min_free = settings.vllm_min_gpu_free_mb
+
         gpu_wait_start = time.time()
         gpu_wait_max = 60  # 1 minute max
         while time.time() - gpu_wait_start < gpu_wait_max:
             try:
                 gpu_result = subprocess.run(
                     ["nvidia-smi", "--query-gpu=memory.free",
-                     "--format=csv,noheader,nounits", "-i", "0"],
+                     "--format=csv,noheader,nounits", "-i", gpu_id],
                     capture_output=True, text=True, timeout=10,
                 )
                 free_mb = int(gpu_result.stdout.strip())
-                # Need at least 50GB free for vLLM 14B model
-                if free_mb >= 50000:
+                if free_mb >= min_free:
                     logger.info(
-                        f"GPU 0 has {free_mb} MiB free, starting new vLLM server"
+                        f"GPU {gpu_id} has {free_mb} MiB free, starting new vLLM server"
                     )
                     break
                 logger.info(
-                    f"GPU 0 only has {free_mb} MiB free, waiting for memory release..."
+                    f"GPU {gpu_id} only has {free_mb} MiB free, waiting for memory release..."
                 )
                 time.sleep(3)
             except Exception as e:
@@ -192,21 +195,28 @@ class VLLMClient(LLMInterface):
         # Step 2: Build startup command with --lora-modules
         # Find the Python that has vllm installed (may differ from sys.executable)
         python_exe = self._find_vllm_python()
-
-        settings = get_llm_settings()
         base_model = settings.vllm_model
 
         cmd = [
             python_exe, "-m", "vllm.entrypoints.openai.api_server",
             "--model", base_model,
             "--tensor-parallel-size", "1",
-            "--gpu-memory-utilization", "0.85",
+            "--gpu-memory-utilization", str(settings.vllm_gpu_memory_utilization),
             "--enable-lora",
             "--max-lora-rank", "16",
             "--max-loras", "4",
             "--port", port,
             "--dtype", "bfloat16",
         ]
+
+        if settings.vllm_max_model_len is not None:
+            cmd.extend(["--max-model-len", str(settings.vllm_max_model_len)])
+
+        if settings.vllm_enable_tower_connector_lora:
+            cmd.append("--enable-tower-connector-lora")
+
+        if settings.vllm_mm_limit_per_prompt:
+            cmd.extend(["--limit-mm-per-prompt", settings.vllm_mm_limit_per_prompt])
 
         # Add all registered adapters as --lora-modules
         if self._adapters:
@@ -215,9 +225,17 @@ class VLLMClient(LLMInterface):
                 lora_modules.append(f"{adapter_name}={adapter_path}")
             cmd.extend(["--lora-modules", *lora_modules])
 
-        # Step 3: Start new server (GPU 0 only, matching start_vllm_server.sh)
+        # Step 3: Start new server
         env = os.environ.copy()
-        env["CUDA_VISIBLE_DEVICES"] = "0"
+        env["CUDA_VISIBLE_DEVICES"] = settings.vllm_gpu_id
+
+        # Inject sitecustomize patch for transformers 5.x compat (if configured)
+        if settings.vllm_compat_patch_dir:
+            patch_dir = str(Path(settings.vllm_compat_patch_dir).resolve())
+            existing_pypath = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = (
+                f"{patch_dir}:{existing_pypath}" if existing_pypath else patch_dir
+            )
 
         logger.info(f"Starting vLLM server: {' '.join(cmd)}")
         log_path = Path("logs/vllm_server.log")

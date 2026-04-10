@@ -1022,6 +1022,7 @@ class AdversarialTrainer:
                         confidence=detection.confidence,
                         issues_found=[i.issue_type.value for i in detection.issues],
                         explanation=getattr(detection, "explanation", ""),
+                        chart_image_bytes=chart_image_bytes,
                     )
 
                 total_episodes += 1
@@ -1224,6 +1225,7 @@ class AdversarialTrainer:
                     confidence=detection.confidence,
                     issues_found=[i.issue_type.value for i in detection.issues],
                     explanation=getattr(detection, "explanation", ""),
+                    chart_image_bytes=chart_image_bytes,
                 )
 
             # Issue #49: Collect Red Agent freeform episode for LoRA fine-tuning
