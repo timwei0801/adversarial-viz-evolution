@@ -1695,6 +1695,7 @@ class AdversarialTrainer:
                     f"LoRA fine-tuning successful (vLLM). "
                     f"Switching Blue Agent to adapter: {adapter_name}"
                 )
+                self._ensure_peer_adapters_registered()
                 self._switch_blue_agent_model(
                     adapter_name, adapter_path=adapter_path
                 )
@@ -1751,6 +1752,39 @@ class AdversarialTrainer:
                 f"(type={type(llm_client).__name__}), "
                 f"cannot switch model automatically"
             )
+
+    def _ensure_peer_adapters_registered(self) -> None:
+        """Ensure both Red and Blue adapters are in VLLMClient._shared_adapters.
+
+        When one agent's LoRA triggers a vLLM restart, the restart only
+        includes adapters in _shared_adapters. If the peer agent's adapter
+        was pruned or lost, the peer falls back to base model (404 errors).
+
+        This method re-registers the latest adapter from each agent's
+        LoRA history before any restart, preventing adapter loss.
+        """
+        from ..llm.vllm_client import VLLMClient
+
+        for finetuner, label in [
+            (self.lora_finetuner, "Blue"),
+            (self.red_lora_finetuner, "Red"),
+        ]:
+            if finetuner is None or finetuner.finetune_count == 0:
+                continue
+            # Find the latest successful adapter from history
+            for entry in reversed(finetuner.get_history()):
+                if entry.get("success") and entry.get("adapter_path"):
+                    name = entry["adapter_name"]
+                    path = entry["adapter_path"]
+                    if name not in VLLMClient._shared_adapters:
+                        from pathlib import Path
+
+                        if Path(path).exists():
+                            VLLMClient._shared_adapters[name] = path
+                            logger.info(
+                                f"Re-registered {label} adapter: {name}"
+                            )
+                    break
 
     def _trigger_red_lora_finetune(self, epoch: int) -> Dict[str, Any]:
         """
@@ -1812,6 +1846,7 @@ class AdversarialTrainer:
                 f"Red LoRA fine-tuning successful (vLLM). "
                 f"Switching Red Agent to adapter: {new_model_name}"
             )
+            self._ensure_peer_adapters_registered()
             self._switch_red_agent_model(
                 new_model_name, adapter_path=adapter_path
             )
