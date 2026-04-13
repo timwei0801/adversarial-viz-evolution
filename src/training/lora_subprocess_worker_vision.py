@@ -106,8 +106,12 @@ def main():
                     skipped += 1
                     continue
 
-                # Load image
+                # Load image and cap resolution to avoid token overflow
+                # (matches vLLM's --mm-processor-kwargs max_pixels=1048576 ≈ 1024x1024)
                 img = Image.open(image_path).convert("RGB")
+                max_side = 1024
+                if max(img.size) > max_side:
+                    img.thumbnail((max_side, max_side), Image.LANCZOS)
 
                 # Rebuild messages in Unsloth vision format:
                 # user: [image, text], assistant: [text]
