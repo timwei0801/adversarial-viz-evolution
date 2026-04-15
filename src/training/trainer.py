@@ -1754,16 +1754,31 @@ class AdversarialTrainer:
             )
 
     def _ensure_peer_adapters_registered(self) -> None:
-        """Ensure both Red and Blue adapters are in VLLMClient._shared_adapters.
+        """Ensure both Red and Blue adapters are in all VLLMClient adapter registries.
 
         When one agent's LoRA triggers a vLLM restart, the restart only
-        includes adapters in _shared_adapters. If the peer agent's adapter
-        was pruned or lost, the peer falls back to base model (404 errors).
+        includes adapters in that client's _adapters dict. If the peer
+        agent's adapter is missing, the peer falls back to base model
+        (404 errors).
 
         This method re-registers the latest adapter from each agent's
-        LoRA history before any restart, preventing adapter loss.
+        LoRA history into ALL VLLMClient instances (Blue and Red), so
+        whichever side triggers the restart will include both adapters.
         """
         from ..llm.vllm_client import VLLMClient
+
+        # Collect all VLLMClient instances
+        clients = []
+        blue_client = self.blue_agent._llm_client
+        if isinstance(blue_client, VLLMClient):
+            clients.append(blue_client)
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            red_client = self.red_agent._freeform_manipulator.llm_client
+            if isinstance(red_client, VLLMClient) and red_client not in clients:
+                clients.append(red_client)
+
+        if not clients:
+            return
 
         for finetuner, label in [
             (self.lora_finetuner, "Blue"),
@@ -1771,19 +1786,20 @@ class AdversarialTrainer:
         ]:
             if finetuner is None or finetuner.finetune_count == 0:
                 continue
-            # Find the latest successful adapter from history
             for entry in reversed(finetuner.get_history()):
                 if entry.get("success") and entry.get("adapter_path"):
                     name = entry["adapter_name"]
                     path = entry["adapter_path"]
-                    if name not in VLLMClient._shared_adapters:
-                        from pathlib import Path
+                    from pathlib import Path
 
-                        if Path(path).exists():
-                            VLLMClient._shared_adapters[name] = path
-                            logger.info(
-                                f"Re-registered {label} adapter: {name}"
-                            )
+                    if Path(path).exists():
+                        for client in clients:
+                            if name not in client._adapters:
+                                client._adapters[name] = path
+                                logger.info(
+                                    f"Re-registered {label} adapter "
+                                    f"'{name}' into VLLMClient"
+                                )
                     break
 
     def _trigger_red_lora_finetune(self, epoch: int) -> Dict[str, Any]:
