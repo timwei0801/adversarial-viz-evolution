@@ -645,10 +645,11 @@ class AdversarialTrainer:
             "red_diversity_score": [],
             "avg_severity": [],
             "avg_confidence": [],
-            # Issue #49: Freeform reward tracking
+            # Issue #49: Freeform reward tracking (v2: added severity)
             "red_reward_avg": [],
             "red_reward_validity": [],
             "red_reward_learnability": [],
+            "red_reward_severity": [],
             "red_reward_diversity": [],
         }
 
@@ -685,10 +686,11 @@ class AdversarialTrainer:
             )
             results["avg_severity"].append(epoch_results.get("avg_severity", 0))
             results["avg_confidence"].append(epoch_results.get("avg_confidence", 0))
-            # Issue #49: Freeform reward per epoch
+            # Issue #49: Freeform reward per epoch (v2: added severity)
             results["red_reward_avg"].append(epoch_results.get("red_reward_avg", 0))
             results["red_reward_validity"].append(epoch_results.get("red_reward_validity", 0))
             results["red_reward_learnability"].append(epoch_results.get("red_reward_learnability", 0))
+            results["red_reward_severity"].append(epoch_results.get("red_reward_severity", 0))
             results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
 
             self.state.phase1_history.append(epoch_results)
@@ -749,15 +751,17 @@ class AdversarialTrainer:
                         "single_winrate", 0
                     )
 
-                # Issue #49: Log freeform reward metrics
+                # Issue #49: Log freeform reward metrics (v2: added severity)
                 if epoch_results.get("red_reward_avg") is not None:
                     wandb_metrics["phase1/red_reward_avg"] = epoch_results["red_reward_avg"]
                     wandb_metrics["phase1/red_reward_validity"] = epoch_results.get("red_reward_validity", 0)
                     wandb_metrics["phase1/red_reward_learnability"] = epoch_results.get("red_reward_learnability", 0)
+                    wandb_metrics["phase1/red_reward_severity"] = epoch_results.get("red_reward_severity", 0)
                     wandb_metrics["phase1/red_reward_diversity"] = epoch_results.get("red_reward_diversity", 0)
                     rw = epoch_results.get("reward_weights", {})
                     wandb_metrics["phase1/reward_weight_validity"] = rw.get("validity", 0)
                     wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
+                    wandb_metrics["phase1/reward_weight_severity"] = rw.get("severity", 0)
                     wandb_metrics["phase1/reward_weight_diversity"] = rw.get("diversity", 0)
 
                 # Issue #49: Log RedEpisodeCollector stats
@@ -913,7 +917,8 @@ class AdversarialTrainer:
         # Issue #49: Accumulate freeform reward components
         freeform_reward_sums = {
             "total": 0.0, "validity": 0.0,
-            "learnability": 0.0, "diversity": 0.0, "count": 0,
+            "learnability": 0.0, "severity": 0.0,
+            "diversity": 0.0, "count": 0,
         }
 
         episode_results: List[EpisodeResult] = []
@@ -1143,6 +1148,7 @@ class AdversarialTrainer:
                     render_success=True,  # Got past render step
                     blue_confidence=detection.confidence,
                     strategy_is_novel=strategy_is_novel,
+                    severity=severity_value,
                     epoch=epoch,
                 )
                 red_reward = red_reward_details["total"]
@@ -1150,6 +1156,7 @@ class AdversarialTrainer:
                 freeform_reward_sums["total"] += red_reward_details["total"]
                 freeform_reward_sums["validity"] += red_reward_details["validity"]
                 freeform_reward_sums["learnability"] += red_reward_details["learnability"]
+                freeform_reward_sums["severity"] += red_reward_details["severity"]
                 freeform_reward_sums["diversity"] += red_reward_details["diversity"]
                 freeform_reward_sums["count"] += 1
 
@@ -1415,6 +1422,7 @@ class AdversarialTrainer:
             metrics["red_reward_avg"] = freeform_reward_sums["total"] / n
             metrics["red_reward_validity"] = freeform_reward_sums["validity"] / n
             metrics["red_reward_learnability"] = freeform_reward_sums["learnability"] / n
+            metrics["red_reward_severity"] = freeform_reward_sums["severity"] / n
             metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
@@ -2072,38 +2080,72 @@ class AdversarialTrainer:
     @staticmethod
     def _get_red_reward_weights(epoch: int, total_epochs: int) -> Dict[str, float]:
         """
-        Design 5: Dynamic reward weight scheduling for Red Agent.
+        Design 5 (v2, Exp5 optimization): Dynamic reward weight scheduling.
 
-        Phase A (0-30%): Learn to produce valid modifications → validity weight high
-        Phase B (30-70%): Learn to evade Blue → learnability weight high
-        Phase C (70-100%): Explore novel strategies → diversity weight high
+        Motivation: exp5 seed 42/123 showed Red rapidly mode-collapses to
+        safe (low-severity) manipulations because early validity weight (0.6)
+        made "just render successfully" the dominant objective. Learnability
+        dropped after the first LoRA finetune (epoch ~14) and never recovered.
+
+        v2 changes:
+        - Shortened warmup (30% → 10%): render success is low bar
+        - Added severity dimension: directly reward stronger manipulations
+        - Validity capped at 0.4: never dominates training
+
+        Phase A (0-10%):  Warmup — modest validity weight to bootstrap
+        Phase B (10-60%): Attack phase — learnability + severity dominate
+        Phase C (60-100%): Explore phase — diversity promoted
         """
         progress = epoch / max(total_epochs, 1)
 
-        if progress < 0.3:
-            return {"validity": 0.6, "learnability": 0.2, "diversity": 0.2}
-        elif progress < 0.7:
-            return {"validity": 0.2, "learnability": 0.5, "diversity": 0.3}
+        if progress < 0.1:
+            return {
+                "validity": 0.4,
+                "learnability": 0.3,
+                "severity": 0.2,
+                "diversity": 0.1,
+            }
+        elif progress < 0.6:
+            return {
+                "validity": 0.1,
+                "learnability": 0.5,
+                "severity": 0.25,
+                "diversity": 0.15,
+            }
         else:
-            return {"validity": 0.1, "learnability": 0.4, "diversity": 0.5}
+            return {
+                "validity": 0.05,
+                "learnability": 0.4,
+                "severity": 0.2,
+                "diversity": 0.35,
+            }
 
     def _calculate_red_freeform_reward(
         self,
         render_success: bool,
         blue_confidence: float,
         strategy_is_novel: bool,
+        severity: float,
         epoch: int,
     ) -> Dict[str, float]:
         """
-        Design 1: Learnability Reward — three-dimensional Red reward.
+        Design 1 (v2): Four-dimensional Red reward.
 
         R_validity: Did the modification produce a renderable chart?
         R_learnability: Is the attack at Blue's detection boundary (~0.5 confidence)?
-        R_diversity: Is this a novel strategy?
+        R_severity: How strong is the manipulation (subtle=0.3, moderate=0.6, obvious=0.9)?
+        R_diversity: Is this a novel strategy? (binary 0/1)
+
+        Rationale for v2 changes (Exp5 seed42/123 findings):
+        - Added R_severity: seed 42/123 showed avg severity ≈ 0.22, meaning Red
+          only dared to make subtle changes. Direct reward on severity encourages
+          bolder attacks.
+        - R_diversity normalized to 1.0 (was 0.3) so weights act consistently.
+          Weight sum is 1.0, so all components now contribute on the same scale.
 
         Returns dict with individual components and total reward.
         """
-        # R_validity
+        # R_validity (gate: 1.0 if renderable, else 0.0)
         r_validity = 1.0 if render_success else 0.0
 
         # R_learnability: peaks at blue_confidence=0.5 (Blue's decision boundary)
@@ -2112,10 +2154,14 @@ class AdversarialTrainer:
         else:
             r_learnability = 0.0
 
-        # R_diversity
-        r_diversity = 0.3 if strategy_is_novel else 0.0
+        # R_severity: linear in severity. Only credited if render succeeded —
+        # a "severe but broken" chart should not be rewarded.
+        r_severity = severity if render_success else 0.0
 
-        # Dynamic weights (Design 5)
+        # R_diversity (binary 0/1 — upgrade to continuous in future iteration)
+        r_diversity = 1.0 if strategy_is_novel else 0.0
+
+        # Dynamic weights (Design 5 v2)
         weights = self._get_red_reward_weights(
             epoch, self.config.phase1_epochs
         )
@@ -2123,6 +2169,7 @@ class AdversarialTrainer:
         total = (
             weights["validity"] * r_validity
             + weights["learnability"] * r_learnability
+            + weights["severity"] * r_severity
             + weights["diversity"] * r_diversity
         )
 
@@ -2130,6 +2177,7 @@ class AdversarialTrainer:
             "total": round(total, 4),
             "validity": round(r_validity, 4),
             "learnability": round(r_learnability, 4),
+            "severity": round(r_severity, 4),
             "diversity": round(r_diversity, 4),
             "weights": weights,
         }
