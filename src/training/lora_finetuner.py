@@ -18,8 +18,10 @@ Issue #49: Red Agent LoRA 微調學習機制
 
 import json
 import os
+import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
@@ -401,6 +403,12 @@ class LoRAFineTuner:
         if not script_path.exists():
             raise FileNotFoundError(f"Worker script not found: {script_path}")
 
+        # Stop vLLM server before training to free GPU memory.
+        # When vLLM and training share the same GPU (e.g. exp5 VL-7B on GPU 1),
+        # both cannot fit simultaneously. vLLM will be restarted by
+        # register_adapter() after training completes.
+        self._stop_vllm_for_training()
+
         # Launch subprocess with GPU isolation
         env = os.environ.copy()
         env["CUDA_VISIBLE_DEVICES"] = self.config.training_device
@@ -438,6 +446,91 @@ class LoRAFineTuner:
 
         with open(result_path) as f:
             return json.load(f)
+
+    def _stop_vllm_for_training(self) -> None:
+        """Stop vLLM server to free GPU memory before LoRA training.
+
+        When vLLM inference and LoRA training share the same GPU,
+        both cannot fit simultaneously. This method kills the vLLM
+        server and waits for GPU memory to be released.
+
+        The server will be restarted by VLLMClient.register_adapter()
+        after training completes and the new adapter is registered.
+        """
+        try:
+            port = "8001"  # default vLLM port
+
+            # Find vLLM server PIDs on the port
+            result = subprocess.run(
+                ["lsof", "-ti", f":{port}"],
+                capture_output=True, text=True, timeout=10,
+            )
+            pids = [p.strip() for p in result.stdout.strip().split("\n") if p.strip()]
+
+            if not pids:
+                logger.debug("No vLLM server found on port %s, skipping stop", port)
+                return
+
+            logger.info(
+                f"Stopping vLLM server (port {port}) before LoRA training "
+                f"to free GPU memory..."
+            )
+
+            # SIGTERM first
+            for pid in pids:
+                try:
+                    os.kill(int(pid), signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+            time.sleep(5)
+
+            # SIGKILL stragglers
+            for pid in pids:
+                try:
+                    os.kill(int(pid), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+            # Also kill orphan EngineCore workers
+            try:
+                ps_result = subprocess.run(
+                    ["pgrep", "-f", "vllm.entrypoints.openai.api_server"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                for pid in ps_result.stdout.strip().split("\n"):
+                    pid = pid.strip()
+                    if pid:
+                        try:
+                            os.kill(int(pid), signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+            except Exception:
+                pass
+
+            # Wait for GPU memory to be released
+            gpu_id = self.config.training_device
+            for _ in range(20):  # max 60 seconds
+                time.sleep(3)
+                try:
+                    gpu_result = subprocess.run(
+                        ["nvidia-smi", "--query-gpu=memory.free",
+                         "--format=csv,noheader,nounits", "-i", gpu_id],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    free_mb = int(gpu_result.stdout.strip())
+                    if free_mb >= 25000:  # need ~25GB for training
+                        logger.info(
+                            f"GPU {gpu_id} has {free_mb} MiB free, "
+                            f"ready for training"
+                        )
+                        return
+                except Exception:
+                    pass
+
+            logger.warning("GPU memory may not be fully released, proceeding anyway")
+
+        except Exception as e:
+            logger.warning(f"Error stopping vLLM for training: {e}")
 
     def _load_model(self):
         """Load the base model with Unsloth for LoRA fine-tuning.
