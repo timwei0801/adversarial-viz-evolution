@@ -51,9 +51,12 @@ from src.training.trainer import AdversarialTrainer, TrainerConfig  # noqa: E402
 SEEDS = [42, 123, 456]
 
 
-def load_config() -> Dict[str, Any]:
+def load_config(config_path: Path | None = None) -> Dict[str, Any]:
     """Load experiment config from YAML."""
-    config_path = Path(__file__).parent / "configs" / "exp5_vl7b_adversarial.yaml"
+    if config_path is None:
+        config_path = (
+            Path(__file__).parent / "configs" / "exp5_vl7b_adversarial.yaml"
+        )
     with open(config_path, "r") as f:
         return yaml.safe_load(f)
 
@@ -148,8 +151,11 @@ def create_trainer_config(
     red_ep_collector = config.get("red_episode_collector", {})
     output = config.get("output", {})
     logging_config = config.get("logging", {})
+    experiment_name = config.get("experiment", {}).get(
+        "name", "exp5_vl7b_adversarial"
+    )
 
-    output_base = output.get("base_dir", "outputs/exp5_vl7b_adversarial")
+    output_base = output.get("base_dir", f"outputs/{experiment_name}")
 
     curriculum_config = CurriculumConfig(
         num_levels=curriculum.get("num_levels", 5),
@@ -232,14 +238,16 @@ def create_trainer_config(
         reward_config=reward_config,
         use_wandb=False if dry_run else logging_config.get("use_wandb", True),
         wandb_project=logging_config.get("wandb_project", "adversarial-viz-evolution"),
-        wandb_run_name=f"exp5_vl7b_seed{seed}",
+        wandb_run_name=(
+            f"{logging_config.get('wandb_run_name', experiment_name)}_seed{seed}"
+        ),
         output_dir=Path(f"{output_base}_seed{seed}"),
         checkpoint_dir=Path(
-            output.get("checkpoint_dir", "checkpoints/exp5_vl7b_adversarial")
+            output.get("checkpoint_dir", f"checkpoints/{experiment_name}")
             + f"_seed{seed}"
         ),
         log_dir=Path(
-            output.get("log_dir", "logs/exp5_vl7b_adversarial") + f"_seed{seed}"
+            output.get("log_dir", f"logs/{experiment_name}") + f"_seed{seed}"
         ),
         save_sample_charts=logging_config.get("save_sample_charts", True),
         sample_charts_per_epoch=logging_config.get("sample_charts_per_epoch", 5),
@@ -373,8 +381,11 @@ def run_single_seed(
     if trainer.red_episode_collector is not None:
         red_episode_stats = trainer.red_episode_collector.get_stats()
 
+    experiment_name = config.get("experiment", {}).get(
+        "name", "exp5_vl7b_adversarial"
+    )
     summary = {
-        "experiment": "exp5_vl7b_adversarial",
+        "experiment": experiment_name,
         "seed": seed,
         "dry_run": dry_run,
         "start_time": datetime.now().isoformat(),
@@ -427,7 +438,8 @@ def save_results(
     """Save experiment results to JSON."""
     results_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"exp5_vl7b_adversarial_seed{seed}_{timestamp}.json"
+    experiment_name = summary.get("experiment", "exp5_vl7b_adversarial")
+    filename = f"{experiment_name}_seed{seed}_{timestamp}.json"
     results_file = results_dir / filename
 
     with open(results_file, "w") as f:
@@ -450,6 +462,12 @@ def main():
     parser.add_argument(
         "--no-wandb", action="store_true", help="Disable wandb logging"
     )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Override config YAML path (default: configs/exp5_vl7b_adversarial.yaml)",
+    )
     args = parser.parse_args()
 
     # Configure logging
@@ -466,7 +484,7 @@ def main():
     )
 
     # Load config
-    config = load_config()
+    config = load_config(args.config)
     if args.no_wandb:
         config.setdefault("logging", {})["use_wandb"] = False
 
