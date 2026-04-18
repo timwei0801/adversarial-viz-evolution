@@ -220,54 +220,74 @@ class RedEpisodeCollector:
         """
         Build the ideal assistant response for SFT training.
 
-        SUCCESS episodes: use actual modifications (reinforce what worked).
-        FAILURE episodes: construct a subtler version (teach evasion).
+        SUCCESS: reinforce actual modifications.
+        FAILURE: teach Red to *switch strategy* (not to be more subtle).
+
+        Rationale (exp5b change): making subtler versions of already-caught
+        attacks reinforces low-severity mode collapse (observed in exp5:
+        avg_severity stuck at 0.20-0.26, learnability regressing). Instead,
+        we construct a response that signals failure and prompts
+        diversification, while preserving the original modifications so
+        the model still sees what was tried.
         """
         if not episode.blue_detected:
-            # SUCCESS: reinforce the actual attack
             return {
                 "config_modifications": episode.config_modifications,
                 "intended_deception": episode.intended_deception,
                 "novelty_claim": episode.novelty_claim,
             }
         else:
-            # FAILURE: construct a subtler version
-            return self._construct_subtler_version(episode)
+            return self._construct_strategy_pivot(episode)
 
-    def _construct_subtler_version(
+    def _construct_strategy_pivot(
         self, episode: RedCollectedEpisode
     ) -> Dict[str, Any]:
         """
-        Construct a subtler version of a failed attack for SFT.
+        Construct a strategy-pivot response for a FAILED attack (exp5b).
 
-        Strategy: keep only the first 1-2 modifications (reduce footprint),
-        and soften numeric values toward less extreme ranges.
+        Strategy (replaces the old "subtler version"):
+        1. Signal to the model that this attack FAILED — Blue detected it.
+        2. Instruct the model to explore a *different* manipulation path
+           next time (different config field / different misleader type),
+           rather than softening the current attack.
+        3. Do NOT fabricate modifications: we have no ground truth for
+           "what would have worked". Instead we turn the FAILURE into a
+           negative-signal prompt whose ideal response asks the model
+           to diversify on the NEXT episode.
+
+        Concretely: we keep the original mods as the response (so the
+        model still sees the full attack it tried), but rewrite
+        intended_deception to explicitly mark it as a failed attempt
+        requiring diversification, and append a diversification hint
+        in novelty_claim. This keeps gradient signal pointing toward
+        "do something different" rather than "do less".
         """
         mods = episode.config_modifications
-        subtler_mods = []
-
-        for mod in mods[:2]:  # Keep at most 2 modifications
-            subtler_mod = dict(mod)
-            # Soften numeric values (reduce severity)
-            if isinstance(subtler_mod.get("value"), (int, float)):
-                original = subtler_mod["value"]
-                # Move value 30% toward a neutral midpoint
-                if isinstance(original, float):
-                    subtler_mod["value"] = round(original * 0.7, 2)
-                elif isinstance(original, int):
-                    subtler_mod["value"] = int(original * 0.7)
-            subtler_mod["reason"] = (
-                subtler_mod.get("reason", "") + " (adjusted for subtlety)"
-            )
-            subtler_mods.append(subtler_mod)
-
+        attempted_types = self._extract_attempted_types(mods)
+        hint = (
+            f"Previous attack type(s) {attempted_types} were detected by Blue. "
+            f"Next attempt must target a DIFFERENT config dimension and "
+            f"maintain or increase severity rather than reduce it."
+        )
         return {
-            "config_modifications": subtler_mods,
+            "config_modifications": mods,
             "intended_deception": (
-                f"Subtle version: {episode.intended_deception}"
+                f"[FAILED_ATTEMPT] {episode.intended_deception}"
             ),
-            "novelty_claim": episode.novelty_claim,
+            "novelty_claim": f"{episode.novelty_claim} | DIVERSIFY: {hint}",
         }
+
+    @staticmethod
+    def _extract_attempted_types(
+        mods: List[Dict[str, Any]]
+    ) -> List[str]:
+        """Best-effort extraction of which config dimensions were attacked."""
+        types: List[str] = []
+        for m in mods:
+            path = m.get("path") or m.get("field") or ""
+            if path:
+                types.append(str(path).split(".")[0])
+        return list(dict.fromkeys(types)) or ["unknown"]
 
     def to_chatml_messages(self) -> List[Dict[str, Any]]:
         """
@@ -277,16 +297,25 @@ class RedEpisodeCollector:
         """
         all_episodes: List[RedCollectedEpisode] = []
 
-        # Include SUCCESS episodes
         success_list = list(self._episodes["SUCCESS"])
+        failure_list = list(self._episodes["FAILURE"])
+
+        # exp5b change: cap FAILURE:SUCCESS at 1:1 to prevent
+        # failure-dominated learning. In exp5 the ratio was ~500:308, so
+        # Red primarily learned patterns of being caught. Balancing
+        # equalizes positive/negative gradient signal.
+        # Cold-start fallback: if no SUCCESS yet, allow up to 50 FAILURE
+        # samples so LoRA still gets a gradient to bootstrap.
+        if len(success_list) == 0:
+            failure_cap = min(len(failure_list), 50)
+        else:
+            failure_cap = min(len(failure_list), len(success_list))
+
         if len(success_list) > self.config.max_per_category:
             success_list = success_list[-self.config.max_per_category:]
-        all_episodes.extend(success_list)
+        failure_list = failure_list[-failure_cap:] if failure_cap > 0 else []
 
-        # Include FAILURE episodes (always — key change from v1)
-        failure_list = list(self._episodes["FAILURE"])
-        if len(failure_list) > self.config.max_per_category:
-            failure_list = failure_list[-self.config.max_per_category:]
+        all_episodes.extend(success_list)
         all_episodes.extend(failure_list)
 
         messages_list = []
