@@ -10,7 +10,9 @@ Issue #12: 實作對抗訓練迴圈
 
 import io
 import json
+import math
 import random
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -651,6 +653,10 @@ class AdversarialTrainer:
             "red_reward_learnability": [],
             "red_reward_severity": [],
             "red_reward_diversity": [],
+            # exp5b diversity monitoring (combo collapse detector)
+            "combo_top1_share": [],
+            "combo_entropy": [],
+            "type_entropy": [],
         }
 
         for epoch in range(self.config.phase1_epochs):
@@ -692,6 +698,10 @@ class AdversarialTrainer:
             results["red_reward_learnability"].append(epoch_results.get("red_reward_learnability", 0))
             results["red_reward_severity"].append(epoch_results.get("red_reward_severity", 0))
             results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
+            # exp5b diversity monitoring
+            results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
+            results["combo_entropy"].append(epoch_results.get("combo_entropy", 0.0))
+            results["type_entropy"].append(epoch_results.get("type_entropy", 0.0))
 
             self.state.phase1_history.append(epoch_results)
 
@@ -763,6 +773,11 @@ class AdversarialTrainer:
                     wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
                     wandb_metrics["phase1/reward_weight_severity"] = rw.get("severity", 0)
                     wandb_metrics["phase1/reward_weight_diversity"] = rw.get("diversity", 0)
+
+                # exp5b diversity monitoring (combo collapse detector)
+                wandb_metrics["phase1/combo_top1_share"] = epoch_results.get("combo_top1_share", 0.0)
+                wandb_metrics["phase1/combo_entropy"] = epoch_results.get("combo_entropy", 0.0)
+                wandb_metrics["phase1/type_entropy"] = epoch_results.get("type_entropy", 0.0)
 
                 # Issue #49: Log RedEpisodeCollector stats
                 rcs = epoch_results.get("red_collector_stats", {})
@@ -920,6 +935,11 @@ class AdversarialTrainer:
             "learnability": 0.0, "severity": 0.0,
             "diversity": 0.0, "count": 0,
         }
+
+        # exp5b: combo / type distribution (over attack episodes only — excludes
+        # negative samples). Used to detect combo collapse / mode-collapse.
+        epoch_combo_counts: Counter = Counter()
+        epoch_type_counts: Counter = Counter()
 
         episode_results: List[EpisodeResult] = []
 
@@ -1189,6 +1209,13 @@ class AdversarialTrainer:
             )
             episode_results.append(episode_result)
 
+            # exp5b: track combo / type distribution (attacks only)
+            combo_key = tuple(sorted(episode_result.strategy_combo)) or (
+                episode_result.misleader_type,
+            )
+            epoch_combo_counts[combo_key] += 1
+            epoch_type_counts[episode_result.misleader_type] += 1
+
             # Log episode
             self.log_manager.log_episode(episode_result, epoch)
 
@@ -1426,6 +1453,30 @@ class AdversarialTrainer:
             metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
+
+        # exp5b: combo / type diversity metrics (attacks only)
+        total_attacks = sum(epoch_combo_counts.values())
+        if total_attacks > 0:
+            top_combo_count = epoch_combo_counts.most_common(1)[0][1]
+            metrics["combo_top1_share"] = top_combo_count / total_attacks
+
+            def _shannon_bits(counter: Counter) -> float:
+                total = sum(counter.values())
+                if total <= 0:
+                    return 0.0
+                h = 0.0
+                for v in counter.values():
+                    p = v / total
+                    if p > 0:
+                        h -= p * math.log2(p)
+                return h
+
+            metrics["combo_entropy"] = _shannon_bits(epoch_combo_counts)
+            metrics["type_entropy"] = _shannon_bits(epoch_type_counts)
+        else:
+            metrics["combo_top1_share"] = 0.0
+            metrics["combo_entropy"] = 0.0
+            metrics["type_entropy"] = 0.0
 
         # Issue #49: Add RedEpisodeCollector stats
         if self.red_episode_collector is not None:
