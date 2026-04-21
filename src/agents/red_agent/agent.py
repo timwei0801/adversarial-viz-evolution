@@ -1036,9 +1036,9 @@ class RedAgent(BaseAgent):
 
     @staticmethod
     def _severity_to_float(severity: Severity) -> float:
-        """Convert severity enum to float."""
-        mapping = {Severity.SUBTLE: 0.3, Severity.MODERATE: 0.6, Severity.OBVIOUS: 0.9}
-        return mapping.get(severity, 0.5)
+        """Convert severity enum to float via the global mapping."""
+        from src.training.severity_config import severity_to_float
+        return severity_to_float(severity)
 
     def update(self, reward: float, feedback: "DetectionResult") -> None:
         """
@@ -1341,9 +1341,9 @@ class RuleBasedSelector:
         return {}
 
     def _severity_to_float(self, severity: Severity) -> float:
-        """Convert severity enum to float."""
-        mapping = {Severity.SUBTLE: 0.3, Severity.MODERATE: 0.6, Severity.OBVIOUS: 0.9}
-        return mapping.get(severity, 0.5)
+        """Convert severity enum to float via the global mapping."""
+        from src.training.severity_config import severity_to_float
+        return severity_to_float(severity)
 
     def _get_fallback_strategy(self, target_severity: Severity) -> MisleadingStrategy:
         """Get a fallback strategy when no specific one applies."""
