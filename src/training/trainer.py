@@ -2234,13 +2234,14 @@ class AdversarialTrainer:
         }
 
     def _severity_to_float(self, severity: Severity) -> float:
-        """Convert Severity enum to float."""
-        mapping = {
-            Severity.SUBTLE: 0.3,
-            Severity.MODERATE: 0.6,
-            Severity.OBVIOUS: 0.9,
-        }
-        return mapping.get(severity, 0.5)
+        """Convert Severity enum to float via the global mapping.
+
+        Delegates to src.training.severity_config so exp5c (and future
+        ablations) can override MODERATE from its yaml config without
+        touching code.
+        """
+        from src.training.severity_config import severity_to_float
+        return severity_to_float(severity)
 
     def _train_phase2(
         self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]

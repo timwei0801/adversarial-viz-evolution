@@ -491,6 +491,18 @@ def main():
     # Inject vLLM settings from YAML to env vars BEFORE creating any clients
     _inject_vllm_env_settings(config)
 
+    # Apply severity mapping override if the yaml specifies one (exp5c).
+    # Default mapping (SUBTLE=0.3, MODERATE=0.6, OBVIOUS=0.9) is preserved
+    # when the key is absent, keeping exp5 / exp5b behaviour unchanged.
+    severity_values = config.get("severity_values")
+    if severity_values:
+        from src.training.severity_config import (
+            set_severity_mapping,
+            get_severity_mapping,
+        )
+        set_severity_mapping(severity_values)
+        logger.info(f"Severity mapping override applied: {get_severity_mapping()}")
+
     # Determine seeds
     seeds = [args.seed] if args.seed is not None else SEEDS
     results_dir = Path(__file__).parent / "results"
