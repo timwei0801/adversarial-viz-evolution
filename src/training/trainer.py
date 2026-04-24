@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -89,6 +89,16 @@ class TrainerConfig:
     # Red Agent reward settings
     red_diversity_bonus: float = 0.1  # Bonus for using diverse strategies
     red_subtlety_bonus: float = 0.15  # Bonus for subtle deception
+
+    # exp5d: explicit combo-repetition penalty in Red freeform reward.
+    # Motivation: 4/4 exp5b+5c runs converge to the same attractor combo
+    # (baseline+color+truncated). Reward-magnitude tuning alone (exp5c)
+    # failed to break this attractor. exp5d adds a direct penalty that
+    # decays when the same combo is repeated within a rolling window.
+    # r_combo_penalty = 1 - (recent_same_combo_count / window_size).
+    # weight=0 preserves exp5 / exp5b / exp5c behaviour (no penalty).
+    red_combo_penalty_weight: float = 0.0
+    red_combo_penalty_window: int = 50
 
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
@@ -454,6 +464,15 @@ class AdversarialTrainer:
         # Issue #49: Track detection rates by misleader type for opponent modeling
         self._detection_history: List[Dict[str, Any]] = []
 
+        # exp5d: rolling window of recent attack combos for R_combo_penalty.
+        # Each entry is the combo_key tuple used in epoch-level combo tracking
+        # (sorted tuple of misleader_type strings). Only populated when
+        # red_combo_penalty_weight > 0 to avoid overhead when disabled.
+        from collections import deque
+        self._recent_combo_history: deque = deque(
+            maxlen=max(1, self.config.red_combo_penalty_window)
+        )
+
         # Setup directories
         self._setup_directories()
 
@@ -653,6 +672,7 @@ class AdversarialTrainer:
             "red_reward_learnability": [],
             "red_reward_severity": [],
             "red_reward_diversity": [],
+            "red_reward_combo_penalty": [],  # exp5d
             # exp5b diversity monitoring (combo collapse detector)
             "combo_top1_share": [],
             "combo_entropy": [],
@@ -698,6 +718,9 @@ class AdversarialTrainer:
             results["red_reward_learnability"].append(epoch_results.get("red_reward_learnability", 0))
             results["red_reward_severity"].append(epoch_results.get("red_reward_severity", 0))
             results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
+            results["red_reward_combo_penalty"].append(
+                epoch_results.get("red_reward_combo_penalty", 0)
+            )
             # exp5b diversity monitoring
             results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
             results["combo_entropy"].append(epoch_results.get("combo_entropy", 0.0))
@@ -768,6 +791,9 @@ class AdversarialTrainer:
                     wandb_metrics["phase1/red_reward_learnability"] = epoch_results.get("red_reward_learnability", 0)
                     wandb_metrics["phase1/red_reward_severity"] = epoch_results.get("red_reward_severity", 0)
                     wandb_metrics["phase1/red_reward_diversity"] = epoch_results.get("red_reward_diversity", 0)
+                    wandb_metrics["phase1/red_reward_combo_penalty"] = epoch_results.get(
+                        "red_reward_combo_penalty", 0
+                    )
                     rw = epoch_results.get("reward_weights", {})
                     wandb_metrics["phase1/reward_weight_validity"] = rw.get("validity", 0)
                     wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
@@ -933,7 +959,7 @@ class AdversarialTrainer:
         freeform_reward_sums = {
             "total": 0.0, "validity": 0.0,
             "learnability": 0.0, "severity": 0.0,
-            "diversity": 0.0, "count": 0,
+            "diversity": 0.0, "combo_penalty": 0.0, "count": 0,
         }
 
         # exp5b: combo / type distribution (over attack episodes only — excludes
@@ -1164,13 +1190,28 @@ class AdversarialTrainer:
                 strategy_is_novel = (
                     freeform_rec.novelty_claim == "possible_new"
                 )
+                # exp5d: compute combo_key before reward so the combo_penalty
+                # dimension sees the rolling window up to (but not including)
+                # this episode. Mirrors the canonical combo_key used below
+                # in epoch-level combo tracking (sorted tuple of misleader
+                # type strings). When the attack produced no combo, fall
+                # back to a 1-element tuple of the primary type.
+                combo_key_for_reward: Tuple[str, ...] = (
+                    tuple(sorted(t.value for t in misleading_chart.strategy_combo))
+                    or (misleading_chart.misleader_type.value,)
+                )
                 red_reward_details = self._calculate_red_freeform_reward(
                     render_success=True,  # Got past render step
                     blue_confidence=detection.confidence,
                     strategy_is_novel=strategy_is_novel,
                     severity=severity_value,
                     epoch=epoch,
+                    combo_key=combo_key_for_reward,
                 )
+                # exp5d: now append this episode's combo so the NEXT
+                # episode's reward sees it in the window.
+                if self.config.red_combo_penalty_weight > 0.0:
+                    self._recent_combo_history.append(combo_key_for_reward)
                 red_reward = red_reward_details["total"]
                 # Accumulate for epoch-level averages
                 freeform_reward_sums["total"] += red_reward_details["total"]
@@ -1178,6 +1219,10 @@ class AdversarialTrainer:
                 freeform_reward_sums["learnability"] += red_reward_details["learnability"]
                 freeform_reward_sums["severity"] += red_reward_details["severity"]
                 freeform_reward_sums["diversity"] += red_reward_details["diversity"]
+                freeform_reward_sums["combo_penalty"] = (
+                    freeform_reward_sums.get("combo_penalty", 0.0)
+                    + red_reward_details.get("combo_penalty", 0.0)
+                )
                 freeform_reward_sums["count"] += 1
 
             # Update confusion matrix counters
@@ -1451,6 +1496,9 @@ class AdversarialTrainer:
             metrics["red_reward_learnability"] = freeform_reward_sums["learnability"] / n
             metrics["red_reward_severity"] = freeform_reward_sums["severity"] / n
             metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
+            metrics["red_reward_combo_penalty"] = (
+                freeform_reward_sums.get("combo_penalty", 0.0) / n
+            )
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
 
@@ -2146,6 +2194,11 @@ class AdversarialTrainer:
         Phase A (0-10%):  Warmup — modest validity weight to bootstrap
         Phase B (10-60%): Attack phase — learnability + severity dominate
         Phase C (60-100%): Explore phase — diversity promoted
+
+        Note: returns 4 dimensions only. exp5d's combo_penalty splicing is
+        handled by the instance-level _splice_combo_penalty_weight wrapper,
+        so this staticmethod stays backwards-compatible with tests that
+        call it without a trainer instance.
         """
         progress = epoch / max(total_epochs, 1)
 
@@ -2171,6 +2224,26 @@ class AdversarialTrainer:
                 "diversity": 0.35,
             }
 
+    def _splice_combo_penalty_weight(
+        self, weights: Dict[str, float]
+    ) -> Dict[str, float]:
+        """exp5d: if combo_penalty is enabled, borrow its weight from
+        diversity first (closest-in-spirit), then learnability if needed,
+        so total stays ≤ 1.0. Returns a new dict; does not mutate input.
+        """
+        combo_weight = getattr(self.config, "red_combo_penalty_weight", 0.0)
+        if combo_weight <= 0.0:
+            return weights
+        spliced = dict(weights)
+        borrow = min(combo_weight, spliced["diversity"])
+        spliced["diversity"] -= borrow
+        remainder = combo_weight - borrow
+        if remainder > 0.0:
+            take_from_learn = min(remainder, spliced["learnability"])
+            spliced["learnability"] -= take_from_learn
+        spliced["combo_penalty"] = combo_weight
+        return spliced
+
     def _calculate_red_freeform_reward(
         self,
         render_success: bool,
@@ -2178,21 +2251,29 @@ class AdversarialTrainer:
         strategy_is_novel: bool,
         severity: float,
         epoch: int,
+        combo_key: Optional[Tuple[str, ...]] = None,
     ) -> Dict[str, float]:
         """
-        Design 1 (v2): Four-dimensional Red reward.
+        Design 1 (v3 — exp5d): Five-dimensional Red reward.
 
         R_validity: Did the modification produce a renderable chart?
         R_learnability: Is the attack at Blue's detection boundary (~0.5 confidence)?
         R_severity: How strong is the manipulation (subtle=0.3, moderate=0.6, obvious=0.9)?
         R_diversity: Is this a novel strategy? (binary 0/1)
+        R_combo_penalty (exp5d): 1 - (recent_same_combo_count / window_size).
+          Decays toward 0 when the same combo is repeated within the recent
+          window, penalising the attractor-combo collapse observed 4/4 across
+          exp5b and exp5c. weight=0 disables the term (default, backwards
+          compatible with exp5 / 5b / 5c).
 
-        Rationale for v2 changes (Exp5 seed42/123 findings):
-        - Added R_severity: seed 42/123 showed avg severity ≈ 0.22, meaning Red
-          only dared to make subtle changes. Direct reward on severity encourages
-          bolder attacks.
-        - R_diversity normalized to 1.0 (was 0.3) so weights act consistently.
-          Weight sum is 1.0, so all components now contribute on the same scale.
+        Rationale for v3 changes (exp5b+5c dual-seed findings):
+        - 4/4 runs converge to the same top-1 combo at L2
+          (baseline+color+truncated) regardless of severity magnitude.
+        - Severity-magnitude tuning (exp5c MODERATE 0.60→0.45) did NOT reduce
+          L2 top-1 share (54.3% → 56.9%). The attractor is strategy-space
+          structural, not reward-magnitude driven.
+        - exp5d adds an explicit repetition penalty on the combo dimension,
+          targeting the attractor directly.
 
         Returns dict with individual components and total reward.
         """
@@ -2212,9 +2293,10 @@ class AdversarialTrainer:
         # R_diversity (binary 0/1 — upgrade to continuous in future iteration)
         r_diversity = 1.0 if strategy_is_novel else 0.0
 
-        # Dynamic weights (Design 5 v2)
-        weights = self._get_red_reward_weights(
-            epoch, self.config.phase1_epochs
+        # Dynamic weights (Design 5 v3). Staticmethod returns 4 base dims;
+        # exp5d optionally splices combo_penalty in (no-op if disabled).
+        weights = self._splice_combo_penalty_weight(
+            self._get_red_reward_weights(epoch, self.config.phase1_epochs)
         )
 
         total = (
@@ -2224,7 +2306,7 @@ class AdversarialTrainer:
             + weights["diversity"] * r_diversity
         )
 
-        return {
+        result = {
             "total": round(total, 4),
             "validity": round(r_validity, 4),
             "learnability": round(r_learnability, 4),
@@ -2232,6 +2314,50 @@ class AdversarialTrainer:
             "diversity": round(r_diversity, 4),
             "weights": weights,
         }
+
+        # R_combo_penalty (exp5d): only include when enabled, so callers
+        # that assert the exp5b 4-dim schema still match exactly.
+        if "combo_penalty" in weights:
+            r_combo_penalty = self._compute_combo_penalty(
+                combo_key if render_success else None
+            )
+            total += weights["combo_penalty"] * r_combo_penalty
+            result["combo_penalty"] = round(r_combo_penalty, 4)
+            result["total"] = round(total, 4)
+
+        return result
+
+    def _compute_combo_penalty(
+        self, combo_key: Optional[Tuple[str, ...]]
+    ) -> float:
+        """exp5d: score current combo against the recent-combo rolling window.
+
+        Returns 1.0 if the weight is disabled (no tracking maintained), or
+        when the combo has not been seen in the window. Returns 0.0 when
+        every slot of a full window holds the same combo.
+
+        Must be called AFTER the combo_key is chosen for the current
+        episode but BEFORE appending it to the history, so that the
+        episode's own combo does not count toward its own penalty.
+
+        Defensive defaults: works on mock configs (SimpleNamespace) used
+        in existing tests by falling back when attributes are missing.
+        """
+        combo_weight = getattr(self.config, "red_combo_penalty_weight", 0.0)
+        if combo_weight <= 0.0:
+            return 1.0
+        if combo_key is None:
+            # Non-renderable or missing combo: treat as novel to avoid
+            # penalising episodes where Red failed to produce an attack.
+            return 1.0
+        history = getattr(self, "_recent_combo_history", None)
+        if history is None:
+            return 1.0
+        window = list(history)
+        if not window:
+            return 1.0
+        same = sum(1 for k in window if k == combo_key)
+        return 1.0 - (same / len(window))
 
     def _severity_to_float(self, severity: Severity) -> float:
         """Convert Severity enum to float via the global mapping.
