@@ -264,6 +264,10 @@ def create_trainer_config(
         red_episode_collector_config=red_collector_config,
         red_lora_finetune_offset=config.get("red_lora_finetune_offset", 5),
         red_coldstart_sft_path=training.get("red_coldstart_sft_path"),
+        # exp5d: optional combo-repetition penalty on Red freeform reward.
+        # Default 0.0 preserves exp5 / 5b / 5c behaviour.
+        red_combo_penalty_weight=reward.get("red_combo_penalty_weight", 0.0),
+        red_combo_penalty_window=reward.get("red_combo_penalty_window", 50),
     )
 
     return trainer_config
