@@ -95,10 +95,20 @@ class TrainerConfig:
     # (baseline+color+truncated). Reward-magnitude tuning alone (exp5c)
     # failed to break this attractor. exp5d adds a direct penalty that
     # decays when the same combo is repeated within a rolling window.
-    # r_combo_penalty = 1 - (recent_same_combo_count / window_size).
+    # r_combo_penalty = (1 - recent_same_combo_count / window_size) ** power.
     # weight=0 preserves exp5 / exp5b / exp5c behaviour (no penalty).
     red_combo_penalty_weight: float = 0.0
     red_combo_penalty_window: int = 50
+
+    # exp5e: penalty curve shape. power=1 is the linear exp5d formula;
+    # power>1 (e.g. 2.0) makes the penalty superlinear so high
+    # repetition rates pay disproportionately more. Tested motivation:
+    # exp5d2 showed weight=0.10 with linear shape produced only ~5pp
+    # top-1 reduction per curriculum level, leaving the attractor at
+    # 45% even at L5. Superlinear shape targets the high-repetition
+    # region (n/window > 0.5) more aggressively while leaving the
+    # low-repetition region (n/window < 0.2) close to the linear case.
+    red_combo_penalty_power: float = 1.0
 
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
@@ -2330,11 +2340,17 @@ class AdversarialTrainer:
     def _compute_combo_penalty(
         self, combo_key: Optional[Tuple[str, ...]]
     ) -> float:
-        """exp5d: score current combo against the recent-combo rolling window.
+        """exp5d/5e: score current combo against the recent-combo rolling window.
 
         Returns 1.0 if the weight is disabled (no tracking maintained), or
         when the combo has not been seen in the window. Returns 0.0 when
         every slot of a full window holds the same combo.
+
+        Formula: penalty = (1 - same/N) ** power
+          power = 1.0 (default) → linear, exp5d formula.
+          power = 2.0 (exp5e)   → superlinear; n/N=0.5 maps to 0.25 instead
+                                   of 0.5, doubling the penalty in the
+                                   collapsed-attractor region.
 
         Must be called AFTER the combo_key is chosen for the current
         episode but BEFORE appending it to the history, so that the
@@ -2357,7 +2373,14 @@ class AdversarialTrainer:
         if not window:
             return 1.0
         same = sum(1 for k in window if k == combo_key)
-        return 1.0 - (same / len(window))
+        novelty_fraction = 1.0 - (same / len(window))
+        # exp5e: optional superlinear shaping. power=1.0 keeps exp5d behaviour.
+        power = getattr(self.config, "red_combo_penalty_power", 1.0)
+        if power == 1.0:
+            return novelty_fraction
+        # Clamp negative-zero edge cases from float arithmetic; novelty_fraction
+        # is in [0, 1] by construction.
+        return max(0.0, novelty_fraction) ** power
 
     def _severity_to_float(self, severity: Severity) -> float:
         """Convert Severity enum to float via the global mapping.

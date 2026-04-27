@@ -268,6 +268,8 @@ def create_trainer_config(
         # Default 0.0 preserves exp5 / 5b / 5c behaviour.
         red_combo_penalty_weight=reward.get("red_combo_penalty_weight", 0.0),
         red_combo_penalty_window=reward.get("red_combo_penalty_window", 50),
+        # exp5e: penalty curve power. Default 1.0 = linear exp5d formula.
+        red_combo_penalty_power=reward.get("red_combo_penalty_power", 1.0),
     )
 
     return trainer_config
