@@ -20,7 +20,7 @@ from src.training.trainer import AdversarialTrainer, TrainerConfig
 
 
 def _make_trainer(
-    weight: float = 0.10, window: int = 5
+    weight: float = 0.10, window: int = 5, power: float = 1.0
 ) -> AdversarialTrainer:
     """Build a minimal trainer without touching agents/curriculum.
 
@@ -31,6 +31,7 @@ def _make_trainer(
     cfg = TrainerConfig(
         red_combo_penalty_weight=weight,
         red_combo_penalty_window=window,
+        red_combo_penalty_power=power,
     )
     trainer.config = cfg
     trainer._recent_combo_history = deque(maxlen=max(1, window))
@@ -161,6 +162,83 @@ def test_freeform_reward_render_failure_combo_penalty_is_gated():
     # render_success=False → combo_key passed as None into the helper,
     # which returns 1.0 (no penalty for failed attacks).
     assert reward["combo_penalty"] == 1.0
+
+
+def test_power_default_is_linear():
+    # power=1.0 must reproduce the exp5d linear formula exactly.
+    trainer = _make_trainer(weight=0.10, window=4, power=1.0)
+    combo = ("a", "b")
+    other = ("c",)
+    trainer._recent_combo_history.extend([combo, combo, other, other])
+    # 2 of 4 → linear gives 1 - 0.5 = 0.5.
+    assert trainer._compute_combo_penalty(combo) == pytest.approx(0.5)
+
+
+def test_power_2_doubles_penalty_at_half_saturation():
+    # power=2 squares the novelty fraction.
+    trainer = _make_trainer(weight=0.10, window=4, power=2.0)
+    combo = ("a", "b")
+    other = ("c",)
+    trainer._recent_combo_history.extend([combo, combo, other, other])
+    # novelty=0.5; 0.5^2 = 0.25.
+    assert trainer._compute_combo_penalty(combo) == pytest.approx(0.25)
+
+
+def test_power_3_cubes_penalty():
+    trainer = _make_trainer(weight=0.10, window=4, power=3.0)
+    combo = ("a", "b")
+    other = ("c",)
+    trainer._recent_combo_history.extend([combo, combo, other, other])
+    # 0.5^3 = 0.125.
+    assert trainer._compute_combo_penalty(combo) == pytest.approx(0.125)
+
+
+def test_power_preserves_zero_and_one_endpoints():
+    # Saturation and novelty endpoints must be invariant under power
+    # because 0^p = 0 and 1^p = 1 for any p > 0.
+    trainer = _make_trainer(weight=0.10, window=3, power=2.0)
+    combo = ("attractor",)
+    # Empty history → fully novel (1.0^2 = 1.0).
+    assert trainer._compute_combo_penalty(combo) == 1.0
+    # Saturated history → 0.0 regardless of power.
+    trainer._recent_combo_history.extend([combo, combo, combo])
+    assert trainer._compute_combo_penalty(combo) == 0.0
+
+
+def test_power_low_repetition_is_close_to_linear():
+    # At n/N=0.2 (low repetition), linear gives 0.8 and power=2 gives 0.64.
+    # The point of superlinear penalty is targeting collapse, not punishing
+    # mild diversity, so the 0.16 gap should be modest at this rate.
+    trainer_lin = _make_trainer(weight=0.10, window=10, power=1.0)
+    trainer_pow = _make_trainer(weight=0.10, window=10, power=2.0)
+    combo = ("a",)
+    other = ("b",)
+    # 2 same / 10 total.
+    for _ in range(2):
+        trainer_lin._recent_combo_history.append(combo)
+        trainer_pow._recent_combo_history.append(combo)
+    for _ in range(8):
+        trainer_lin._recent_combo_history.append(other)
+        trainer_pow._recent_combo_history.append(other)
+    assert trainer_lin._compute_combo_penalty(combo) == pytest.approx(0.8)
+    assert trainer_pow._compute_combo_penalty(combo) == pytest.approx(0.64)
+
+
+def test_power_high_repetition_diverges_sharply_from_linear():
+    # At n/N=0.8 (high repetition), linear=0.2, power=2 → 0.04.
+    # This is where exp5e expects to bite hardest.
+    trainer_lin = _make_trainer(weight=0.10, window=10, power=1.0)
+    trainer_pow = _make_trainer(weight=0.10, window=10, power=2.0)
+    combo = ("attractor",)
+    other = ("rare",)
+    for _ in range(8):
+        trainer_lin._recent_combo_history.append(combo)
+        trainer_pow._recent_combo_history.append(combo)
+    for _ in range(2):
+        trainer_lin._recent_combo_history.append(other)
+        trainer_pow._recent_combo_history.append(other)
+    assert trainer_lin._compute_combo_penalty(combo) == pytest.approx(0.2)
+    assert trainer_pow._compute_combo_penalty(combo) == pytest.approx(0.04)
 
 
 def test_default_config_preserves_exp5b_reward_shape():
