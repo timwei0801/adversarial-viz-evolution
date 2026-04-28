@@ -62,7 +62,6 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     # Axis manipulation signatures
     "y_axis.min_value": [
         MisleaderType.TRUNCATED_AXIS,
-        MisleaderType.BASELINE_MANIPULATION,
     ],
     "y_axis.max_value": [MisleaderType.TRUNCATED_AXIS],
     "x_axis.min_value": [MisleaderType.CHERRY_PICKING],
