@@ -46,6 +46,9 @@ class MisleadingChart:
     # Issue #31: strategy combo support
     strategy_combo: List[MisleaderType] = field(default_factory=list)
     is_combo: bool = False
+    # 修6: data-layer manipulators may produce a modified DataFrame.
+    # When present, trainer should use this instead of the original sample_data.
+    data: Optional[pd.DataFrame] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
@@ -57,6 +60,7 @@ class MisleadingChart:
             "original_config": self.original_config.to_dict(),
             "strategy_combo": [t.value for t in self.strategy_combo],
             "is_combo": self.is_combo,
+            "has_modified_data": self.data is not None,
         }
 
 
@@ -307,12 +311,15 @@ class RedAgent(BaseAgent):
         is_combo = len(strategies) > 1
 
         # Step 3: Apply manipulations sequentially
-        misleading_config, manipulation_details = self._apply_manipulations(
+        # 修6: _apply_manipulations now returns a 3-tuple (config, details, data_or_None)
+        misleading_config, manipulation_details, modified_data = self._apply_manipulations(
             original_chart, strategies, data
         )
 
         # Step 4: Verify data integrity
-        self._verify_data_integrity(data, misleading_config)
+        # 修6: skip integrity check when a data-layer manipulator intentionally mutated data
+        if modified_data is None:
+            self._verify_data_integrity(data, misleading_config)
 
         # Step 5: Track strategy usage
         if self.config.track_strategy_usage:
@@ -338,6 +345,7 @@ class RedAgent(BaseAgent):
             original_config=original_chart,
             strategy_combo=strategy_combo,
             is_combo=is_combo,
+            data=modified_data,  # 修6: None when no data mutation, DataFrame otherwise
         )
 
     def _analyze_attack_surface(
@@ -800,12 +808,15 @@ class RedAgent(BaseAgent):
         original: ChartConfig,
         strategies: List["MisleadingStrategy"],
         data: Optional[pd.DataFrame] = None,
-    ) -> Tuple[ChartConfig, Dict[str, Any]]:
+    ) -> Tuple[ChartConfig, Dict[str, Any], Optional[pd.DataFrame]]:
         """
         Apply one or more manipulations to the chart sequentially.
 
         Strategies are ordered by category (axis -> visual -> design)
         to avoid later manipulators breaking earlier modifications.
+
+        Uses apply_with_data() so that data-layer manipulators (修6) can
+        mutate the DataFrame.  Non-data manipulators return data unchanged.
 
         Args:
             original: Original chart configuration
@@ -813,7 +824,8 @@ class RedAgent(BaseAgent):
             data: The data being visualized
 
         Returns:
-            Tuple of (modified_config, manipulation_details)
+            Tuple of (modified_config, manipulation_details, modified_data_or_None)
+            modified_data_or_None is None when no data-layer manipulator ran.
         """
         if data is None:
             data = pd.DataFrame()
@@ -830,12 +842,14 @@ class RedAgent(BaseAgent):
         sorted_strategies = sorted(strategies, key=_sort_key)
 
         current_config = original
+        current_data = data
+        data_was_modified = False
         all_results = []
         any_applied = False
 
         for strategy in sorted_strategies:
-            modified, details = self._apply_single_manipulation(
-                current_config, strategy, data
+            modified_config, modified_data, details = self._apply_single_manipulation(
+                current_config, strategy, current_data
             )
             all_results.append(
                 {
@@ -844,24 +858,33 @@ class RedAgent(BaseAgent):
                 }
             )
             if details.get("applied", False):
-                current_config = modified
+                current_config = modified_config
                 any_applied = True
+                # Track if data actually changed
+                if modified_data is not current_data:
+                    current_data = modified_data
+                    data_was_modified = True
 
         return current_config, {
             "status": "success" if any_applied else "failed",
             "applied": any_applied,
             "manipulations": all_results,
             "combo_size": len(strategies),
-        }
+            "data_modified": data_was_modified,
+        }, current_data if data_was_modified else None
 
     def _apply_single_manipulation(
         self,
         config: ChartConfig,
         strategy: "MisleadingStrategy",
         data: pd.DataFrame,
-    ) -> Tuple[ChartConfig, Dict[str, Any]]:
+    ) -> Tuple[ChartConfig, pd.DataFrame, Dict[str, Any]]:
         """
         Apply a single misleading manipulation to the chart.
+
+        Uses apply_with_data() so data-layer manipulators (修6) can mutate
+        the DataFrame.  For config-only manipulators, data is returned unchanged
+        (same object reference).
 
         Args:
             config: Current chart configuration (may already be modified)
@@ -869,7 +892,7 @@ class RedAgent(BaseAgent):
             data: The data being visualized
 
         Returns:
-            Tuple of (modified_config, manipulation_details)
+            Tuple of (modified_config, data_possibly_modified, manipulation_details)
         """
         manipulator = get_manipulator(strategy.misleader_type)
 
@@ -878,15 +901,17 @@ class RedAgent(BaseAgent):
                 f"No manipulator implemented for {strategy.misleader_type}. "
                 f"Using passthrough."
             )
-            return config, {"status": "no_manipulator", "applied": False}
+            return config, data, {"status": "no_manipulator", "applied": False}
 
         if not manipulator.validate(config, data):
             logger.warning(
                 f"Manipulation {strategy.misleader_type} not applicable to this chart"
             )
-            return config, {"status": "not_applicable", "applied": False}
+            return config, data, {"status": "not_applicable", "applied": False}
 
-        modified_config, result = manipulator.apply(
+        # Use apply_with_data — default impl on BaseManipulator returns data unchanged.
+        # Data-layer manipulators override this to also return modified DataFrame.
+        modified_config, modified_data, result = manipulator.apply_with_data(
             config=config,
             data=data,
             severity=strategy.severity,
@@ -896,14 +921,14 @@ class RedAgent(BaseAgent):
             logger.debug(
                 f"Applied {strategy.misleader_type} manipulation: {result.description}"
             )
-            return modified_config, {
+            return modified_config, modified_data, {
                 "status": "success",
                 "applied": True,
                 "result": result.to_dict(),
             }
         else:
             logger.warning(f"Manipulation failed: {result.description}")
-            return config, {
+            return config, data, {
                 "status": "failed",
                 "applied": False,
                 "reason": result.description,
@@ -989,6 +1014,9 @@ class RedAgent(BaseAgent):
         self._last_freeform_record = record
         self._last_novelty_result = novelty_result
 
+        # 修7: freeform path may also produce modified data
+        freeform_modified_data = getattr(record, "modified_data", None)
+
         return MisleadingChart(
             config=record.modified_config,
             misleader_type=primary_type,
@@ -1003,10 +1031,12 @@ class RedAgent(BaseAgent):
                 "novelty_label": novelty_result.candidate_label,
                 "matched_types": [t.value for t in novelty_result.matched_types],
                 "modifications": [m.to_dict() for m in record.modifications],
+                "data_modified": freeform_modified_data is not None,
             },
             original_config=original_chart,
             strategy_combo=list(novelty_result.matched_types),
             is_combo=len(novelty_result.matched_types) > 1,
+            data=freeform_modified_data,  # 修7: None unless data.* field was applied
         )
 
     def _run_freeform_manipulation(
@@ -1039,6 +1069,30 @@ class RedAgent(BaseAgent):
         """Convert severity enum to float via the global mapping."""
         from src.training.severity_config import severity_to_float
         return severity_to_float(severity)
+
+    @staticmethod
+    def _clamp_severity_for_type(
+        severity_float: float, misleader_type: MisleaderType
+    ) -> float:
+        """修9: Clamp severity to the type-specific metadata range.
+
+        Ensures severity stays within [min_severity, max_severity] from
+        MISLEADER_TAXONOMY.  This prevents, e.g., INVERTED_AXIS (min=0.5)
+        receiving a 0.3 severity, or MISSING_AXIS_LABELS (max=0.5) receiving 0.9.
+
+        Args:
+            severity_float: Unclamped severity in [0, 1].
+            misleader_type: The MisleaderType being applied.
+
+        Returns:
+            Clamped severity float.
+        """
+        from src.data.misleader_types import MISLEADER_TAXONOMY
+
+        metadata = MISLEADER_TAXONOMY.get(misleader_type)
+        if metadata is None:
+            return severity_float
+        return max(metadata.min_severity, min(metadata.max_severity, severity_float))
 
     def update(self, reward: float, feedback: "DetectionResult") -> None:
         """
@@ -1205,10 +1259,15 @@ class RuleBasedSelector:
         # Generate parameters based on severity
         parameters = self._generate_parameters(selected_type, target_severity)
 
+        # 修9: clamp severity to the type-specific metadata range
+        severity = self._clamp_severity_for_type(
+            self._severity_to_float(target_severity), selected_type
+        )
+
         return MisleadingStrategy(
             misleader_type=selected_type,
             parameters=parameters,
-            severity=self._severity_to_float(target_severity),
+            severity=severity,
             details={"selection_method": "rule_based"},
         )
 
@@ -1345,12 +1404,32 @@ class RuleBasedSelector:
         from src.training.severity_config import severity_to_float
         return severity_to_float(severity)
 
+    @staticmethod
+    def _clamp_severity_for_type(
+        severity_float: float, misleader_type: "MisleaderType"
+    ) -> float:
+        """修9: Clamp severity to the type-specific metadata range.
+
+        Mirrors RedAgent._clamp_severity_for_type — defined here so all
+        selectors (RuleBasedSelector and its subclasses) can use it.
+        """
+        from src.data.misleader_types import MISLEADER_TAXONOMY
+
+        metadata = MISLEADER_TAXONOMY.get(misleader_type)
+        if metadata is None:
+            return severity_float
+        return max(metadata.min_severity, min(metadata.max_severity, severity_float))
+
     def _get_fallback_strategy(self, target_severity: Severity) -> MisleadingStrategy:
         """Get a fallback strategy when no specific one applies."""
+        fallback_type = MisleaderType.ASPECT_RATIO_DISTORTION
+        severity = self._clamp_severity_for_type(
+            self._severity_to_float(target_severity), fallback_type
+        )
         return MisleadingStrategy(
-            misleader_type=MisleaderType.ASPECT_RATIO_DISTORTION,
+            misleader_type=fallback_type,
             parameters={"ratio": 0.5},
-            severity=self._severity_to_float(target_severity),
+            severity=severity,
             details={"selection_method": "fallback"},
         )
 

@@ -36,6 +36,12 @@ from .visual import (
     PerspectiveDistortionManipulator,
     ThreeDDistortionManipulator,
 )
+from .data import (
+    DATA_MANIPULATORS,
+    BaselineManipulator,
+    CherryPickingManipulator,
+    OutlierHidingManipulator,
+)
 
 
 class ManipulatorRegistry:
@@ -112,7 +118,9 @@ class ManipulatorRegistry:
 
 def _register_all_manipulators() -> None:
     """Register all available manipulators."""
-    all_manipulators = AXIS_MANIPULATORS + VISUAL_MANIPULATORS + DESIGN_MANIPULATORS
+    all_manipulators = (
+        AXIS_MANIPULATORS + VISUAL_MANIPULATORS + DESIGN_MANIPULATORS + DATA_MANIPULATORS
+    )
 
     for manipulator_class in all_manipulators:
         ManipulatorRegistry.register(manipulator_class)
@@ -165,8 +173,10 @@ IMPLEMENTED_MANIPULATORS = {
     MisleaderType.CHART_TYPE_MISMATCH: ChartTypeMismatchManipulator,
     MisleaderType.LEGEND_MANIPULATION: LegendManipulationManipulator,
     MisleaderType.FRAMING_BIAS: FramingBiasManipulator,
+    # Data Manipulation (3) — 修6: data-layer manipulators
+    MisleaderType.CHERRY_PICKING: CherryPickingManipulator,
+    MisleaderType.OUTLIER_HIDING: OutlierHidingManipulator,
+    MisleaderType.BASELINE_MANIPULATION: BaselineManipulator,
 }
 
-# Total: 17 implemented manipulators out of 28 types
-# Remaining types are more complex (data manipulation, cognitive exploitation)
-# and will be implemented in later phases
+# Total: 20 implemented manipulators out of 28 types (修6: added 3 data-layer)

@@ -110,6 +110,16 @@ class TrainerConfig:
     # low-repetition region (n/window < 0.2) close to the linear case.
     red_combo_penalty_power: float = 1.0
 
+    # exp6sysopt: monotonic learnability reward (modular flag, default off).
+    # v1 (default) keeps the exp5/5b/5c/5d/5d2/5e behaviour: peak at 0.5.
+    # v2 rewards true deception success (undetected = max) and treats
+    # detected attacks linearly by distance from threshold. Designed to
+    # break the threshold(0.5)/learnability(peak 0.5) deadlock observed
+    # 7/7 across exp5*. The detection_threshold should match the Blue
+    # config's confidence_threshold (e.g. 0.4 for exp6sysopt).
+    red_learnability_v2: bool = False
+    red_learnability_detection_threshold: float = 0.5
+
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
@@ -1137,10 +1147,17 @@ class AdversarialTrainer:
                 logger.warning(f"Red Agent generation failed: {e}")
                 continue
 
+            # 修6: Use modified data if a data-layer manipulator ran, else original
+            render_data = (
+                misleading_chart.data
+                if misleading_chart.data is not None
+                else sample_data
+            )
+
             # Render the misleading chart to get an image
             try:
                 render_result = render_chart(
-                    data=sample_data,
+                    data=render_data,
                     config=misleading_chart.config,
                     dpi=self.config.render_dpi,
                 )
@@ -1165,7 +1182,7 @@ class AdversarialTrainer:
                 detection = self._call_blue_detect(
                     chart_image=chart_image,
                     chart_config=misleading_chart.config,
-                    data=sample_data,
+                    data=render_data,  # 修6: use modified data if available
                 )
                 total_confidence += detection.confidence
             except Exception as e:
@@ -2290,9 +2307,33 @@ class AdversarialTrainer:
         # R_validity (gate: 1.0 if renderable, else 0.0)
         r_validity = 1.0 if render_success else 0.0
 
-        # R_learnability: peaks at blue_confidence=0.5 (Blue's decision boundary)
+        # R_learnability:
+        #   v1 (default, exp5/5b/5c/5d/5d2/5e behaviour): peaks at blue_confidence=0.5
+        #     Problem: penalises high-confidence undetected attacks (Blue >0.5 → reward drops).
+        #   v2 (exp6sysopt opt-in via config.red_learnability_v2):
+        #     Reward true deception success monotonically.
+        #     - Undetected (blue_conf < detection_threshold) → full reward 1.0
+        #     - Detected: linearly decays from 1.0 (just above threshold) to 0.0 (max conf)
         if render_success:
-            r_learnability = max(0.0, 1.0 - abs(blue_confidence - 0.5) * 2.0)
+            use_v2 = bool(getattr(self.config, "red_learnability_v2", False))
+            if use_v2:
+                # Threshold defaults to 0.5 to keep numeric scale consistent if
+                # someone enables v2 without setting threshold; exp6sysopt sets 0.4.
+                detection_threshold = float(
+                    getattr(self.config, "red_learnability_detection_threshold", 0.5)
+                )
+                if blue_confidence < detection_threshold:
+                    # Undetected: max reward (true deception success)
+                    r_learnability = 1.0
+                else:
+                    # Detected: closer to threshold = more learnable boundary attack
+                    span = max(1e-6, 1.0 - detection_threshold)
+                    r_learnability = max(
+                        0.0,
+                        1.0 - (blue_confidence - detection_threshold) / span,
+                    )
+            else:
+                r_learnability = max(0.0, 1.0 - abs(blue_confidence - 0.5) * 2.0)
         else:
             r_learnability = 0.0
 

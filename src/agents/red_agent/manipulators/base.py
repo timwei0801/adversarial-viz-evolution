@@ -101,6 +101,30 @@ class BaseManipulator(ABC):
         min_sev, max_sev = self.get_severity_range()
         return max(min_sev, min(max_sev, severity))
 
+    def apply_with_data(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+        severity: float = 0.5,
+    ) -> "Tuple[ChartConfig, pd.DataFrame, ManipulationResult]":
+        """
+        Apply manipulation, potentially mutating data.
+
+        Default implementation delegates to apply() (config-only path) and
+        returns the original data unchanged.  Data-layer manipulators (修6)
+        override this method to also return a modified DataFrame.
+
+        Args:
+            config: The original chart configuration
+            data: The data being visualized
+            severity: Manipulation intensity from 0.0 (subtle) to 1.0 (obvious)
+
+        Returns:
+            Tuple of (modified_config, data_possibly_modified, manipulation_result)
+        """
+        modified_config, result = self.apply(config=config, data=data, severity=severity)
+        return modified_config, data, result
+
     def is_applicable_to_chart_type(self, chart_type: str) -> bool:
         """Check if this manipulator applies to the given chart type."""
         if "all" in self.applicable_chart_types:

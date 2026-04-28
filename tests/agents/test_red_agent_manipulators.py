@@ -133,9 +133,9 @@ class TestManipulatorRegistry:
         assert manipulator.misleader_type == MisleaderType.TRUNCATED_AXIS
 
     def test_get_nonexistent_manipulator(self):
-        """Should return None for unimplemented types."""
-        # CHERRY_PICKING is not yet implemented
-        manipulator = get_manipulator(MisleaderType.CHERRY_PICKING)
+        """Should return None for types not in the registry."""
+        # BINNING_MANIPULATION is not yet implemented (not registered)
+        manipulator = get_manipulator(MisleaderType.BINNING_MANIPULATION)
         assert manipulator is None
 
     def test_get_manipulators_for_chart_type(self):
