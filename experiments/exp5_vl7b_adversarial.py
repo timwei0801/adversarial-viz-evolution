@@ -175,6 +175,9 @@ def create_trainer_config(
         dynamic_advance_require_trend=curriculum.get(
             "dynamic_advance_require_trend", True
         ),
+        # exp6sysopt 修8: wire lower_level_ratio from yaml.
+        # Default 0.30 preserves exp5/5b/5c/5d/5d2/5e behaviour when key absent.
+        lower_level_ratio=curriculum.get("lower_level_ratio", 0.30),
     )
 
     reward_config = RewardConfig(
@@ -270,6 +273,11 @@ def create_trainer_config(
         red_combo_penalty_window=reward.get("red_combo_penalty_window", 50),
         # exp5e: penalty curve power. Default 1.0 = linear exp5d formula.
         red_combo_penalty_power=reward.get("red_combo_penalty_power", 1.0),
+        # exp6sysopt: monotonic learnability reward (default off, backward compat).
+        red_learnability_v2=reward.get("red_learnability_v2", False),
+        red_learnability_detection_threshold=reward.get(
+            "red_learnability_detection_threshold", 0.5
+        ),
     )
 
     return trainer_config
@@ -306,7 +314,17 @@ def create_agents(config: Dict[str, Any]) -> Dict[str, Any]:
     red_agent = RedAgent(config=red_agent_config, llm_client=red_llm_client)
 
     # Blue Agent with VL-7B (vision actually works now)
-    blue_agent = BlueAgent()
+    # exp6sysopt: wire detection_threshold from yaml so configs can override
+    # the default 0.5 (e.g. exp6sysopt sets 0.4 to break the threshold/learnability deadlock)
+    from src.agents.blue_agent.agent import BlueAgentConfig
+    blue_agent_config = BlueAgentConfig()
+    detection_threshold = blue_cfg.get("detection_threshold")
+    if detection_threshold is not None:
+        blue_agent_config.confidence_threshold = float(detection_threshold)
+        logger.info(
+            f"Blue Agent confidence_threshold = {blue_agent_config.confidence_threshold} (from yaml)"
+        )
+    blue_agent = BlueAgent(config=blue_agent_config)
     text_model = blue_cfg.get("text_model", "Qwen/Qwen2.5-VL-7B-Instruct")
 
     try:
@@ -497,17 +515,12 @@ def main():
     # Inject vLLM settings from YAML to env vars BEFORE creating any clients
     _inject_vllm_env_settings(config)
 
-    # Apply severity mapping override if the yaml specifies one (exp5c).
+    # Severity mapping override is yaml-driven (exp5c+).
     # Default mapping (SUBTLE=0.3, MODERATE=0.6, OBVIOUS=0.9) is preserved
     # when the key is absent, keeping exp5 / exp5b behaviour unchanged.
+    # exp6sysopt: re-apply per seed so multi-seed runs do not inherit a stale
+    # mapping from a previous seed (process-level global state).
     severity_values = config.get("severity_values")
-    if severity_values:
-        from src.training.severity_config import (
-            set_severity_mapping,
-            get_severity_mapping,
-        )
-        set_severity_mapping(severity_values)
-        logger.info(f"Severity mapping override applied: {get_severity_mapping()}")
 
     # Determine seeds
     seeds = [args.seed] if args.seed is not None else SEEDS
@@ -521,6 +534,25 @@ def main():
         logger.info(f"\n{'='*60}")
         logger.info(f"Run {i+1}/{len(seeds)}, seed={seed}")
         logger.info(f"{'='*60}\n")
+
+        # exp6sysopt fix: reset severity mapping per seed before applying.
+        from src.training.severity_config import (
+            reset_severity_mapping,
+            set_severity_mapping,
+            get_severity_mapping,
+        )
+        reset_severity_mapping()
+        if severity_values:
+            set_severity_mapping(severity_values)
+            logger.info(
+                f"Severity mapping override applied (seed={seed}): "
+                f"{get_severity_mapping()}"
+            )
+        else:
+            logger.info(
+                f"Severity mapping default (seed={seed}): "
+                f"{get_severity_mapping()}"
+            )
 
         summary = run_single_seed(config, seed, dry_run=args.dry_run)
         save_results(summary, results_dir, seed)
