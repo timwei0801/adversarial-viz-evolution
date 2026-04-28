@@ -35,7 +35,10 @@ git pull origin feature/vl7b-adversarial
 git log --oneline -8   # 確認看到 109eb11 (exp6sysopt yaml) 與 0bfb564 (修1+3) 等
 ```
 
-預期最近的 commit：
+預期最近的 commit（HEAD = e62e3a6 或更新）：
+- `e62e3a6 fix: address QA review findings on exp6sysopt (1 HIGH, 2 MED, 1 LOW)`
+- `d5f4ae8 Merge feature/exp6sysopt-system-optimization: comprehensive 11-fix optimization`
+- `dbc17ee docs: server execution prompt for exp6sysopt seed 42 training`
 - `109eb11 feat: exp6sysopt yaml config for comprehensive system optimization`
 - `0bfb564 fix: novelty signature + vllm adapter cleanup (修1, 修3)`
 - `7781425 feat(red_agent): clamp severity to per-type metadata range (修9)`
@@ -54,10 +57,20 @@ $PY -m pytest tests/training/test_data_manipulators.py \
               tests/training/test_severity_clamping.py \
               tests/training/test_bandit_pseudocount.py \
               tests/training/test_combo_global_search.py \
+              tests/training/test_learnability_reward.py \
               tests/test_freeform_data_fields.py \
+              tests/llm/test_vllm_client_shared_state.py \
               -q --no-header
 ```
-**預期**：87 passed（修6: 33 + 修9: 13 + 修10: 13 + 修11: 10 + 修7: 18）
+**預期**：106 passed（87 原始 + 12 learnability v2 + 7 shared adapter）
+
+整體 baseline：
+```bash
+$PY -m pytest tests/ --no-header -q 2>&1 | tail -3
+```
+應顯示 `2 failed, 1051 passed, 19 skipped, 0 errors`。
+2 個 fail (`test_create_trainer_config_updated_epochs`, `test_create_baseline_chart`)
+是 pre-existing，與 11+QA 修復無關。**0 errors** 是 QA 修復後的關鍵指標。
 
 如果有任何 fail，停下來貼錯誤訊息向使用者確認，不要繼續訓練。
 
