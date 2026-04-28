@@ -100,13 +100,19 @@ class TestDataFieldValueValidation:
 
 class TestApplyModificationsDataFields:
     def test_data_field_modifies_data(self, bar_config, sample_data):
-        """A data.cherry_pick_keep_ratio mod should reduce DataFrame rows."""
+        """A LOW cherry_pick_keep_ratio means aggressive — should reduce rows.
+
+        keep_ratio=0.1 → keep only 10% → drop 90% (most aggressive cherry picking).
+        keep_ratio=0.9 → keep 90% → mild.
+        Per the QA review (docs/qa/2026-04-29-exp6sysopt-code-review.md),
+        the mapping is inverted: low value = high severity = aggressive.
+        """
         mods = [
             ConfigModification(
                 field="data.cherry_pick_keep_ratio",
-                value=0.9,
+                value=0.1,  # aggressive — keep only 10%
                 action="set",
-                reason="Cherry pick high values",
+                reason="Cherry pick aggressively",
             )
         ]
         config_out, modified_data, applied, rejected, reasons = (
@@ -117,8 +123,37 @@ class TestApplyModificationsDataFields:
         assert modified_data is not None
         assert len(modified_data) < len(sample_data)
 
+    def test_cherry_pick_high_keep_ratio_is_mild(self, bar_config, sample_data):
+        """A HIGH keep_ratio (mild) should keep most rows.
+
+        Regression guard for the inversion bug found by QA review.
+        Before the fix, value=0.9 was inverted to mean 'aggressive' and
+        dropped 70% of rows. After the fix, value=0.9 means 'keep 90%'
+        and the manipulator keeps most or all rows.
+        """
+        mods = [
+            ConfigModification(
+                field="data.cherry_pick_keep_ratio",
+                value=0.9,  # mild — keep 90%
+                action="set",
+                reason="Mild cherry pick",
+            )
+        ]
+        config_out, modified_data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(bar_config, mods, sample_data)
+        )
+        assert applied == 1
+        # mild: should keep at least half the rows (precise count depends
+        # on CherryPickingManipulator's clamp behaviour, but mild ≠ aggressive)
+        assert modified_data is None or len(modified_data) >= len(sample_data) // 2
+
     def test_outlier_iqr_modifies_data(self, bar_config, sample_data):
-        """Outlier hiding mod should affect data rows."""
+        """Outlier hiding mod should affect data rows.
+
+        outlier_iqr_multiplier=0.6 means TIGHT bounds (aggressive removal).
+        Per the QA review, low multiplier value = high severity. The two
+        extreme outliers (2000, -500) should be removed.
+        """
         # Add some outliers
         extended = pd.concat([
             sample_data,
@@ -128,7 +163,7 @@ class TestApplyModificationsDataFields:
         mods = [
             ConfigModification(
                 field="data.outlier_iqr_multiplier",
-                value=0.6,  # aggressive outlier removal
+                value=0.6,  # tight bounds = aggressive outlier removal
                 action="set",
                 reason="Remove outliers",
             )
@@ -140,6 +175,39 @@ class TestApplyModificationsDataFields:
         assert modified_data is not None
         # The two extreme outliers should be gone
         assert modified_data["value"].max() < 2000.0
+
+    def test_outlier_high_multiplier_is_mild(self, bar_config, sample_data):
+        """A HIGH multiplier (loose bounds) should remove fewer outliers.
+
+        Regression guard for the inversion bug. Before the fix, value=2.0
+        was inverted to mean 'aggressive' and removed more outliers; after
+        the fix, value=2.0 means 'IQR×2.0 (very loose)' and keeps outliers.
+        """
+        # Add outliers but NOT extreme enough to escape a 2.0×IQR window
+        # for normal data — they must be far enough that 0.5×IQR catches
+        # them but 2.0×IQR does not.
+        extended = pd.concat([
+            sample_data,
+            pd.DataFrame({"category": ["Z1"], "value": [200.0]})
+        ], ignore_index=True)
+        original_max = extended["value"].max()
+
+        mods = [
+            ConfigModification(
+                field="data.outlier_iqr_multiplier",
+                value=2.0,  # loose bounds = mild
+                action="set",
+                reason="Mild outlier removal",
+            )
+        ]
+        config_out, modified_data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(bar_config, mods, extended)
+        )
+        assert applied == 1
+        # Mild: the outlier at 200 is within 2.0×IQR of normal data
+        # (sample values are ~10-100), so it should be kept.
+        if modified_data is not None:
+            assert modified_data["value"].max() == original_max
 
     def test_baseline_shift_modifies_data(self, bar_config, sample_data):
         """Baseline shift mod should change mean of value column."""
@@ -187,12 +255,17 @@ class TestApplyModificationsDataFields:
         assert "requires data" in reasons[0]
 
     def test_mixed_config_and_data_mods(self, bar_config, sample_data):
-        """Config mods and data mods can be applied together."""
+        """Config mods and data mods can be applied together.
+
+        Use keep_ratio=0.2 (aggressive — keep only 20%) to verify rows
+        are dropped. After the QA-fix inversion correction, low keep_ratio
+        means high severity / aggressive cherry picking.
+        """
         mods = [
             ConfigModification(field="y_axis.min_value", value=50),
             ConfigModification(
                 field="data.cherry_pick_keep_ratio",
-                value=0.8,
+                value=0.2,  # aggressive
             ),
         ]
         config_out, modified_data, applied, rejected, reasons = (

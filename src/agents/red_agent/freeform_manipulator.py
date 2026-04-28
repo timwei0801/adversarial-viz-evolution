@@ -351,17 +351,31 @@ class ConfigFieldMapper:
         # Convert the LLM-supplied parameter value to a severity in [0,1].
         # Each field has a range; we linearly map it to [0,1] then clamp
         # to the manipulator's metadata range.
+        #
+        # Direction matters: for some fields the *lowest* declared value
+        # corresponds to the *most aggressive* manipulation (i.e. severity 1),
+        # and for others the lowest value is the mildest (severity 0). The
+        # mapping below is per-field. Getting this wrong silently swaps
+        # the LLM's intent — see QA review docs/qa/2026-04-29-exp6sysopt-code-review.md.
         lo, hi = cls.DATA_FIELD_RANGES[field_path]
-        # Clamp incoming value to declared range
         value = max(lo, min(hi, value))
-        # Map to [0, 1] proportionally
-        severity = (value - lo) / (hi - lo) if hi > lo else 0.5
+        proportional = (value - lo) / (hi - lo) if hi > lo else 0.5
 
         if field_path == "data.cherry_pick_keep_ratio":
+            # keep_ratio=0.1 → drop 90% (most aggressive); keep_ratio=0.9 → mild.
+            # So aggressive = LOW value → HIGH severity. Invert.
+            severity = 1.0 - proportional
             manipulator = CherryPickingManipulator()
         elif field_path == "data.outlier_iqr_multiplier":
+            # multiplier=0.5 → tight bounds → removes more outliers (aggressive).
+            # multiplier=2.0 → loose bounds → removes fewer (mild).
+            # Aggressive = LOW value → HIGH severity. Invert.
+            severity = 1.0 - proportional
             manipulator = OutlierHidingManipulator()
         elif field_path == "data.baseline_shift_ratio":
+            # shift_ratio=0.05 → tiny shift (mild); shift_ratio=0.6 → big shift (aggressive).
+            # Aggressive = HIGH value → HIGH severity. Direct mapping.
+            severity = proportional
             manipulator = BaselineManipulator()
         else:
             raise ValueError(f"Unknown data field: {field_path}")

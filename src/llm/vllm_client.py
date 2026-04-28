@@ -10,11 +10,12 @@ Issue #49: 從 Ollama 遷移至 vLLM，消除 GGUF 量化導致的 JSON 崩壞�
 
 import asyncio
 import os
+import re
 import signal
 import subprocess
 import time
 from pathlib import Path
-from typing import Optional, Union
+from typing import Dict, Optional, Union
 from urllib.parse import urlparse
 
 import httpx
@@ -36,7 +37,24 @@ class VLLMClient(LLMInterface):
 
     透過 vLLM 內建的 OpenAI 相容 API 進行推理。
     支援 guided_json 結構化輸出和 LoRA adapter 動態切換。
+
+    LoRA adapter registry is class-level (`_shared_adapters`) so that
+    multiple VLLMClient instances (typically one for Red and one for Blue
+    sharing the same vLLM server on a single port) see the same registered
+    adapters. Without this, a Red-triggered restart would rebuild
+    --lora-modules from Red's local list and silently drop Blue's adapter
+    (and vice versa). See tests/llm/test_vllm_client_shared_state.py.
     """
+
+    # Class-level shared adapter registry. All instances see and mutate the
+    # same dict. Each VLLMClient instance exposes it via `self._adapters`
+    # (a property below) so existing code that mutates `self._adapters`
+    # transparently writes to the class dict.
+    _shared_adapters: Dict[str, str] = {}
+
+    # Adapter name pattern: <series>-v<N> where N is one or more digits.
+    # Examples: red-agent-evolved-v3, blue-agent-v12.
+    _ADAPTER_VERSION_RE = re.compile(r"^(.+-v)(\d+)$")
 
     def __init__(
         self,
@@ -53,13 +71,24 @@ class VLLMClient(LLMInterface):
         self.timeout = timeout or settings.vllm_timeout
         self._settings = settings
 
-        # Track registered LoRA adapters: name -> adapter_path
-        self._adapters: dict[str, str] = {}
-
         logger.debug(
             f"Initialized VLLMClient: base_url={self.base_url}, "
             f"model={self.model}"
         )
+
+    @property
+    def _adapters(self) -> Dict[str, str]:
+        """Instance-level alias for the class-shared adapter registry.
+
+        Existing code mutates `self._adapters[name] = path` and iterates
+        `self._adapters`. Routing it through the class dict means all
+        VLLMClient instances see each other's adapters automatically.
+        """
+        return type(self)._shared_adapters
+
+    def get_registered_adapters(self) -> Dict[str, str]:
+        """Return a snapshot copy of the shared adapter registry."""
+        return dict(self._shared_adapters)
 
     @property
     def provider_name(self) -> str:
@@ -85,25 +114,60 @@ class VLLMClient(LLMInterface):
         """
         adapter_path = str(Path(adapter_path).resolve())
 
-        # exp6sysopt fix: clear older versions of the same adapter family.
-        # vLLM CLI flags grow unbounded across many LoRA finetune rounds when
-        # adapters use a -vN suffix; old versions waste GPU memory and
-        # confuse downstream tools that pick the wrong adapter.
-        if "-v" in name:
-            prefix = name.rsplit("-v", 1)[0] + "-v"
-            stale = [
-                k for k in list(self._adapters.keys())
-                if k.startswith(prefix) and k != name
-            ]
-            for k in stale:
-                logger.info(f"Removing stale adapter from registry: {k}")
-                del self._adapters[k]
-
-        self._adapters[name] = adapter_path
+        self._shared_adapters[name] = adapter_path
         logger.info(f"Registered adapter: {name} -> {adapter_path}")
+
+        # exp6sysopt fix: clear older versions of the same -vN series.
+        # vLLM CLI flags grow unbounded across many LoRA finetune rounds;
+        # old versions waste GPU memory and confuse downstream tools.
+        # The regex-based pruner is robust against substring false matches
+        # (e.g. "red-version-v1" no longer collides with "red-v1").
+        self._prune_old_adapters()
 
         # Restart vLLM server with all registered adapters
         await self._restart_vllm_with_adapters()
+
+    @classmethod
+    def _prune_old_adapters(cls) -> None:
+        """Drop all but the highest -vN per series in the shared registry.
+
+        A "series" is the part before -v<N>. Entries that do not match
+        the <series>-v<digits> pattern are left untouched.
+        """
+        latest_per_series: Dict[str, int] = {}
+        for name in cls._shared_adapters:
+            m = cls._ADAPTER_VERSION_RE.match(name)
+            if not m:
+                continue
+            series = m.group(1)  # e.g. "red-agent-evolved-v"
+            n = int(m.group(2))
+            if series not in latest_per_series or n > latest_per_series[series]:
+                latest_per_series[series] = n
+
+        to_delete = []
+        for name in cls._shared_adapters:
+            m = cls._ADAPTER_VERSION_RE.match(name)
+            if not m:
+                continue
+            series = m.group(1)
+            n = int(m.group(2))
+            if n < latest_per_series.get(series, n):
+                to_delete.append(name)
+
+        for name in to_delete:
+            logger.info(f"Pruning stale adapter from shared registry: {name}")
+            del cls._shared_adapters[name]
+
+    @classmethod
+    def _prune_missing_paths(cls) -> None:
+        """Drop adapter entries whose path is no longer present on disk."""
+        to_delete = [
+            name for name, path in cls._shared_adapters.items()
+            if not Path(path).exists()
+        ]
+        for name in to_delete:
+            logger.info(f"Pruning missing-path adapter: {name}")
+            del cls._shared_adapters[name]
 
     async def _restart_vllm_with_adapters(self) -> None:
         """重啟 vLLM server，載入所有已註冊的 LoRA adapter。
