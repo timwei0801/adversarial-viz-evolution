@@ -84,6 +84,21 @@ class VLLMClient(LLMInterface):
             adapter_path: Adapter 權重目錄路徑
         """
         adapter_path = str(Path(adapter_path).resolve())
+
+        # exp6sysopt fix: clear older versions of the same adapter family.
+        # vLLM CLI flags grow unbounded across many LoRA finetune rounds when
+        # adapters use a -vN suffix; old versions waste GPU memory and
+        # confuse downstream tools that pick the wrong adapter.
+        if "-v" in name:
+            prefix = name.rsplit("-v", 1)[0] + "-v"
+            stale = [
+                k for k in list(self._adapters.keys())
+                if k.startswith(prefix) and k != name
+            ]
+            for k in stale:
+                logger.info(f"Removing stale adapter from registry: {k}")
+                del self._adapters[k]
+
         self._adapters[name] = adapter_path
         logger.info(f"Registered adapter: {name} -> {adapter_path}")
 

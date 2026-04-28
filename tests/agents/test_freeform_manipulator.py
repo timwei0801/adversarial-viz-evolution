@@ -124,7 +124,7 @@ class TestConfigFieldMapper:
                 field="y_axis.min_value", value=50, reason="Truncate axis"
             )
         ]
-        modified, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 1
@@ -141,7 +141,7 @@ class TestConfigFieldMapper:
             ConfigModification(field="title", value="Misleading Title"),
             ConfigModification(field="aspect_ratio", value=3.0),
         ]
-        modified, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 4
@@ -156,7 +156,7 @@ class TestConfigFieldMapper:
         mods = [
             ConfigModification(field="chart_type", value="pie"),
         ]
-        modified, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 0
@@ -168,7 +168,7 @@ class TestConfigFieldMapper:
         mods = [
             ConfigModification(field="y_axis.reversed", value="yes"),
         ]
-        modified, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 0
@@ -182,7 +182,7 @@ class TestConfigFieldMapper:
             ConfigModification(field="y_axis.reversed", value="yes"),  # invalid type
             ConfigModification(field="color.scheme", value="plasma"),  # valid
         ]
-        modified, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 2
@@ -195,7 +195,7 @@ class TestConfigFieldMapper:
         mods = [
             ConfigModification(field="y_axis.scale_type", value="log"),
         ]
-        modified, applied, _, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, _, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 1
@@ -210,7 +210,7 @@ class TestConfigFieldMapper:
                 action="add",
             ),
         ]
-        modified, applied, _, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, _, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 1
@@ -224,7 +224,7 @@ class TestConfigFieldMapper:
             ConfigModification(field="tilt_angle", value=30.0),
             ConfigModification(field="rotation_angle", value=45.0),
         ]
-        modified, applied, _, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, _, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 3
@@ -238,7 +238,7 @@ class TestConfigFieldMapper:
             ConfigModification(field="legend.show", value=False),
             ConfigModification(field="legend.position", value="bottom"),
         ]
-        modified, applied, _, _ = ConfigFieldMapper.apply_modifications(
+        modified, _data, applied, _, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
         assert applied == 2

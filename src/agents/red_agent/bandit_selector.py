@@ -12,10 +12,15 @@ Extended in Issue #31 to support strategy combination exploration:
 - Combo arms: tuples of 2-3 MisleaderTypes tracked alongside singles
 - Dynamic combo_probability based on curriculum level
 - Integration with StrategyCombinator for synergy-aware selection
+
+exp6sysopt changes (修10, 修11):
+- ucb_use_pseudocount: smoothed UCB scoring to prevent first-success lock-in
+- combo_global_search: joint UCB over all combos instead of primary→partner
 """
 
+import itertools
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import log, sqrt
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -40,6 +45,23 @@ COMBO_PROBABILITY_SCHEDULE: Dict[int, float] = {
 }
 
 DEFAULT_COMBO_PROBABILITY = 0.2  # Fallback when curriculum level is not set
+
+
+@dataclass
+class BanditSelectorConfig:
+    """Configuration for BanditStrategySelector.
+
+    All new flags default to False so that exp5/5b/5c/5d/5d2/5e
+    behaviour is fully preserved when no explicit config is provided.
+    """
+
+    # exp6sysopt 修10: pseudocount smoothing prevents first-success lock-in.
+    # False (default) preserves exp5/5b/5c/5d/5d2/5e behaviour.
+    ucb_use_pseudocount: bool = False
+
+    # exp6sysopt 修11: combo selection searches all combos jointly.
+    # False (default) preserves exp5/5b/5c/5d/5d2/5e behaviour.
+    combo_global_search: bool = False
 
 
 @dataclass
@@ -83,6 +105,7 @@ class BanditStrategySelector(RuleBasedSelector):
         enable_combo: bool = True,
         combo_probability: Optional[float] = None,
         max_combo_size: int = 3,
+        bandit_config: Optional[BanditSelectorConfig] = None,
         **kwargs,
     ):
         """Initialize BanditStrategySelector.
@@ -94,10 +117,18 @@ class BanditStrategySelector(RuleBasedSelector):
             combo_probability: Fixed combo probability (overrides schedule).
                 If None, uses COMBO_PROBABILITY_SCHEDULE based on curriculum level.
             max_combo_size: Maximum number of strategies in a combo (2 or 3).
+            bandit_config: exp6sysopt config flags (ucb_use_pseudocount,
+                combo_global_search). Defaults to BanditSelectorConfig() which
+                preserves original exp5/5b/5c/5d/5d2/5e behaviour.
             **kwargs: Passed to RuleBasedSelector.
         """
         super().__init__(**kwargs)
         self.exploration_weight = exploration_weight
+
+        # exp6sysopt: store config flags (default = backwards-compat mode)
+        self.bandit_config: BanditSelectorConfig = (
+            bandit_config if bandit_config is not None else BanditSelectorConfig()
+        )
 
         # Single strategy stats (existing)
         self.success_count: Dict[MisleaderType, int] = {}
@@ -118,7 +149,9 @@ class BanditStrategySelector(RuleBasedSelector):
         logger.info(
             f"BanditStrategySelector initialized with "
             f"exploration_weight={exploration_weight}, "
-            f"enable_combo={enable_combo}"
+            f"enable_combo={enable_combo}, "
+            f"ucb_use_pseudocount={self.bandit_config.ucb_use_pseudocount}, "
+            f"combo_global_search={self.bandit_config.combo_global_search}"
         )
 
     def get_combo_probability(self, curriculum_level: Optional[int] = None) -> float:
@@ -187,10 +220,14 @@ class BanditStrategySelector(RuleBasedSelector):
         # Single strategy selection (fallback or intended)
         selected_type = self._ucb1_select(applicable_types)
         parameters = self._generate_parameters(selected_type, target_severity)
+        # 修9: clamp severity to the type-specific metadata range
+        severity = self._clamp_severity_for_type(
+            self._severity_to_float(target_severity), selected_type
+        )
         strategy = MisleadingStrategy(
             misleader_type=selected_type,
             parameters=parameters,
-            severity=self._severity_to_float(target_severity),
+            severity=severity,
             details={
                 "selection_method": "bandit_ucb1",
                 "is_combo": False,
@@ -212,6 +249,9 @@ class BanditStrategySelector(RuleBasedSelector):
     ) -> Optional[List[MisleadingStrategy]]:
         """Select a combo of 2-3 strategies using synergy matrix and UCB1.
 
+        When bandit_config.combo_global_search is True (修11), searches all
+        valid combos jointly via UCB rather than the primary→partner flow.
+
         Args:
             applicable_types: Available MisleaderTypes.
             target_severity: Target severity level.
@@ -222,31 +262,41 @@ class BanditStrategySelector(RuleBasedSelector):
         """
         from .llm_strategy import StrategyCombinator
 
-        # Step 1: Select primary strategy via UCB1
-        primary_type = self._ucb1_select(applicable_types)
-
-        # Step 2: Find synergistic partners
-        synergistic = StrategyCombinator.get_synergistic_strategies(
-            primary_type, applicable_types
-        )
-
-        if not synergistic:
-            # No synergistic partners found; fall back to random compatible partner
-            candidates = [t for t in applicable_types if t != primary_type]
-            # Filter out conflict pairs
-            candidates = [
-                t
-                for t in candidates
-                if StrategyCombinator.validate_combination([primary_type, t])
-            ]
-            if not candidates:
+        if self.bandit_config.combo_global_search:
+            # 修11: global combo search — evaluate all valid pairs jointly
+            combo_types = self._ucb_select_full_combo(
+                applicable_types, combo_size=2
+            )
+            if combo_types is None:
                 return None
-            synergistic = candidates
+            combo = list(combo_types)
+        else:
+            # Original primary→partner flow (backward-compat)
+            # Step 1: Select primary strategy via UCB1
+            primary_type = self._ucb1_select(applicable_types)
 
-        # Step 3: Select secondary from synergistic using UCB1 on combo arms
-        secondary_type = self._ucb_select_combo_partner(primary_type, synergistic)
+            # Step 2: Find synergistic partners
+            synergistic = StrategyCombinator.get_synergistic_strategies(
+                primary_type, applicable_types
+            )
 
-        combo = [primary_type, secondary_type]
+            if not synergistic:
+                # No synergistic partners found; fall back to random compatible partner
+                candidates = [t for t in applicable_types if t != primary_type]
+                # Filter out conflict pairs
+                candidates = [
+                    t
+                    for t in candidates
+                    if StrategyCombinator.validate_combination([primary_type, t])
+                ]
+                if not candidates:
+                    return None
+                synergistic = candidates
+
+            # Step 3: Select secondary from synergistic using UCB1 on combo arms
+            secondary_type = self._ucb_select_combo_partner(primary_type, synergistic)
+
+            combo = [primary_type, secondary_type]
 
         # Step 4: Optionally add a third strategy (only if max_combo_size >= 3)
         if self.max_combo_size >= 3 and random.random() < 0.3:
@@ -282,6 +332,10 @@ class BanditStrategySelector(RuleBasedSelector):
             # Diminishing severity for secondary/tertiary
             individual_severity = severity_float * (1.0 / (i + 1))
             individual_severity = min(individual_severity, severity_float)
+            # 修9: clamp to per-type metadata range
+            individual_severity = self._clamp_severity_for_type(
+                individual_severity, strategy_type
+            )
 
             parameters = self._generate_parameters(strategy_type, target_severity)
             strategies.append(
@@ -313,6 +367,9 @@ class BanditStrategySelector(RuleBasedSelector):
     ) -> MisleaderType:
         """Select a combo partner using UCB1 over combo arms.
 
+        This is the original primary→partner selection (used when
+        bandit_config.combo_global_search is False). Kept for backward-compat.
+
         Args:
             primary: The primary strategy type.
             candidates: Available partner types.
@@ -335,7 +392,7 @@ class BanditStrategySelector(RuleBasedSelector):
             )
             return selected
 
-        # UCB1 over combo arms
+        # UCB1 over combo arms (scoped to combos containing primary)
         total_n = sum(
             stats.total_count
             for key, stats in self.combo_stats.items()
@@ -344,25 +401,139 @@ class BanditStrategySelector(RuleBasedSelector):
         if total_n == 0:
             return random.choice(candidates)
 
+        use_pseudocount = self.bandit_config.ucb_use_pseudocount
+
         def combo_ucb_score(candidate: MisleaderType) -> float:
             combo_key = _normalize_combo_key((primary, candidate))
             stats = self.combo_stats.get(combo_key)
-            if stats is None or stats.total_count == 0:
-                return float("inf")
-            mean = stats.success_rate
-            exploration = self.exploration_weight * sqrt(
-                log(total_n) / stats.total_count
-            )
+            if use_pseudocount:
+                # 修10: pseudocount smoothing — no infinite scores
+                raw_n = stats.total_count if stats is not None else 0
+                raw_success = stats.success_count if stats is not None else 0
+                n = raw_n + 2
+                success = raw_success + 1
+                mean = success / n
+                exploration = self.exploration_weight * sqrt(
+                    log(max(total_n + 1, 1)) / n
+                )
+            else:
+                # Original logic (backward-compat)
+                if stats is None or stats.total_count == 0:
+                    return float("inf")
+                mean = stats.success_rate
+                exploration = self.exploration_weight * sqrt(
+                    log(total_n) / stats.total_count
+                )
             return mean + exploration
 
         best = max(candidates, key=combo_ucb_score)
         return best
 
+    def _ucb_select_full_combo(
+        self,
+        applicable_types: List[MisleaderType],
+        combo_size: int = 2,
+    ) -> Optional[Tuple[MisleaderType, ...]]:
+        """Select a combo by scoring ALL valid combos jointly via UCB1 (修11).
+
+        Unlike the primary→partner approach, this evaluates every valid
+        combination of ``combo_size`` types from ``applicable_types`` and
+        picks the one with the highest UCB score. This removes the bias
+        toward the UCB-best primary arm and allows exploration of combos
+        that do not include the currently-dominant single strategy.
+
+        Args:
+            applicable_types: Available MisleaderTypes.
+            combo_size: Number of types in each combo (2 or 3).
+
+        Returns:
+            A tuple of MisleaderTypes for the chosen combo, or None if no
+            valid combos exist.
+        """
+        from .llm_strategy import StrategyCombinator
+
+        # Generate all valid combos of the requested size
+        valid_combos: List[Tuple[MisleaderType, ...]] = []
+        for raw_combo in itertools.combinations(applicable_types, combo_size):
+            if StrategyCombinator.validate_combination(list(raw_combo)):
+                valid_combos.append(_normalize_combo_key(raw_combo))
+
+        if not valid_combos:
+            return None
+
+        # Compute total trials across all combo arms for UCB denominator
+        total_n = sum(
+            stats.total_count for stats in self.combo_stats.values()
+        )
+
+        use_pseudocount = self.bandit_config.ucb_use_pseudocount
+
+        if use_pseudocount:
+            # Relaxed exploration: only force-explore when total_n is very low
+            num_arms = len(valid_combos)
+            untried = [c for c in valid_combos if c not in self.combo_stats]
+            if total_n < num_arms * 2 and untried:
+                chosen = random.choice(untried)
+                logger.debug(
+                    f"Bandit (global, pseudocount) exploring untried combo: "
+                    f"{[t.value for t in chosen]}"
+                )
+                return chosen
+
+            def score_combo(combo: Tuple[MisleaderType, ...]) -> float:
+                stats = self.combo_stats.get(combo)
+                raw_n = stats.total_count if stats is not None else 0
+                raw_success = stats.success_count if stats is not None else 0
+                n = raw_n + 2
+                success = raw_success + 1
+                mean = success / n
+                exploration = self.exploration_weight * sqrt(
+                    log(max(total_n + 1, 1)) / n
+                )
+                return mean + exploration
+
+        else:
+            # Original untried-first logic
+            untried = [c for c in valid_combos if c not in self.combo_stats]
+            if untried:
+                chosen = random.choice(untried)
+                logger.debug(
+                    f"Bandit (global) exploring untried combo: "
+                    f"{[t.value for t in chosen]}"
+                )
+                return chosen
+
+            if total_n == 0:
+                return random.choice(valid_combos)
+
+            def score_combo(combo: Tuple[MisleaderType, ...]) -> float:
+                stats = self.combo_stats.get(combo)
+                if stats is None or stats.total_count == 0:
+                    return float("inf")
+                mean = stats.success_rate
+                exploration = self.exploration_weight * sqrt(
+                    log(total_n) / stats.total_count
+                )
+                return mean + exploration
+
+        best = max(valid_combos, key=score_combo)
+        logger.debug(
+            f"Bandit (global) selected combo: {[t.value for t in best]}"
+        )
+        return best
+
     def _ucb1_select(self, applicable_types: List[MisleaderType]) -> MisleaderType:
         """Select a strategy type using UCB1.
 
-        Untried strategies are prioritized. Among tried strategies,
-        the one with the highest UCB1 score is selected.
+        When bandit_config.ucb_use_pseudocount is False (default):
+          Untried strategies are prioritised (return inf). Among tried
+          strategies, the one with the highest UCB1 score is selected.
+
+        When bandit_config.ucb_use_pseudocount is True (修10):
+          Only force-explore when total_n < num_arms * 2. Once everyone
+          has been tried at least twice, fall through to UCB scoring
+          which still favours under-explored arms via the exploration term.
+          This prevents the first-success arm from locking in.
 
         Args:
             applicable_types: List of applicable MisleaderTypes.
@@ -370,7 +541,33 @@ class BanditStrategySelector(RuleBasedSelector):
         Returns:
             Selected MisleaderType.
         """
-        # Prioritize untried strategies (exploration)
+        if self.bandit_config.ucb_use_pseudocount:
+            # 修10: relaxed untried-priority logic
+            num_arms = len(applicable_types)
+            total_n = sum(self.total_count.get(t, 0) for t in applicable_types)
+            if total_n < num_arms * 2:
+                untried = [
+                    t for t in applicable_types if self.total_count.get(t, 0) == 0
+                ]
+                if untried:
+                    selected = random.choice(untried)
+                    logger.debug(
+                        f"Bandit (pseudocount) exploring untried strategy: "
+                        f"{selected.value}"
+                    )
+                    return selected
+            # Fall through to UCB scoring (pseudocount keeps scores finite)
+            best = max(
+                applicable_types,
+                key=lambda t: self._ucb_score(t, total_n),
+            )
+            logger.debug(
+                f"Bandit (pseudocount) selected {best.value} with UCB score "
+                f"{self._ucb_score(best, total_n):.4f}"
+            )
+            return best
+
+        # Original logic (backward-compat, ucb_use_pseudocount=False)
         untried = [t for t in applicable_types if self.total_count.get(t, 0) == 0]
         if untried:
             selected = random.choice(untried)
@@ -392,13 +589,36 @@ class BanditStrategySelector(RuleBasedSelector):
     def _ucb_score(self, strategy_type: MisleaderType, total_n: int) -> float:
         """Calculate UCB1 score for a strategy type.
 
+        When bandit_config.ucb_use_pseudocount is False (default):
+            Returns float('inf') for untried arms (n=0). This is the
+            original exp5/5b/5c/5d/5d2/5e behaviour.
+
+        When bandit_config.ucb_use_pseudocount is True (修10):
+            Applies pseudocount smoothing: n += 2, success += 1.
+            This prevents first-success lock-in because:
+            - An arm with 0 trials gets (1/2) + exploration term (finite).
+            - An arm with 1 success in 1 trial gets (2/3) + exploration,
+              which is better than (1/2) but not inf — other arms can compete.
+
         Args:
             strategy_type: The strategy to score.
             total_n: Total number of pulls across all arms.
 
         Returns:
-            UCB1 score (float). Returns infinity for untried strategies.
+            UCB1 score (float).
         """
+        if self.bandit_config.ucb_use_pseudocount:
+            raw_n = self.total_count.get(strategy_type, 0)
+            raw_success = self.success_count.get(strategy_type, 0)
+            n = raw_n + 2
+            success = raw_success + 1
+            mean_reward = success / n
+            exploration = self.exploration_weight * sqrt(
+                log(max(total_n + 1, 1)) / n
+            )
+            return mean_reward + exploration
+
+        # Original logic (backward-compat)
         n = self.total_count.get(strategy_type, 0)
         if n == 0:
             return float("inf")

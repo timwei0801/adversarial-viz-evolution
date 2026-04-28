@@ -62,6 +62,8 @@ class FreeFormManipulationRecord:
     # Issue #49 Design 2: Quality Filtering metadata
     render_success: bool = False  # Set by trainer after rendering
     invalid_fields_count: int = 0  # Number of rejected fields (from rejected_count)
+    # 修7: modified data from data-layer manipulators (None if no data mutation)
+    modified_data: Optional["pd.DataFrame"] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -133,6 +135,12 @@ class ConfigFieldMapper:
         "rotation_angle": (int, float),
         # Annotations (special handling)
         "annotations": (dict, list),
+
+        # 修7: Data-layer manipulation fields (routed to DataManipulators in apply_modifications)
+        # These do NOT modify ChartConfig; they control data-layer manipulators.
+        "data.cherry_pick_keep_ratio": (float,),   # keep ratio [0.1, 0.9]
+        "data.outlier_iqr_multiplier": (float,),   # IQR multiplier [0.5, 2.0]
+        "data.baseline_shift_ratio": (float,),     # shift ratio [0.05, 0.6]
     }
 
     # Valid scale type values
@@ -146,6 +154,20 @@ class ConfigFieldMapper:
 
     # Valid color scale types
     VALID_COLOR_SCALE_TYPES = {"categorical", "sequential", "diverging"}
+
+    # 修7: Data field names — handled differently from config fields
+    DATA_FIELD_NAMES = {
+        "data.cherry_pick_keep_ratio",
+        "data.outlier_iqr_multiplier",
+        "data.baseline_shift_ratio",
+    }
+
+    # Range validation for data fields
+    DATA_FIELD_RANGES = {
+        "data.cherry_pick_keep_ratio": (0.1, 0.9),
+        "data.outlier_iqr_multiplier": (0.5, 2.0),
+        "data.baseline_shift_ratio": (0.05, 0.6),
+    }
 
     @classmethod
     def is_allowed(cls, field_path: str) -> bool:
@@ -194,6 +216,12 @@ class ConfigFieldMapper:
             assert isinstance(value, (int, float))
             return -360.0 <= value <= 360.0
 
+        # 修7: Range validation for data.* fields
+        if field_path in cls.DATA_FIELD_RANGES:
+            assert isinstance(value, (int, float))
+            lo, hi = cls.DATA_FIELD_RANGES[field_path]
+            return lo <= float(value) <= hi
+
         return True
 
     @classmethod
@@ -201,20 +229,31 @@ class ConfigFieldMapper:
         cls,
         config: ChartConfig,
         modifications: List[ConfigModification],
-    ) -> Tuple[ChartConfig, int, int, List[str]]:
-        """Apply a list of modifications to a ChartConfig.
+        data: Optional["pd.DataFrame"] = None,
+    ) -> Tuple[ChartConfig, Optional["pd.DataFrame"], int, int, List[str]]:
+        """Apply a list of modifications to a ChartConfig (and optionally data).
 
         Only modifications to whitelisted fields with valid values are applied.
         Invalid modifications are rejected and logged.
 
+        修7: Fields starting with "data." are routed to the corresponding
+        data-layer manipulator rather than written to ChartConfig.
+        data=None is accepted for backward compat — data.* fields are silently
+        skipped (no DataFrame to mutate).
+
         Args:
             config: Original chart configuration (not mutated)
             modifications: List of proposed modifications
+            data: Optional DataFrame for data-layer modifications (修7)
 
         Returns:
-            Tuple of (modified_config, applied_count, rejected_count, rejection_reasons)
+            Tuple of (modified_config, modified_data_or_None,
+                      applied_count, rejected_count, rejection_reasons)
+            modified_data_or_None is None when no data.* modifications were applied.
         """
         modified = config.copy()
+        current_data: Optional["pd.DataFrame"] = data
+        data_was_modified = False
         applied = 0
         rejected = 0
         rejection_reasons = []
@@ -237,6 +276,34 @@ class ConfigFieldMapper:
                 logger.debug(f"Rejected modification: {reason}")
                 continue
 
+            # 修7: Route data.* fields to data-layer manipulators
+            if mod.field in cls.DATA_FIELD_NAMES:
+                if current_data is None:
+                    rejected += 1
+                    reason = f"Data field '{mod.field}' requires data but none provided"
+                    rejection_reasons.append(reason)
+                    logger.debug(f"Rejected data modification: {reason}")
+                    continue
+                try:
+                    new_data = cls._apply_data_field(
+                        mod.field, float(mod.value), modified, current_data
+                    )
+                    if new_data is not current_data:
+                        current_data = new_data
+                        data_was_modified = True
+                    applied += 1
+                    logger.debug(
+                        f"Applied data modification: {mod.field} = {mod.value} "
+                        f"({mod.reason})"
+                    )
+                except Exception as e:
+                    rejected += 1
+                    reason = f"Error applying data field '{mod.field}': {e}"
+                    rejection_reasons.append(reason)
+                    logger.warning(f"Failed to apply data modification: {reason}")
+                continue
+
+            # Standard config field
             try:
                 if mod.field == "annotations" and mod.action == "add":
                     cls._apply_annotation_add(modified, mod.value)
@@ -253,7 +320,64 @@ class ConfigFieldMapper:
                 rejection_reasons.append(reason)
                 logger.warning(f"Failed to apply modification: {reason}")
 
-        return modified, applied, rejected, rejection_reasons
+        return modified, (current_data if data_was_modified else None), applied, rejected, rejection_reasons
+
+    @classmethod
+    def _apply_data_field(
+        cls,
+        field_path: str,
+        value: float,
+        config: ChartConfig,
+        data: "pd.DataFrame",
+    ) -> "pd.DataFrame":
+        """Route a data.* field to the appropriate data manipulator.
+
+        Args:
+            field_path: e.g. "data.cherry_pick_keep_ratio"
+            value: The numeric value from the LLM
+            config: Current chart config (for column detection)
+            data: Current DataFrame
+
+        Returns:
+            Possibly-modified DataFrame (new object if changed, same if not)
+        """
+        from src.agents.red_agent.manipulators.data import (
+            BaselineManipulator,
+            CherryPickingManipulator,
+            OutlierHidingManipulator,
+        )
+        from src.data.misleader_types import MISLEADER_TAXONOMY
+
+        # Convert the LLM-supplied parameter value to a severity in [0,1].
+        # Each field has a range; we linearly map it to [0,1] then clamp
+        # to the manipulator's metadata range.
+        lo, hi = cls.DATA_FIELD_RANGES[field_path]
+        # Clamp incoming value to declared range
+        value = max(lo, min(hi, value))
+        # Map to [0, 1] proportionally
+        severity = (value - lo) / (hi - lo) if hi > lo else 0.5
+
+        if field_path == "data.cherry_pick_keep_ratio":
+            manipulator = CherryPickingManipulator()
+        elif field_path == "data.outlier_iqr_multiplier":
+            manipulator = OutlierHidingManipulator()
+        elif field_path == "data.baseline_shift_ratio":
+            manipulator = BaselineManipulator()
+        else:
+            raise ValueError(f"Unknown data field: {field_path}")
+
+        severity = manipulator.clamp_severity(severity)
+        if not manipulator.validate(config, data):
+            logger.debug(
+                f"Data manipulator {manipulator.misleader_type} not applicable; "
+                "skipping data field"
+            )
+            return data
+
+        _config, new_data, result = manipulator.apply_with_data(config, data, severity)
+        if result.success:
+            return new_data
+        return data
 
     @classmethod
     def _apply_field_set(cls, config: ChartConfig, field_path: str, value: Any) -> None:
@@ -331,6 +455,10 @@ Legend: legend.(show, position, orientation, title)
 Layout: title, subtitle, width, height, aspect_ratio
 3D: use_3d, tilt_angle, rotation_angle
 Annotations: annotations (action: "add", with type: text/line/reference_line)
+Data layer (modifies the underlying data, not just visuals):
+  data.cherry_pick_keep_ratio: float [0.1, 0.9] — keep only a fraction of high-value rows
+  data.outlier_iqr_multiplier: float [0.5, 2.0] — IQR multiplier for outlier removal (lower = more aggressive)
+  data.baseline_shift_ratio: float [0.05, 0.6] — shift all values by this fraction of the mean
 
 IMPORTANT: Only use values that are valid for each field. For legend.position use "top", "bottom", "left", or "right". For legend.orientation use "vertical" or "horizontal". For scale_type use "linear", "log", "sqrt", "pow", "time", or "categorical".
 
@@ -449,7 +577,7 @@ class FreeFormManipulator:
                 system_prompt=system_prompt,
                 temperature=self.temperature,
             )
-            record = self._process_response(response, config)
+            record = self._process_response(response, config, data)
             # Store prompt context for SFT data reconstruction
             record.prompt_text = prompt
             record.system_prompt = system_prompt
@@ -466,6 +594,7 @@ class FreeFormManipulator:
         self,
         response: Dict[str, Any],
         original_config: ChartConfig,
+        data: Optional[pd.DataFrame] = None,
     ) -> FreeFormManipulationRecord:
         """Process LLM response into a FreeFormManipulationRecord."""
         raw_mods = response.get("config_modifications", [])
@@ -481,12 +610,12 @@ class FreeFormManipulator:
                 )
             )
 
-        # Apply modifications through ConfigFieldMapper
-        modified_config, applied, rejected, reasons = (
-            ConfigFieldMapper.apply_modifications(original_config, modifications)
+        # 修7: Apply modifications through ConfigFieldMapper (now supports data.* fields)
+        modified_config, modified_data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(original_config, modifications, data)
         )
 
-        return FreeFormManipulationRecord(
+        record = FreeFormManipulationRecord(
             modifications=modifications,
             intended_deception=str(
                 response.get("intended_deception", "Unknown deception")
@@ -498,6 +627,10 @@ class FreeFormManipulator:
             rejected_count=rejected,
             rejection_reasons=reasons,
         )
+        # 修7: Attach modified data if a data-layer field was applied
+        if modified_data is not None:
+            record.modified_data = modified_data
+        return record
 
     def _fallback_manipulation(
         self, original_config: ChartConfig
@@ -512,7 +645,7 @@ class FreeFormManipulator:
             ),
         ]
 
-        modified_config, applied, rejected, reasons = (
+        modified_config, _modified_data, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(original_config, fallback_mods)
         )
 
