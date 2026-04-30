@@ -138,9 +138,14 @@ class ConfigFieldMapper:
 
         # 修7: Data-layer manipulation fields (routed to DataManipulators in apply_modifications)
         # These do NOT modify ChartConfig; they control data-layer manipulators.
-        "data.cherry_pick_keep_ratio": (float,),   # keep ratio [0.1, 0.9]
-        "data.outlier_iqr_multiplier": (float,),   # IQR multiplier [0.5, 2.0]
-        "data.baseline_shift_ratio": (float,),     # shift ratio [0.05, 0.6]
+        # exp6sysopt-followup: accept int as well as float. The LLM (Qwen2.5-VL-7B)
+        # frequently emits integer JSON values (e.g. 1, 2 for IQR multiplier) and
+        # strict (float,) typing silently rejected them at validate_value, dropping
+        # ~418 LLM proposals across the seed-42 run with zero observable rejection
+        # log lines (rejection log is at DEBUG, training runs at INFO).
+        "data.cherry_pick_keep_ratio": (int, float),  # keep ratio [0.1, 0.9]
+        "data.outlier_iqr_multiplier": (int, float),  # IQR multiplier [0.5, 2.0]
+        "data.baseline_shift_ratio": (int, float),    # shift ratio [0.05, 0.6]
     }
 
     # Valid scale type values
@@ -218,6 +223,11 @@ class ConfigFieldMapper:
 
         # 修7: Range validation for data.* fields
         if field_path in cls.DATA_FIELD_RANGES:
+            # bool is a subclass of int in Python, but a True/False value for
+            # an IQR multiplier is almost certainly an LLM mistake. Reject it
+            # explicitly so the type system stays useful.
+            if isinstance(value, bool):
+                return False
             assert isinstance(value, (int, float))
             lo, hi = cls.DATA_FIELD_RANGES[field_path]
             return lo <= float(value) <= hi
@@ -263,7 +273,9 @@ class ConfigFieldMapper:
                 rejected += 1
                 reason = f"Field '{mod.field}' not in whitelist"
                 rejection_reasons.append(reason)
-                logger.debug(f"Rejected modification: {reason}")
+                # exp6sysopt-followup: promoted from debug → info. Silent debug
+                # rejections hid that 418 data.* proposals were dropped in seed 42.
+                logger.info(f"Rejected modification: {reason}")
                 continue
 
             if not cls.validate_value(mod.field, mod.value):
@@ -273,7 +285,7 @@ class ConfigFieldMapper:
                     f"{mod.value} (type: {type(mod.value).__name__})"
                 )
                 rejection_reasons.append(reason)
-                logger.debug(f"Rejected modification: {reason}")
+                logger.info(f"Rejected modification: {reason}")
                 continue
 
             # 修7: Route data.* fields to data-layer manipulators
@@ -282,7 +294,7 @@ class ConfigFieldMapper:
                     rejected += 1
                     reason = f"Data field '{mod.field}' requires data but none provided"
                     rejection_reasons.append(reason)
-                    logger.debug(f"Rejected data modification: {reason}")
+                    logger.info(f"Rejected data modification: {reason}")
                     continue
                 try:
                     new_data = cls._apply_data_field(

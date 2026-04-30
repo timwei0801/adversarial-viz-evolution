@@ -90,9 +90,28 @@ class TestDataFieldValueValidation:
         assert not ConfigFieldMapper.validate_value("data.baseline_shift_ratio", 0.65)
 
     def test_data_field_requires_float_type(self):
-        """Non-numeric type should be rejected."""
+        """Non-numeric type should be rejected. Bool excluded explicitly."""
         assert not ConfigFieldMapper.validate_value("data.cherry_pick_keep_ratio", "high")
+        # bool subclasses int in Python; we exclude it explicitly because a
+        # True/False value for a numeric ratio is almost certainly an LLM mistake.
         assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", True)
+        assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", False)
+
+    def test_data_field_accepts_int(self):
+        """exp6sysopt-followup regression: LLM JSON often emits integer values
+        (e.g. 1, 2 for IQR multiplier). Strict (float,) typing silently rejected
+        ~418 LLM proposals across the seed-42 run. Accepting int as well as
+        float is required for the freeform pipeline to actually fire."""
+        # in-range integer values
+        assert ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 1)
+        assert ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 2)
+        # cherry_pick_keep_ratio is [0.1, 0.9], so int values are out-of-range
+        # but the validation should reject for range, NOT for type
+        # (use a value where int is in-range — there isn't one for [0.1, 0.9],
+        # so use a different field)
+        assert ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 1)  # 1 in [0.5, 2.0]
+        # And the originally-failing pattern: int outside the range should fail on range, not type
+        assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 3)
 
 
 # ========== apply_modifications routes data.* correctly ==========

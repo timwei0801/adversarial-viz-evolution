@@ -107,6 +107,13 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     # Layout
     "width": [MisleaderType.ASPECT_RATIO_DISTORTION],
     "height": [MisleaderType.ASPECT_RATIO_DISTORTION],
+    # exp6sysopt-followup: data-layer freeform fields (修7). Without these,
+    # data.* modifications get tagged MISREPRESENTATION (the unmatched fallback)
+    # which makes them invisible in misleader_type metrics. Adding them here
+    # closes the observability gap that hid 418 LLM proposals in seed 42.
+    "data.cherry_pick_keep_ratio": [MisleaderType.CHERRY_PICKING],
+    "data.outlier_iqr_multiplier": [MisleaderType.OUTLIER_HIDING],
+    "data.baseline_shift_ratio": [MisleaderType.BASELINE_MANIPULATION],
 }
 
 
