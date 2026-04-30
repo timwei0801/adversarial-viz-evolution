@@ -5,6 +5,7 @@
 
 import base64
 import json
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
@@ -271,19 +272,25 @@ class LLMInterface(ABC):
     def _parse_json_response(self, content: str) -> dict:
         """解析 JSON 回應，含對 LLM 常見格式錯誤的修復嘗試。
 
-        失效模式（exp6sysopt seed 42 v2 觀察到）：
-        - LLM 在 reason / description 等 free-text 欄位放未 escape 的 "..." 引號
-          (e.g. `"reason": "to create "false" effects"`) → JSON parser 在第二
-          個引號就把 string 收尾，後面內容變成 syntax error。
-        - 訓練 epoch 0 的 ~100 episodes 裡這種 parse 失敗發生數十次，整個
-          response 被丟棄、validator 完全收不到 → data.* freeform 欄位看似
-          沒被使用其實是 LLM 提了但被 JSON 吃掉。
+        失效模式（exp6sysopt seed 42 v2 stdout log 統計，22 個 parse failure）：
+        - Pattern A (~36%): unescaped " inside reason / description text
+          e.g. `"reason": "to create "false" effects"`
+        - Pattern B (~14%): arithmetic expression in numeric value
+          e.g. `"value": 824.2 * 0.5`
+        - Pattern C (~27%): truncated / trailing-garbage response
+          e.g. response cut mid-string or trailing comma without close
+        - Other (~23%): smart quotes, Python None, unfinished tokens
+          (currently uncovered; bubble up as parse error to be visible)
+
+        Repair attempts in order: vanilla → A → A+B → A+B+C. The first
+        one that yields parseable JSON wins. If all fail, raise ValueError
+        so the caller (FreeFormManipulator) can record a parse failure
+        and the new freeform_failures observability metric increments.
         """
         # 清理可能的 markdown 包裝
         content = content.strip()
 
         if content.startswith("```"):
-            # 移除 markdown code block
             lines = content.split("\n")
             if lines[0].startswith("```"):
                 lines = lines[1:]
@@ -291,23 +298,168 @@ class LLMInterface(ABC):
                 lines = lines[:-1]
             content = "\n".join(lines)
 
-        try:
-            return json.loads(content)
-        except json.JSONDecodeError:
-            # 嘗試修復 unescaped quote
+        # Try a chain of repair strategies. Order matters: truncation is
+        # destructive (it drops trailing content to make the parse succeed),
+        # so we must apply quote + arithmetic fixes BEFORE truncation, even
+        # in the standalone truncation slot. Otherwise an input with both
+        # an unescaped-quote and a truncation would lose the unescaped-quote
+        # mod entirely (truncation succeeds at a degraded prefix).
+        def _apply_chain(*fns):
+            def composed(s):
+                for f in fns:
+                    s = f(s)
+                return s
+            return composed
+
+        q = self._repair_unescaped_quotes
+        a = self._repair_arithmetic_values
+        t = self._repair_truncation
+
+        repair_chain = [
+            ("none", lambda s: s),
+            ("unescaped-quote", q),
+            ("arithmetic-value", a),
+            ("unescaped-quote+arithmetic", _apply_chain(q, a)),
+            # Always run quote + arithmetic first, then truncation, so we
+            # preserve as much repaired content as possible before the
+            # destructive step.
+            ("all-three", _apply_chain(q, a, t)),
+        ]
+        last_err: Optional[Exception] = None
+        for name, repair in repair_chain:
             try:
-                repaired = self._repair_unescaped_quotes(content)
-                result = json.loads(repaired)
-                logger.info(
-                    "JSON parse succeeded after unescaped-quote repair "
-                    f"(content len={len(content)})"
-                )
+                candidate = repair(content)
+                result = json.loads(candidate)
+                if name != "none":
+                    logger.info(
+                        f"JSON parse succeeded after repair={name} "
+                        f"(content len={len(content)})"
+                    )
                 return result
-            except (json.JSONDecodeError, Exception) as repair_err:
-                raise ValueError(
-                    f"Failed to parse JSON response (also after repair): "
-                    f"{repair_err}\nContent: {content[:500]}"
-                )
+            except (json.JSONDecodeError, ValueError, Exception) as e:
+                last_err = e
+                continue
+
+        raise ValueError(
+            f"Failed to parse JSON response (also after all repair attempts): "
+            f"{last_err}\nContent: {content[:500]}"
+        )
+
+    @staticmethod
+    def _repair_arithmetic_values(text: str) -> str:
+        """Pattern B: replace `"<key>": <num> <op> <num>` with the evaluated number.
+
+        Common LLM mistake: emitting `"value": 824.2 * 0.5` instead of computing
+        the result. Matches any JSON key (`"key": <expr>`), not just "value",
+        so it also recovers cases like `"min_value": 100 - 50` or
+        `"shift": 0.3 * 2`. Only handles a single binary operation with +-*/
+        between two numeric literals — anything exotic (variables, function
+        calls, parentheses) simply won't match and the text is returned
+        unchanged for the next repair stage to handle.
+        """
+        pattern = re.compile(
+            r'("[A-Za-z_][A-Za-z0-9_]*"\s*:\s*)'
+            r'(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)'
+        )
+
+        def evaluate(m: "re.Match[str]") -> str:
+            prefix, a_str, op, b_str = m.group(1), m.group(2), m.group(3), m.group(4)
+            a, b = float(a_str), float(b_str)
+            try:
+                if op == "+":
+                    r = a + b
+                elif op == "-":
+                    r = a - b
+                elif op == "*":
+                    r = a * b
+                elif op == "/":
+                    r = a / b if b != 0 else 0.0
+                else:
+                    return m.group(0)
+                # Convert to int if exact integer result, to keep JSON tidy
+                if r == int(r):
+                    r = int(r)
+                return f"{prefix}{r}"
+            except Exception:
+                return m.group(0)
+
+        return pattern.sub(evaluate, text)
+
+    @staticmethod
+    def _repair_truncation(text: str) -> str:
+        """Pattern C: trim text back to the longest prefix that parses,
+        adding any required closing brackets.
+
+        Walks the text once, maintaining the open-bracket stack and string
+        state. At every "value boundary" (closing of a string, object,
+        array, or end of a literal), tries to close the remaining open
+        contexts and parse — the longest such candidate that parses wins.
+
+        Not greedy enough to handle truncations mid-string-value (the
+        partial string has no closing quote and we'd have to drop the
+        partial entry); those still bubble up as parse errors. Other
+        cases (trailing comma, missing close bracket, truncated past a
+        comma but before a value) are recovered.
+        """
+        text = text.rstrip()
+        last_valid = None
+
+        stack: list = []
+        in_string = False
+        escape = False
+
+        i = 0
+        n = len(text)
+        while i < n:
+            c = text[i]
+            if in_string:
+                if escape:
+                    escape = False
+                elif c == "\\":
+                    escape = True
+                elif c == '"':
+                    in_string = False
+                    last_valid = LLMInterface._try_close_and_parse(text[: i + 1], stack) or last_valid
+                i += 1
+                continue
+            if c == '"':
+                in_string = True
+            elif c == "{":
+                stack.append("{")
+            elif c == "[":
+                stack.append("[")
+            elif c == "}" or c == "]":
+                if stack:
+                    stack.pop()
+                last_valid = LLMInterface._try_close_and_parse(text[: i + 1], stack) or last_valid
+            elif c not in " \t\n\r,:":
+                # Literal (number / true / false / null). Walk to end.
+                j = i
+                while j < n and text[j] not in ' \t\n\r,:{}[]"':
+                    j += 1
+                literal = text[i:j]
+                try:
+                    json.loads(literal)
+                    last_valid = LLMInterface._try_close_and_parse(text[:j], stack) or last_valid
+                except (json.JSONDecodeError, ValueError):
+                    pass
+                i = j
+                continue
+            i += 1
+
+        return last_valid if last_valid is not None else text
+
+    @staticmethod
+    def _try_close_and_parse(prefix: str, stack: list) -> Optional[str]:
+        """Append closing brackets matching the open stack, return text if it parses."""
+        candidate = prefix.rstrip().rstrip(",").rstrip()
+        for opener in reversed(stack):
+            candidate += "}" if opener == "{" else "]"
+        try:
+            json.loads(candidate)
+            return candidate
+        except (json.JSONDecodeError, ValueError):
+            return None
 
     @staticmethod
     def _repair_unescaped_quotes(text: str) -> str:
