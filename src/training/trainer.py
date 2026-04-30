@@ -825,6 +825,14 @@ class AdversarialTrainer:
                 wandb_metrics["phase1/combo_entropy"] = epoch_results.get("combo_entropy", 0.0)
                 wandb_metrics["phase1/type_entropy"] = epoch_results.get("type_entropy", 0.0)
 
+                # exp6sysopt-followup: freeform LLM call observability
+                ffs = epoch_results.get("freeform_stats", {})
+                if ffs:
+                    wandb_metrics["phase1/freeform_calls"] = ffs.get("freeform_calls", 0)
+                    wandb_metrics["phase1/freeform_failures"] = ffs.get("freeform_failures", 0)
+                    wandb_metrics["phase1/freeform_data_attempted"] = ffs.get("freeform_data_field_attempted", 0)
+                    wandb_metrics["phase1/freeform_data_applied"] = ffs.get("freeform_data_field_applied", 0)
+
                 # Issue #49: Log RedEpisodeCollector stats
                 rcs = epoch_results.get("red_collector_stats", {})
                 if rcs:
@@ -1552,6 +1560,23 @@ class AdversarialTrainer:
             metrics["combo_top1_share"] = 0.0
             metrics["combo_entropy"] = 0.0
             metrics["type_entropy"] = 0.0
+
+        # exp6sysopt-followup: per-epoch freeform LLM call stats. Surfaces
+        # JSON parse failures and data.* attempt/apply counts that previously
+        # were silent (only visible at DEBUG log level).
+        from src.agents.red_agent.freeform_manipulator import FreeFormManipulator
+        ff = getattr(self.red_agent, "_freeform_manipulator", None)
+        if isinstance(ff, FreeFormManipulator):
+            try:
+                stats = ff.get_and_reset_stats()
+                # Defensive: only accept plain int dict (mocked agents may
+                # return non-serializable objects).
+                if isinstance(stats, dict) and all(
+                    isinstance(v, int) for v in stats.values()
+                ):
+                    metrics["freeform_stats"] = stats
+            except Exception:
+                pass
 
         # Issue #49: Add RedEpisodeCollector stats
         if self.red_episode_collector is not None:

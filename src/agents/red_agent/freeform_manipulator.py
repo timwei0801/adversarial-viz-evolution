@@ -542,6 +542,32 @@ class FreeFormManipulator:
         self.llm_client = llm_client
         self.temperature = temperature
         self.field_mapper = ConfigFieldMapper()
+        # exp6sysopt-followup observability counters. Read by AdversarialTrainer
+        # via get_and_reset_stats() at the end of each epoch and surfaced in
+        # epoch JSON / wandb so that silent LLM-format failures stop hiding
+        # from analysis.
+        self._stats_lock_count_calls = 0
+        self._stats_lock_count_failures = 0
+        self._stats_lock_count_data_attempted = 0  # any data.* mod proposed
+        self._stats_lock_count_data_applied = 0    # any data.* mod actually applied
+
+    def get_and_reset_stats(self) -> Dict[str, int]:
+        """Return cumulative LLM call / data.* stats and reset counters.
+
+        Called by the trainer per epoch so we get a per-epoch breakdown
+        instead of grand-total noise.
+        """
+        stats = {
+            "freeform_calls": self._stats_lock_count_calls,
+            "freeform_failures": self._stats_lock_count_failures,
+            "freeform_data_field_attempted": self._stats_lock_count_data_attempted,
+            "freeform_data_field_applied": self._stats_lock_count_data_applied,
+        }
+        self._stats_lock_count_calls = 0
+        self._stats_lock_count_failures = 0
+        self._stats_lock_count_data_attempted = 0
+        self._stats_lock_count_data_applied = 0
+        return stats
 
     async def generate_manipulation(
         self,
@@ -597,6 +623,7 @@ class FreeFormManipulator:
             "chart modifications that are hard to detect."
         )
 
+        self._stats_lock_count_calls += 1
         try:
             response = await self.llm_client.generate_json(
                 prompt=prompt,
@@ -610,9 +637,18 @@ class FreeFormManipulator:
             record.data_stats = data_stats
             record.config_summary = config_summary
             record.invalid_fields_count = record.rejected_count
+
+            # exp6sysopt-followup observability: count data.* attempts/applies
+            for mod in record.modifications:
+                if mod.field in ConfigFieldMapper.DATA_FIELD_NAMES:
+                    self._stats_lock_count_data_attempted += 1
+            if record.modified_data is not None:
+                # at least one data.* mod actually applied (modifies the df)
+                self._stats_lock_count_data_applied += 1
             return record
 
         except Exception as e:
+            self._stats_lock_count_failures += 1
             logger.warning(f"FreeForm LLM call failed: {e}")
             return self._fallback_manipulation(config)
 

@@ -12,6 +12,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Optional, Union
 
+from loguru import logger
 from PIL import Image
 
 from .config import UsageStats
@@ -268,7 +269,16 @@ class LLMInterface(ABC):
         return "\n\n".join(parts)
 
     def _parse_json_response(self, content: str) -> dict:
-        """解析 JSON 回應"""
+        """解析 JSON 回應，含對 LLM 常見格式錯誤的修復嘗試。
+
+        失效模式（exp6sysopt seed 42 v2 觀察到）：
+        - LLM 在 reason / description 等 free-text 欄位放未 escape 的 "..." 引號
+          (e.g. `"reason": "to create "false" effects"`) → JSON parser 在第二
+          個引號就把 string 收尾，後面內容變成 syntax error。
+        - 訓練 epoch 0 的 ~100 episodes 裡這種 parse 失敗發生數十次，整個
+          response 被丟棄、validator 完全收不到 → data.* freeform 欄位看似
+          沒被使用其實是 LLM 提了但被 JSON 吃掉。
+        """
         # 清理可能的 markdown 包裝
         content = content.strip()
 
@@ -283,10 +293,72 @@ class LLMInterface(ABC):
 
         try:
             return json.loads(content)
-        except json.JSONDecodeError as e:
-            raise ValueError(
-                f"Failed to parse JSON response: {e}\nContent: {content[:500]}"
-            )
+        except json.JSONDecodeError:
+            # 嘗試修復 unescaped quote
+            try:
+                repaired = self._repair_unescaped_quotes(content)
+                result = json.loads(repaired)
+                logger.info(
+                    "JSON parse succeeded after unescaped-quote repair "
+                    f"(content len={len(content)})"
+                )
+                return result
+            except (json.JSONDecodeError, Exception) as repair_err:
+                raise ValueError(
+                    f"Failed to parse JSON response (also after repair): "
+                    f"{repair_err}\nContent: {content[:500]}"
+                )
+
+    @staticmethod
+    def _repair_unescaped_quotes(text: str) -> str:
+        """Best-effort repair of unescaped " inside JSON string values.
+
+        Walks the text once. Tracks whether we are inside a string. A "
+        encountered while inside a string is treated as content (escaped
+        to \\") UNLESS the next non-whitespace char is one of ,:}] which
+        signals the string actually ended.
+
+        This handles the common LLM mistake `"reason": "use "false" data"`
+        without breaking well-formed JSON. Conservative — does NOT try to
+        repair other malformations (trailing commas, single quotes,
+        missing brackets); those should bubble up as a parse error so we
+        notice instead of silently corrupting the data.
+        """
+        out = []
+        i = 0
+        n = len(text)
+        in_string = False
+        while i < n:
+            c = text[i]
+            if not in_string:
+                out.append(c)
+                if c == '"':
+                    in_string = True
+                i += 1
+                continue
+            # in_string == True
+            if c == "\\":
+                out.append(c)
+                if i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                else:
+                    i += 1
+            elif c == '"':
+                # Look ahead: is this a real string terminator?
+                j = i + 1
+                while j < n and text[j] in " \t\n\r":
+                    j += 1
+                if j >= n or text[j] in ",:}]":
+                    out.append(c)
+                    in_string = False
+                else:
+                    out.append('\\"')
+                i += 1
+            else:
+                out.append(c)
+                i += 1
+        return "".join(out)
 
     @staticmethod
     def image_to_base64(image: Union[str, Path, Image.Image, bytes]) -> str:
