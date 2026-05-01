@@ -143,6 +143,8 @@ temp/
 docs/development/
 !docs/development/.gitkeep
 
-# Thesis documents (managed separately)
-docs/thesis/
+# Thesis documents — source MD tracked, large binaries ignored
+docs/thesis/*.docx
+docs/thesis/*.pdf
+docs/thesis/figures/*.pdf
 docs/slides/

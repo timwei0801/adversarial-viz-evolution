@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 535" font-family="Arial, sans-serif">
+  <!-- Title -->
+  <text x="480" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">圖 3-2　28 種視覺化誤導類型分類學</text>
+
+  <!-- Category colors -->
+  <!-- Cat1: Axis=#E53E3E  Cat2: Visual=#DD6B20  Cat3: Data=#38A169  Cat4: Design=#805AD5  Cat5: Cognitive=#3182CE  Cat6: Statistical=#D69E2E -->
+
+  <!-- ===== Category 1: Axis Manipulation ===== -->
+  <rect x="20" y="45" width="290" height="195" rx="10" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <rect x="20" y="45" width="290" height="28" rx="10" fill="#E53E3E"/>
+  <rect x="20" y="63" width="290" height="10" fill="#E53E3E"/>
+  <text x="165" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="white">軸操縱 Axis Manipulation（6）</text>
+
+  <rect x="32" y="82" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="42" cy="93" r="6" fill="#FED7D7"/><text x="42" y="96" text-anchor="middle" font-size="7" fill="#C53030">L1</text>
+  <text x="52" y="97" font-size="8" fill="#C53030">截斷軸 Truncated Axis</text>
+
+  <rect x="170" y="82" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="180" cy="93" r="6" fill="#FEEBC8"/><text x="180" y="96" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="190" y="97" font-size="8" fill="#C53030">反轉軸 Inverted Axis</text>
+
+  <rect x="32" y="110" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="42" cy="121" r="6" fill="#BEE3F8"/><text x="42" y="124" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="52" y="125" font-size="8" fill="#C53030">雙軸操縱 Dual Axis</text>
+
+  <rect x="170" y="110" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="180" cy="121" r="6" fill="#FEEBC8"/><text x="180" y="124" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="190" y="125" font-size="8" fill="#C53030">非線性刻度 Non-Linear</text>
+
+  <rect x="32" y="138" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="42" cy="149" r="6" fill="#C6F6D5"/><text x="42" y="152" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="52" y="153" font-size="8" fill="#C53030">不一致間隔 Inconsistent</text>
+
+  <rect x="170" y="138" width="130" height="22" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <circle cx="180" cy="149" r="6" fill="#FED7D7"/><text x="180" y="152" text-anchor="middle" font-size="7" fill="#C53030">L1</text>
+  <text x="190" y="153" font-size="8" fill="#C53030">缺少軸標籤 Missing Labels</text>
+
+  <!-- Metadata -->
+  <text x="32" y="180" font-size="8" fill="#718096">偵測難度：2-4 ｜ 生成難度：1-3</text>
+  <text x="32" y="193" font-size="8" fill="#718096">偵測模態：視覺 + 配置</text>
+  <rect x="32" y="200" width="60" height="16" rx="3" fill="#FED7D7"/>
+  <text x="62" y="212" text-anchor="middle" font-size="7" fill="#C53030">上下文相依</text>
+  <text x="100" y="212" font-size="7" fill="#A0AEC0">← 截斷軸需依資料領域判斷</text>
+
+  <!-- ===== Category 2: Visual Distortion ===== -->
+  <rect x="330" y="45" width="290" height="195" rx="10" fill="#FFFAF0" stroke="#DD6B20" stroke-width="1.5"/>
+  <rect x="330" y="45" width="290" height="28" rx="10" fill="#DD6B20"/>
+  <rect x="330" y="63" width="290" height="10" fill="#DD6B20"/>
+  <text x="475" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="white">視覺扭曲 Visual Distortion（5）</text>
+
+  <rect x="342" y="82" width="130" height="22" rx="4" fill="white" stroke="#ED8936" stroke-width="1"/>
+  <circle cx="353" cy="93" r="6" fill="#FEEBC8"/><text x="353" y="96" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="363" y="97" font-size="8" fill="#C05621">長寬比扭曲 Aspect Ratio</text>
+
+  <rect x="480" y="82" width="130" height="22" rx="4" fill="white" stroke="#ED8936" stroke-width="1"/>
+  <circle cx="490" cy="93" r="6" fill="#FED7D7"/><text x="490" y="96" text-anchor="middle" font-size="7" fill="#C53030">L1</text>
+  <text x="500" y="97" font-size="8" fill="#C05621">3D 扭曲 3D Distortion</text>
+
+  <rect x="342" y="110" width="130" height="22" rx="4" fill="white" stroke="#ED8936" stroke-width="1"/>
+  <circle cx="353" cy="121" r="6" fill="#BEE3F8"/><text x="353" y="124" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="363" y="125" font-size="8" fill="#C05621">面積操縱 Area Size</text>
+
+  <rect x="480" y="110" width="130" height="22" rx="4" fill="white" stroke="#ED8936" stroke-width="1"/>
+  <circle cx="490" cy="121" r="6" fill="#C6F6D5"/><text x="490" y="124" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="500" y="125" font-size="8" fill="#C05621">透視扭曲 Perspective</text>
+
+  <rect x="342" y="138" width="130" height="22" rx="4" fill="white" stroke="#ED8936" stroke-width="1"/>
+  <circle cx="353" cy="149" r="6" fill="#BEE3F8"/><text x="353" y="152" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="363" y="153" font-size="8" fill="#C05621">氣泡縮放 Bubble Scaling</text>
+
+  <text x="342" y="180" font-size="8" fill="#718096">偵測難度：2-4 ｜ 生成難度：2-4</text>
+  <text x="342" y="193" font-size="8" fill="#718096">偵測模態：主要依賴視覺分析</text>
+
+  <!-- ===== Category 3: Data Manipulation ===== -->
+  <rect x="640" y="45" width="300" height="195" rx="10" fill="#F0FFF4" stroke="#38A169" stroke-width="1.5"/>
+  <rect x="640" y="45" width="300" height="28" rx="10" fill="#38A169"/>
+  <rect x="640" y="63" width="300" height="10" fill="#38A169"/>
+  <text x="790" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="white">資料操縱 Data Manipulation（5）</text>
+
+  <rect x="652" y="82" width="135" height="22" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <circle cx="663" cy="93" r="6" fill="#E9D8FD"/><text x="663" y="96" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="673" y="97" font-size="8" fill="#276749">櫻桃挑選 Cherry Picking</text>
+
+  <rect x="795" y="82" width="135" height="22" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <circle cx="806" cy="93" r="6" fill="#BEE3F8"/><text x="806" y="96" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="816" y="97" font-size="8" fill="#276749">分箱操縱 Binning</text>
+
+  <rect x="652" y="110" width="135" height="22" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <circle cx="663" cy="121" r="6" fill="#BEE3F8"/><text x="663" y="124" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="673" y="125" font-size="8" fill="#276749">聚合欺騙 Aggregation</text>
+
+  <rect x="795" y="110" width="135" height="22" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <circle cx="806" cy="121" r="6" fill="#E9D8FD"/><text x="806" y="124" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="816" y="125" font-size="8" fill="#276749">異常值隱藏 Outlier Hiding</text>
+
+  <rect x="652" y="138" width="135" height="22" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <circle cx="663" cy="149" r="6" fill="#E9D8FD"/><text x="663" y="152" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="673" y="153" font-size="8" fill="#276749">基線操縱 Baseline</text>
+
+  <text x="652" y="180" font-size="8" fill="#718096">偵測難度：3-5 ｜ 生成難度：3-4</text>
+  <text x="652" y="193" font-size="8" fill="#718096">偵測模態：需要原始資料（白盒）</text>
+
+  <!-- ===== Category 4: Design Deception ===== -->
+  <rect x="20" y="260" width="290" height="155" rx="10" fill="#FAF5FF" stroke="#805AD5" stroke-width="1.5"/>
+  <rect x="20" y="260" width="290" height="28" rx="10" fill="#805AD5"/>
+  <rect x="20" y="278" width="290" height="10" fill="#805AD5"/>
+  <text x="165" y="281" text-anchor="middle" font-size="11" font-weight="bold" fill="white">設計欺騙 Design Deception（4）</text>
+
+  <rect x="32" y="297" width="130" height="22" rx="4" fill="white" stroke="#B794F4" stroke-width="1"/>
+  <circle cx="43" cy="308" r="6" fill="#FEEBC8"/><text x="43" y="311" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="53" y="312" font-size="8" fill="#6B46C1">色彩操縱 Color</text>
+
+  <rect x="170" y="297" width="130" height="22" rx="4" fill="white" stroke="#B794F4" stroke-width="1"/>
+  <circle cx="181" cy="308" r="6" fill="#C6F6D5"/><text x="181" y="311" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="191" y="312" font-size="8" fill="#6B46C1">誤導標註 Annotation</text>
+
+  <rect x="32" y="325" width="130" height="22" rx="4" fill="white" stroke="#B794F4" stroke-width="1"/>
+  <circle cx="43" cy="336" r="6" fill="#C6F6D5"/><text x="43" y="339" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="53" y="340" font-size="8" fill="#6B46C1">類型不適配 Type Mismatch</text>
+
+  <rect x="170" y="325" width="130" height="22" rx="4" fill="white" stroke="#B794F4" stroke-width="1"/>
+  <circle cx="181" cy="336" r="6" fill="#C6F6D5"/><text x="181" y="339" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="191" y="340" font-size="8" fill="#6B46C1">圖例操縱 Legend</text>
+
+  <text x="32" y="370" font-size="8" fill="#718096">偵測難度：2-4 ｜ 生成難度：2-3</text>
+  <text x="32" y="383" font-size="8" fill="#718096">偵測模態：視覺 + 配置混合</text>
+
+  <!-- ===== Category 5: Cognitive Exploitation ===== -->
+  <rect x="330" y="260" width="290" height="155" rx="10" fill="#EBF8FF" stroke="#3182CE" stroke-width="1.5"/>
+  <rect x="330" y="260" width="290" height="28" rx="10" fill="#3182CE"/>
+  <rect x="330" y="278" width="290" height="10" fill="#3182CE"/>
+  <text x="475" y="281" text-anchor="middle" font-size="11" font-weight="bold" fill="white">認知利用 Cognitive Exploitation（4）</text>
+
+  <rect x="342" y="297" width="130" height="22" rx="4" fill="white" stroke="#63B3ED" stroke-width="1"/>
+  <circle cx="353" cy="308" r="6" fill="#E9D8FD"/><text x="353" y="311" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="363" y="312" font-size="8" fill="#2B6CB0">相關vs因果 Correlation</text>
+
+  <rect x="480" y="297" width="130" height="22" rx="4" fill="white" stroke="#63B3ED" stroke-width="1"/>
+  <circle cx="491" cy="308" r="6" fill="#E9D8FD"/><text x="491" y="311" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="501" y="312" font-size="8" fill="#2B6CB0">語境省略 Context Omission</text>
+
+  <rect x="342" y="325" width="130" height="22" rx="4" fill="white" stroke="#63B3ED" stroke-width="1"/>
+  <circle cx="353" cy="336" r="6" fill="#FEEBC8"/><text x="353" y="339" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="363" y="340" font-size="8" fill="#2B6CB0">框架偏誤 Framing Bias</text>
+
+  <rect x="480" y="325" width="130" height="22" rx="4" fill="white" stroke="#63B3ED" stroke-width="1"/>
+  <circle cx="491" cy="336" r="6" fill="#E9D8FD"/><text x="491" y="339" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="501" y="340" font-size="8" fill="#2B6CB0">比較扭曲 Comparison</text>
+
+  <text x="342" y="370" font-size="8" fill="#718096">偵測難度：4-5 ｜ 生成難度：4-5</text>
+  <text x="342" y="383" font-size="8" fill="#718096">偵測模態：需要語義推理（LLM）</text>
+
+  <!-- ===== Category 6: Statistical Deception ===== -->
+  <rect x="640" y="260" width="300" height="155" rx="10" fill="#FFFFF0" stroke="#D69E2E" stroke-width="1.5"/>
+  <rect x="640" y="260" width="300" height="28" rx="10" fill="#D69E2E"/>
+  <rect x="640" y="278" width="300" height="10" fill="#D69E2E"/>
+  <text x="790" y="281" text-anchor="middle" font-size="11" font-weight="bold" fill="white">統計欺騙 Statistical Deception（4）</text>
+  <rect x="882" y="266" width="55" height="18" rx="4" fill="#C53030"/>
+  <text x="910" y="278" text-anchor="middle" font-size="8" font-weight="bold" fill="white">本研究新增</text>
+
+  <rect x="652" y="297" width="135" height="22" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <circle cx="663" cy="308" r="6" fill="#C6F6D5"/><text x="663" y="311" text-anchor="middle" font-size="7" fill="#276749">L3</text>
+  <text x="673" y="312" font-size="8" fill="#975A16">錯誤表徵 Misrepresentation</text>
+
+  <rect x="795" y="297" width="135" height="22" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <circle cx="806" cy="308" r="6" fill="#BEE3F8"/><text x="806" y="311" text-anchor="middle" font-size="7" fill="#2B6CB0">L4</text>
+  <text x="816" y="312" font-size="8" fill="#975A16">隱藏不確定性 Concealed</text>
+
+  <rect x="652" y="325" width="135" height="22" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <circle cx="663" cy="336" r="6" fill="#E9D8FD"/><text x="663" y="339" text-anchor="middle" font-size="7" fill="#6B46C1">L5</text>
+  <text x="673" y="340" font-size="8" fill="#975A16">缺少標準化 Missing Norm.</text>
+
+  <rect x="795" y="325" width="135" height="22" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <circle cx="806" cy="336" r="6" fill="#FEEBC8"/><text x="806" y="339" text-anchor="middle" font-size="7" fill="#C05621">L2</text>
+  <text x="816" y="340" font-size="8" fill="#975A16">累積誤用 Cumulative</text>
+
+  <text x="652" y="370" font-size="8" fill="#718096">偵測難度：3-5 ｜ 生成難度：3-4</text>
+  <text x="652" y="383" font-size="8" fill="#718096">偵測模態：統計檢定 + 領域知識</text>
+
+  <!-- ===== Legend ===== -->
+  <rect x="20" y="435" width="920" height="85" rx="10" fill="#F7FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="40" y="456" font-size="10" font-weight="bold" fill="#4A5568">圖例</text>
+
+  <!-- Curriculum levels -->
+  <circle cx="50" cy="478" r="8" fill="#FED7D7"/><text x="50" y="481" text-anchor="middle" font-size="8" fill="#C53030">L1</text>
+  <text x="65" y="482" font-size="9" fill="#4A5568">Level 1（3 種，基礎）</text>
+
+  <circle cx="195" cy="478" r="8" fill="#FEEBC8"/><text x="195" y="481" text-anchor="middle" font-size="8" fill="#C05621">L2</text>
+  <text x="210" y="482" font-size="9" fill="#4A5568">Level 2（6 種，中等）</text>
+
+  <circle cx="340" cy="478" r="8" fill="#C6F6D5"/><text x="340" y="481" text-anchor="middle" font-size="8" fill="#276749">L3</text>
+  <text x="355" y="482" font-size="9" fill="#4A5568">Level 3（6 種，困難）</text>
+
+  <circle cx="485" cy="478" r="8" fill="#BEE3F8"/><text x="485" y="481" text-anchor="middle" font-size="8" fill="#2B6CB0">L4</text>
+  <text x="500" y="482" font-size="9" fill="#4A5568">Level 4（6 種，極難）</text>
+
+  <circle cx="630" cy="478" r="8" fill="#E9D8FD"/><text x="630" y="481" text-anchor="middle" font-size="8" fill="#6B46C1">L5</text>
+  <text x="645" y="482" font-size="9" fill="#4A5568">Level 5（7 種，專家級）</text>
+
+  <!-- Detection modality -->
+  <text x="40" y="508" font-size="9" fill="#718096">偵測模態圖示：黑盒 = 僅影像｜灰盒 = 影像 + 配置｜白盒 = 影像 + 配置 + 原始資料</text>
+</svg>

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#666"/>
+    </marker>
+    <linearGradient id="phase1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#667EEA;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#5A67D8;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="phase2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#F5A623;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#D4920E;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="phase3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#48BB78;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#38A169;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="phase4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#E53E3E;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#C53030;stop-opacity:1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">圖 2-1　自我對弈訓練範式的演進</text>
+
+  <!-- Timeline arrow -->
+  <line x1="40" y1="70" x2="920" y2="70" stroke="#CBD5E0" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <!-- Year markers -->
+  <circle cx="120" cy="70" r="6" fill="#667EEA"/>
+  <text x="120" y="58" text-anchor="middle" font-size="12" font-weight="bold" fill="#667EEA">2017</text>
+
+  <circle cx="350" cy="70" r="6" fill="#F5A623"/>
+  <text x="350" y="58" text-anchor="middle" font-size="12" font-weight="bold" fill="#D4920E">2019</text>
+
+  <circle cx="600" cy="70" r="6" fill="#48BB78"/>
+  <text x="600" y="58" text-anchor="middle" font-size="12" font-weight="bold" fill="#38A169">2025</text>
+
+  <circle cx="830" cy="70" r="6" fill="#E53E3E"/>
+  <text x="830" y="58" text-anchor="middle" font-size="12" font-weight="bold" fill="#C53030">2026</text>
+
+  <!-- Vertical lines -->
+  <line x1="120" y1="76" x2="120" y2="100" stroke="#667EEA" stroke-width="2"/>
+  <line x1="350" y1="76" x2="350" y2="100" stroke="#D4920E" stroke-width="2"/>
+  <line x1="600" y1="76" x2="600" y2="100" stroke="#38A169" stroke-width="2"/>
+  <line x1="830" y1="76" x2="830" y2="100" stroke="#C53030" stroke-width="2"/>
+
+  <!-- Phase 1: AlphaZero -->
+  <rect x="30" y="102" width="180" height="300" rx="12" fill="url(#phase1)" opacity="0.08" stroke="#667EEA" stroke-width="1.5"/>
+  <rect x="30" y="102" width="180" height="40" rx="12" fill="url(#phase1)"/>
+  <rect x="30" y="130" width="180" height="12" fill="url(#phase1)"/>
+  <text x="120" y="127" text-anchor="middle" font-size="13" font-weight="bold" fill="white">AlphaZero</text>
+  <text x="120" y="162" text-anchor="middle" font-size="10" fill="#4A5568">Silver et al.</text>
+  <text x="120" y="178" text-anchor="middle" font-size="10" fill="#4A5568">Nature 2017</text>
+
+  <text x="45" y="210" font-size="10" font-weight="bold" fill="#2D3748">領域</text>
+  <text x="45" y="226" font-size="10" fill="#4A5568">棋類遊戲</text>
+  <text x="45" y="240" font-size="10" fill="#4A5568">（圍棋、西洋棋、將棋）</text>
+
+  <text x="45" y="268" font-size="10" font-weight="bold" fill="#2D3748">方法</text>
+  <text x="45" y="284" font-size="10" fill="#4A5568">MCTS + Self-play</text>
+  <text x="45" y="298" font-size="10" fill="#4A5568">單一對手對弈</text>
+
+  <text x="45" y="326" font-size="10" font-weight="bold" fill="#2D3748">關鍵突破</text>
+  <text x="45" y="342" font-size="10" fill="#4A5568">不依賴人類棋譜</text>
+  <text x="45" y="356" font-size="10" fill="#4A5568">數小時達超人類水準</text>
+
+  <rect x="48" y="375" width="145" height="20" rx="4" fill="#667EEA" opacity="0.15"/>
+  <text x="120" y="389" text-anchor="middle" font-size="9" font-weight="bold" fill="#5A67D8">純自我對弈、零外部資料</text>
+
+  <!-- Phase 2: AlphaStar -->
+  <rect x="260" y="102" width="180" height="300" rx="12" fill="url(#phase2)" opacity="0.08" stroke="#D4920E" stroke-width="1.5"/>
+  <rect x="260" y="102" width="180" height="40" rx="12" fill="url(#phase2)"/>
+  <rect x="260" y="130" width="180" height="12" fill="url(#phase2)"/>
+  <text x="350" y="127" text-anchor="middle" font-size="13" font-weight="bold" fill="white">AlphaStar</text>
+  <text x="350" y="162" text-anchor="middle" font-size="10" fill="#4A5568">Vinyals et al.</text>
+  <text x="350" y="178" text-anchor="middle" font-size="10" fill="#4A5568">Nature 2019</text>
+
+  <text x="275" y="210" font-size="10" font-weight="bold" fill="#2D3748">領域</text>
+  <text x="275" y="226" font-size="10" fill="#4A5568">即時策略遊戲</text>
+  <text x="275" y="240" font-size="10" fill="#4A5568">（StarCraft II）</text>
+
+  <text x="275" y="268" font-size="10" font-weight="bold" fill="#2D3748">方法</text>
+  <text x="275" y="284" font-size="10" fill="#4A5568">League Training</text>
+  <text x="275" y="298" font-size="10" fill="#4A5568">PFSP 多對手庫</text>
+
+  <text x="275" y="326" font-size="10" font-weight="bold" fill="#2D3748">關鍵突破</text>
+  <text x="275" y="342" font-size="10" fill="#4A5568">歷史版本庫抽樣對手</text>
+  <text x="275" y="356" font-size="10" fill="#4A5568">三種 Agent 類型分工</text>
+
+  <rect x="278" y="375" width="145" height="20" rx="4" fill="#F5A623" opacity="0.15"/>
+  <text x="350" y="389" text-anchor="middle" font-size="9" font-weight="bold" fill="#D4920E">多對手、動態匹配</text>
+
+  <!-- Phase 3: LLM Self-play -->
+  <rect x="490" y="102" width="210" height="300" rx="12" fill="url(#phase3)" opacity="0.08" stroke="#38A169" stroke-width="1.5"/>
+  <rect x="490" y="102" width="210" height="40" rx="12" fill="url(#phase3)"/>
+  <rect x="490" y="130" width="210" height="12" fill="url(#phase3)"/>
+  <text x="595" y="127" text-anchor="middle" font-size="13" font-weight="bold" fill="white">LLM Self-play</text>
+  <text x="595" y="162" text-anchor="middle" font-size="10" fill="#4A5568">Self-RedTeam, AZR, SPIRAL,</text>
+  <text x="595" y="178" text-anchor="middle" font-size="10" fill="#4A5568">MAE, R-Zero, SeRL (2025)</text>
+
+  <text x="505" y="210" font-size="10" font-weight="bold" fill="#2D3748">領域</text>
+  <text x="505" y="226" font-size="10" fill="#4A5568">數學推理、程式碼修復</text>
+  <text x="505" y="240" font-size="10" fill="#4A5568">LLM 安全性</text>
+
+  <text x="505" y="268" font-size="10" font-weight="bold" fill="#2D3748">方法</text>
+  <text x="505" y="284" font-size="10" fill="#4A5568">Proposer-Solver / Attacker-</text>
+  <text x="505" y="298" font-size="10" fill="#4A5568">Defender + RL/SFT + LoRA</text>
+
+  <text x="505" y="326" font-size="10" font-weight="bold" fill="#2D3748">關鍵突破</text>
+  <text x="505" y="342" font-size="10" fill="#4A5568">Hidden CoT、RAE 梯度穩定</text>
+  <text x="505" y="356" font-size="10" fill="#4A5568">Quality Filtering、Learnability</text>
+
+  <rect x="513" y="375" width="165" height="20" rx="4" fill="#48BB78" opacity="0.15"/>
+  <text x="595" y="389" text-anchor="middle" font-size="9" font-weight="bold" fill="#38A169">語言模型對抗、可驗證環境</text>
+
+  <!-- Phase 4: This Research -->
+  <rect x="730" y="102" width="200" height="300" rx="12" fill="url(#phase4)" opacity="0.08" stroke="#C53030" stroke-width="2" stroke-dasharray="none"/>
+  <rect x="730" y="102" width="200" height="40" rx="12" fill="url(#phase4)"/>
+  <rect x="730" y="130" width="200" height="12" fill="url(#phase4)"/>
+  <text x="830" y="127" text-anchor="middle" font-size="13" font-weight="bold" fill="white">本研究（首創）</text>
+  <text x="830" y="162" text-anchor="middle" font-size="10" fill="#4A5568">Adversarial Self-Evolving</text>
+  <text x="830" y="178" text-anchor="middle" font-size="10" fill="#4A5568">Visualization System</text>
+
+  <text x="745" y="210" font-size="10" font-weight="bold" fill="#2D3748">領域</text>
+  <text x="745" y="226" font-size="10" fill="#E53E3E" font-weight="bold">視覺化誤導偵測</text>
+  <text x="745" y="240" font-size="10" fill="#4A5568">（前所未有的應用）</text>
+
+  <text x="745" y="268" font-size="10" font-weight="bold" fill="#2D3748">方法</text>
+  <text x="745" y="284" font-size="10" fill="#4A5568">Red-Blue 對抗 + VLM</text>
+  <text x="745" y="298" font-size="10" fill="#4A5568">Vision Encoder LoRA 聯合微調</text>
+
+  <text x="745" y="326" font-size="10" font-weight="bold" fill="#2D3748">關鍵突破</text>
+  <text x="745" y="342" font-size="10" fill="#4A5568">多模態融合（影像+配置+資料）</text>
+  <text x="745" y="356" font-size="10" fill="#4A5568">上下文感知 + 28 種誤導分類</text>
+
+  <rect x="748" y="375" width="165" height="20" rx="4" fill="#E53E3E" opacity="0.15"/>
+  <text x="830" y="389" text-anchor="middle" font-size="9" font-weight="bold" fill="#C53030">多模態對抗、視覺化首創</text>
+
+  <!-- Star badge on Phase 4 -->
+  <circle cx="918" cy="114" r="14" fill="#E53E3E"/>
+  <text x="918" y="119" text-anchor="middle" font-size="11" font-weight="bold" fill="white">NEW</text>
+</svg>

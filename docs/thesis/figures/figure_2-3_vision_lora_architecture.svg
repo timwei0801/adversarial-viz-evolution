@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+    </marker>
+    <linearGradient id="visionGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#667EEA;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#764BA2;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="connGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#F5A623;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#E8890C;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="lmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4A90D9;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#2E6CB8;stop-opacity:1"/>
+    </linearGradient>
+    <linearGradient id="loraGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7ED321;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#5BA70D;stop-opacity:1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Figure 2-3  Qwen2.5-VL-7B Vision Encoder LoRA 聯合微調架構</text>
+
+  <!-- Left side: Model Architecture -->
+  <text x="220" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#555">模型架構</text>
+
+  <!-- Input Image -->
+  <rect x="30" y="80" width="120" height="50" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.5"/>
+  <text x="90" y="100" text-anchor="middle" font-size="11" fill="#333">圖表影像</text>
+  <text x="90" y="116" text-anchor="middle" font-size="10" fill="#777">Chart Image</text>
+
+  <!-- Input Text -->
+  <rect x="280" y="80" width="120" height="50" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.5"/>
+  <text x="340" y="100" text-anchor="middle" font-size="11" fill="#333">文字提示</text>
+  <text x="340" y="116" text-anchor="middle" font-size="10" fill="#777">Text Prompt</text>
+
+  <!-- Vision Encoder -->
+  <rect x="20" y="170" width="140" height="90" rx="10" fill="url(#visionGrad)" stroke="none"/>
+  <text x="90" y="198" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Vision Encoder</text>
+  <text x="90" y="215" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.85)">ViT / SigLIP</text>
+  <text x="90" y="232" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.85)">Attention Layers</text>
+  <text x="90" y="249" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.7)">（凍結原始權重）</text>
+
+  <!-- LoRA A - Vision -->
+  <rect x="170" y="185" width="70" height="55" rx="6" fill="url(#loraGrad)" stroke="none"/>
+  <text x="205" y="207" text-anchor="middle" font-size="10" font-weight="bold" fill="white">LoRA</text>
+  <text x="205" y="222" text-anchor="middle" font-size="9" fill="white">Vision</text>
+  <text x="205" y="235" text-anchor="middle" font-size="8" fill="rgba(255,255,255,0.85)">r=16, α=32</text>
+
+  <!-- Arrow: Image → Vision Encoder -->
+  <line x1="90" y1="130" x2="90" y2="168" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow: LoRA → Vision Encoder (bidirectional concept) -->
+  <line x1="170" y1="212" x2="162" y2="212" stroke="#5BA70D" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- Connector -->
+  <rect x="55" y="300" width="140" height="55" rx="10" fill="url(#connGrad)" stroke="none"/>
+  <text x="125" y="323" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Connector</text>
+  <text x="125" y="340" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.85)">MLP Projector</text>
+
+  <!-- Arrow: Vision Encoder → Connector -->
+  <line x1="90" y1="260" x2="115" y2="298" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Language Model -->
+  <rect x="130" y="395" width="180" height="100" rx="10" fill="url(#lmGrad)" stroke="none"/>
+  <text x="220" y="425" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Language Model</text>
+  <text x="220" y="445" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.85)">Qwen2.5-7B</text>
+  <text x="220" y="462" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.85)">QKV + FFN Layers</text>
+  <text x="220" y="479" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.7)">（凍結原始權重）</text>
+
+  <!-- LoRA B - Language -->
+  <rect x="320" y="410" width="70" height="55" rx="6" fill="url(#loraGrad)" stroke="none"/>
+  <text x="355" y="432" text-anchor="middle" font-size="10" font-weight="bold" fill="white">LoRA</text>
+  <text x="355" y="447" text-anchor="middle" font-size="9" fill="white">Language</text>
+  <text x="355" y="460" text-anchor="middle" font-size="8" fill="rgba(255,255,255,0.85)">r=16, α=32</text>
+
+  <!-- Arrow: Connector → LM -->
+  <line x1="125" y1="355" x2="195" y2="393" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow: Text → LM -->
+  <line x1="340" y1="130" x2="260" y2="393" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="6,3"/>
+
+  <!-- Arrow: LoRA → LM -->
+  <line x1="320" y1="437" x2="312" y2="437" stroke="#5BA70D" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- Divider -->
+  <line x1="440" y1="55" x2="440" y2="510" stroke="#ddd" stroke-width="1.5" stroke-dasharray="8,5"/>
+
+  <!-- Right side: vLLM Inference -->
+  <text x="670" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#555">vLLM 推論時適配器載入流程</text>
+
+  <!-- vLLM Server -->
+  <rect x="480" y="85" width="380" height="70" rx="10" fill="#f8f8f8" stroke="#4A90D9" stroke-width="2"/>
+  <text x="670" y="110" text-anchor="middle" font-size="12" font-weight="bold" fill="#4A90D9">vLLM Server</text>
+  <text x="670" y="130" text-anchor="middle" font-size="10" fill="#666">Qwen2.5-VL-7B-Instruct (Base Model)</text>
+  <text x="670" y="145" text-anchor="middle" font-size="9" fill="#999">--enable-tower-connector-lora</text>
+
+  <!-- Arrow down -->
+  <line x1="670" y1="155" x2="670" y2="185" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Adapter Manager -->
+  <rect x="520" y="187" width="300" height="45" rx="8" fill="#E8F4FD" stroke="#4A90D9" stroke-width="1.5"/>
+  <text x="670" y="215" text-anchor="middle" font-size="11" font-weight="bold" fill="#2E6CB8">LoRA Adapter Manager（動態載入/卸載）</text>
+
+  <!-- Two adapter boxes -->
+  <!-- Red Agent LoRA -->
+  <rect x="500" y="265" width="150" height="80" rx="8" fill="#FFF0F0" stroke="#E74C3C" stroke-width="1.5"/>
+  <text x="575" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="#E74C3C">Red Agent LoRA</text>
+  <text x="575" y="308" text-anchor="middle" font-size="9" fill="#666">Vision LoRA + LM LoRA</text>
+  <text x="575" y="323" text-anchor="middle" font-size="9" fill="#999">adapter: red_epoch_N</text>
+  <text x="575" y="338" text-anchor="middle" font-size="9" fill="#999">用途：生成誤導圖表</text>
+
+  <!-- Blue Agent LoRA -->
+  <rect x="690" y="265" width="150" height="80" rx="8" fill="#F0F0FF" stroke="#4A90D9" stroke-width="1.5"/>
+  <text x="765" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A90D9">Blue Agent LoRA</text>
+  <text x="765" y="308" text-anchor="middle" font-size="9" fill="#666">Vision LoRA + LM LoRA</text>
+  <text x="765" y="323" text-anchor="middle" font-size="9" fill="#999">adapter: blue_epoch_N</text>
+  <text x="765" y="338" text-anchor="middle" font-size="9" fill="#999">用途：偵測誤導圖表</text>
+
+  <!-- Arrows from manager to adapters -->
+  <line x1="620" y1="232" x2="575" y2="263" stroke="#333" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="720" y1="232" x2="765" y2="263" stroke="#333" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Training Loop -->
+  <rect x="500" y="380" width="340" height="120" rx="10" fill="#FFFDE8" stroke="#F5A623" stroke-width="1.5"/>
+  <text x="670" y="402" text-anchor="middle" font-size="11" font-weight="bold" fill="#E8890C">對抗訓練迴圈</text>
+
+  <!-- Training steps -->
+  <text x="520" y="425" font-size="10" fill="#555">1. Red Agent 生成誤導圖表（使用 Red LoRA 推論）</text>
+  <text x="520" y="445" font-size="10" fill="#555">2. Blue Agent 偵測誤導（使用 Blue LoRA 推論）</text>
+  <text x="520" y="465" font-size="10" fill="#555">3. 收集 SFT 資料（成功/失敗 episode）</text>
+  <text x="520" y="485" font-size="10" fill="#555">4. Unsloth 微調 LoRA → 更新 adapter → 重載 vLLM</text>
+
+  <!-- Arrows from adapters to training loop -->
+  <line x1="575" y1="345" x2="600" y2="378" stroke="#E74C3C" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="765" y1="345" x2="740" y2="378" stroke="#4A90D9" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect x="20" y="502" width="12" height="12" rx="2" fill="url(#loraGrad)"/>
+  <text x="38" y="511" font-size="10" fill="#555">LoRA 適配器（可訓練參數）</text>
+  <line x1="170" y1="507" x2="195" y2="507" stroke="#5BA70D" stroke-width="2" stroke-dasharray="4,3"/>
+  <text x="200" y="511" font-size="10" fill="#555">LoRA 注入</text>
+  <line x1="260" y1="507" x2="285" y2="507" stroke="#333" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="292" y="511" font-size="10" fill="#555">文字輸入流</text>
+</svg>

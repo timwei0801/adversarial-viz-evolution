@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 680" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+    <marker id="arrR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#C53030"/>
+    </marker>
+    <marker id="arrGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#A0AEC0"/>
+    </marker>
+  </defs>
+
+  <text x="440" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">圖 3-3　Red Agent 誤導生成流程</text>
+
+  <!-- ── Input ── -->
+  <rect x="300" y="45" width="280" height="45" rx="8" fill="#F7FAFC" stroke="#A0AEC0" stroke-width="1.5"/>
+  <text x="440" y="65" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A5568">輸入</text>
+  <text x="440" y="80" text-anchor="middle" font-size="9" fill="#718096">原始資料 + 基礎 ChartConfig + 課程級別</text>
+
+  <line x1="440" y1="90" x2="440" y2="115" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── Step 1: Attack Surface Analysis ── -->
+  <rect x="270" y="117" width="340" height="50" rx="10" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <text x="440" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#C53030">Step 1：攻擊面分析</text>
+  <text x="440" y="156" text-anchor="middle" font-size="9" fill="#718096">分析 8 類弱點：軸 / 編碼 / 類型 / 縮放 / 資料 / 設計 / 認知 / 統計</text>
+
+  <line x1="440" y1="167" x2="440" y2="192" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── Step 2: Strategy Selection ── -->
+  <rect x="270" y="194" width="340" height="45" rx="10" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <text x="440" y="214" text-anchor="middle" font-size="11" font-weight="bold" fill="#C53030">Step 2：策略選擇</text>
+  <text x="440" y="230" text-anchor="middle" font-size="9" fill="#718096">根據訓練階段選擇策略模式</text>
+
+  <!-- ── T-shaped branching: vertical down, then horizontal split ── -->
+  <!-- Vertical trunk -->
+  <line x1="440" y1="239" x2="440" y2="260" stroke="#C53030" stroke-width="1.5"/>
+  <!-- Horizontal bar -->
+  <line x1="130" y1="260" x2="750" y2="260" stroke="#C53030" stroke-width="1.5"/>
+  <!-- Three vertical drops -->
+  <line x1="130" y1="260" x2="130" y2="282" stroke="#C53030" stroke-width="1.5" marker-end="url(#arrR)"/>
+  <line x1="440" y1="260" x2="440" y2="282" stroke="#C53030" stroke-width="1.5" marker-end="url(#arrR)"/>
+  <line x1="750" y1="260" x2="750" y2="282" stroke="#C53030" stroke-width="1.5" marker-end="url(#arrR)"/>
+
+  <!-- ── Branch A: Rule-based ── -->
+  <rect x="30" y="284" width="200" height="100" rx="8" fill="#FED7D7" stroke="#E53E3E" stroke-width="1.2"/>
+  <text x="130" y="306" text-anchor="middle" font-size="10" font-weight="bold" fill="#9B2C2C">規則式選擇</text>
+  <text x="130" y="324" text-anchor="middle" font-size="9" fill="#718096">確定性規則匹配</text>
+  <text x="130" y="340" text-anchor="middle" font-size="9" fill="#718096">圖表類型 → 適用策略</text>
+  <text x="130" y="370" text-anchor="middle" font-size="8" fill="#A0AEC0">訓練初期 / 冷啟動</text>
+
+  <!-- ── Branch B: UCB1 Bandit (main) ── -->
+  <rect x="280" y="284" width="320" height="100" rx="8" fill="#FED7D7" stroke="#E53E3E" stroke-width="1.8"/>
+  <text x="440" y="306" text-anchor="middle" font-size="10" font-weight="bold" fill="#9B2C2C">UCB1 Bandit 選擇（主要模式）</text>
+
+  <!-- UCB1 formula -->
+  <rect x="300" y="316" width="280" height="26" rx="5" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <text x="440" y="334" text-anchor="middle" font-size="10" fill="#C53030" font-style="italic">score(i) = x&#772;&#7522; + c &#183; &#8730;(ln N / n&#7522;)</text>
+
+  <!-- Combo decision -->
+  <rect x="300" y="350" width="130" height="24" rx="5" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <text x="365" y="366" text-anchor="middle" font-size="8" fill="#C53030">單一策略</text>
+
+  <rect x="450" y="350" width="130" height="24" rx="5" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <text x="515" y="366" text-anchor="middle" font-size="8" fill="#C53030">組合策略（2-3 種）</text>
+
+  <!-- ── Branch C: Freeform ── -->
+  <rect x="650" y="284" width="200" height="100" rx="8" fill="#FED7D7" stroke="#E53E3E" stroke-width="1.2"/>
+  <text x="750" y="306" text-anchor="middle" font-size="10" font-weight="bold" fill="#9B2C2C">Freeform 自由操縱</text>
+  <text x="750" y="324" text-anchor="middle" font-size="9" fill="#718096">LLM 提出任意配置修改</text>
+  <text x="750" y="340" text-anchor="middle" font-size="9" fill="#718096">白名單驗證 + 新穎性分類</text>
+  <text x="750" y="370" text-anchor="middle" font-size="8" fill="#A0AEC0">探索預定義類型之外的攻擊</text>
+
+  <!-- Combo probability note (below UCB1) -->
+  <text x="440" y="400" text-anchor="middle" font-size="8" fill="#A0AEC0">組合機率隨課程級別遞增：L1=10% → L5=50%</text>
+
+  <!-- ── Converge: T-shaped merge ── -->
+  <!-- Three vertical lines down to horizontal bar -->
+  <line x1="130" y1="384" x2="130" y2="415" stroke="#555" stroke-width="1.2"/>
+  <line x1="440" y1="384" x2="440" y2="415" stroke="#555" stroke-width="1.2"/>
+  <line x1="750" y1="384" x2="750" y2="415" stroke="#555" stroke-width="1.2"/>
+  <!-- Horizontal bar -->
+  <line x1="130" y1="415" x2="750" y2="415" stroke="#555" stroke-width="1.2"/>
+  <!-- Single vertical drop -->
+  <line x1="440" y1="415" x2="440" y2="440" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- ── Step 3: Manipulator Execution ── -->
+  <rect x="270" y="442" width="340" height="50" rx="10" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <text x="440" y="464" text-anchor="middle" font-size="11" font-weight="bold" fill="#C53030">Step 3：Manipulator 執行</text>
+  <text x="440" y="480" text-anchor="middle" font-size="9" fill="#718096">對 ChartConfig 施加配置修改（17 種實作）</text>
+
+  <line x1="440" y1="492" x2="440" y2="520" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── Step 4: Validation ── -->
+  <rect x="300" y="522" width="280" height="40" rx="8" fill="#FFFFF0" stroke="#D69E2E" stroke-width="1.2"/>
+  <text x="440" y="540" text-anchor="middle" font-size="10" font-weight="bold" fill="#B7791F">Step 4：渲染驗證</text>
+  <text x="440" y="554" text-anchor="middle" font-size="9" fill="#718096">ChartConfig → Matplotlib → PNG</text>
+
+  <line x1="440" y1="562" x2="440" y2="590" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ── Output ── -->
+  <rect x="300" y="592" width="280" height="35" rx="8" fill="#FED7D7" stroke="#C53030" stroke-width="1.5"/>
+  <text x="440" y="614" text-anchor="middle" font-size="11" font-weight="bold" fill="#9B2C2C">輸出：MisleadingChart</text>
+
+  <!-- ── Side annotations (right side, aligned) ── -->
+  <!-- Diversity tracking -->
+  <rect x="660" y="445" width="185" height="44" rx="6" fill="#F7FAFC" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="752" y="463" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">多樣性追蹤</text>
+  <text x="752" y="478" text-anchor="middle" font-size="8" fill="#718096">策略使用熵 → 多樣性獎勵</text>
+  <line x1="610" y1="462" x2="658" y2="462" stroke="#A0AEC0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrGray)"/>
+
+  <!-- Combo validation -->
+  <rect x="660" y="500" width="185" height="44" rx="6" fill="#F7FAFC" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="752" y="518" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">組合驗證</text>
+  <text x="752" y="533" text-anchor="middle" font-size="8" fill="#718096">協同矩陣 + 衝突對檢查</text>
+  <line x1="610" y1="522" x2="658" y2="522" stroke="#A0AEC0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrGray)"/>
+
+  <!-- ── Legend ── -->
+  <text x="40" y="660" font-size="8" fill="#A0AEC0">註：三種模式為漸進式升級，非平行選擇。訓練初期以規則式為主，累積統計資料後切換至 Bandit，高級別時啟用 Freeform 探索。</text>
+</svg>

@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 920" font-family="'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+    <marker id="arrRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#C53030"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2B6CB0"/>
+    </marker>
+    <marker id="arrGreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#276749"/>
+    </marker>
+    <marker id="arrGold" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#B7791F"/>
+    </marker>
+  </defs>
+
+  <!-- ============================================================ -->
+  <!--                     TITLE                                     -->
+  <!-- ============================================================ -->
+  <text x="440" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">
+    圖 3-1　對抗式自進化視覺化系統整體架構
+  </text>
+
+  <!-- ============================================================ -->
+  <!--           PHASE 1 : Red-Blue Adversarial Training             -->
+  <!-- ============================================================ -->
+  <rect x="30" y="50" width="820" height="540" rx="14" fill="none" stroke="#71d3e6" stroke-width="1.8" stroke-dasharray="8,4"/>
+  <rect x="30" y="50" width="210" height="28" rx="8" fill="#71d3e6"/>
+  <text x="135" y="69" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Phase 1：紅藍對抗訓練</text>
+
+  <!-- ── Row 1 : Data Source + Curriculum ── -->
+  <rect x="140" y="100" width="150" height="48" rx="8" fill="#F7FAFC" stroke="#A0AEC0" stroke-width="1.4"/>
+  <text x="215" y="121" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A5568">資料來源</text>
+  <text x="215" y="137" text-anchor="middle" font-size="9" fill="#718096">Dataset + Base Chart</text>
+
+  <rect x="590" y="100" width="150" height="48" rx="8" fill="#F5F0FF" stroke="#805AD5" stroke-width="1.4"/>
+  <text x="665" y="121" text-anchor="middle" font-size="11" font-weight="bold" fill="#6B46C1">課程排程器</text>
+  <text x="665" y="137" text-anchor="middle" font-size="9" fill="#805AD5">5 級自適應 Curriculum</text>
+
+  <!-- Arrow: Data → Red Agent -->
+  <line x1="215" y1="148" x2="215" y2="188" stroke="#555" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- Arrow: Curriculum → Red Agent -->
+  <line x1="665" y1="148" x2="665" y2="188" stroke="#805AD5" stroke-width="1.4" marker-end="url(#arr)"/>
+  <text x="690" y="173" font-size="8" fill="#805AD5">難度控制</text>
+
+  <!-- ── Row 2 : Red Agent  |  Blue Agent ── -->
+  <!-- Red Agent box -->
+  <rect x="60" y="190" width="340" height="175" rx="10" fill="#FFF5F5" stroke="#C53030" stroke-width="1.6"/>
+  <rect x="60" y="190" width="340" height="30" rx="10" fill="#E53E3E"/>
+  <rect x="60" y="210" width="340" height="10" fill="#E53E3E"/>
+  <text x="230" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Red Agent（攻擊方）</text>
+
+  <rect x="80" y="232" width="140" height="26" rx="5" fill="white" stroke="#E53E3E" stroke-width="1"/>
+  <text x="150" y="249" text-anchor="middle" font-size="9" fill="#C53030">攻擊面分析（8 類弱點）</text>
+
+  <rect x="240" y="232" width="140" height="26" rx="5" fill="white" stroke="#E53E3E" stroke-width="1"/>
+  <text x="310" y="249" text-anchor="middle" font-size="9" fill="#C53030">UCB1 Bandit 策略選擇</text>
+
+  <rect x="80" y="268" width="140" height="26" rx="5" fill="white" stroke="#E53E3E" stroke-width="1"/>
+  <text x="150" y="285" text-anchor="middle" font-size="9" fill="#C53030">策略組合 + Freeform</text>
+
+  <rect x="240" y="268" width="140" height="26" rx="5" fill="white" stroke="#E53E3E" stroke-width="1"/>
+  <text x="310" y="285" text-anchor="middle" font-size="9" fill="#C53030">Manipulator 執行</text>
+
+  <rect x="120" y="310" width="220" height="26" rx="5" fill="#FED7D7" stroke="#C53030" stroke-width="1"/>
+  <text x="230" y="327" text-anchor="middle" font-size="9" font-weight="bold" fill="#9B2C2C">輸出：MisleadingChart 配置</text>
+
+  <!-- Blue Agent box -->
+  <rect x="480" y="190" width="340" height="175" rx="10" fill="#EBF8FF" stroke="#2B6CB0" stroke-width="1.6"/>
+  <rect x="480" y="190" width="340" height="30" rx="10" fill="#3182CE"/>
+  <rect x="480" y="210" width="340" height="10" fill="#3182CE"/>
+  <text x="650" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Blue Agent（防禦方）</text>
+
+  <rect x="500" y="232" width="140" height="26" rx="5" fill="white" stroke="#3182CE" stroke-width="1"/>
+  <text x="570" y="249" text-anchor="middle" font-size="9" fill="#2B6CB0">視覺分析（黑盒）</text>
+
+  <rect x="660" y="232" width="140" height="26" rx="5" fill="white" stroke="#3182CE" stroke-width="1"/>
+  <text x="730" y="249" text-anchor="middle" font-size="9" fill="#2B6CB0">配置分析（灰盒）</text>
+
+  <rect x="500" y="268" width="140" height="26" rx="5" fill="white" stroke="#3182CE" stroke-width="1"/>
+  <text x="570" y="285" text-anchor="middle" font-size="9" fill="#2B6CB0">資料一致性分析（白盒）</text>
+
+  <rect x="660" y="268" width="140" height="26" rx="5" fill="white" stroke="#3182CE" stroke-width="1"/>
+  <text x="730" y="285" text-anchor="middle" font-size="9" fill="#2B6CB0">未知模式偵測</text>
+
+  <rect x="540" y="310" width="220" height="26" rx="5" fill="#BEE3F8" stroke="#2B6CB0" stroke-width="1"/>
+  <text x="650" y="327" text-anchor="middle" font-size="9" font-weight="bold" fill="#2A4365">多模態融合 + LLM 推理</text>
+
+  <!-- ── Row 3 : Render Engine (bridge between Red → Blue) ── -->
+  <rect x="340" y="395" width="200" height="44" rx="8" fill="#FFFAF0" stroke="#DD6B20" stroke-width="1.4"/>
+  <text x="440" y="414" text-anchor="middle" font-size="11" font-weight="bold" fill="#C05621">渲染引擎</text>
+  <text x="440" y="430" text-anchor="middle" font-size="9" fill="#975A16">ChartConfig → PNG Image</text>
+
+  <!-- Arrow: Red → Render -->
+  <line x1="230" y1="365" x2="230" y2="410" stroke="#C53030" stroke-width="1.4"/>
+  <line x1="230" y1="410" x2="338" y2="410" stroke="#C53030" stroke-width="1.4" marker-end="url(#arrRed)"/>
+  <text x="275" y="403" font-size="8" fill="#C53030">誤導圖表配置</text>
+
+  <!-- Arrow: Render → Blue -->
+  <line x1="540" y1="417" x2="650" y2="417" stroke="#555" stroke-width="1.4"/>
+  <line x1="650" y1="417" x2="650" y2="367" stroke="#555" stroke-width="1.4" marker-end="url(#arr)"/>
+  <text x="590" y="410" font-size="8" fill="#555">影像+配置+資料</text>
+
+  <!-- ── Row 4 : Reward & Learning ── -->
+  <rect x="160" y="470" width="560" height="100" rx="10" fill="#FFFFF0" stroke="#D69E2E" stroke-width="1.5"/>
+  <text x="440" y="492" text-anchor="middle" font-size="12" font-weight="bold" fill="#B7791F">獎勵計算與學習更新</text>
+
+  <rect x="180" y="505" width="105" height="28" rx="5" fill="#FEFCBF" stroke="#D69E2E" stroke-width="1"/>
+  <text x="232" y="523" text-anchor="middle" font-size="9" fill="#975A16">獎勵計算</text>
+
+  <rect x="298" y="505" width="105" height="28" rx="5" fill="#FEFCBF" stroke="#D69E2E" stroke-width="1"/>
+  <text x="350" y="523" text-anchor="middle" font-size="9" fill="#975A16">Episode 收集</text>
+
+  <rect x="416" y="505" width="105" height="28" rx="5" fill="#FEFCBF" stroke="#D69E2E" stroke-width="1"/>
+  <text x="468" y="523" text-anchor="middle" font-size="9" fill="#975A16">品質過濾</text>
+
+  <rect x="534" y="505" width="105" height="28" rx="5" fill="#FEFCBF" stroke="#D69E2E" stroke-width="1"/>
+  <text x="586" y="523" text-anchor="middle" font-size="9" fill="#975A16">LoRA 微調排程</text>
+
+  <rect x="652" y="505" width="50" height="28" rx="5" fill="#FEFCBF" stroke="#D69E2E" stroke-width="1"/>
+  <text x="677" y="523" text-anchor="middle" font-size="8" fill="#975A16">Ref Pool</text>
+
+  <!-- Arrow: Blue result → Reward -->
+  <line x1="650" y1="367" x2="650" y2="367" stroke="none"/><!-- placeholder -->
+  <line x1="440" y1="439" x2="440" y2="468" stroke="#B7791F" stroke-width="1.4" marker-end="url(#arrGold)"/>
+
+  <!-- Dashed feedback: Reward → Red (left side) -->
+  <line x1="230" y1="470" x2="230" y2="367" stroke="#C53030" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#arrRed)"/>
+  <text x="195" y="430" font-size="8" fill="#C53030">Red 更新</text>
+
+  <!-- Dashed feedback: Reward → Blue (right side) -->
+  <line x1="650" y1="470" x2="650" y2="442" stroke="#2B6CB0" stroke-width="1.3" stroke-dasharray="5,3"/>
+  <!-- already connects up; add label -->
+  <text x="675" y="460" font-size="8" fill="#2B6CB0">Blue 更新</text>
+
+  <!-- ============================================================ -->
+  <!--                 TRANSITION ARROW                              -->
+  <!-- ============================================================ -->
+  <line x1="440" y1="595" x2="440" y2="630" stroke="#276749" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+  <rect x="355" y="600" width="170" height="22" rx="6" fill="#C6F6D5" stroke="#38A169" stroke-width="1"/>
+  <text x="440" y="615" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">Evolved Blue Agent 進化</text>
+
+  <!-- ============================================================ -->
+  <!--           PHASE 2 : Self-Evolving Generation                  -->
+  <!-- ============================================================ -->
+  <rect x="30" y="635" width="820" height="172" rx="14" fill="none" stroke="#276749" stroke-width="1.8" stroke-dasharray="8,4"/>
+  <rect x="30" y="635" width="210" height="28" rx="8" fill="#38A169"/>
+  <text x="135" y="654" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Phase 2：自進化生成</text>
+
+  <!-- Evolved Critic -->
+  <rect x="70" y="680" width="220" height="52" rx="8" fill="#EBF8FF" stroke="#2B6CB0" stroke-width="1.4"/>
+  <text x="180" y="702" text-anchor="middle" font-size="11" font-weight="bold" fill="#2B6CB0">Evolved Critic</text>
+  <text x="180" y="720" text-anchor="middle" font-size="9" fill="#718096">Phase 1 訓練產出的 Blue Agent</text>
+
+  <!-- Generator -->
+  <rect x="360" y="680" width="220" height="52" rx="8" fill="#F0FFF4" stroke="#38A169" stroke-width="1.4"/>
+  <text x="470" y="702" text-anchor="middle" font-size="11" font-weight="bold" fill="#276749">Generator Agent</text>
+  <text x="470" y="720" text-anchor="middle" font-size="9" fill="#718096">資料分析 → 圖表推薦 → 生成</text>
+
+  <!-- Output -->
+  <rect x="645" y="680" width="180" height="52" rx="8" fill="#38A169" stroke="none"/>
+  <text x="735" y="702" text-anchor="middle" font-size="11" font-weight="bold" fill="white">高品質視覺化</text>
+  <text x="735" y="720" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.85)">無誤導、專業、可解釋</text>
+
+  <!-- Arrow: Generator → Output -->
+  <line x1="580" y1="706" x2="643" y2="706" stroke="#276749" stroke-width="1.4" marker-end="url(#arrGreen)"/>
+  <text x="610" y="698" font-size="8" fill="#276749">達標</text>
+
+  <!-- Self-evolution loop: Critic ↔ Generator -->
+  <!-- Generator → Critic (top arc: candidate) -->
+  <line x1="410" y1="680" x2="410" y2="670" stroke="#276749" stroke-width="1.2"/>
+  <line x1="410" y1="670" x2="240" y2="670" stroke="#276749" stroke-width="1.2"/>
+  <line x1="240" y1="670" x2="240" y2="678" stroke="#276749" stroke-width="1.2" marker-end="url(#arrGreen)"/>
+  <text x="325" y="666" text-anchor="middle" font-size="8" fill="#276749">候選圖表送審</text>
+
+  <!-- Critic → Generator (bottom arc: feedback) -->
+  <line x1="290" y1="732" x2="290" y2="745" stroke="#2B6CB0" stroke-width="1.2"/>
+  <line x1="290" y1="745" x2="420" y2="745" stroke="#2B6CB0" stroke-width="1.2"/>
+  <line x1="420" y1="745" x2="420" y2="734" stroke="#2B6CB0" stroke-width="1.2" marker-end="url(#arrBlue)"/>
+  <text x="355" y="756" text-anchor="middle" font-size="8" fill="#2B6CB0">評分回饋與修正建議</text>
+
+  <!-- Six dimensions label -->
+  <text x="470" y="780" text-anchor="middle" font-size="8" fill="#718096">六維度：無誤導性 | 圖表類型適配度 | 視覺清晰度 | 資料墨水比 | 美學性 | 無障礙性</text>
+
+  <!-- ============================================================ -->
+  <!--                INFRASTRUCTURE LAYER                           -->
+  <!-- ============================================================ -->
+  <rect x="30" y="825" width="820" height="80" rx="10" fill="#F7FAFC" stroke="#A0AEC0" stroke-width="1.4"/>
+  <text x="440" y="847" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A5568">基礎設施層</text>
+
+  <rect x="55" y="858" width="140" height="36" rx="6" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="125" y="874" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">Qwen2.5-VL-7B</text>
+  <text x="125" y="888" text-anchor="middle" font-size="8" fill="#A0AEC0">基礎多模態模型</text>
+
+  <rect x="215" y="858" width="130" height="36" rx="6" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="280" y="874" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">vLLM 推論框架</text>
+  <text x="280" y="888" text-anchor="middle" font-size="8" fill="#A0AEC0">Tower LoRA 支援</text>
+
+  <rect x="365" y="858" width="130" height="36" rx="6" fill="#F0FFF4" stroke="#48BB78" stroke-width="1"/>
+  <text x="430" y="874" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">LoRA 適配器</text>
+  <text x="430" y="888" text-anchor="middle" font-size="8" fill="#A0AEC0">Red / Blue 各自演化</text>
+
+  <rect x="515" y="858" width="130" height="36" rx="6" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="580" y="874" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">Unsloth 微調</text>
+  <text x="580" y="888" text-anchor="middle" font-size="8" fill="#A0AEC0">Vision Encoder LoRA</text>
+
+  <rect x="665" y="858" width="160" height="36" rx="6" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="1"/>
+  <text x="745" y="874" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">Matplotlib 渲染引擎</text>
+  <text x="745" y="888" text-anchor="middle" font-size="8" fill="#A0AEC0">可驗證環境 Config→PNG</text>
+</svg>
