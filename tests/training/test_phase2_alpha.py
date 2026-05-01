@@ -27,7 +27,7 @@ from src.training.reward import RewardCalculator
 # Fixtures
 # ---------------------------------------------------------------------------
 
-PYTHON = "/Users/weiqihong/miniconda3/envs/adviz/bin/python"
+PYTHON = sys.executable
 ALPHA_SCRIPT = str(
     Path(__file__).parent.parent.parent / "experiments" / "phase2_alpha.py"
 )

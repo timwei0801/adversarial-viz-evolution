@@ -301,9 +301,9 @@ def _load_blue_agent(config: Phase2Config) -> Optional[Any]:
 
     try:
         from src.agents.blue_agent.agent import BlueAgent, BlueAgentConfig
-        from src.llm.vllm_client import SyncVLLMClient
+        from src.llm.vllm_client import VLLMClientSync
 
-        vllm_client = SyncVLLMClient(
+        vllm_client = VLLMClientSync(
             base_url="http://localhost:8001",
             model="Qwen/Qwen2.5-VL-7B-Instruct",
         )
