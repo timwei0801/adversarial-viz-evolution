@@ -2,7 +2,7 @@
 
 **Date**: 2026-05-01
 **Branch**: `feature/vl7b-adversarial`
-**Estimated duration**: ~18-22 hours on RTX Pro 6000 96GB
+**Estimated duration**: ~18-22 hours on RTX 6000 Ada 49GB (GPU 1)
 **v5 hypothesis**: 12x SFT scale + strict anti-attractor rules can finally break
 the `baseline+color+truncated` attractor that survived 8 prior runs.
 
@@ -11,7 +11,9 @@ the `baseline+color+truncated` attractor that survived 8 prior runs.
 ## Copy-paste prompt for Server Claude Code
 
 ```
-你是運行在 GPU server 上的 Claude Code。本機有 RTX Pro 6000 96GB (GPU 1)。
+你是運行在 GPU server 上的 Claude Code。本機有 RTX 6000 Ada 49GB (GPU 1)。
+注意：v5 訓練要跑在 GPU 1 (49GB)，不是 GPU 0。yaml 已寫死 gpu_id: "1"。
+49GB 對 Qwen2.5-VL-7B + LoRA 足夠（v1-v4 都在這跑過）。
 
 ## 任務
 跑 exp6sysopt v5 seed 42 的對抗訓練（30 epochs，~18-22 小時）。
