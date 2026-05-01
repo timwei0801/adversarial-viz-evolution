@@ -1,0 +1,6 @@
+blue_checkpoint_path: "outputs/exp6sysopt_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v4"
+blue_adapter_name: "blue-v4"
+test_dataset_path: "src/data/phase2_test_datasets.jsonl"
+max_refinement_iterations: 3
+output_dir: "outputs/phase2/alpha_v4critic"
+smoke_test: false
