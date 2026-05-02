@@ -98,23 +98,43 @@ wc -l data/red_agent_coldstart_sft_v5.jsonl
 ```
 預期 ~350 行（v5 已驗證過、不需重檢）。如果不存在，停下來確認。
 
-### Step 5: Dry-run（2-5 分鐘，最重要的 reward 驗證）
+### Step 5: Config-only 驗證（30 秒，**不要用 --dry-run**）
+
+⚠️ 警告：`--dry-run` flag 不是 quick config check。它會跑真的 25 epochs +
+LoRA cold-start + vLLM restart，要好幾小時。改用純 in-process 驗證：
+
 ```bash
-$PY experiments/exp5_vl7b_adversarial.py \
-    --config experiments/configs/exp6sysopt_v6e_vl7b_adversarial.yaml \
-    --dry-run 2>&1 | tee /tmp/v6e_dryrun.log | tail -50
+$PY -c "
+import yaml
+from experiments.exp5_vl7b_adversarial import create_trainer_config
+
+with open('experiments/configs/exp6sysopt_v6e_vl7b_adversarial.yaml') as f:
+    cfg = yaml.safe_load(f)
+
+tc = create_trainer_config(cfg)
+
+# v6e 三個新欄位必須正確
+assert tc.red_empirical_success_weight == 0.15, f'BAD weight: {tc.red_empirical_success_weight}'
+assert tc.red_empirical_success_window == 100, f'BAD window: {tc.red_empirical_success_window}'
+assert tc.red_empirical_success_cold_start == 5, f'BAD cold_start: {tc.red_empirical_success_cold_start}'
+
+# v5 既有 learnability v2 防回歸
+assert tc.red_learnability_v2 is True, f'BAD v2 flag: {tc.red_learnability_v2}'
+assert tc.red_learnability_detection_threshold == 0.4, f'BAD threshold: {tc.red_learnability_detection_threshold}'
+
+# 訓練 epochs 是 yaml 真實值（不是 dry-run 縮減值）
+assert tc.phase1_epochs == 30, f'BAD epochs: {tc.phase1_epochs}'
+
+print('OK: all v6e + v5 critical fields wired correctly')
+"
 ```
 
-關鍵驗證（在輸出裡找）：
-1. **載入 v6e config**：`exp6sysopt_v6e_vl7b_adversarial`
-2. **reward weights 含 empirical_success=0.15**：在 trainer init log 應看到
-   `red_empirical_success_weight=0.15`、`red_empirical_success_window=100`、`red_empirical_success_cold_start=5`
-3. **output_dir = outputs/exp6sysopt_v6e_vl7b_adversarial/**
-4. **num_epochs = 30**
-5. **載入 350 條 SFT samples**
+預期：所有 assert 通過，最後印 OK。如果任何 assert fail，**停下來貼錯誤訊息**，
+不要進 Step 6。這個檢查純 Python，不啟 vLLM、不燒 GPU、不跑訓練，
+30 秒內結束。
 
-如果 dry-run 跑不完或 reward 維度看起來不對（沒看到 empirical_success），
-**停下來貼 /tmp/v6e_dryrun.log 給使用者**，不要進 Step 6。
+如果發現 launcher 沒讀某個 yaml field（assert fail），這代表 v6e yaml
+的設定形同虛設，**必須在 launcher 補 wiring 後再跑**，不要硬上訓練。
 
 ### Step 6: 開始全量訓練
 ```bash
