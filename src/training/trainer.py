@@ -120,6 +120,18 @@ class TrainerConfig:
     red_learnability_v2: bool = False
     red_learnability_detection_threshold: float = 0.5
 
+    # exp6sysopt-followup B: empirical-success-aware reward (R_empirical_success).
+    # Motivation: audit shows attacker history contains combos with 33% success rate
+    # (cherry+color) that Red ignores in favour of the 5.3%-success attractor
+    # (baseline+color+truncated). This reward signals the observed per-combo
+    # success rate from recent episode history, guiding Red to prefer combos
+    # that actually evade Blue. weight=0 disables entirely — backwards
+    # compatible with all prior runs (exp5, 5b, 5c, 5d, 5d2, 5e, exp6sysopt v1-v5).
+    # Ref: OpenAI "Diverse and Effective Red Teaming" (arXiv:2412.18693).
+    red_empirical_success_weight: float = 0.0
+    red_empirical_success_window: int = 100  # rolling history window per combo
+    red_empirical_success_cold_start: int = 5  # min obs before using actual rate
+
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
@@ -493,6 +505,19 @@ class AdversarialTrainer:
             maxlen=max(1, self.config.red_combo_penalty_window)
         )
 
+        # exp6sysopt-followup B: per-combo empirical success history.
+        # Maps combo_key (sorted tuple of misleader_type strings) → deque of
+        # 0/1 outcomes (1 = rendered AND not detected by Blue).
+        # Only allocated when the weight is enabled; otherwise None, so prior
+        # runs that never set the field pay no memory or CPU cost.
+        if getattr(self.config, "red_empirical_success_weight", 0.0) > 0.0:
+            from collections import defaultdict
+            self._combo_success_history: Optional[Any] = defaultdict(
+                lambda: deque(maxlen=max(1, self.config.red_empirical_success_window))
+            )
+        else:
+            self._combo_success_history = None
+
         # Setup directories
         self._setup_directories()
 
@@ -693,6 +718,7 @@ class AdversarialTrainer:
             "red_reward_severity": [],
             "red_reward_diversity": [],
             "red_reward_combo_penalty": [],  # exp5d
+            "red_reward_empirical_success": [],  # exp6sysopt-followup B
             # exp5b diversity monitoring (combo collapse detector)
             "combo_top1_share": [],
             "combo_entropy": [],
@@ -740,6 +766,9 @@ class AdversarialTrainer:
             results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
             results["red_reward_combo_penalty"].append(
                 epoch_results.get("red_reward_combo_penalty", 0)
+            )
+            results["red_reward_empirical_success"].append(
+                epoch_results.get("red_reward_empirical_success", 0)
             )
             # exp5b diversity monitoring
             results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
@@ -814,11 +843,18 @@ class AdversarialTrainer:
                     wandb_metrics["phase1/red_reward_combo_penalty"] = epoch_results.get(
                         "red_reward_combo_penalty", 0
                     )
+                    wandb_metrics["phase1/red_reward_empirical_success"] = epoch_results.get(
+                        "red_reward_empirical_success", 0
+                    )
                     rw = epoch_results.get("reward_weights", {})
                     wandb_metrics["phase1/reward_weight_validity"] = rw.get("validity", 0)
                     wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
                     wandb_metrics["phase1/reward_weight_severity"] = rw.get("severity", 0)
                     wandb_metrics["phase1/reward_weight_diversity"] = rw.get("diversity", 0)
+                    wandb_metrics["phase1/reward_weight_combo_penalty"] = rw.get("combo_penalty", 0)
+                    wandb_metrics["phase1/reward_weight_empirical_success"] = rw.get(
+                        "empirical_success", 0
+                    )
 
                 # exp5b diversity monitoring (combo collapse detector)
                 wandb_metrics["phase1/combo_top1_share"] = epoch_results.get("combo_top1_share", 0.0)
@@ -987,7 +1023,9 @@ class AdversarialTrainer:
         freeform_reward_sums = {
             "total": 0.0, "validity": 0.0,
             "learnability": 0.0, "severity": 0.0,
-            "diversity": 0.0, "combo_penalty": 0.0, "count": 0,
+            "diversity": 0.0, "combo_penalty": 0.0,
+            "empirical_success": 0.0,  # exp6sysopt-followup B
+            "count": 0,
         }
 
         # exp5b: combo / type distribution (over attack episodes only — excludes
@@ -1247,6 +1285,12 @@ class AdversarialTrainer:
                 # episode's reward sees it in the window.
                 if self.config.red_combo_penalty_weight > 0.0:
                     self._recent_combo_history.append(combo_key_for_reward)
+                # exp6sysopt-followup B: append success outcome AFTER reward calc.
+                # success = rendered successfully AND Blue did not detect it.
+                # This episode's outcome must not count toward its own reward.
+                if self._combo_success_history is not None:
+                    ep_success = int(not detected)  # True→1, False→0
+                    self._combo_success_history[combo_key_for_reward].append(ep_success)
                 red_reward = red_reward_details["total"]
                 # Accumulate for epoch-level averages
                 freeform_reward_sums["total"] += red_reward_details["total"]
@@ -1257,6 +1301,10 @@ class AdversarialTrainer:
                 freeform_reward_sums["combo_penalty"] = (
                     freeform_reward_sums.get("combo_penalty", 0.0)
                     + red_reward_details.get("combo_penalty", 0.0)
+                )
+                freeform_reward_sums["empirical_success"] = (
+                    freeform_reward_sums.get("empirical_success", 0.0)
+                    + red_reward_details.get("empirical_success", 0.0)
                 )
                 freeform_reward_sums["count"] += 1
 
@@ -1533,6 +1581,10 @@ class AdversarialTrainer:
             metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
             metrics["red_reward_combo_penalty"] = (
                 freeform_reward_sums.get("combo_penalty", 0.0) / n
+            )
+            # exp6sysopt-followup B: empirical success average
+            metrics["red_reward_empirical_success"] = (
+                freeform_reward_sums.get("empirical_success", 0.0) / n
             )
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
@@ -2296,6 +2348,29 @@ class AdversarialTrainer:
         spliced["combo_penalty"] = combo_weight
         return spliced
 
+    def _splice_empirical_weight(
+        self, weights: Dict[str, float]
+    ) -> Dict[str, float]:
+        """exp6sysopt-followup B: splice empirical_success weight into reward dict.
+
+        Borrows from diversity first (closest-in-spirit: both target combo
+        selection behaviour), then learnability if diversity is exhausted.
+        Total weight sum stays ≤ 1.0. Returns a new dict; does not mutate
+        input. No-op (returns input unchanged) when weight is 0.
+        """
+        empirical_weight = getattr(self.config, "red_empirical_success_weight", 0.0)
+        if empirical_weight <= 0.0:
+            return weights
+        spliced = dict(weights)
+        borrow = min(empirical_weight, spliced.get("diversity", 0.0))
+        spliced["diversity"] = spliced.get("diversity", 0.0) - borrow
+        remainder = empirical_weight - borrow
+        if remainder > 0.0:
+            take_from_learn = min(remainder, spliced.get("learnability", 0.0))
+            spliced["learnability"] = spliced.get("learnability", 0.0) - take_from_learn
+        spliced["empirical_success"] = empirical_weight
+        return spliced
+
     def _calculate_red_freeform_reward(
         self,
         render_success: bool,
@@ -2371,8 +2446,11 @@ class AdversarialTrainer:
 
         # Dynamic weights (Design 5 v3). Staticmethod returns 4 base dims;
         # exp5d optionally splices combo_penalty in (no-op if disabled).
-        weights = self._splice_combo_penalty_weight(
-            self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+        # exp6sysopt-followup B: splice empirical_success weight (no-op if 0).
+        weights = self._splice_empirical_weight(
+            self._splice_combo_penalty_weight(
+                self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+            )
         )
 
         total = (
@@ -2399,6 +2477,18 @@ class AdversarialTrainer:
             )
             total += weights["combo_penalty"] * r_combo_penalty
             result["combo_penalty"] = round(r_combo_penalty, 4)
+            result["total"] = round(total, 4)
+
+        # R_empirical_success (exp6sysopt-followup B): only include when enabled.
+        # _compute_empirical_success is called HERE (before the episode appends
+        # to history) so this episode's outcome does not count toward its own
+        # reward — same ordering contract as _compute_combo_penalty.
+        if "empirical_success" in weights:
+            r_empirical = self._compute_empirical_success(
+                combo_key if render_success else None
+            )
+            total += weights["empirical_success"] * r_empirical
+            result["empirical_success"] = round(r_empirical, 4)
             result["total"] = round(total, 4)
 
         return result
@@ -2447,6 +2537,38 @@ class AdversarialTrainer:
         # Clamp negative-zero edge cases from float arithmetic; novelty_fraction
         # is in [0, 1] by construction.
         return max(0.0, novelty_fraction) ** power
+
+    def _compute_empirical_success(
+        self, combo_key: Optional[Tuple[str, ...]]
+    ) -> float:
+        """exp6sysopt-followup B: mean success rate of this combo in recent history.
+
+        "Success" for Red means: render_success AND NOT blue_detected.
+        This must be called BEFORE appending the current episode's outcome
+        to _combo_success_history, so a combo's own episode never counts
+        toward its own reward (same ordering contract as _compute_combo_penalty).
+
+        Cold start: returns neutral 0.5 if combo has fewer than
+        cold_start_min observations, so a single lucky episode does not
+        immediately inflate R_empirical to 1.0.
+
+        Returns 0.5 (neutral) if:
+        - weight is disabled (≤ 0.0)
+        - combo_key is None (non-renderable episode)
+        - history not allocated (weight was 0 at init)
+        - fewer than cold_start_min observations exist for this combo
+        """
+        weight = getattr(self.config, "red_empirical_success_weight", 0.0)
+        if weight <= 0.0 or combo_key is None:
+            return 0.5
+        history = getattr(self, "_combo_success_history", None)
+        if history is None:
+            return 0.5
+        obs = history.get(combo_key)
+        cold_start = getattr(self.config, "red_empirical_success_cold_start", 5)
+        if obs is None or len(obs) < cold_start:
+            return 0.5
+        return float(sum(obs)) / len(obs)
 
     def _severity_to_float(self, severity: Severity) -> float:
         """Convert Severity enum to float via the global mapping.
