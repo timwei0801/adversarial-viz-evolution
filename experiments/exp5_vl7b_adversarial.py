@@ -278,7 +278,26 @@ def create_trainer_config(
         red_learnability_detection_threshold=reward.get(
             "red_learnability_detection_threshold", 0.5
         ),
+        # exp6sysopt-followup B (v6e): empirical-success-aware reward.
+        # Default 0.0 preserves prior runs (v5 and earlier).
+        red_empirical_success_weight=reward.get(
+            "red_empirical_success_weight", 0.0
+        ),
+        red_empirical_success_window=reward.get(
+            "red_empirical_success_window", 100
+        ),
+        red_empirical_success_cold_start=reward.get(
+            "red_empirical_success_cold_start", 5
+        ),
     )
+
+    if trainer_config.red_empirical_success_weight > 0.0:
+        logger.info(
+            "Empirical-success reward enabled: "
+            f"weight={trainer_config.red_empirical_success_weight}, "
+            f"window={trainer_config.red_empirical_success_window}, "
+            f"cold_start={trainer_config.red_empirical_success_cold_start}"
+        )
 
     return trainer_config
 
