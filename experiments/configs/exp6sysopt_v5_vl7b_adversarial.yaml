@@ -350,8 +350,8 @@ logging:
 # Output paths
 output:
   base_dir: "outputs/exp6sysopt_v5_vl7b_adversarial"
-  checkpoint_dir: "checkpoints/exp6sysopt_v4_vl7b_adversarial"
-  log_dir: "logs/exp6sysopt_v4_vl7b_adversarial"
+  checkpoint_dir: "checkpoints/exp6sysopt_v5_vl7b_adversarial"
+  log_dir: "logs/exp6sysopt_v5_vl7b_adversarial"
 
 # Metrics (same as exp5e plus a few exp6sysopt-specific)
 metrics:
