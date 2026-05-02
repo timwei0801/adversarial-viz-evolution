@@ -38,8 +38,9 @@ GPU 配置：
 - Python: /home/<user>/miniconda3/envs/adviz/bin/python
 - vLLM server: 訓練腳本會自動啟動/重啟（埠 8001）
 - Blue checkpoint:
-  - v4: outputs/exp6sysopt_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v4
-  - v5: outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v5
+  - v4: outputs/exp6sysopt_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/finetune_v4_epoch39/lora_adapter
+  - v5: outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/finetune_v3_epoch29/lora_adapter
+        （v5 共 3 次 finetune at epoch 9/19/29，使用最終 epoch29 checkpoint）
 
 ---
 
@@ -91,9 +92,9 @@ $PY experiments/phase2_gamma.py --smoke-test \
 # v4（一定要存在）
 ls outputs/exp6sysopt_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v4/
 
-# v5（v5 Phase 1 跑完後才會存在）
-ls outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v5/ 2>/dev/null \
-  || echo "[!] v5 checkpoint 尚未存在，先只跑 α v4 critic"
+# v5（5/2 已完成，3 次 finetune at epoch 9/19/29，使用最終 v3）
+ls outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/finetune_v3_epoch29/lora_adapter/ 2>/dev/null \
+  || echo "[!] v5 checkpoint 尚未存在或路徑不同，請 ls outputs/exp6sysopt_v5_vl7b_adversarial/ 確認"
 ```
 
 如果 v5 checkpoint 還沒就緒，**先只執行 Step 4**（α v4），等 v5 完成後再回頭執行 Step 5 + 6。

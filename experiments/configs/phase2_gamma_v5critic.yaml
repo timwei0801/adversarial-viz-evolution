@@ -2,7 +2,7 @@
 # Corresponds to ADR: docs/decisions/2026-05-02-phase2-implementation.md (附錄 B)
 
 # --- Phase2Config base fields ---
-blue_checkpoint_path: "outputs/exp6sysopt_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/v5"
+blue_checkpoint_path: "outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/finetune_v3_epoch29/lora_adapter"
 blue_adapter_name: "blue-v5"
 test_dataset_path: "src/data/phase2_test_datasets.jsonl"
 max_refinement_iterations: 3
