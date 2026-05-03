@@ -172,6 +172,36 @@ class TrainerConfig:
     # Issue #49 Phase 1: Red Agent cold-start SFT data path
     red_coldstart_sft_path: Optional[str] = None
 
+    # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
+    #
+    # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
+    # policy entropy collapse as the root cause of attractor lock-in. Reward
+    # signal changes alone cannot break a low-entropy policy — the gradient
+    # path is closed. EPO adds an entropy bonus to the SFT loss to maintain
+    # sufficient policy diversity during LoRA finetuning.
+    #
+    # Reference: arXiv:2509.22576 "EPO: Entropy-regularized Policy Optimization
+    # for LLM Agents". Original paper applies entropy bonus in PPO; this
+    # implementation adapts the concept to SFT-based LoRA finetune (see
+    # SFT-to-PPO Adaptation note in docs/dev_log/2026-05-03-epo-implementation.md).
+    #
+    # epo_entropy_coef: Beta coefficient for entropy bonus term.
+    #   loss = sft_loss - epo_entropy_coef * H(pi_theta)
+    #   Default 0.0 disables EPO entirely (backwards compatible with all
+    #   prior runs: exp5, exp5b-e, exp6sysopt v1-v6e).
+    #   Recommended value for exp7: 0.05 (see scale analysis in plan doc).
+    #
+    # epo_apply_to: Which agent LoRA finetune to apply EPO to.
+    #   "red" (default) — Red LoRA only, per Phase 1 diagnosis.
+    #   "both" — Red + Blue (not recommended; Blue entropy is not the issue).
+    #   Cold-start SFT always uses coef=0 regardless of this setting.
+    #
+    # epo_min_entropy_threshold: If > 0, skip EPO penalty when H < threshold.
+    #   0.0 (default) means always apply EPO when coef > 0. Future use.
+    epo_entropy_coef: float = 0.0
+    epo_apply_to: str = "red"
+    epo_min_entropy_threshold: float = 0.0
+
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
 
@@ -970,19 +1000,32 @@ class AdversarialTrainer:
                     else:
                         red_result = self._trigger_red_lora_finetune(epoch)
                         if red_result.get("success"):
+                            # Log EPO warning if entropy is suspiciously high
+                            epo_warning = red_result.get("epo_warning")
+                            if epo_warning:
+                                logger.warning(
+                                    f"[EPO] Epoch {epoch}: {epo_warning}"
+                                )
                             if self.wandb_logger:
+                                red_lora_metrics: Dict[str, Any] = {
+                                    "phase1/red_lora_finetune_count": (
+                                        self.red_lora_finetuner.finetune_count
+                                    ),
+                                    "phase1/red_lora_training_loss": red_result.get(
+                                        "training_loss", 0
+                                    ),
+                                    "phase1/red_lora_num_samples": red_result.get(
+                                        "num_samples", 0
+                                    ),
+                                }
+                                # EPO entropy mean (None when EPO disabled)
+                                entropy_mean = red_result.get("entropy_mean")
+                                if entropy_mean is not None:
+                                    red_lora_metrics[
+                                        "phase1/red_policy_entropy_mean"
+                                    ] = entropy_mean
                                 self.wandb_logger.log(
-                                    {
-                                        "phase1/red_lora_finetune_count": (
-                                            self.red_lora_finetuner.finetune_count
-                                        ),
-                                        "phase1/red_lora_training_loss": red_result.get(
-                                            "training_loss", 0
-                                        ),
-                                        "phase1/red_lora_num_samples": red_result.get(
-                                            "num_samples", 0
-                                        ),
-                                    },
+                                    red_lora_metrics,
                                     step=self.state.current_step,
                                 )
 
@@ -2045,7 +2088,7 @@ class AdversarialTrainer:
         if hasattr(self.red_agent, "_freeform_manipulator"):
             llm_client = self.red_agent._freeform_manipulator.llm_client
             if isinstance(llm_client, (OllamaClient, VLLMClient)):
-                backup_model = (
+                backup_model = (  # noqa: F841 — reserved for future rollback logic
                     llm_client.model
                     if isinstance(llm_client, VLLMClient)
                     else llm_client.text_model

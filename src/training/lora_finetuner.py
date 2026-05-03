@@ -107,6 +107,14 @@ class LoRAConfig:
     finetune_attention_modules: bool = True
     finetune_mlp_modules: bool = True
 
+    # EPO: Entropy-regularized Policy Optimization (arXiv:2509.22576).
+    # Passed through to lora_subprocess_worker.py via params JSON.
+    # Default 0.0 disables EPO — backwards compatible with all prior runs.
+    # Cold-start SFT always uses coef=0 (enforced in coldstart_finetune).
+    epo_entropy_coef: float = 0.0
+    epo_apply_to: str = "red"
+    epo_min_entropy_threshold: float = 0.0
+
 
 class LoRAFineTuner:
     """
@@ -227,6 +235,14 @@ class LoRAFineTuner:
                     result["adapter_path"] = sub_result["adapter_path"]
                     result["adapter_name"] = self.current_model_name
                     result["success"] = True
+                    # EPO metrics: entropy_mean is None when EPO disabled
+                    result["entropy_mean"] = sub_result.get("entropy_mean")
+                    result["epo_entropy_coef"] = sub_result.get("epo_entropy_coef", 0.0)
+                    # EPO early-stop warning (from subprocess; parent logs it)
+                    epo_warning = sub_result.get("epo_warning")
+                    if epo_warning:
+                        result["epo_warning"] = epo_warning
+                        logger.warning(f"[EPO] {epo_warning}")
                     logger.info(
                         f"=== LoRA Fine-tuning #{self._finetune_count} completed "
                         f"(vLLM adapter): {self.current_model_name} ==="
@@ -313,7 +329,15 @@ class LoRAFineTuner:
         }
 
         try:
-            sub_result = self._finetune_in_subprocess(data_path, run_id)
+            # cold-start does not use EPO per design decision 2026-05-03.
+            # Temporarily override coef to 0 so the subprocess worker takes
+            # the stock SFTTrainer path regardless of LoRAConfig.epo_entropy_coef.
+            original_coef = self.config.epo_entropy_coef
+            self.config.epo_entropy_coef = 0.0
+            try:
+                sub_result = self._finetune_in_subprocess(data_path, run_id)
+            finally:
+                self.config.epo_entropy_coef = original_coef
 
             if sub_result.get("success"):
                 result["training_loss"] = sub_result["training_loss"]
@@ -385,6 +409,13 @@ class LoRAFineTuner:
                 "finetune_attention_modules": self.config.finetune_attention_modules,
                 "finetune_mlp_modules": self.config.finetune_mlp_modules,
             })
+
+        # EPO params (arXiv:2509.22576): passed to subprocess worker.
+        # Default 0.0 disables EPO entirely — no behaviour change for
+        # existing callers that don't set these fields.
+        params["epo_entropy_coef"] = self.config.epo_entropy_coef
+        params["epo_apply_to"] = self.config.epo_apply_to
+        params["epo_min_entropy_threshold"] = self.config.epo_min_entropy_threshold
 
         params_path = self.config.output_dir / run_id / "subprocess_params.json"
         result_path = self.config.output_dir / run_id / "subprocess_result.json"

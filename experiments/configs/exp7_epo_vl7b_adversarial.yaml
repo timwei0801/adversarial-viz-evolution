@@ -1,0 +1,266 @@
+# Experiment 7 EPO: VL-7B Adversarial — Entropy-regularized Policy Optimization
+#
+# Base: exp6sysopt_v6e_vl7b_adversarial.yaml
+# One change: add top-level `epo:` block with entropy_coef=0.05
+#
+# Motivation (from docs/analysis/2026-05-03-phase1-final-diagnosis-and-paper-narrative.md):
+#   Phase 1 root cause diagnosis identified policy entropy collapse as the
+#   structural cause of attractor lock-in. Six reward-level interventions
+#   (exp5 through v6e) all failed because reward signals cannot un-collapse
+#   a low-entropy policy. EPO (arXiv:2509.22576) addresses this at the
+#   gradient level by adding an entropy bonus to the training loss:
+#       loss = SFT_loss - beta * H(pi_theta)
+#   This maintains policy diversity during Red LoRA finetuning, preventing
+#   premature commitment to a single attack strategy.
+#
+# Novel contribution:
+#   This is an SFT-to-PPO adaptation. EPO original paper applies entropy
+#   bonus in PPO; we adapt it to SFT-based LoRA finetune (teacher-forcing).
+#   See docs/dev_log/2026-05-03-epo-implementation.md §Design Decisions.
+#
+# coef=0.05 rationale:
+#   Scale analysis: typical SFT loss ~1.5-3.0, H(uniform over 152k vocab)
+#   = log(152064) ≈ 11.93. Target: EPO term contributes ~5-15% of SFT loss.
+#   At coef=0.01 → contribution ~0.12 (too weak). At coef=0.05 → ~0.60 nats
+#   per token (5-40% of SFT loss range — appropriate signal strength).
+#
+# Acceptance criteria vs v6e:
+#   Primary (any 2/3):
+#     - L2 combo_top1_share < 0.45 (was 0.566 in v6e seed42)
+#     - entropy_mean at last finetune > 1.5 nats (vs unconstrained v6e)
+#     - Top-1 combo IDENTITY changes (not baseline+color+truncated)
+#   Secondary:
+#     - Red WR mean > 0.10
+#     - red_policy_entropy_mean logged in wandb (observability check)
+
+experiment:
+  name: "exp7_epo_vl7b_adversarial"
+  description: "v6e + EPO entropy regularization on Red LoRA finetune (coef=0.05)"
+  version: "1.0"
+
+# EPO configuration (top-level, applied to Red LoRA finetune only)
+# Cold-start SFT always uses coef=0 (enforced in lora_finetuner.py)
+epo:
+  entropy_coef: 0.05
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+# Reproducibility (same as v6e)
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+# Training settings (same as v6e)
+training:
+  phase1_epochs: 30
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"
+
+# Blue Agent LoRA (same as v6e)
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+# Red Agent LoRA (same as v6e)
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 50
+
+# Staggered LoRA scheduling (same as v6e)
+red_lora_finetune_offset: 5
+
+# Episode collectors (same as v6e)
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+# Attack Reference Pool (same as v6e)
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+# Curriculum (same as v6e)
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.07
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+# Reward (same as v6e)
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+
+# LLM backend (same as v6e)
+llm_backend: "vllm"
+
+# Agent settings (same as v6e)
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+# vLLM settings (same as v6e)
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.45
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+# Ollama (legacy)
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp7_epo_vl7b_adversarial"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp7_epo_vl7b_adversarial"
+  checkpoint_dir: "checkpoints/exp7_epo_vl7b_adversarial"
+  log_dir: "logs/exp7_epo_vl7b_adversarial"
+
+# Metrics (same as v6e plus epo-specific)
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - reward_weight_validity
+    - reward_weight_learnability
+    - reward_weight_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc
+    - red_policy_entropy_mean  # EPO-specific: tracks policy entropy across finetune rounds
