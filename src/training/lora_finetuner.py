@@ -444,6 +444,14 @@ class LoRAFineTuner:
         env = os.environ.copy()
         env["CUDA_VISIBLE_DEVICES"] = self.config.training_device
 
+        # Unsloth 2024.11+ ships with empty logits unless UNSLOTH_RETURN_LOGITS=1
+        # is set before its import. EPO needs raw logits to compute entropy
+        # bonus. The worker reads EPO_ENABLED at module load and forwards it
+        # to UNSLOTH_RETURN_LOGITS — keep this in env (not just JSON params)
+        # so it takes effect before any unsloth import inside the subprocess.
+        if self.config.epo_entropy_coef > 0:
+            env["EPO_ENABLED"] = "1"
+
         logger.info(
             f"Launching LoRA subprocess on GPU {self.config.training_device} "
             f"(worker: {script_path})"

@@ -20,8 +20,15 @@ Issue #49 Phase 2: VL-7B adversarial training with vision encoder LoRA.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
+
+# Unsloth 2024.11+ breaking change: see lora_subprocess_worker.py for context.
+# Defensive: vision worker does not currently use EPO (apply_to='red' uses the
+# text worker), but mirror the env-var bridge so future EPO-on-Blue works.
+if os.environ.get("EPO_ENABLED") == "1":
+    os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
 
 
 def main():

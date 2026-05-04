@@ -19,9 +19,19 @@ EPO: Entropy-regularized Policy Optimization (arXiv:2509.22576).
 
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
+
+# Unsloth 2024.11+ breaking change: SFTTrainer no longer returns logits
+# from compute_loss unless UNSLOTH_RETURN_LOGITS=1 is set BEFORE the unsloth
+# import. EPO needs raw logits to compute entropy bonus. The launcher
+# (lora_finetuner._finetune_in_subprocess) sets EPO_ENABLED=1 in subprocess
+# env when epo_entropy_coef > 0, and we propagate that to UNSLOTH_RETURN_LOGITS
+# at module load — well before main() does `from unsloth import ...`.
+if os.environ.get("EPO_ENABLED") == "1":
+    os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
 
 
 # ========== EPO Entropy Computation ==========

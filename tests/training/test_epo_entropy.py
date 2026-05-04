@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any, Dict
 
@@ -363,6 +364,119 @@ class TestSubprocessConfigPassesEpoCoef:
         assert captured_params["epo_entropy_coef"] == 0.07
         assert captured_params["epo_apply_to"] == "red"
         assert captured_params["epo_min_entropy_threshold"] == 0.1
+
+
+# ========== 8b. Subprocess env sets UNSLOTH_RETURN_LOGITS for EPO ==========
+
+
+class TestSubprocessEnvSetsUnslothReturnLogits:
+    """Regression: Unsloth 2024.11+ requires UNSLOTH_RETURN_LOGITS=1 BEFORE
+    `from unsloth import ...` — otherwise SFTTrainer.compute_loss returns
+    empty logits and EPO entropy fails with 'Logits are empty'.
+
+    The launcher sets EPO_ENABLED=1 in subprocess env when epo_entropy_coef>0,
+    and the worker propagates that to UNSLOTH_RETURN_LOGITS=1 at module load.
+    """
+
+    def test_subprocess_env_has_epo_enabled_when_coef_positive(
+        self, tmp_path: Path, monkeypatch
+    ):
+        """epo_entropy_coef>0 → subprocess env must contain EPO_ENABLED=1."""
+        from src.training.lora_finetuner import LoRAFineTuner
+
+        lora_cfg = LoRAConfig(
+            epo_entropy_coef=0.05,
+            epo_apply_to="red",
+            output_dir=tmp_path,
+            gguf_output_dir=tmp_path / "gguf",
+        )
+        finetuner = LoRAFineTuner(lora_cfg)
+
+        captured_env: Dict[str, Any] = {}
+
+        def fake_run(cmd, **kwargs):
+            captured_env.update(kwargs.get("env") or {})
+            import subprocess
+            return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="")
+
+        import subprocess as _subprocess
+        monkeypatch.setattr(_subprocess, "run", fake_run)
+        monkeypatch.setattr(finetuner, "_stop_vllm_for_training", lambda: None)
+
+        data_path = tmp_path / "data.jsonl"
+        data_path.write_text('{"messages": []}\n')
+
+        finetuner._finetune_in_subprocess(data_path, "test_run")
+
+        assert captured_env.get("EPO_ENABLED") == "1", (
+            "Subprocess env must set EPO_ENABLED=1 when epo_entropy_coef>0; "
+            "the worker reads this at module load to set "
+            "UNSLOTH_RETURN_LOGITS=1 before unsloth import."
+        )
+
+    def test_subprocess_env_no_epo_enabled_when_coef_zero(
+        self, tmp_path: Path, monkeypatch
+    ):
+        """epo_entropy_coef=0 → EPO_ENABLED must NOT be set (avoid logging
+        memory overhead for non-EPO runs)."""
+        from src.training.lora_finetuner import LoRAFineTuner
+
+        lora_cfg = LoRAConfig(
+            epo_entropy_coef=0.0,
+            output_dir=tmp_path,
+            gguf_output_dir=tmp_path / "gguf",
+        )
+        finetuner = LoRAFineTuner(lora_cfg)
+
+        captured_env: Dict[str, Any] = {}
+
+        def fake_run(cmd, **kwargs):
+            captured_env.update(kwargs.get("env") or {})
+            import subprocess
+            return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="")
+
+        import subprocess as _subprocess
+        monkeypatch.setattr(_subprocess, "run", fake_run)
+        monkeypatch.setattr(finetuner, "_stop_vllm_for_training", lambda: None)
+
+        data_path = tmp_path / "data.jsonl"
+        data_path.write_text('{"messages": []}\n')
+
+        finetuner._finetune_in_subprocess(data_path, "test_run")
+
+        assert "EPO_ENABLED" not in captured_env, (
+            "EPO_ENABLED must NOT be set when epo_entropy_coef=0"
+        )
+
+    def test_worker_module_sets_unsloth_return_logits_when_epo_enabled(
+        self, monkeypatch
+    ):
+        """Worker module: importing with EPO_ENABLED=1 must propagate to
+        UNSLOTH_RETURN_LOGITS=1 in os.environ, BEFORE any unsloth import."""
+        import importlib
+
+        # Snapshot + clear both env vars
+        original_epo = os.environ.pop("EPO_ENABLED", None)
+        original_url = os.environ.pop("UNSLOTH_RETURN_LOGITS", None)
+        try:
+            os.environ["EPO_ENABLED"] = "1"
+            # Force re-execution of the module's top-level code
+            import src.training.lora_subprocess_worker as worker_mod
+            importlib.reload(worker_mod)
+            assert os.environ.get("UNSLOTH_RETURN_LOGITS") == "1", (
+                "Worker module load with EPO_ENABLED=1 must set "
+                "UNSLOTH_RETURN_LOGITS=1 in os.environ"
+            )
+        finally:
+            # Restore env
+            if original_epo is None:
+                os.environ.pop("EPO_ENABLED", None)
+            else:
+                os.environ["EPO_ENABLED"] = original_epo
+            if original_url is None:
+                os.environ.pop("UNSLOTH_RETURN_LOGITS", None)
+            else:
+                os.environ["UNSLOTH_RETURN_LOGITS"] = original_url
 
 
 # ========== 9. bf16 no NaN (Requirement B) ==========
