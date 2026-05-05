@@ -356,7 +356,13 @@ def main():
 
             # Early-stop warning：entropy > 0.9 * log(V) 時警告
             if entropy_mean is not None:
-                vocab_size = tokenizer.vocab_size or model.config.vocab_size
+                # VL processors (e.g. Qwen2_5_VLProcessor) lack .vocab_size;
+                # fall back to model.config.vocab_size, then to len(tokenizer).
+                vocab_size = (
+                    getattr(tokenizer, "vocab_size", None)
+                    or getattr(getattr(model, "config", None), "vocab_size", None)
+                    or len(tokenizer)
+                )
                 log_V = math.log(vocab_size)
                 threshold = 0.9 * log_V
                 if entropy_mean > threshold:

@@ -574,7 +574,74 @@ class TestEPOSFTTrainerReAssertsUnslothReturnLogits:
                 os.environ["UNSLOTH_RETURN_LOGITS"] = original_url
 
 
-# ========== 9. bf16 no NaN (Requirement B) ==========
+# ========== 8d. Vocab-size lookup handles VL processors ==========
+
+
+class TestVocabSizeLookupHandlesVLProcessor:
+    """Regression: VL processors (Qwen2_5_VLProcessor) lack .vocab_size.
+    The post-training EPO entropy threshold check at lora_subprocess_worker.py
+    used to do `tokenizer.vocab_size or model.config.vocab_size`; that
+    AttributeErrors on VL processors. Discovered in smoke run 3 (2026-05-05).
+
+    The fix: getattr(tokenizer, 'vocab_size', None) or model.config.vocab_size
+    or len(tokenizer). This test verifies all three fallback levels.
+    """
+
+    def test_vocab_size_falls_back_through_three_levels(self):
+        """Worker's vocab_size lookup must traverse three fallback levels."""
+
+        def lookup(tok, model):
+            return (
+                getattr(tok, "vocab_size", None)
+                or getattr(getattr(model, "config", None), "vocab_size", None)
+                or len(tok)
+            )
+
+        class RegularTok:
+            vocab_size = 32000
+            def __len__(self):
+                return 32000
+
+        class FakeModel:
+            class config:
+                vocab_size = 99999
+
+        assert lookup(RegularTok(), FakeModel()) == 32000  # level 1
+
+        class VLProcessor:
+            def __len__(self):
+                return 50000
+
+        assert lookup(VLProcessor(), FakeModel()) == 99999  # level 2
+
+        class NoConfigModel:
+            pass
+
+        assert lookup(VLProcessor(), NoConfigModel()) == 50000  # level 3
+
+    def test_vl_processor_does_not_attribute_error(self):
+        """VL-processor-shaped object (no .vocab_size) must NOT raise."""
+
+        class VLProcessor:
+            def __len__(self):
+                return 151936
+
+        class FakeModel:
+            class config:
+                vocab_size = 151936
+
+        try:
+            vocab_size = (
+                getattr(VLProcessor(), "vocab_size", None)
+                or getattr(getattr(FakeModel(), "config", None), "vocab_size", None)
+                or len(VLProcessor())
+            )
+        except AttributeError as e:
+            raise AssertionError(
+                f"VL processor lookup must not AttributeError, but raised: {e}"
+            )
+
+        assert vocab_size == 151936
 
 
 # ========== 9. bf16 no NaN (Requirement B) ==========
