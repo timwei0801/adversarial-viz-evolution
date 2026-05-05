@@ -479,6 +479,104 @@ class TestSubprocessEnvSetsUnslothReturnLogits:
                 os.environ["UNSLOTH_RETURN_LOGITS"] = original_url
 
 
+# ========== 8c. EPOSFTTrainer.compute_loss re-asserts UNSLOTH_RETURN_LOGITS ==========
+
+
+class TestEPOSFTTrainerReAssertsUnslothReturnLogits:
+    """Regression: even after the post-get_peft_model re-assertion in the
+    worker, Unsloth's eval/predict_step paths (unsloth/models/rl.py:254,
+    unsloth/models/vision.py:1542) reset UNSLOTH_RETURN_LOGITS=0 mid-training.
+    EPOSFTTrainer.compute_loss must re-assert "1" on every call so the next
+    forward() pass sees the correct value.
+
+    Discovered after second v7 seed 42 run: same `Logits are empty` error
+    despite the env-var bridge working at module load time.
+    """
+
+    def test_eposfttrainer_compute_loss_reasserts_unsloth_return_logits(
+        self, monkeypatch
+    ):
+        """compute_loss must set UNSLOTH_RETURN_LOGITS=1 before calling
+        super().compute_loss(), even if it was previously cleared by Unsloth."""
+        from src.training.lora_subprocess_worker import build_epo_trainer_class
+
+        # Snapshot env
+        original_url = os.environ.pop("UNSLOTH_RETURN_LOGITS", None)
+        try:
+            # Simulate Unsloth's reset (e.g. vision.for_training cleared it)
+            os.environ["UNSLOTH_RETURN_LOGITS"] = "0"
+
+            # Build the EPO trainer class (lazy — needs trl). If trl is not
+            # available we skip; this test is a logic check, not import check.
+            try:
+                EPOSFTTrainer = build_epo_trainer_class()
+            except ImportError:
+                import pytest
+                pytest.skip("trl not available — env-reset logic checked elsewhere")
+                return
+
+            # We do NOT instantiate EPOSFTTrainer (would need a real model).
+            # We monkey-patch SFTTrainer.compute_loss so that calling
+            # super().compute_loss() returns a fake (loss, outputs) without
+            # needing a real model — and check that BEFORE the super call,
+            # os.environ["UNSLOTH_RETURN_LOGITS"] was already reset to "1".
+            captured: Dict[str, Any] = {}
+
+            class FakeOutputs:
+                logits = None  # mimics empty-logits case (we won't dereference)
+
+            def fake_super_compute_loss(self, model, inputs, return_outputs=False,
+                                        **kwargs):
+                # Capture env value at the moment super() is invoked
+                captured["env_at_super_call"] = (
+                    os.environ.get("UNSLOTH_RETURN_LOGITS")
+                )
+                # Return a fake (loss, outputs) — torch tensor for loss
+                return torch.tensor(1.0), FakeOutputs()
+
+            # Patch SFTTrainer.compute_loss in place (it's the parent of EPO)
+            from trl import SFTTrainer
+            monkeypatch.setattr(
+                SFTTrainer, "compute_loss", fake_super_compute_loss
+            )
+
+            # Build a stub instance with required attributes (no super().__init__)
+            instance = EPOSFTTrainer.__new__(EPOSFTTrainer)
+            instance._epo_coef = 0.05
+            instance._epo_min_threshold = 0.0
+            instance._entropy_sum = 0.0
+            instance._entropy_token_count = 0
+
+            # Call compute_loss: env was "0" before, must be "1" by the time
+            # super() is reached.
+            try:
+                instance.compute_loss(
+                    model=None,
+                    inputs={"labels": None},  # labels=None -> skips entropy block
+                    return_outputs=False,
+                )
+            except (AttributeError, TypeError):
+                # Acceptable: outputs.logits is None → entropy block skipped
+                # via labels-is-None branch; remaining None-deref is fine for
+                # this test which only checks env state at super() call time.
+                pass
+
+            assert captured.get("env_at_super_call") == "1", (
+                f"EPOSFTTrainer.compute_loss must re-assert "
+                f"UNSLOTH_RETURN_LOGITS=1 BEFORE calling super().compute_loss(). "
+                f"Got env value at super() call: "
+                f"{captured.get('env_at_super_call')!r}"
+            )
+        finally:
+            if original_url is None:
+                os.environ.pop("UNSLOTH_RETURN_LOGITS", None)
+            else:
+                os.environ["UNSLOTH_RETURN_LOGITS"] = original_url
+
+
+# ========== 9. bf16 no NaN (Requirement B) ==========
+
+
 # ========== 9. bf16 no NaN (Requirement B) ==========
 
 

@@ -178,6 +178,15 @@ def main():
 
         FastVisionModel.for_training(model)
 
+        # Re-assert UNSLOTH_RETURN_LOGITS=1: FastVisionModel.for_training()
+        # explicitly sets the env var to "0" (unsloth/models/vision.py:1542).
+        # If EPO is enabled, we must override that reset so model.forward()
+        # returns logits during compute_loss. Vision worker doesn't currently
+        # use EPOSFTTrainer (apply_to='red' uses the text worker), but if
+        # EPO_ENABLED was passed in env we honor it for future EPO-on-Blue.
+        if os.environ.get("EPO_ENABLED") == "1":
+            os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
+
         # Step 4: Train
         output_dir = str(Path(params["output_dir"]) / params["run_id"])
 

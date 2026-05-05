@@ -144,6 +144,12 @@ def build_epo_trainer_class():
             Note: entropy term is NOT detached — it must influence gradients.
             Only the logging scalar (entropy_mean) is detached.
             """
+            # Belt-and-suspenders re-assert: even after the post-get_peft_model
+            # re-assertion, eval/predict paths in unsloth (rl.py:254,
+            # vision.py:1542) can re-clear UNSLOTH_RETURN_LOGITS=0 mid-training.
+            # Setting it here every step is cheap and ensures forward() sees "1".
+            os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
+
             # 取得 SFT loss + model outputs
             sft_loss, outputs = super().compute_loss(
                 model, inputs, return_outputs=True, **kwargs
@@ -256,6 +262,15 @@ def main():
             use_gradient_checkpointing="unsloth",
             random_state=42,
         )
+
+        # Re-assert UNSLOTH_RETURN_LOGITS=1: Unsloth's vision.for_training() is
+        # invoked internally during model loading for VL models and resets the
+        # env var to "0" (unsloth/models/vision.py:1542). Without this re-assert,
+        # the model.forward() check in unsloth/models/llama.py:1521 reads "0"
+        # and returns empty logits — EPO then fails with "Logits are empty".
+        # See dev log 2026-05-04: post-model-load reset bug.
+        if epo_coef > 0:
+            os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
 
         # Step 2: Load and format dataset
         print(f"Loading dataset: {params['data_path']}")
