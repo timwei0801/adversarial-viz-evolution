@@ -888,7 +888,12 @@ class LoRAFineTuner:
         return self._history.copy()
 
     def get_summary(self) -> Dict[str, Any]:
-        """Get summary of all fine-tuning runs."""
+        """Get summary of all fine-tuning runs.
+
+        EPO fields (entropy_mean, epo_entropy_coef, epo_warning) are surfaced
+        per-finetune for paper-level reproducibility — without them, smoke
+        runs cannot verify EPO actually fired (run 4 incident, 2026-05-05).
+        """
         return {
             "total_finetune_runs": self._finetune_count,
             "current_model": self.current_model_name,
@@ -901,6 +906,11 @@ class LoRAFineTuner:
                     "ollama_model_name": h.get("ollama_model_name"),
                     "adapter_name": h.get("adapter_name"),
                     "adapter_path": h.get("adapter_path"),
+                    # EPO metrics — present for vLLM finetune rounds when
+                    # epo_entropy_coef > 0; None for cold-start and non-EPO.
+                    "entropy_mean": h.get("entropy_mean"),
+                    "epo_entropy_coef": h.get("epo_entropy_coef"),
+                    "epo_warning": h.get("epo_warning"),
                 }
                 for h in self._history
             ],

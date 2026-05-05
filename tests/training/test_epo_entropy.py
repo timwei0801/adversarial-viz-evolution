@@ -644,6 +644,105 @@ class TestVocabSizeLookupHandlesVLProcessor:
         assert vocab_size == 151936
 
 
+# ========== 8e. EPO metric propagation to result JSON ==========
+
+
+class TestEpoMetricsPropagateToResultJSON:
+    """Regression: subprocess returns entropy_mean / epo_entropy_coef /
+    epo_warning, but lora_finetuner.get_summary() filters them out, and
+    trainer.py only logs to wandb (not to results dict). Discovered in
+    smoke run 4 (2026-05-05): EPO ran successfully (entropy=0.5541) but
+    the top-level result JSON had results.red_policy_entropy_mean=None.
+
+    Without these fields surfaced, full v7 runs cannot be evaluated against
+    acceptance criteria (entropy mean trend, epo_warning detection).
+    """
+
+    def test_get_summary_surfaces_entropy_mean(self, tmp_path: Path):
+        """LoRAFineTuner.get_summary() must include entropy_mean,
+        epo_entropy_coef, epo_warning per finetune in history."""
+        from src.training.lora_finetuner import LoRAFineTuner
+
+        cfg = LoRAConfig(
+            output_dir=tmp_path,
+            gguf_output_dir=tmp_path / "gguf",
+        )
+        ft = LoRAFineTuner(cfg)
+
+        # Inject mock history matching the shape produced by .finetune()
+        ft._history.append({
+            "run_id": "coldstart_v1",
+            "success": True,
+            "training_loss": 3.34,
+            "num_samples": 360,
+            "adapter_name": "red-agent-evolved-v1",
+            "adapter_path": str(tmp_path / "coldstart_v1/lora_adapter"),
+            "entropy_mean": None,        # cold-start forces coef=0
+            "epo_entropy_coef": 0.0,
+            # no epo_warning
+        })
+        ft._history.append({
+            "run_id": "finetune_v2_epoch1",
+            "success": True,
+            "training_loss": 6.90,
+            "num_samples": 163,
+            "adapter_name": "red-agent-evolved-v2",
+            "adapter_path": str(tmp_path / "finetune_v2_epoch1/lora_adapter"),
+            "entropy_mean": 0.5540933046196277,
+            "epo_entropy_coef": 0.05,
+            "epo_warning": None,
+        })
+
+        summary = ft.get_summary()
+        assert summary["total_finetune_runs"] == ft._finetune_count
+        assert len(summary["history"]) == 2
+
+        # Cold-start: entropy_mean=None (correct — EPO disabled)
+        cs = summary["history"][0]
+        assert cs["entropy_mean"] is None
+        assert cs["epo_entropy_coef"] == 0.0
+
+        # Regular finetune: entropy_mean preserved exactly
+        ft1 = summary["history"][1]
+        assert ft1["entropy_mean"] == 0.5540933046196277, (
+            f"get_summary must preserve entropy_mean exactly; "
+            f"got {ft1.get('entropy_mean')!r}"
+        )
+        assert ft1["epo_entropy_coef"] == 0.05
+
+    def test_results_dict_has_red_policy_entropy_mean_key(self):
+        """trainer.py results dict initialization must include
+        red_policy_entropy_mean as a list (per-epoch with None placeholders).
+
+        Without this list, results.red_policy_entropy_mean shows up as None
+        in result JSON instead of [None, 0.554] across epochs.
+        """
+        # Inspect the source to verify the initialization line is present.
+        # (Functional test would require full trainer instantiation.)
+        from pathlib import Path
+        trainer_src = (
+            Path(__file__).resolve().parents[2]
+            / "src/training/trainer.py"
+        ).read_text()
+        assert '"red_policy_entropy_mean": []' in trainer_src, (
+            "trainer.py must initialize results['red_policy_entropy_mean'] "
+            "as an empty list in the Phase 1 results dict"
+        )
+        assert (
+            'results["red_policy_entropy_mean"].append(None)' in trainer_src
+        ), (
+            "trainer.py must append None default per epoch (replaced by "
+            "actual entropy_mean when Red LoRA fires)"
+        )
+        assert (
+            'results["red_policy_entropy_mean"][-1] = entropy_mean'
+            in trainer_src
+        ), (
+            "trainer.py must replace last entry with red_result.entropy_mean "
+            "after successful Red LoRA finetune"
+        )
+
+
 # ========== 9. bf16 no NaN (Requirement B) ==========
 
 

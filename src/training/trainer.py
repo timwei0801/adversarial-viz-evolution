@@ -753,6 +753,10 @@ class AdversarialTrainer:
             "combo_top1_share": [],
             "combo_entropy": [],
             "type_entropy": [],
+            # EPO (exp7): per-epoch policy entropy when Red LoRA finetune fires.
+            # None on epochs without Red LoRA finetune (or with EPO disabled).
+            "red_policy_entropy_mean": [],
+            "red_lora_epo_warning": [],
         }
 
         for epoch in range(self.config.phase1_epochs):
@@ -804,6 +808,11 @@ class AdversarialTrainer:
             results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
             results["combo_entropy"].append(epoch_results.get("combo_entropy", 0.0))
             results["type_entropy"].append(epoch_results.get("type_entropy", 0.0))
+
+            # EPO (exp7): default to None for this epoch — replaced below if
+            # the Red LoRA finetune fires this epoch and returns entropy_mean.
+            results["red_policy_entropy_mean"].append(None)
+            results["red_lora_epo_warning"].append(None)
 
             self.state.phase1_history.append(epoch_results)
 
@@ -1000,9 +1009,19 @@ class AdversarialTrainer:
                     else:
                         red_result = self._trigger_red_lora_finetune(epoch)
                         if red_result.get("success"):
-                            # Log EPO warning if entropy is suspiciously high
+                            # Propagate EPO metrics from subprocess to top-level
+                            # result JSON. The subprocess returns these via
+                            # _finetune_in_subprocess -> result dict; the
+                            # _history.append picks them up but get_summary()
+                            # also surfaces them now (see lora_finetuner.py).
+                            entropy_mean = red_result.get("entropy_mean")
                             epo_warning = red_result.get("epo_warning")
+                            if entropy_mean is not None:
+                                results["red_policy_entropy_mean"][-1] = entropy_mean
+                                epoch_results["red_policy_entropy_mean"] = entropy_mean
                             if epo_warning:
+                                results["red_lora_epo_warning"][-1] = epo_warning
+                                epoch_results["red_lora_epo_warning"] = epo_warning
                                 logger.warning(
                                     f"[EPO] Epoch {epoch}: {epo_warning}"
                                 )
