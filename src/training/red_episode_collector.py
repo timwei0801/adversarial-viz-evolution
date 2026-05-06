@@ -48,6 +48,12 @@ class RedCollectedEpisode:
     applied_count: int = 0
     rejected_count: int = 0
 
+    # RAGEN-2 SNR-Aware Filtering: input prompt identifier.
+    # Populated from EpisodeResult.input_chart_type so that
+    # snr_filter_episodes() can group RedCollectedEpisodes by chart type
+    # and compute per-group reward variance.
+    input_chart_type: str = ""
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "category": self.category,
@@ -59,6 +65,7 @@ class RedCollectedEpisode:
             "render_success": self.render_success,
             "applied_count": self.applied_count,
             "rejected_count": self.rejected_count,
+            "input_chart_type": self.input_chart_type,
         }
 
 
@@ -176,6 +183,7 @@ class RedEpisodeCollector:
         blue_detected: bool,
         blue_confidence: float,
         render_success: bool = True,
+        input_chart_type: str = "",
     ) -> Optional[RedCollectedEpisode]:
         """
         Collect a single Red Agent episode after Quality Filtering.
@@ -185,6 +193,9 @@ class RedEpisodeCollector:
             blue_detected: Whether Blue Agent detected the manipulation
             blue_confidence: Blue Agent's detection confidence
             render_success: Whether the chart rendered successfully
+            input_chart_type: Chart type of the baseline prompt (e.g. "bar").
+                Used by RAGEN-2 SNR-Aware Filtering to group episodes by
+                prompt identifier and compute per-group reward variance.
 
         Returns:
             The collected episode, or None if filtered out
@@ -209,6 +220,7 @@ class RedEpisodeCollector:
             render_success=render_success,
             applied_count=freeform_record.applied_count,
             rejected_count=freeform_record.rejected_count,
+            input_chart_type=input_chart_type,
         )
 
         self._episodes[category].append(episode)

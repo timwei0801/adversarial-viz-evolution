@@ -101,11 +101,14 @@ red_lora:
   max_seq_length: 2048
   bf16: true
   vllm_adapter_name: "red-agent-evolved"
-  finetune_every_n_epochs: 10
+  # exp8 SNR pilot: 5-epoch run needs finetune to actually trigger
+  # so SNR filter is exercised. cold-start at epoch 0 + finetune
+  # at epoch 3 + 1 more epoch to observe effect at epoch 4.
+  finetune_every_n_epochs: 3
   min_episodes_for_finetune: 50
 
-# Staggered LoRA scheduling
-red_lora_finetune_offset: 5
+# Staggered LoRA scheduling — reset to 0 so finetune fires inside 5-epoch window
+red_lora_finetune_offset: 0
 
 # Episode collectors
 episode_collector:

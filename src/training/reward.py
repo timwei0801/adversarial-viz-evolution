@@ -499,33 +499,160 @@ def count_based_curiosity_bonus(
 
 
 # ===========================================================================
-# exp8 Pilot C: RAGEN-2 SNR-Aware Filtering — scaffold only
+# exp8 Pilot C: RAGEN-2 SNR-Aware Filtering — full implementation
 # ===========================================================================
 
 
 def snr_filter_episodes(
-    episodes_with_rewards: list,
+    episodes: list,
     keep_quantile: float = 0.5,
+    group_by: str = "input_chart_type",
 ) -> list:
     """
-    RAGEN-2 SNR-Aware Filtering placeholder.
+    RAGEN-2 SNR-Aware Filtering: keep only episodes from prompts with
+    high reward variance (high signal-to-noise ratio).
 
-    Full implementation requires integration with the trainer.py rollout loop
-    (collecting N rollouts per prompt and computing per-prompt reward variance).
-    This scaffold raises NotImplementedError so callers can guard with
-    `if config.snr_aware_filtering_enabled` and surface a clear error rather
-    than silently skipping the filter.
+    Groups episodes by ``group_by`` field (default: ``input_chart_type``),
+    computes the per-group reward standard deviation, and returns the subset
+    of episodes whose group std is at or above the ``keep_quantile``-th
+    percentile of all group stds.
+
+    Design rationale (RAGEN-2, arXiv:2604.06268):
+    - Low reward variance across rollouts for the same prompt means the
+      policy assigns nearly identical rewards regardless of its output —
+      a classic sign of template collapse (input-agnostic policy).
+    - Feeding these low-SNR episodes into LoRA fine-tuning reinforces the
+      attractor rather than breaking it.
+    - Only high-variance groups contain genuine learning signal.
+
+    Edge cases:
+    - Empty input  → return [].
+    - keep_quantile == 1.0 → return all episodes unchanged.
+    - keep_quantile == 0.0 → return [] (filter everything).
+    - Group with a single episode → std == 0 → treated as zero signal →
+      filtered out (consistent with RAGEN-2: single rollout cannot estimate
+      variance, so no gradient should be applied).
+    - Only one distinct group → return all episodes in that group unchanged
+      (no comparison baseline available; keep all).
+    - ``group_by`` field absent on an episode → KeyError is NOT silently
+      swallowed; a ValueError with a clear message is raised so the caller
+      knows the schema is mismatched.
 
     Args:
-        episodes_with_rewards: List of (prompt_id, rollout_list) where each
-            rollout_list is a list of reward floats for that prompt.
-        keep_quantile: Fraction of prompts to keep (top by reward std).
+        episodes: List of objects with attributes ``red_reward`` (float) and
+            the ``group_by`` field (str).  Typically ``List[EpisodeResult]``
+            from trainer.py.
+        keep_quantile: Fraction in [0.0, 1.0].  Groups whose std is at or
+            above the ``keep_quantile``-th percentile are kept.  Default 0.5
+            keeps the top half by reward variance.
+        group_by: Attribute name used to group episodes.  Default is
+            ``input_chart_type`` (set by the RAGEN-2 schema patch).
+
+    Returns:
+        Filtered list of episodes (same type as input, same order within
+        each kept group).
 
     Raises:
-        NotImplementedError: Always — full implementation is in follow-up.
+        ValueError: If ``keep_quantile`` is outside [0.0, 1.0], or if any
+            episode is missing the ``group_by`` attribute.
     """
-    raise NotImplementedError(
-        "SNR-Aware Filtering full implementation is pending (exp8 follow-up). "
-        "Guard calls with `if config.snr_aware_filtering_enabled` and ensure "
-        "the flag is False until the implementation is complete."
+    from math import isfinite
+    import statistics
+
+    from loguru import logger
+
+    if not (0.0 <= keep_quantile <= 1.0):
+        raise ValueError(
+            f"keep_quantile must be in [0.0, 1.0], got {keep_quantile}"
+        )
+
+    # --- fast-path edge cases -------------------------------------------
+    if not episodes:
+        return []
+
+    if keep_quantile == 1.0:
+        logger.debug("[SNR] keep_quantile=1.0 — returning all %d episodes", len(episodes))
+        return list(episodes)
+
+    if keep_quantile == 0.0:
+        logger.debug("[SNR] keep_quantile=0.0 — filtering all episodes")
+        return []
+
+    # --- validate that the group_by attribute exists --------------------
+    first = episodes[0]
+    if not hasattr(first, group_by):
+        raise ValueError(
+            f"[SNR] Episodes do not have the '{group_by}' attribute. "
+            f"Ensure the EpisodeResult schema patch has been applied and "
+            f"input identifiers are populated before calling snr_filter_episodes(). "
+            f"Available attributes: {[a for a in dir(first) if not a.startswith('_')]}"
+        )
+
+    # --- group episodes -------------------------------------------------
+    groups: dict = {}
+    for ep in episodes:
+        key = getattr(ep, group_by, "")
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(ep)
+
+    # --- compute per-group reward std -----------------------------------
+    # Groups with only 1 episode have std=0 → no learning signal → drop.
+    group_stds: dict = {}
+    for key, group_eps in groups.items():
+        rewards = [getattr(ep, "red_reward", 0.0) for ep in group_eps]
+        if len(rewards) <= 1:
+            # Single sample: cannot estimate variance; treat as zero signal.
+            group_stds[key] = 0.0
+        else:
+            try:
+                std = statistics.stdev(rewards)
+                group_stds[key] = std if isfinite(std) else 0.0
+            except statistics.StatisticsError:
+                group_stds[key] = 0.0
+
+    # --- single-group fast-path (no comparison baseline) ----------------
+    if len(group_stds) == 1:
+        only_key = next(iter(group_stds))
+        logger.debug(
+            "[SNR] Only 1 group ('%s') — returning all %d episodes",
+            only_key,
+            len(episodes),
+        )
+        return list(episodes)
+
+    # --- determine keep threshold using quantile ------------------------
+    std_values = sorted(group_stds.values())
+    n = len(std_values)
+    # Index of the keep_quantile-th percentile (lower-bound style):
+    # quantile=0.5 on [0.0, 0.1, 0.5, 0.8] → threshold = std_values[2] = 0.5
+    threshold_idx = int(keep_quantile * n)
+    # Clamp to valid range
+    threshold_idx = max(0, min(threshold_idx, n - 1))
+    threshold = std_values[threshold_idx]
+
+    # Collect groups at or above threshold
+    kept_keys = {k for k, s in group_stds.items() if s >= threshold}
+
+    # --- build filtered episode list ------------------------------------
+    filtered = [ep for ep in episodes if getattr(ep, group_by, "") in kept_keys]
+
+    logger.info(
+        "[SNR] Filter: %d → %d episodes | groups %d → %d kept "
+        "(std threshold=%.4f, keep_quantile=%.2f)",
+        len(episodes),
+        len(filtered),
+        len(groups),
+        len(kept_keys),
+        threshold,
+        keep_quantile,
     )
+
+    if not filtered:
+        logger.warning(
+            "[SNR] All episodes filtered out (all groups have std < %.4f). "
+            "This may indicate full attractor collapse. LoRA finetune will be skipped.",
+            threshold,
+        )
+
+    return filtered

@@ -310,6 +310,122 @@ class EpisodeResult:
         }
 
 
+# ===========================================================================
+# RAGEN-2 SNR-Aware Filtering: filtered collector proxy
+# ===========================================================================
+
+
+class _SNRFilteredRedCollectorProxy:
+    """
+    Thin read-only proxy around a ``RedEpisodeCollector`` that exposes only
+    episodes whose ``input_chart_type`` is in ``keep_chart_types``.
+
+    This proxy is **only used during Red LoRA finetune** when
+    ``snr_aware_filtering_enabled`` is True.  It does not mutate the
+    underlying collector so that Blue LoRA (which reads ``episode_collector``,
+    not ``red_episode_collector``) and subsequent epochs are unaffected.
+
+    Protocol compatibility: implements the subset of
+    ``EpisodeCollectorProtocol`` that ``LoRAFineTuner.finetune()`` reads:
+    - ``total_episodes`` (property)
+    - ``is_ready_for_finetune()``
+    - ``get_stats()``
+    - ``save_jsonl(path)``
+    - ``to_chatml_messages()``
+    """
+
+    def __init__(
+        self,
+        collector: Any,
+        keep_chart_types: set,
+        min_episodes_for_finetune: int = 50,
+    ) -> None:
+        self._collector = collector
+        self._keep_chart_types = keep_chart_types
+        self._min_episodes_for_finetune = min_episodes_for_finetune
+
+    def _filtered_episodes(self) -> list:
+        """Return episodes from the underlying collector matching keep types."""
+        from collections import deque
+
+        result = []
+        for q in self._collector._episodes.values():
+            for ep in q:
+                if ep.input_chart_type in self._keep_chart_types:
+                    result.append(ep)
+        return result
+
+    @property
+    def total_episodes(self) -> int:
+        return len(self._filtered_episodes())
+
+    def is_ready_for_finetune(self) -> bool:
+        return self.total_episodes >= self._min_episodes_for_finetune
+
+    def get_stats(self) -> dict:
+        base = self._collector.get_stats()
+        base["snr_filtered_total"] = self.total_episodes
+        base["snr_keep_chart_types"] = sorted(self._keep_chart_types)
+        return base
+
+    def to_chatml_messages(self) -> list:
+        """
+        Build ChatML messages using only SNR-filtered episodes.
+
+        Creates a temporary shallow copy of the underlying collector's internal
+        deques, replaces them with filtered versions, calls
+        ``to_chatml_messages()``, then restores the originals.  This avoids
+        duplicating the message-building logic.
+        """
+        import copy
+        from collections import deque
+
+        orig_episodes = self._collector._episodes
+
+        filtered_by_cat: dict = {}
+        for cat in orig_episodes:
+            filtered_by_cat[cat] = deque(
+                [ep for ep in orig_episodes[cat]
+                 if ep.input_chart_type in self._keep_chart_types],
+                maxlen=orig_episodes[cat].maxlen,
+            )
+
+        self._collector._episodes = filtered_by_cat
+        try:
+            messages = self._collector.to_chatml_messages()
+        finally:
+            self._collector._episodes = orig_episodes
+
+        return messages
+
+    def save_jsonl(self, output_path=None):
+        """Save filtered training data as JSONL."""
+        import json
+        from pathlib import Path
+
+        messages_list = self.to_chatml_messages()
+
+        if output_path is None:
+            self._collector.config.output_dir.mkdir(parents=True, exist_ok=True)
+            output_path = (
+                self._collector.config.output_dir / "red_sft_training_data_snr.jsonl"
+            )
+
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            for msg in messages_list:
+                f.write(json.dumps(msg, ensure_ascii=False) + "\n")
+
+        from loguru import logger
+        logger.info(
+            "[SNR] Saved %d filtered Red Agent training samples to %s",
+            len(messages_list),
+            output_path,
+        )
+        return output_path
+
+
 # ========== Wandb Integration ==========
 
 
@@ -597,6 +713,12 @@ class AdversarialTrainer:
         # exp8 Pilot B: Count-based curiosity global counter.
         # Maps combo_key → cumulative episode count for the whole training run.
         self._curiosity_counts: Dict[Tuple[str, ...], int] = {}
+
+        # exp8 Pilot C: RAGEN-2 SNR-Aware Filtering.
+        # Holds the EpisodeResult list from the most recent _run_phase1_epoch
+        # call.  Read by _trigger_red_lora_finetune to compute per-chart-type
+        # reward variance without changing the epoch loop return type.
+        self._last_epoch_episode_results: List["EpisodeResult"] = []
 
         # Setup directories
         self._setup_directories()
@@ -1524,6 +1646,9 @@ class AdversarialTrainer:
                     blue_detected=detected,
                     blue_confidence=detection.confidence,
                     render_success=True,
+                    # RAGEN-2 SNR: propagate chart type so snr_filter_episodes
+                    # can group RedCollectedEpisodes by input prompt identifier.
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
                 )
 
                 # Design 3: Add successful attacks to reference pool
@@ -1755,6 +1880,13 @@ class AdversarialTrainer:
         # Issue #49: Add AttackReferencePool stats
         if self.attack_reference_pool is not None:
             metrics["attack_pool_stats"] = self.attack_reference_pool.get_stats()
+
+        # exp8 Pilot C: RAGEN-2 SNR-Aware Filtering.
+        # Store episode_results on the trainer instance so that
+        # _trigger_red_lora_finetune (called from the outer epoch loop) can
+        # compute per-chart-type reward variance without changing the return
+        # type of this method or touching the lora_finetuner path.
+        self._last_epoch_episode_results: List["EpisodeResult"] = episode_results
 
         return metrics
 
@@ -2170,8 +2302,83 @@ class AdversarialTrainer:
                 )
 
         # Step 3: Execute fine-tuning
+        # exp8 Pilot C — RAGEN-2 SNR-Aware Filtering (Design A: post-collection).
+        # If enabled, filter the Red episode collector to only high-reward-variance
+        # chart types before passing it to LoRA finetune.  Blue LoRA is NOT
+        # affected: it reads self.episode_collector (separate object).
+        finetune_collector = self.red_episode_collector
+        if (
+            self.config.snr_aware_filtering_enabled
+            and self.red_episode_collector is not None
+            and hasattr(self, "_last_epoch_episode_results")
+            and self._last_epoch_episode_results
+        ):
+            from .reward import snr_filter_episodes
+
+            raw_episodes = self._last_epoch_episode_results
+            try:
+                filtered_episodes = snr_filter_episodes(
+                    raw_episodes,
+                    keep_quantile=self.config.snr_aware_keep_quantile,
+                    group_by="input_chart_type",
+                )
+            except (ValueError, AttributeError) as e:
+                logger.warning(
+                    "[SNR] snr_filter_episodes failed (%s); "
+                    "falling back to unfiltered collector.",
+                    e,
+                )
+                filtered_episodes = raw_episodes
+
+            logger.info(
+                "[SNR] Filter: %d → %d episodes kept for Red LoRA at epoch %d",
+                len(raw_episodes),
+                len(filtered_episodes),
+                epoch,
+            )
+
+            if not filtered_episodes:
+                logger.warning(
+                    "[SNR] All episodes filtered out at epoch %d. "
+                    "Red LoRA finetune skipped — no high-SNR signal.",
+                    epoch,
+                )
+                return {
+                    "success": False,
+                    "error": "SNR filter removed all episodes",
+                    "rolled_back": False,
+                    "snr_skipped": True,
+                }
+
+            keep_chart_types = {
+                getattr(ep, "input_chart_type", "") for ep in filtered_episodes
+            }
+            proxy = _SNRFilteredRedCollectorProxy(
+                collector=self.red_episode_collector,
+                keep_chart_types=keep_chart_types,
+                min_episodes_for_finetune=(
+                    self.config.red_episode_collector_config.min_episodes_for_finetune
+                ),
+            )
+
+            if not proxy.is_ready_for_finetune():
+                logger.warning(
+                    "[SNR] After SNR filtering, only %d episodes remain "
+                    "(< min=%d). Red LoRA finetune skipped.",
+                    proxy.total_episodes,
+                    self.config.red_episode_collector_config.min_episodes_for_finetune,
+                )
+                return {
+                    "success": False,
+                    "error": "SNR filter left fewer episodes than min_episodes_for_finetune",
+                    "rolled_back": False,
+                    "snr_skipped": True,
+                }
+
+            finetune_collector = proxy  # type: ignore[assignment]
+
         result = self.red_lora_finetuner.finetune(
-            collector=self.red_episode_collector,
+            collector=finetune_collector,
             epoch=epoch,
         )
 
