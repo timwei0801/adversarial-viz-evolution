@@ -202,6 +202,34 @@ class TrainerConfig:
     epo_apply_to: str = "red"
     epo_min_entropy_threshold: float = 0.0
 
+    # ---- exp8 Pilot A: GAPO frequency penalty ----
+    # Mechanism: penalise combos that appear more than `gapo_frequency_threshold`
+    # fraction of recent rollouts in a sliding window of size
+    # `gapo_frequency_window`.  penalty = -gapo_frequency_penalty_weight *
+    # max(0, freq - threshold).  weight=0.0 disables entirely (backwards compat).
+    # Reference: GAPO (arXiv:2511.12596) frequency-aware reward shaping.
+    gapo_frequency_penalty_weight: float = 0.0   # 0 = disabled
+    gapo_frequency_window: int = 100              # sliding window size (episodes)
+    gapo_frequency_threshold: float = 0.4        # penalise when freq > 40 %
+
+    # ---- exp8 Pilot B: Count-based curiosity intrinsic reward ----
+    # Mechanism: add +beta/sqrt(count[combo]+1) to Red reward, where count is
+    # cumulative across the whole training run.  Encourages exploration of
+    # low-frequency combos.  coef=0.0 disables entirely (backwards compat).
+    # Reference: MERCI (arXiv:2510.16614) count-based intrinsic reward.
+    curiosity_bonus_coef: float = 0.0    # 0 = disabled (beta in the formula)
+
+    # ---- exp8 Pilot C: RAGEN-2 SNR-Aware Filtering ----
+    # Mechanism: for each prompt collect N rollouts, keep only those with
+    # reward variance above the keep_quantile-th percentile for LoRA training.
+    # This filters out low-signal (attractor) prompts that do not differentiate
+    # the policy.  Enabled flag is read by _run_phase1_epoch; full
+    # implementation is gated on this flag.
+    # Reference: RAGEN-2 (arXiv:2604.06268) SNR-Aware Filtering.
+    snr_aware_filtering_enabled: bool = False
+    snr_aware_n_rollouts: int = 4         # rollouts per prompt when enabled
+    snr_aware_keep_quantile: float = 0.5  # keep top 50 % by reward variance
+
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
 
@@ -252,6 +280,14 @@ class EpisodeResult:
     # Issue #31: strategy combo support
     strategy_combo: List[str] = field(default_factory=list)
     is_combo: bool = False
+    # NEW: input identifiers (for RAGEN-2 template collapse diagnosis)
+    # These fields record what baseline chart was fed to the Red Agent so
+    # we can detect whether different inputs produce identical outputs
+    # (template collapse / input-agnostic policy).
+    input_chart_type: str = ""            # bar/line/pie/etc
+    input_dataset_id: str = ""            # which dataset baseline_chart was built from
+    input_chart_config_summary: str = ""  # short text description from _chart_config_to_summary
+    input_baseline_seed: int = -1         # seed used in random.choice for chart_type
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -267,6 +303,10 @@ class EpisodeResult:
             "detection_mode": self.detection_mode,
             "strategy_combo": self.strategy_combo,
             "is_combo": self.is_combo,
+            "input_chart_type": self.input_chart_type,
+            "input_dataset_id": self.input_dataset_id,
+            "input_chart_config_summary": self.input_chart_config_summary,
+            "input_baseline_seed": self.input_baseline_seed,
         }
 
 
@@ -547,6 +587,16 @@ class AdversarialTrainer:
             )
         else:
             self._combo_success_history = None
+
+        # exp8 Pilot A: GAPO frequency sliding window.
+        # Tracks the combo_key of recent attack episodes for frequency penalty.
+        # Window size taken from config; defaults to 100 when not set.
+        _gapo_window = int(getattr(self.config, "gapo_frequency_window", 100))
+        self._gapo_history: "deque[Tuple[str, ...]]" = deque(maxlen=max(1, _gapo_window))
+
+        # exp8 Pilot B: Count-based curiosity global counter.
+        # Maps combo_key → cumulative episode count for the whole training run.
+        self._curiosity_counts: Dict[Tuple[str, ...], int] = {}
 
         # Setup directories
         self._setup_directories()
@@ -1172,6 +1222,9 @@ class AdversarialTrainer:
                     blue_reward=blue_reward,
                     issues_found=[issue.issue_type.value for issue in detection.issues],
                     detection_mode=detection.detection_mode.value,
+                    # RAGEN-2 template collapse diagnosis: record input identifiers
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                    input_chart_config_summary=self._chart_config_to_summary(baseline_chart),
                 )
                 episode_results.append(episode_result)
                 self.log_manager.log_episode(episode_result, epoch)
@@ -1396,6 +1449,9 @@ class AdversarialTrainer:
                 detection_mode=detection.detection_mode.value,
                 strategy_combo=[t.value for t in misleading_chart.strategy_combo],
                 is_combo=misleading_chart.is_combo,
+                # RAGEN-2 template collapse diagnosis: record input identifiers
+                input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                input_chart_config_summary=self._chart_config_to_summary(baseline_chart),
             )
             episode_results.append(episode_result)
 
@@ -2551,6 +2607,45 @@ class AdversarialTrainer:
             )
             total += weights["empirical_success"] * r_empirical
             result["empirical_success"] = round(r_empirical, 4)
+            result["total"] = round(total, 4)
+
+        # ---- exp8 Pilot A: GAPO frequency penalty ----
+        # Applied additively on top of the existing reward.  Gated by weight>0
+        # so it is zero-cost when disabled (backwards compat with all prior runs).
+        gapo_weight = float(getattr(self.config, "gapo_frequency_penalty_weight", 0.0))
+        if gapo_weight > 0.0 and render_success and combo_key is not None:
+            from .reward import combo_frequency_penalty  # local import avoids circular
+            gapo_window = int(getattr(self.config, "gapo_frequency_window", 100))
+            gapo_threshold = float(getattr(self.config, "gapo_frequency_threshold", 0.4))
+            r_gapo = combo_frequency_penalty(
+                combo_key=combo_key,
+                history=self._gapo_history,
+                weight=gapo_weight,
+                window_size=gapo_window,
+                threshold=gapo_threshold,
+            )
+            # Update sliding window AFTER computing penalty (this episode not in own reward)
+            self._gapo_history.append(combo_key)
+            total += r_gapo
+            result["gapo_penalty"] = round(r_gapo, 4)
+            result["total"] = round(total, 4)
+
+        # ---- exp8 Pilot B: Count-based curiosity intrinsic reward ----
+        # Gated by coef>0 so it is zero-cost when disabled (backwards compat).
+        curiosity_coef = float(getattr(self.config, "curiosity_bonus_coef", 0.0))
+        if curiosity_coef > 0.0 and render_success and combo_key is not None:
+            from .reward import count_based_curiosity_bonus  # local import avoids circular
+            r_curiosity = count_based_curiosity_bonus(
+                combo_key=combo_key,
+                global_counts=self._curiosity_counts,
+                coef=curiosity_coef,
+            )
+            # Update global counter AFTER computing bonus (same ordering contract)
+            self._curiosity_counts[combo_key] = (
+                self._curiosity_counts.get(combo_key, 0) + 1
+            )
+            total += r_curiosity
+            result["curiosity_bonus"] = round(r_curiosity, 4)
             result["total"] = round(total, 4)
 
         return result

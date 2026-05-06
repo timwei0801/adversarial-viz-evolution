@@ -2,11 +2,17 @@
 Multi-Dimensional Reward Calculator
 
 Implements reward calculation for Generator training (Phase 2).
+
+Also contains standalone helpers for exp8 pilot interventions:
+  - combo_frequency_penalty()  — GAPO-style frequency penalty (Pilot A)
+  - count_based_curiosity_bonus() — Count-based intrinsic reward (Pilot B)
 """
 
+from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, Optional
+from math import sqrt
+from typing import Any, Deque, Dict, Optional, Tuple
 
 import pandas as pd
 
@@ -391,3 +397,135 @@ class RewardCalculator:
             "accessibility": "Accessible to users with visual impairments",
         }
         return descriptions.get(dimension, "Unknown dimension")
+
+
+# ===========================================================================
+# exp8 Pilot A: GAPO-style Combo Frequency Penalty
+# ===========================================================================
+
+
+def combo_frequency_penalty(
+    combo_key: Tuple[str, ...],
+    history: Deque[Tuple[str, ...]],
+    weight: float,
+    window_size: int,
+    threshold: float,
+) -> float:
+    """
+    Compute a frequency-based penalty for a combo that is over-represented in
+    recent history.  Implements the GAPO (arXiv:2511.12596) frequency-aware
+    reward shaping principle adapted to our attack-combo tracking.
+
+    Formula:
+        freq = count(combo_key in history) / max(len(history), 1)
+        penalty = -weight * max(0, freq - threshold)
+
+    Args:
+        combo_key:   Sorted tuple of strategy names for the current episode.
+        history:     A deque (length <= window_size) of recent combo_keys.
+        weight:      Penalty magnitude.  0.0 → disabled, returns 0.0 always.
+        window_size: Max capacity of the sliding window (used for proportion calc).
+        threshold:   Freq fraction above which penalty kicks in (e.g. 0.4 = 40 %).
+
+    Returns:
+        A non-positive float (0.0 when disabled or freq <= threshold,
+        negative when combo is over-represented).
+
+    Examples:
+        >>> from collections import deque
+        >>> h = deque(["a"] * 60 + ["b"] * 40, maxlen=100)
+        >>> combo_frequency_penalty(("a",), h, weight=0.5, window_size=100, threshold=0.4)
+        -0.1  # freq=0.60 → excess=0.20 → penalty=-0.5*0.20=-0.10
+        >>> combo_frequency_penalty(("b",), h, weight=0.5, window_size=100, threshold=0.4)
+        0.0   # freq=0.40 → excess=0.0 → no penalty
+    """
+    if weight == 0.0:
+        return 0.0
+
+    n = len(history)
+    if n == 0:
+        return 0.0
+
+    count = sum(1 for h in history if h == combo_key)
+    freq = count / n
+    excess = max(0.0, freq - threshold)
+    return -weight * excess
+
+
+# ===========================================================================
+# exp8 Pilot B: Count-based Curiosity Intrinsic Reward
+# ===========================================================================
+
+
+def count_based_curiosity_bonus(
+    combo_key: Tuple[str, ...],
+    global_counts: Dict[Tuple[str, ...], int],
+    coef: float,
+) -> float:
+    """
+    Compute a curiosity bonus inversely proportional to the cumulative count
+    of `combo_key` seen so far in training.  Implements the simplified
+    count-based exploration bonus from MERCI (arXiv:2510.16614).
+
+    Formula:
+        bonus = coef / sqrt(global_counts.get(combo_key, 0) + 1)
+
+    A brand-new combo (count=0) receives the maximum bonus `coef`.
+    As the combo is repeated, the bonus decays toward zero.
+
+    Args:
+        combo_key:     Sorted tuple of strategy names for the current episode.
+        global_counts: Dict mapping combo_key → cumulative occurrence count
+                       across the whole training run (mutable, updated externally
+                       AFTER this function is called so this episode's count is
+                       not included in its own reward — same ordering contract
+                       as _compute_combo_penalty in trainer.py).
+        coef:          Scaling factor (beta).  0.0 → disabled, returns 0.0 always.
+
+    Returns:
+        A non-negative float representing the intrinsic bonus.
+
+    Examples:
+        >>> count_based_curiosity_bonus(("a",), {}, coef=0.3)
+        0.3   # count=0 → bonus=0.3/sqrt(1)=0.3
+        >>> count_based_curiosity_bonus(("a",), {("a",): 3}, coef=0.3)
+        0.15  # count=3 → bonus=0.3/sqrt(4)=0.15
+    """
+    if coef == 0.0:
+        return 0.0
+
+    count = global_counts.get(combo_key, 0)
+    return coef / sqrt(count + 1)
+
+
+# ===========================================================================
+# exp8 Pilot C: RAGEN-2 SNR-Aware Filtering — scaffold only
+# ===========================================================================
+
+
+def snr_filter_episodes(
+    episodes_with_rewards: list,
+    keep_quantile: float = 0.5,
+) -> list:
+    """
+    RAGEN-2 SNR-Aware Filtering placeholder.
+
+    Full implementation requires integration with the trainer.py rollout loop
+    (collecting N rollouts per prompt and computing per-prompt reward variance).
+    This scaffold raises NotImplementedError so callers can guard with
+    `if config.snr_aware_filtering_enabled` and surface a clear error rather
+    than silently skipping the filter.
+
+    Args:
+        episodes_with_rewards: List of (prompt_id, rollout_list) where each
+            rollout_list is a list of reward floats for that prompt.
+        keep_quantile: Fraction of prompts to keep (top by reward std).
+
+    Raises:
+        NotImplementedError: Always — full implementation is in follow-up.
+    """
+    raise NotImplementedError(
+        "SNR-Aware Filtering full implementation is pending (exp8 follow-up). "
+        "Guard calls with `if config.snr_aware_filtering_enabled` and ensure "
+        "the flag is False until the implementation is complete."
+    )

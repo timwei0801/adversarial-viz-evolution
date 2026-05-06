@@ -322,6 +322,18 @@ def create_trainer_config(
         epo_entropy_coef=epo_entropy_coef,
         epo_apply_to=epo_apply_to,
         epo_min_entropy_threshold=epo_min_entropy_threshold,
+        # exp8 Pilot A: GAPO frequency penalty (arXiv:2511.12596)
+        gapo_frequency_penalty_weight=reward.get("gapo_frequency_penalty_weight", 0.0),
+        gapo_frequency_window=int(reward.get("gapo_frequency_window", 100)),
+        gapo_frequency_threshold=float(reward.get("gapo_frequency_threshold", 0.4)),
+        # exp8 Pilot B: Count-based curiosity intrinsic reward (arXiv:2510.16614)
+        curiosity_bonus_coef=float(reward.get("curiosity_bonus_coef", 0.0)),
+        # exp8 Pilot C: SNR-Aware Filtering (arXiv:2604.06268)
+        snr_aware_filtering_enabled=bool(
+            training.get("snr_aware_filtering_enabled", False)
+        ),
+        snr_aware_n_rollouts=int(training.get("snr_aware_n_rollouts", 4)),
+        snr_aware_keep_quantile=float(training.get("snr_aware_keep_quantile", 0.5)),
     )
 
     # Log EPO status
