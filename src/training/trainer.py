@@ -419,9 +419,8 @@ class _SNRFilteredRedCollectorProxy:
 
         from loguru import logger
         logger.info(
-            "[SNR] Saved %d filtered Red Agent training samples to %s",
-            len(messages_list),
-            output_path,
+            f"[SNR] Saved {len(messages_list)} filtered Red Agent training "
+            f"samples to {output_path}"
         )
         return output_path
 
@@ -2324,24 +2323,20 @@ class AdversarialTrainer:
                 )
             except (ValueError, AttributeError) as e:
                 logger.warning(
-                    "[SNR] snr_filter_episodes failed (%s); "
-                    "falling back to unfiltered collector.",
-                    e,
+                    f"[SNR] snr_filter_episodes failed ({e}); "
+                    "falling back to unfiltered collector."
                 )
                 filtered_episodes = raw_episodes
 
             logger.info(
-                "[SNR] Filter: %d → %d episodes kept for Red LoRA at epoch %d",
-                len(raw_episodes),
-                len(filtered_episodes),
-                epoch,
+                f"[SNR] Filter: {len(raw_episodes)} → {len(filtered_episodes)} "
+                f"episodes kept for Red LoRA at epoch {epoch}"
             )
 
             if not filtered_episodes:
                 logger.warning(
-                    "[SNR] All episodes filtered out at epoch %d. "
-                    "Red LoRA finetune skipped — no high-SNR signal.",
-                    epoch,
+                    f"[SNR] All episodes filtered out at epoch {epoch}. "
+                    "Red LoRA finetune skipped — no high-SNR signal."
                 )
                 return {
                     "success": False,

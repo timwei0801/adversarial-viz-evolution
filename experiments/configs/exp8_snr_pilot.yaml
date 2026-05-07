@@ -35,11 +35,17 @@ reproducibility:
   seeds: [42, 123, 456]
   deterministic: true
 
-# Pilot training: 5 epochs, REDUCED episodes_per_epoch to compensate N=4 rollouts
-# Total generate calls per epoch: 25 prompts * 4 rollouts = 100 (same as other pilots)
+# Pilot training: 5 epochs.  Budget tuned for v8c-rerun (2026-05-07) so the
+# SNR filter actually fires AND the post-filter episode count clears the Red
+# LoRA min_episodes_for_finetune threshold.
+#
+# v8c initial (degenerate run): episodes/epoch=25 + min_episodes=50 + cull 50%
+#   → SNR filtered 30→15, below min, finetune skipped, Red frozen at cold-start.
+# v8c-rerun budget: episodes/epoch=60 + min_episodes=25 + cull 40%
+#   → epoch 2 accumulates ~120 episodes; SNR keeps ~70+ → above min → finetune fires.
 training:
   phase1_epochs: 5
-  phase1_episodes_per_epoch: 25   # Reduced: N=4 rollouts → total = 100 generates
+  phase1_episodes_per_epoch: 60   # raised from 25 — give SNR enough budget
   negative_sample_ratio: 0.2
   batch_size: 32
 
@@ -53,10 +59,10 @@ training:
   enable_red_lora_finetune: true
   red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"
 
-  # SNR-Aware Filtering settings
+  # SNR-Aware Filtering settings (v8c-rerun: relaxed cull rate)
   snr_aware_filtering_enabled: true
   snr_aware_n_rollouts: 4
-  snr_aware_keep_quantile: 0.5
+  snr_aware_keep_quantile: 0.6   # raised from 0.5 — keep top 40% by std (was 50% cull)
 
 # Blue Agent LoRA (same as v7)
 blue_lora:
@@ -105,7 +111,7 @@ red_lora:
   # so SNR filter is exercised. cold-start at epoch 0 + finetune
   # at epoch 3 + 1 more epoch to observe effect at epoch 4.
   finetune_every_n_epochs: 3
-  min_episodes_for_finetune: 50
+  min_episodes_for_finetune: 25  # lowered from 50 so post-SNR-filter count clears bar
 
 # Staggered LoRA scheduling — reset to 0 so finetune fires inside 5-epoch window
 red_lora_finetune_offset: 0

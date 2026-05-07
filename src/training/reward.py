@@ -571,7 +571,7 @@ def snr_filter_episodes(
         return []
 
     if keep_quantile == 1.0:
-        logger.debug("[SNR] keep_quantile=1.0 — returning all %d episodes", len(episodes))
+        logger.debug(f"[SNR] keep_quantile=1.0 — returning all {len(episodes)} episodes")
         return list(episodes)
 
     if keep_quantile == 0.0:
@@ -615,9 +615,7 @@ def snr_filter_episodes(
     if len(group_stds) == 1:
         only_key = next(iter(group_stds))
         logger.debug(
-            "[SNR] Only 1 group ('%s') — returning all %d episodes",
-            only_key,
-            len(episodes),
+            f"[SNR] Only 1 group ('{only_key}') — returning all {len(episodes)} episodes"
         )
         return list(episodes)
 
@@ -638,21 +636,15 @@ def snr_filter_episodes(
     filtered = [ep for ep in episodes if getattr(ep, group_by, "") in kept_keys]
 
     logger.info(
-        "[SNR] Filter: %d → %d episodes | groups %d → %d kept "
-        "(std threshold=%.4f, keep_quantile=%.2f)",
-        len(episodes),
-        len(filtered),
-        len(groups),
-        len(kept_keys),
-        threshold,
-        keep_quantile,
+        f"[SNR] Filter: {len(episodes)} → {len(filtered)} episodes | "
+        f"groups {len(groups)} → {len(kept_keys)} kept "
+        f"(std threshold={threshold:.4f}, keep_quantile={keep_quantile:.2f})"
     )
 
     if not filtered:
         logger.warning(
-            "[SNR] All episodes filtered out (all groups have std < %.4f). "
-            "This may indicate full attractor collapse. LoRA finetune will be skipped.",
-            threshold,
+            f"[SNR] All episodes filtered out (all groups have std < {threshold:.4f}). "
+            "This may indicate full attractor collapse. LoRA finetune will be skipped."
         )
 
     return filtered
