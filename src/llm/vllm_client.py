@@ -283,7 +283,7 @@ class VLLMClient(LLMInterface):
             "--gpu-memory-utilization", str(settings.vllm_gpu_memory_utilization),
             "--enable-lora",
             "--max-lora-rank", "16",
-            "--max-loras", "4",
+            "--max-loras", "2",  # was 4; we only ever serve Red + Blue concurrently. Halving the slot reservation frees ~2 GiB for KV cache, mitigating fragmentation crash seen in v8d full ep2 (2026-05-08).
             "--port", port,
             "--dtype", "bfloat16",
         ]
