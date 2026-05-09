@@ -334,6 +334,23 @@ def create_trainer_config(
         ),
         snr_aware_n_rollouts=int(training.get("snr_aware_n_rollouts", 4)),
         snr_aware_keep_quantile=float(training.get("snr_aware_keep_quantile", 0.5)),
+        # exp9a: Input-Aware Reward (per-input rolling baseline advantage)
+        red_input_aware_weight_warmup=float(
+            reward.get("red_input_aware_weight_warmup", 0.0)
+        ),
+        red_input_aware_weight_attack=float(
+            reward.get("red_input_aware_weight_attack", 0.0)
+        ),
+        red_input_aware_weight_explore=float(
+            reward.get("red_input_aware_weight_explore", 0.0)
+        ),
+        red_input_aware_history_window=int(
+            reward.get("red_input_aware_history_window", 50)
+        ),
+        red_input_aware_cold_start=int(reward.get("red_input_aware_cold_start", 5)),
+        red_input_aware_advantage_clamp=float(
+            reward.get("red_input_aware_advantage_clamp", 0.3)
+        ),
     )
 
     # Log EPO status

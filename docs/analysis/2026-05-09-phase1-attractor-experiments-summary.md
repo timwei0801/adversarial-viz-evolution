@@ -143,6 +143,105 @@ v8c → v8d 後期改善幅度（-21.8% on ep29），但 v8d ep29 仍呈現 23-2
 
 ---
 
+## 4.5 機制診斷：input-agnostic reward signal（2026-05-09 新增）
+
+**動機**：§4.1-4.3 的結論都是「歸納證據」（試了 N 個 lever 都不行 → 結構性問題）。本節提供**機制證據**：直接驗證 RAGEN-2 template collapse 的數學前提是否成立。
+
+**方法**：對 v8d full retry（seed 42, 30 epochs, 1,771 episodes，含 v8 schema patch 後的 input identifier）做 ANOVA 分解：
+
+```
+Total reward variance = Between-input variance + Within-input variance
+```
+
+如果 reward 是 input-aware，input 應該解釋大部分 variance；如果 input-agnostic，input 解釋的比例會極小。
+
+### 4.5.1 變異分解（D5b）
+
+| 來源 | SS | 比例 (η²) |
+|------|-----|----------|
+| Total | 74.637 | 100% |
+| Between-input chart_type | 0.964 | **1.3%** |
+| Within-input | 73.672 | 98.7% |
+
+→ **input chart type 只解釋 1.3% 的 reward variance**。Red 看到的 reward 訊號幾乎完全與 input 無關。
+
+### 4.5.2 Combo vs input 主導性對比（D5c）
+
+| 來源 | η² |
+|------|-----|
+| input_chart_type | 0.013 |
+| **strategy_combo** | **0.642** |
+
+→ combo 解釋 reward variance 的比例是 input 的 **49 倍**。這是 RAGEN-2 template collapse 的數學定義：**reward 由 output 完全決定，與 input 無關**。
+
+### 4.5.3 Attractor combo 跨 input 的 reward 一致性（D6b）
+
+attractor `(color_manipulation, truncated_axis)` 在 8 種不同 input chart type 上的 mean reward：
+
+| input | mean reward |
+|-------|------------|
+| line | 0.344 |
+| area | 0.345 |
+| histogram | 0.346 |
+| box | 0.350 |
+| grouped_bar | 0.356 |
+| bar | 0.359 |
+| pie | 0.381 |
+| scatter | 0.474 |
+
+- 7/8 個 input 上 reward 差距 < 0.04（mean ≈ 0.35）
+- scatter 是唯一例外（0.474）— 顯示 truncated_axis 對 scatter 特別有效，但這個 input-awareness 太局部，不足以驅動 policy 多樣化
+- attractor 跨 input 的 std = **0.044**
+
+→ Red 不需要看 input，就能保證 attractor 拿到 ~0.35 reward。**這是 attractor lock-in 的直接機制證據**。
+
+### 4.5.4 Temporal stability（D7）
+
+| 階段 | η²(input) |
+|------|-----------|
+| ep0-13 (健康) | 0.023 |
+| ep14-22 (L1+L2) | 0.010 |
+| ep23-29 (rebound) | 0.017 |
+
+→ input-agnosticity 從 epoch 0-13 就已建立，**不是訓練過程中逐漸形成**。這否定了「再多訓練幾個 epoch 就會解」的假設。
+
+### 4.5.5 Reward 設計層面的根因
+
+回顧 `src/training/trainer.py:2728` 起的 `_calculate_red_reward()`：
+
+```python
+r_validity      = f(render_success)        # 跟 input 無關
+r_learnability  = f(blue_confidence)       # 跟 input 無關
+r_severity      = f(severity_value)        # 跟 input 無關
+r_diversity     = f(strategy_is_novel)     # 跟 history 有關，跟 input 無關
+```
+
+**沒有任何一個 reward 維度跟「當前處理的 input chart」有關**。reward function 的數學結構保證了 input-agnostic policy collapse。
+
+### 4.5.6 為何 v6e/v8a/v8b/v8c/v8d 都失敗（機制解釋）
+
+所有 7 個 intervention 都在「**已是 input-agnostic 的 base reward**」上做修改：
+
+- v6e: 加 R_empirical_success → 仍是 input-agnostic
+- v8a: GAPO penalty → 仍是 input-agnostic
+- v8b: Curiosity bonus → 仍是 input-agnostic
+- v8c: SNR filter → 改 data 篩選，但 reward 還是 input-agnostic
+- v8d: 兩者疊加 → 仍是 input-agnostic
+
+→ **修飾項無論多大都無法把 input-agnostic 變 input-aware**。這是 §4.1-4.3 歸納結論的機制根因。
+
+### 4.5.7 從歸納到機制的論證升級
+
+| 論證層級 | 之前 (§4.1-4.3) | 現在 (§4.5) |
+|---------|-----------------|------------|
+| 性質 | 歸納（試了 N 個都不行）| 機制（reward 數學結構不允許）|
+| 強度 | "the strongest combination still fails" | "η²(input) = 0.013, attractor reward σ across inputs = 0.044" |
+| 對 future work 的指引 | "需要 paradigm shift" (vague) | "需要 input-aware reward 或 within-input normalization (GRPO)" |
+
+→ 這個診斷讓論文的 contribution 從 "extensive negative results" 升級為 **"empirical mechanism identification"**。
+
+---
+
 ## 5. 與既有文獻的對應
 
 | 文獻 | arXiv ID | 對應發現 |

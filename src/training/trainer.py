@@ -132,6 +132,23 @@ class TrainerConfig:
     red_empirical_success_window: int = 100  # rolling history window per combo
     red_empirical_success_cold_start: int = 5  # min obs before using actual rate
 
+    # exp9a (Input-Aware Reward, 2026-05-09):
+    # Direct mitigation of input-agnostic reward signal identified by §4.5
+    # diagnosis (η²(input)=0.013 on v8d). Adds a per-input rolling baseline
+    # and credits Red with the advantage (current_reward - input_baseline).
+    # Mechanism: GRPO-style within-group normalization implemented at the
+    # reward level (without changing the optimization framework). Forces
+    # Red to discover input-conditional strategies because the same combo
+    # cannot win on every input — each input has its own moving average.
+    # weight=0 preserves all prior runs (v5..v8d) bit-for-bit.
+    # Phase A/B/C weights schedule into _get_red_reward_weights when > 0.
+    red_input_aware_weight_warmup: float = 0.0   # progress < 0.1
+    red_input_aware_weight_attack: float = 0.0   # 0.1 <= progress < 0.6
+    red_input_aware_weight_explore: float = 0.0  # progress >= 0.6
+    red_input_aware_history_window: int = 50     # per-input rolling window
+    red_input_aware_cold_start: int = 5          # min obs before computing advantage
+    red_input_aware_advantage_clamp: float = 0.3  # |advantage| <= clamp
+
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
@@ -713,6 +730,16 @@ class AdversarialTrainer:
         # Maps combo_key → cumulative episode count for the whole training run.
         self._curiosity_counts: Dict[Tuple[str, ...], int] = {}
 
+        # exp9a (Input-Aware Reward): per-input_chart_type rolling reward window.
+        # Maps input_chart_type (e.g. "bar", "line") → deque of recent base rewards.
+        # Updated AFTER each episode's advantage is computed so an episode does
+        # not appear in its own baseline (same ordering contract as combo_penalty
+        # and curiosity).
+        _ia_window = int(getattr(self.config, "red_input_aware_history_window", 50))
+        self._input_reward_history: Dict[str, "deque[float]"] = defaultdict(
+            lambda: deque(maxlen=max(1, _ia_window))
+        )
+
         # exp8 Pilot C: RAGEN-2 SNR-Aware Filtering.
         # Holds the EpisodeResult list from the most recent _run_phase1_epoch
         # call.  Read by _trigger_red_lora_finetune to compute per-chart-type
@@ -920,6 +947,8 @@ class AdversarialTrainer:
             "red_reward_diversity": [],
             "red_reward_combo_penalty": [],  # exp5d
             "red_reward_empirical_success": [],  # exp6sysopt-followup B
+            "red_reward_input_aware": [],         # exp9a: input-aware advantage avg
+            "eta2_input": [],                     # exp9a: per-epoch eta² diagnostic
             # exp5b diversity monitoring (combo collapse detector)
             "combo_top1_share": [],
             "combo_entropy": [],
@@ -975,6 +1004,10 @@ class AdversarialTrainer:
             results["red_reward_empirical_success"].append(
                 epoch_results.get("red_reward_empirical_success", 0)
             )
+            results["red_reward_input_aware"].append(
+                epoch_results.get("red_reward_input_aware", 0)
+            )
+            results["eta2_input"].append(epoch_results.get("eta2_input", 0.0))
             # exp5b diversity monitoring
             results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
             results["combo_entropy"].append(epoch_results.get("combo_entropy", 0.0))
@@ -1516,6 +1549,7 @@ class AdversarialTrainer:
                     severity=severity_value,
                     epoch=epoch,
                     combo_key=combo_key_for_reward,
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
                 )
                 # exp5d: now append this episode's combo so the NEXT
                 # episode's reward sees it in the window.
@@ -1541,6 +1575,10 @@ class AdversarialTrainer:
                 freeform_reward_sums["empirical_success"] = (
                     freeform_reward_sums.get("empirical_success", 0.0)
                     + red_reward_details.get("empirical_success", 0.0)
+                )
+                freeform_reward_sums["input_aware"] = (
+                    freeform_reward_sums.get("input_aware", 0.0)
+                    + red_reward_details.get("input_aware", 0.0)
                 )
                 freeform_reward_sums["count"] += 1
 
@@ -1828,6 +1866,14 @@ class AdversarialTrainer:
             metrics["red_reward_empirical_success"] = (
                 freeform_reward_sums.get("empirical_success", 0.0) / n
             )
+            # exp9a: input-aware advantage average + active rate
+            metrics["red_reward_input_aware"] = (
+                freeform_reward_sums.get("input_aware", 0.0) / n
+            )
+            metrics["input_aware_active_inputs"] = sum(
+                1 for k, v in self._input_reward_history.items()
+                if len(v) >= int(getattr(self.config, "red_input_aware_cold_start", 5))
+            )
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
 
@@ -1886,6 +1932,38 @@ class AdversarialTrainer:
         # compute per-chart-type reward variance without changing the return
         # type of this method or touching the lora_finetuner path.
         self._last_epoch_episode_results: List["EpisodeResult"] = episode_results
+
+        # exp9a (Input-Aware diagnosis): compute eta²(input) on this epoch's
+        # episodes for direct visibility into RAGEN-2 template-collapse signal.
+        # Cost is O(n_episodes * 1 attribute lookup) per epoch — negligible.
+        # eta² = SS_between / SS_total, where groups are input_chart_type.
+        # Returns 0.0 when no episodes or all episodes share one group.
+        try:
+            attack_eps = [
+                e for e in episode_results
+                if getattr(e, "input_chart_type", "")
+                and getattr(e, "red_reward", None) is not None
+            ]
+            if len(attack_eps) >= 5:
+                rewards = [float(e.red_reward) for e in attack_eps]
+                grand_mean = sum(rewards) / len(rewards)
+                ss_total = sum((r - grand_mean) ** 2 for r in rewards)
+                groups: Dict[str, List[float]] = defaultdict(list)
+                for e in attack_eps:
+                    groups[e.input_chart_type].append(float(e.red_reward))
+                if ss_total > 0 and len(groups) >= 2:
+                    ss_between = sum(
+                        len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
+                        for rs in groups.values()
+                    )
+                    metrics["eta2_input"] = ss_between / ss_total
+                else:
+                    metrics["eta2_input"] = 0.0
+            else:
+                metrics["eta2_input"] = 0.0
+        except Exception as _eta_err:
+            logger.debug(f"[exp9a] eta² computation skipped: {_eta_err}")
+            metrics["eta2_input"] = 0.0
 
         return metrics
 
@@ -2691,6 +2769,72 @@ class AdversarialTrainer:
         spliced["empirical_success"] = empirical_weight
         return spliced
 
+    def _get_input_aware_weight(self, epoch: int, total_epochs: int) -> float:
+        """exp9a: select input-aware weight by training progress phase.
+
+        Returns 0.0 when the dimension is disabled (all three configured
+        weights are 0), so callers can skip computation entirely.
+        """
+        progress = epoch / max(total_epochs, 1)
+        if progress < 0.1:
+            return float(getattr(self.config, "red_input_aware_weight_warmup", 0.0))
+        elif progress < 0.6:
+            return float(getattr(self.config, "red_input_aware_weight_attack", 0.0))
+        else:
+            return float(getattr(self.config, "red_input_aware_weight_explore", 0.0))
+
+    def _splice_input_aware_weight(
+        self, weights: Dict[str, float], epoch: int, total_epochs: int
+    ) -> Dict[str, float]:
+        """exp9a: splice input_aware weight into reward dict.
+
+        Borrows from diversity first (least-essential dim once attractor is
+        the concern), then learnability if diversity is exhausted. Total
+        weight sum stays <= 1.0. Returns a new dict; does not mutate input.
+        No-op (returns input unchanged) when weight is 0.
+        """
+        ia_weight = self._get_input_aware_weight(epoch, total_epochs)
+        if ia_weight <= 0.0:
+            return weights
+        spliced = dict(weights)
+        borrow = min(ia_weight, spliced.get("diversity", 0.0))
+        spliced["diversity"] = spliced.get("diversity", 0.0) - borrow
+        remainder = ia_weight - borrow
+        if remainder > 0.0:
+            take_from_learn = min(remainder, spliced.get("learnability", 0.0))
+            spliced["learnability"] = spliced.get("learnability", 0.0) - take_from_learn
+        spliced["input_aware"] = ia_weight
+        return spliced
+
+    def _compute_input_aware_advantage(
+        self, base_reward: float, input_chart_type: str
+    ) -> float:
+        """exp9a: per-input rolling-baseline advantage.
+
+        Returns base_reward - mean(history[input_chart_type]) clamped to
+        [-clamp, +clamp]. Returns 0.0 (no-op) when:
+        - input_chart_type is empty (schema not patched), or
+        - history has fewer than cold_start observations.
+
+        IMPORTANT: this function does NOT update the history. The caller
+        must push the episode's base_reward into history *after* calling
+        this, so the episode does not appear in its own baseline.
+        """
+        if not input_chart_type:
+            return 0.0
+        history = self._input_reward_history.get(input_chart_type)
+        cold_start = int(getattr(self.config, "red_input_aware_cold_start", 5))
+        if history is None or len(history) < cold_start:
+            return 0.0
+        baseline = sum(history) / len(history)
+        adv = base_reward - baseline
+        clamp = float(getattr(self.config, "red_input_aware_advantage_clamp", 0.3))
+        if adv > clamp:
+            adv = clamp
+        elif adv < -clamp:
+            adv = -clamp
+        return adv
+
     def _calculate_red_freeform_reward(
         self,
         render_success: bool,
@@ -2699,6 +2843,7 @@ class AdversarialTrainer:
         severity: float,
         epoch: int,
         combo_key: Optional[Tuple[str, ...]] = None,
+        input_chart_type: str = "",
     ) -> Dict[str, float]:
         """
         Design 1 (v3 — exp5d): Five-dimensional Red reward.
@@ -2767,10 +2912,15 @@ class AdversarialTrainer:
         # Dynamic weights (Design 5 v3). Staticmethod returns 4 base dims;
         # exp5d optionally splices combo_penalty in (no-op if disabled).
         # exp6sysopt-followup B: splice empirical_success weight (no-op if 0).
-        weights = self._splice_empirical_weight(
-            self._splice_combo_penalty_weight(
-                self._get_red_reward_weights(epoch, self.config.phase1_epochs)
-            )
+        # exp9a: splice input_aware weight (no-op if all phase weights are 0).
+        weights = self._splice_input_aware_weight(
+            self._splice_empirical_weight(
+                self._splice_combo_penalty_weight(
+                    self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+                )
+            ),
+            epoch,
+            self.config.phase1_epochs,
         )
 
         total = (
@@ -2810,6 +2960,32 @@ class AdversarialTrainer:
             total += weights["empirical_success"] * r_empirical
             result["empirical_success"] = round(r_empirical, 4)
             result["total"] = round(total, 4)
+
+        # R_input_aware (exp9a): per-input rolling baseline advantage.
+        # Same ordering contract: advantage is computed from history that
+        # does NOT yet include this episode, then this episode's base reward
+        # (the 4-dim total before input_aware) is pushed into history.
+        # Only credited if render succeeded — broken charts have no
+        # meaningful per-input baseline.
+        if "input_aware" in weights:
+            base_reward_for_history = total  # pre-input_aware reward
+            if render_success:
+                r_input_aware = self._compute_input_aware_advantage(
+                    base_reward=base_reward_for_history,
+                    input_chart_type=input_chart_type,
+                )
+            else:
+                r_input_aware = 0.0
+            total += weights["input_aware"] * r_input_aware
+            result["input_aware"] = round(r_input_aware, 4)
+            result["total"] = round(total, 4)
+            # Update per-input history AFTER advantage is computed so this
+            # episode does not appear in its own baseline (consistent with
+            # combo_penalty / empirical_success / curiosity ordering).
+            if render_success and input_chart_type:
+                self._input_reward_history[input_chart_type].append(
+                    base_reward_for_history
+                )
 
         # ---- exp8 Pilot A: GAPO frequency penalty ----
         # Applied additively on top of the existing reward.  Gated by weight>0

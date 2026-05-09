@@ -1,0 +1,228 @@
+"""Tests for exp9a Input-Aware Reward (per-input rolling-baseline advantage).
+
+Scope:
+- All-zero weights → input_aware dim is not spliced (regression: v8d behaviour).
+- _compute_input_aware_advantage:
+    * empty input_chart_type → 0.0 (no-op, schema not patched)
+    * cold start (history < cold_start) → 0.0
+    * normal: returns base - baseline
+    * advantage clamping at ±clamp
+- _splice_input_aware_weight:
+    * weight=0 → unchanged
+    * borrows from diversity first, then learnability
+    * total weights still sum to ≤ 1.0
+- _get_input_aware_weight: phase-dependent selection
+- per-input history isolation (bar history doesn't pollute line)
+- history-update ordering: episode does not appear in its own baseline
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from typing import Any, Dict
+from unittest.mock import MagicMock
+
+import pytest
+
+
+# ---------------------------------------------------------------------------
+# Helper to build a minimal mock trainer with just the methods we need
+# ---------------------------------------------------------------------------
+
+
+class _MockTrainer:
+    """Minimal stand-in mirroring AdversarialTrainer's exp9a methods.
+
+    We re-import the unbound methods from the real class and bind them to
+    this lightweight object so we don't need to spin up the full trainer
+    (which requires a model, agents, etc.) just to test one helper.
+    """
+
+    def __init__(self, **config_overrides):
+        from src.training.trainer import AdversarialTrainer
+
+        self.config = MagicMock()
+        # sensible defaults matching v9a config schema
+        self.config.red_input_aware_weight_warmup = 0.0
+        self.config.red_input_aware_weight_attack = 0.3
+        self.config.red_input_aware_weight_explore = 0.5
+        self.config.red_input_aware_history_window = 50
+        self.config.red_input_aware_cold_start = 5
+        self.config.red_input_aware_advantage_clamp = 0.3
+        for k, v in config_overrides.items():
+            setattr(self.config, k, v)
+
+        self._input_reward_history: Dict[str, deque] = {}
+
+        # bind the real methods
+        self._compute_input_aware_advantage = (
+            AdversarialTrainer._compute_input_aware_advantage.__get__(self)
+        )
+        self._splice_input_aware_weight = (
+            AdversarialTrainer._splice_input_aware_weight.__get__(self)
+        )
+        self._get_input_aware_weight = (
+            AdversarialTrainer._get_input_aware_weight.__get__(self)
+        )
+
+    def _ensure_history(self, key: str) -> deque:
+        if key not in self._input_reward_history:
+            self._input_reward_history[key] = deque(
+                maxlen=self.config.red_input_aware_history_window
+            )
+        return self._input_reward_history[key]
+
+
+# ---------------------------------------------------------------------------
+# _get_input_aware_weight: phase selection
+# ---------------------------------------------------------------------------
+
+
+class TestPhaseWeights:
+    def test_warmup(self):
+        t = _MockTrainer()
+        assert t._get_input_aware_weight(epoch=0, total_epochs=30) == 0.0
+        assert t._get_input_aware_weight(epoch=2, total_epochs=30) == 0.0
+
+    def test_attack_phase(self):
+        t = _MockTrainer()
+        assert t._get_input_aware_weight(epoch=10, total_epochs=30) == 0.3
+        assert t._get_input_aware_weight(epoch=15, total_epochs=30) == 0.3
+
+    def test_explore_phase(self):
+        t = _MockTrainer()
+        assert t._get_input_aware_weight(epoch=20, total_epochs=30) == 0.5
+        assert t._get_input_aware_weight(epoch=29, total_epochs=30) == 0.5
+
+    def test_all_disabled(self):
+        t = _MockTrainer(
+            red_input_aware_weight_warmup=0.0,
+            red_input_aware_weight_attack=0.0,
+            red_input_aware_weight_explore=0.0,
+        )
+        assert t._get_input_aware_weight(epoch=0, total_epochs=30) == 0.0
+        assert t._get_input_aware_weight(epoch=15, total_epochs=30) == 0.0
+        assert t._get_input_aware_weight(epoch=29, total_epochs=30) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# _splice_input_aware_weight: borrow logic
+# ---------------------------------------------------------------------------
+
+
+class TestSplice:
+    BASE_WEIGHTS = {
+        "validity": 0.1,
+        "learnability": 0.5,
+        "severity": 0.25,
+        "diversity": 0.15,
+    }
+
+    def test_disabled_returns_unchanged(self):
+        t = _MockTrainer(
+            red_input_aware_weight_warmup=0.0,
+            red_input_aware_weight_attack=0.0,
+            red_input_aware_weight_explore=0.0,
+        )
+        out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+        assert out == self.BASE_WEIGHTS
+        assert "input_aware" not in out
+
+    def test_borrows_from_diversity_first(self):
+        t = _MockTrainer(red_input_aware_weight_attack=0.1)  # smaller than diversity 0.15
+        out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+        assert out["diversity"] == pytest.approx(0.05)
+        assert out["learnability"] == 0.5  # untouched
+        assert out["input_aware"] == 0.1
+
+    def test_borrows_from_learnability_when_diversity_exhausted(self):
+        # 0.3 > diversity (0.15) → take 0.15 from diversity, 0.15 from learnability
+        t = _MockTrainer(red_input_aware_weight_attack=0.3)
+        out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+        assert out["diversity"] == pytest.approx(0.0)
+        assert out["learnability"] == pytest.approx(0.35)
+        assert out["input_aware"] == 0.3
+
+    def test_total_weights_le_one(self):
+        t = _MockTrainer(red_input_aware_weight_attack=0.3)
+        out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+        s = out["validity"] + out["learnability"] + out["severity"] + out["diversity"] + out["input_aware"]
+        assert s == pytest.approx(1.0)
+
+    def test_does_not_mutate_input(self):
+        t = _MockTrainer(red_input_aware_weight_attack=0.2)
+        original = dict(self.BASE_WEIGHTS)
+        _ = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+        assert self.BASE_WEIGHTS == original
+
+
+# ---------------------------------------------------------------------------
+# _compute_input_aware_advantage
+# ---------------------------------------------------------------------------
+
+
+class TestAdvantage:
+    def test_empty_input_chart_type_returns_zero(self):
+        t = _MockTrainer()
+        assert t._compute_input_aware_advantage(0.5, "") == 0.0
+
+    def test_no_history_returns_zero(self):
+        t = _MockTrainer()
+        # never seen "bar" before
+        assert t._compute_input_aware_advantage(0.5, "bar") == 0.0
+
+    def test_cold_start_returns_zero(self):
+        t = _MockTrainer(red_input_aware_cold_start=5)
+        h = t._ensure_history("bar")
+        # only 4 < 5 cold start
+        h.extend([0.4, 0.4, 0.4, 0.4])
+        assert t._compute_input_aware_advantage(0.7, "bar") == 0.0
+
+    def test_normal_advantage(self):
+        t = _MockTrainer(red_input_aware_advantage_clamp=1.0)
+        h = t._ensure_history("bar")
+        h.extend([0.4, 0.4, 0.4, 0.4, 0.4])  # mean = 0.4
+        # advantage = 0.7 - 0.4 = 0.3
+        assert t._compute_input_aware_advantage(0.7, "bar") == pytest.approx(0.3)
+
+    def test_negative_advantage(self):
+        t = _MockTrainer(red_input_aware_advantage_clamp=1.0)
+        h = t._ensure_history("line")
+        h.extend([0.6, 0.6, 0.6, 0.6, 0.6])  # mean = 0.6
+        # advantage = 0.3 - 0.6 = -0.3
+        assert t._compute_input_aware_advantage(0.3, "line") == pytest.approx(-0.3)
+
+    def test_clamp_positive(self):
+        t = _MockTrainer(red_input_aware_advantage_clamp=0.3)
+        h = t._ensure_history("bar")
+        h.extend([0.0, 0.0, 0.0, 0.0, 0.0])  # mean = 0.0
+        # raw advantage = 0.9 - 0.0 = 0.9 → clamped to 0.3
+        assert t._compute_input_aware_advantage(0.9, "bar") == pytest.approx(0.3)
+
+    def test_clamp_negative(self):
+        t = _MockTrainer(red_input_aware_advantage_clamp=0.3)
+        h = t._ensure_history("bar")
+        h.extend([0.9, 0.9, 0.9, 0.9, 0.9])  # mean = 0.9
+        # raw advantage = 0.1 - 0.9 = -0.8 → clamped to -0.3
+        assert t._compute_input_aware_advantage(0.1, "bar") == pytest.approx(-0.3)
+
+    def test_does_not_modify_history(self):
+        # advantage computation must NOT push the current episode into history
+        t = _MockTrainer(red_input_aware_advantage_clamp=1.0)
+        h = t._ensure_history("bar")
+        h.extend([0.4, 0.4, 0.4, 0.4, 0.4])
+        size_before = len(h)
+        t._compute_input_aware_advantage(0.7, "bar")
+        assert len(h) == size_before, "advantage call should not update history"
+
+    def test_per_input_history_isolation(self):
+        t = _MockTrainer(red_input_aware_advantage_clamp=1.0)
+        h_bar = t._ensure_history("bar")
+        h_bar.extend([0.4, 0.4, 0.4, 0.4, 0.4])
+        h_line = t._ensure_history("line")
+        h_line.extend([0.7, 0.7, 0.7, 0.7, 0.7])
+        # Same base reward 0.5 should give different advantages per input
+        adv_bar = t._compute_input_aware_advantage(0.5, "bar")
+        adv_line = t._compute_input_aware_advantage(0.5, "line")
+        assert adv_bar == pytest.approx(0.1)   # 0.5 - 0.4
+        assert adv_line == pytest.approx(-0.2)  # 0.5 - 0.7
