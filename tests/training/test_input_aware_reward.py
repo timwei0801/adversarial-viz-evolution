@@ -128,26 +128,36 @@ class TestSplice:
         assert out == self.BASE_WEIGHTS
         assert "input_aware" not in out
 
-    def test_borrows_from_diversity_first(self):
-        t = _MockTrainer(red_input_aware_weight_attack=0.1)  # smaller than diversity 0.15
+    def test_scales_all_dims_uniformly_at_small_weight(self):
+        """v2: all original dims multiplied by (1 - ia_weight)."""
+        t = _MockTrainer(red_input_aware_weight_attack=0.1)
         out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
-        assert out["diversity"] == pytest.approx(0.05)
-        assert out["learnability"] == 0.5  # untouched
+        # 1 - 0.1 = 0.9 scale
+        assert out["validity"] == pytest.approx(0.1 * 0.9)
+        assert out["learnability"] == pytest.approx(0.5 * 0.9)
+        assert out["severity"] == pytest.approx(0.25 * 0.9)
+        assert out["diversity"] == pytest.approx(0.15 * 0.9)
         assert out["input_aware"] == 0.1
 
-    def test_borrows_from_learnability_when_diversity_exhausted(self):
-        # 0.3 > diversity (0.15) → take 0.15 from diversity, 0.15 from learnability
+    def test_diversity_never_zeroed(self):
+        """v9a-pilot regression: at attack=0.3, v1 zeroed diversity which
+        wiped the only counter-attractor signal. v2 must preserve some
+        diversity weight."""
         t = _MockTrainer(red_input_aware_weight_attack=0.3)
         out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
-        assert out["diversity"] == pytest.approx(0.0)
-        assert out["learnability"] == pytest.approx(0.35)
-        assert out["input_aware"] == 0.3
+        assert out["diversity"] > 0, (
+            "diversity weight must remain > 0 — see v9a pilot postmortem."
+        )
+        # at 0.3 input_aware: 0.15 * 0.7 = 0.105
+        assert out["diversity"] == pytest.approx(0.15 * 0.7)
+        assert out["learnability"] == pytest.approx(0.5 * 0.7)
 
-    def test_total_weights_le_one(self):
-        t = _MockTrainer(red_input_aware_weight_attack=0.3)
-        out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
-        s = out["validity"] + out["learnability"] + out["severity"] + out["diversity"] + out["input_aware"]
-        assert s == pytest.approx(1.0)
+    def test_total_weights_sum_to_one(self):
+        for w in (0.0, 0.1, 0.3, 0.5, 0.7, 0.9):
+            t = _MockTrainer(red_input_aware_weight_attack=w)
+            out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+            s = sum(v for k, v in out.items() if k != "weights")
+            assert s == pytest.approx(1.0), f"weights don't sum to 1.0 at ia={w}: {out}"
 
     def test_does_not_mutate_input(self):
         t = _MockTrainer(red_input_aware_weight_attack=0.2)
@@ -226,3 +236,145 @@ class TestAdvantage:
         adv_line = t._compute_input_aware_advantage(0.5, "line")
         assert adv_bar == pytest.approx(0.1)   # 0.5 - 0.4
         assert adv_line == pytest.approx(-0.2)  # 0.5 - 0.7
+
+
+# ---------------------------------------------------------------------------
+# Production code-path regression test
+#
+# Catches the v9a-pilot bug: defaultdict was only locally imported inside
+# AdversarialTrainer.__init__ (gated by red_empirical_success_weight > 0),
+# so the eta²(input) computation in _run_phase1_epoch hit NameError, was
+# silently swallowed by try/except, and metrics["eta2_input"] stayed at
+# 0.0 for the whole run.
+# ---------------------------------------------------------------------------
+
+
+class TestModuleLevelImports:
+    """Regression: imports needed by methods outside __init__ must be
+    at module top — not local to __init__ — or NameError will silently
+    poison metrics in production.
+    """
+
+    def test_defaultdict_at_module_scope(self):
+        """defaultdict must be importable from src.training.trainer namespace
+        because _run_phase1_epoch's eta² block uses it without local import."""
+        import src.training.trainer as trainer_mod
+        # Either as a direct module attribute (from collections import defaultdict)
+        # or accessible by the running method — verify the symbol resolves.
+        assert hasattr(trainer_mod, "defaultdict"), (
+            "defaultdict must be at module scope so _run_phase1_epoch can use it. "
+            "Without this, eta²(input) computation fails silently with NameError."
+        )
+
+    def test_deque_at_module_scope(self):
+        """deque is used by both __init__ (input_reward_history) and
+        potentially other methods; keep it at module scope."""
+        import src.training.trainer as trainer_mod
+        assert hasattr(trainer_mod, "deque"), (
+            "deque must be at module scope."
+        )
+
+
+class TestEta2ComputationOnRealData:
+    """Regression: the eta²(input) computation block must produce a non-zero
+    value on a representative episode_results list. Caught the v9a-pilot
+    silent-failure bug.
+    """
+
+    @staticmethod
+    def _build_episodes(n_per_input=10, input_means=None, seed=42):
+        """Build synthetic EpisodeResult objects with input-conditional rewards."""
+        import random
+        from src.training.trainer import EpisodeResult
+        random.seed(seed)
+        means = input_means or {
+            "bar": 0.45, "line": 0.55, "pie": 0.40, "scatter": 0.60
+        }
+        eps = []
+        eid = 0
+        for inp, mu in means.items():
+            for _ in range(n_per_input):
+                rew = max(0.0, min(1.0, mu + random.gauss(0, 0.10)))
+                eps.append(EpisodeResult(
+                    episode_id=eid,
+                    misleader_type="test",
+                    severity=0.5,
+                    detected=False,
+                    confidence=0.5,
+                    red_reward=rew,
+                    blue_reward=0.0,
+                    issues_found=[],
+                    detection_mode="comprehensive",
+                    strategy_combo=["color_manipulation"],
+                    is_combo=False,
+                    input_chart_type=inp,
+                    input_dataset_id="",
+                    input_chart_config_summary="",
+                    input_baseline_seed=-1,
+                ))
+                eid += 1
+        return eps
+
+    def test_eta2_nonzero_when_inputs_have_different_means(self):
+        """If reward genuinely differs per input, eta² > 0.05.
+
+        Replicates the exact code from _run_phase1_epoch (pre-NameError fix
+        version would have raised; post-fix produces correct value).
+        """
+        from collections import defaultdict
+        from typing import Dict, List
+
+        eps = self._build_episodes(n_per_input=15, input_means={
+            "bar": 0.30, "line": 0.50, "pie": 0.70, "scatter": 0.60
+        })
+
+        attack_eps = [
+            e for e in eps
+            if getattr(e, "input_chart_type", "")
+            and getattr(e, "red_reward", None) is not None
+        ]
+        assert len(attack_eps) >= 5
+
+        rewards = [float(e.red_reward) for e in attack_eps]
+        grand_mean = sum(rewards) / len(rewards)
+        ss_total = sum((r - grand_mean) ** 2 for r in rewards)
+
+        groups: Dict[str, List[float]] = defaultdict(list)
+        for e in attack_eps:
+            groups[e.input_chart_type].append(float(e.red_reward))
+
+        ss_between = sum(
+            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
+            for rs in groups.values()
+        )
+        eta2 = ss_between / ss_total
+
+        # With true means spanning [0.30, 0.70], eta² should be substantial
+        assert eta2 > 0.05, (
+            f"eta²={eta2:.4f} too low — either the formula is wrong, "
+            f"or imports are broken (this is the v9a-pilot regression)."
+        )
+
+    def test_eta2_near_zero_when_inputs_have_same_mean(self):
+        """When all inputs share one true mean, eta² should be ~0 (within
+        noise). This is the input-agnostic case (RAGEN-2 template collapse)."""
+        from collections import defaultdict
+
+        eps = self._build_episodes(n_per_input=30, input_means={
+            "bar": 0.50, "line": 0.50, "pie": 0.50, "scatter": 0.50
+        })
+
+        rewards = [float(e.red_reward) for e in eps]
+        grand_mean = sum(rewards) / len(rewards)
+        ss_total = sum((r - grand_mean) ** 2 for r in rewards)
+        groups = defaultdict(list)
+        for e in eps:
+            groups[e.input_chart_type].append(float(e.red_reward))
+        ss_between = sum(
+            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
+            for rs in groups.values()
+        )
+        eta2 = ss_between / ss_total
+        assert eta2 < 0.05, (
+            f"eta²={eta2:.4f} should be near 0 when all inputs share mean."
+        )

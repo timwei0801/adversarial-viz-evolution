@@ -12,7 +12,7 @@ import io
 import json
 import math
 import random
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -2786,23 +2786,30 @@ class AdversarialTrainer:
     def _splice_input_aware_weight(
         self, weights: Dict[str, float], epoch: int, total_epochs: int
     ) -> Dict[str, float]:
-        """exp9a: splice input_aware weight into reward dict.
+        """exp9a (v2): splice input_aware weight by uniform scale-down.
 
-        Borrows from diversity first (least-essential dim once attractor is
-        the concern), then learnability if diversity is exhausted. Total
-        weight sum stays <= 1.0. Returns a new dict; does not mutate input.
-        No-op (returns input unchanged) when weight is 0.
+        Original v1 design (broken) borrowed from diversity first, which
+        zeroed diversity weight at attack=0.3 — wiping out the only signal
+        that softly counteracts attractor.  v9a pilot 2026-05-09 confirmed
+        this caused reward to drop from 0.44 (v8d) to 0.20 (v9a) and
+        combo_top1 to climb from 0.41 to 0.65.
+
+        v2 fix: scale ALL existing dimensions by (1 - ia_weight) so they
+        keep their relative proportions, then add input_aware as a fresh
+        dim summing to ia_weight.  No dimension is wiped.
+
+        Returns a new dict; does not mutate input. No-op (returns input
+        unchanged) when weight is 0.
         """
         ia_weight = self._get_input_aware_weight(epoch, total_epochs)
         if ia_weight <= 0.0:
             return weights
-        spliced = dict(weights)
-        borrow = min(ia_weight, spliced.get("diversity", 0.0))
-        spliced["diversity"] = spliced.get("diversity", 0.0) - borrow
-        remainder = ia_weight - borrow
-        if remainder > 0.0:
-            take_from_learn = min(remainder, spliced.get("learnability", 0.0))
-            spliced["learnability"] = spliced.get("learnability", 0.0) - take_from_learn
+        if ia_weight >= 1.0:
+            # pathological config: just clamp to 0.99 to keep at least
+            # token weight on the original dims.
+            ia_weight = 0.99
+        scale = 1.0 - ia_weight
+        spliced = {k: v * scale for k, v in weights.items()}
         spliced["input_aware"] = ia_weight
         return spliced
 
