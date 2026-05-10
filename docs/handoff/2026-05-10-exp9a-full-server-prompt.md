@@ -95,11 +95,43 @@ print('OK: v9a full config wired (30 epochs)')
 
 ## Step 4: GPU pre-flight + vLLM check
 
+⚠️ **Architecture note (corrected 2026-05-10)**: vLLM lives **permanently
+on GPU 1** in this codebase (per yaml: `gpu_id: "1"`, `util: 0.55`).
+Steady-state free memory during rollout is ~20GB, NOT 30GB. A naive
+"≥30GB free" gate would always false-trigger.
+
+The trainer stops vLLM before each LoRA finetune (frees the full ~47GB)
+then restarts vLLM after — so 20GB free during steady-state is
+operationally correct.
+
+### Recommended pre-flight (cleaner restart for 17h run)
+
+Since vLLM has likely been running across multiple pilots (v8d, v9a-broken,
+v9a-fix-pilot) and accumulated stale LoRA adapters + KV cache fragmentation,
+do a clean restart for the 17h run:
+
 ```bash
+# 1. Find and stop existing vLLM (gracefully)
+VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID..."
+    kill -TERM $VLLM_PID
+    sleep 10
+    ps -p $VLLM_PID 2>/dev/null && echo "Force-killing..." && kill -9 $VLLM_PID
+fi
+
+# 2. Verify GPU 1 is now nearly empty
 free_mb=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1)
-echo "GPU 1 free: ${free_mb} MB"
-[ "$free_mb" -lt 30000 ] && echo "⚠️ Restart vLLM with util=0.55 first" && exit 1
+echo "GPU 1 free after vLLM stop: ${free_mb} MB"
+# Expect ~47000 MB (full A6000)
+
+# 3. Do NOT manually restart vLLM. The trainer (exp7_vl7b_adversarial.py)
+#    auto-spawns vLLM with the yaml's util=0.55 config when it starts.
 ```
+
+If vLLM kill fails or you don't have permissions, skip the restart and
+proceed directly — the existing vLLM (20GB free state) is the same
+state the v9a-fix pilot succeeded in.
 
 ## Step 5: Launch 30-epoch full
 
