@@ -275,6 +275,101 @@ class TestModuleLevelImports:
         )
 
 
+class TestFixedBaseline:
+    """exp9b: fixed per-input baseline alternative to rolling."""
+
+    def _mk(self, **overrides):
+        defaults = dict(
+            red_input_aware_use_fixed_baseline=True,
+            red_input_aware_fixed_baselines={
+                "bar": 0.40,
+                "line": 0.50,
+                "pie": 0.30,
+            },
+            red_input_aware_advantage_clamp=0.3,
+        )
+        defaults.update(overrides)
+        return _MockTrainer(**defaults)
+
+    def test_fixed_baseline_returns_constant_offset(self):
+        """advantage = base - fixed_baseline, independent of history."""
+        t = self._mk()
+        # No history populated — fixed baseline should still work
+        adv_bar = t._compute_input_aware_advantage(0.5, "bar")
+        assert adv_bar == pytest.approx(0.5 - 0.40)
+
+    def test_fixed_baseline_negative_advantage(self):
+        t = self._mk()
+        adv_line = t._compute_input_aware_advantage(0.3, "line")
+        assert adv_line == pytest.approx(0.3 - 0.50)
+
+    def test_fixed_baseline_clamp(self):
+        t = self._mk(red_input_aware_advantage_clamp=0.2)
+        # 0.9 - 0.30 = 0.6 → clamped to 0.2
+        adv = t._compute_input_aware_advantage(0.9, "pie")
+        assert adv == pytest.approx(0.2)
+
+    def test_fixed_baseline_ignores_rolling_when_dict_has_entry(self):
+        """Even when rolling history is populated, fixed value wins."""
+        t = self._mk()
+        h = t._ensure_history("bar")
+        h.extend([0.9, 0.9, 0.9, 0.9, 0.9])  # rolling would say baseline=0.9
+        adv = t._compute_input_aware_advantage(0.5, "bar")
+        # Fixed baseline = 0.40, so adv = 0.5 - 0.40 = 0.10, NOT 0.5 - 0.9
+        assert adv == pytest.approx(0.10)
+
+    def test_fallback_to_rolling_when_chart_type_missing(self):
+        """If fixed dict doesn't have the chart_type, rolling kicks in."""
+        t = self._mk()
+        # "scatter" not in fixed dict → fall to rolling
+        h = t._ensure_history("scatter")
+        h.extend([0.4, 0.4, 0.4, 0.4, 0.4])
+        adv = t._compute_input_aware_advantage(0.6, "scatter")
+        # advantage = 0.6 - mean(rolling history) = 0.2
+        assert adv == pytest.approx(0.2)
+
+    def test_fallback_returns_zero_at_cold_start(self):
+        """Fallback path still respects cold_start."""
+        t = self._mk(red_input_aware_cold_start=5)
+        h = t._ensure_history("scatter")
+        h.extend([0.4, 0.4])  # only 2 < 5
+        adv = t._compute_input_aware_advantage(0.6, "scatter")
+        assert adv == 0.0
+
+    def test_disabled_flag_uses_rolling(self):
+        """When red_input_aware_use_fixed_baseline=False, behave as v9a."""
+        t = _MockTrainer(
+            red_input_aware_use_fixed_baseline=False,
+            red_input_aware_fixed_baselines={"bar": 0.40},
+        )
+        h = t._ensure_history("bar")
+        h.extend([0.7, 0.7, 0.7, 0.7, 0.7])
+        adv = t._compute_input_aware_advantage(0.5, "bar")
+        # Fixed flag off → use rolling: 0.5 - 0.7 = -0.2
+        assert adv == pytest.approx(-0.2)
+
+    def test_v9b_with_full_v8d_baselines(self):
+        """Sanity: load the actual v8d per-input means used in v9b config."""
+        t = _MockTrainer(
+            red_input_aware_use_fixed_baseline=True,
+            red_input_aware_fixed_baselines={
+                "scatter": 0.483,
+                "box": 0.428,
+                "grouped_bar": 0.422,
+                "area": 0.417,
+                "bar": 0.415,
+                "line": 0.410,
+                "pie": 0.409,
+                "histogram": 0.407,
+            },
+            red_input_aware_advantage_clamp=0.3,
+        )
+        # Red attacking scatter, achieving 0.55 reward → advantage = 0.067
+        assert t._compute_input_aware_advantage(0.55, "scatter") == pytest.approx(0.067)
+        # Red attacking histogram, only 0.30 → advantage = -0.107
+        assert t._compute_input_aware_advantage(0.30, "histogram") == pytest.approx(-0.107)
+
+
 class TestEta2ComputationOnRealData:
     """Regression: the eta²(input) computation block must produce a non-zero
     value on a representative episode_results list. Caught the v9a-pilot

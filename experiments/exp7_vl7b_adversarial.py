@@ -351,6 +351,13 @@ def create_trainer_config(
         red_input_aware_advantage_clamp=float(
             reward.get("red_input_aware_advantage_clamp", 0.3)
         ),
+        # exp9b: fixed per-input baselines (opt-in alternative to rolling)
+        red_input_aware_use_fixed_baseline=bool(
+            reward.get("red_input_aware_use_fixed_baseline", False)
+        ),
+        red_input_aware_fixed_baselines=dict(
+            reward.get("red_input_aware_fixed_baselines", {}) or {}
+        ),
     )
 
     # Log EPO status

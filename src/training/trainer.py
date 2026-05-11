@@ -149,6 +149,19 @@ class TrainerConfig:
     red_input_aware_cold_start: int = 5          # min obs before computing advantage
     red_input_aware_advantage_clamp: float = 0.3  # |advantage| <= clamp
 
+    # exp9b (2026-05-11): fixed baseline alternative to rolling mean.
+    # v9a-fix 30-epoch (seed 42, 2026-05-11) showed mechanism correct
+    # (η²(input) 0.131 mean) but Red lost to v8d on ep14-29 because the
+    # rolling baseline drifts with Red's behaviour — advantage signal
+    # self-cancels (IA_adv mean +0.003).  v9b uses pre-measured v8d
+    # per-input baselines so advantage = base_reward - constant.
+    # When `use_fixed_baseline=True`, the rolling history is bypassed.
+    # If a chart_type has no entry in the dict, falls back to rolling.
+    red_input_aware_use_fixed_baseline: bool = False
+    red_input_aware_fixed_baselines: Dict[str, float] = field(
+        default_factory=dict
+    )
+
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
@@ -2816,26 +2829,58 @@ class AdversarialTrainer:
     def _compute_input_aware_advantage(
         self, base_reward: float, input_chart_type: str
     ) -> float:
-        """exp9a: per-input rolling-baseline advantage.
+        """exp9a/9b: per-input baseline advantage.
 
-        Returns base_reward - mean(history[input_chart_type]) clamped to
-        [-clamp, +clamp]. Returns 0.0 (no-op) when:
+        v9a (rolling): baseline = mean(history[input_chart_type]).
+            Problem identified by 2026-05-11 30-epoch postmortem: the
+            rolling mean drifts as Red's behaviour changes, so advantage
+            self-cancels (mean IA_adv +0.003 across the run).
+
+        v9b (fixed, opt-in via red_input_aware_use_fixed_baseline):
+            baseline = config.red_input_aware_fixed_baselines[chart_type].
+            Constant baselines from v8d's per-input mean reward (see
+            §4.5 diagnostic) keep the advantage signal stable.
+
+            If a chart_type is not in the dict, v9b falls back to v9a's
+            rolling behaviour for that input — safe default.
+
+        Returns base_reward - baseline clamped to [-clamp, +clamp].
+        Returns 0.0 (no-op) when:
         - input_chart_type is empty (schema not patched), or
-        - history has fewer than cold_start observations.
+        - (rolling mode only) history has fewer than cold_start observations.
 
-        IMPORTANT: this function does NOT update the history. The caller
-        must push the episode's base_reward into history *after* calling
-        this, so the episode does not appear in its own baseline.
+        IMPORTANT: this function does NOT update the rolling history.
+        The caller must push the episode's base_reward into history *after*
+        calling this, so the episode does not appear in its own baseline.
+        Fixed-baseline mode does not need history updates.
         """
         if not input_chart_type:
             return 0.0
+        clamp = float(getattr(self.config, "red_input_aware_advantage_clamp", 0.3))
+
+        # v9b: prefer fixed baseline if configured
+        use_fixed = bool(
+            getattr(self.config, "red_input_aware_use_fixed_baseline", False)
+        )
+        if use_fixed:
+            baselines = getattr(self.config, "red_input_aware_fixed_baselines", {}) or {}
+            if input_chart_type in baselines:
+                baseline = float(baselines[input_chart_type])
+                adv = base_reward - baseline
+                if adv > clamp:
+                    adv = clamp
+                elif adv < -clamp:
+                    adv = -clamp
+                return adv
+            # fall through to rolling for inputs not in the dict
+
+        # v9a (rolling) — also fallback for v9b when chart_type unknown
         history = self._input_reward_history.get(input_chart_type)
         cold_start = int(getattr(self.config, "red_input_aware_cold_start", 5))
         if history is None or len(history) < cold_start:
             return 0.0
         baseline = sum(history) / len(history)
         adv = base_reward - baseline
-        clamp = float(getattr(self.config, "red_input_aware_advantage_clamp", 0.3))
         if adv > clamp:
             adv = clamp
         elif adv < -clamp:
