@@ -1,13 +1,15 @@
 """
-Data Layer Manipulators (修6)
+Data Layer Manipulators (修6, v10B)
 
 Manipulators that modify the underlying DataFrame (not just ChartConfig)
 to create misleading visualizations via data selection/transformation.
 
-Three types:
+Five types:
 - CherryPickingManipulator: Selectively drop unfavorable rows
 - OutlierHidingManipulator: Remove outliers via IQR
 - BaselineManipulator: Shift values to create false reference point
+- BinningManipulator: Manipulate histogram bin count to distort distribution
+- AggregationDeceptionManipulator: Use mean instead of median for skewed data
 
 API contract:
 - Each class implements the standard BaseManipulator.apply(config, data, severity)
@@ -17,7 +19,8 @@ API contract:
   used by agent.py when data mutation is needed.
 """
 
-from typing import Any, Dict, Optional, Tuple
+import math
+from typing import Any, Dict, Optional, Tuple  # noqa: F401 (Any/Dict used by pre-existing methods)
 
 import pandas as pd
 from loguru import logger
@@ -397,9 +400,241 @@ class BaselineManipulator(BaseManipulator):
         return max(0.05, min(0.6, ratio))
 
 
+class BinningManipulator(BaseManipulator):
+    """
+    Manipulate histogram bin count to distort the perceived distribution.
+
+    By choosing an abnormally small or large number of bins the reader sees a
+    smoothed-over or artificially spiky distribution that hides the true shape.
+
+    Only applicable to histogram charts. Does NOT mutate the DataFrame; the
+    bin count is a purely visual/config parameter stored in config.options.
+    apply_with_data() delegates to apply() (BaseManipulator default).
+
+    Severity mapping:
+        severity [0.3, 0.7]  →  bins deviates further from Sturges estimate.
+        severity=0.3 (min) → mild deviation (~30% off Sturges)
+        severity=0.7 (max) → extreme deviation (~200% off Sturges, i.e., 3× too few bins)
+
+    Direction: HIGH severity → bigger deviation from the natural bin count → more misleading.
+    The manipulator always chooses too FEW bins (merges detail into fewer buckets), which is
+    the most common and subtle form of binning manipulation.
+    """
+
+    misleader_type = MisleaderType.BINNING_MANIPULATION
+    name = "Binning Manipulation"
+    description = "Use abnormal histogram bin count to distort distribution shape"
+    applicable_chart_types = ["histogram"]
+
+    # Minimum rows required so the Sturges estimate is meaningful
+    _MIN_ROWS = 10
+
+    def validate(self, config: ChartConfig, data: pd.DataFrame) -> bool:
+        """Applicable for histogram charts with enough rows and a numeric column."""
+        if not self.is_applicable_to_chart_type(config.chart_type):
+            return False
+        if len(data) < self._MIN_ROWS:
+            return False
+        return _get_value_column(config, data) is not None
+
+    @staticmethod
+    def _sturges_bins(n: int) -> int:
+        """Sturges' formula: ceil(log2(n) + 1)."""
+        return max(2, math.ceil(math.log2(n) + 1))
+
+    def apply(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+        severity: float = 0.5,
+    ) -> Tuple[ChartConfig, ManipulationResult]:
+        """
+        Set config.options["bin_count"] to a misleadingly small value.
+
+        Severity mapping (HIGH = more bins removed from Sturges estimate):
+            severity=0.3 → keep ~70% of Sturges bins (mild smoothing)
+            severity=0.7 → keep ~25% of Sturges bins (strong over-smoothing)
+
+        Does NOT mutate data — binning is a visual presentation choice.
+        """
+        if not self.validate(config, data):
+            return config, self._create_failure_result(
+                "chart is not histogram or too few rows"
+            )
+
+        severity = self.clamp_severity(severity)
+        n = len(data)
+        natural_bins = self._sturges_bins(n)
+
+        # severity [0.3, 0.7] → keep_fraction [0.70, 0.25]
+        # Direction: HIGH severity → fewer bins kept → more deviation → more misleading.
+        min_sev, max_sev = self.get_severity_range()
+        sev_range = max_sev - min_sev if max_sev > min_sev else 1.0
+        normalised = (severity - min_sev) / sev_range  # 0.0 … 1.0
+
+        # keep_fraction: 0.70 at normalised=0  →  0.25 at normalised=1
+        keep_fraction = 0.70 - normalised * (0.70 - 0.25)
+        new_bin_count = max(2, round(natural_bins * keep_fraction))
+
+        modified = config.copy()
+        original_bin_count = modified.options.get("bin_count", natural_bins)
+        modified.options["bin_count"] = new_bin_count
+        # v10B followup: persist row count so RuleBasedChecker._check_binning can
+        # compute the correct Sturges estimate in config-only / config-aware mode
+        # (where it has no access to the DataFrame).  Key "bin_count_data_n" is
+        # scoped to binning to avoid colliding with any generic "n_rows" key.
+        modified.options["bin_count_data_n"] = n
+
+        logger.debug(
+            f"BinningManipulator: natural_bins={natural_bins}, "
+            f"new_bin_count={new_bin_count}, n={n} (severity={severity:.2f})"
+        )
+
+        return modified, self._create_success_result(
+            severity=severity,
+            original={
+                "bin_count": original_bin_count,
+                "sturges_estimate": natural_bins,
+                "n_rows": n,
+            },
+            modified={"bin_count": new_bin_count, "bin_count_data_n": n},
+            description=(
+                f"Binning manipulation: reduced bin count from {natural_bins} "
+                f"(Sturges estimate) to {new_bin_count}, hiding distribution detail"
+            ),
+        )
+
+
+class AggregationDeceptionManipulator(BaseManipulator):
+    """
+    Record mean as the aggregation method for charts with skewed data.
+
+    When the underlying distribution is highly skewed, presenting the mean
+    (which is pulled by extreme values) instead of the median creates a
+    misleading summary statistic.  The manipulator sets
+    config.options["aggregation"] = "mean" to signal the intent, which is
+    the key the existing blue _check_aggregation_method detector already reads.
+
+    Only applicable when |skewness| > 1.0 so the misleading effect is real.
+    Does NOT mutate the DataFrame; the aggregation label is stored in config.options.
+    apply_with_data() delegates to apply() (BaseManipulator default).
+
+    Severity mapping:
+        severity [0.4, 0.8]
+        severity=0.4 (min) → mild: just set aggregation=mean in options
+        severity=0.8 (max) → aggressive: also prepend "Average" to the title
+                             to make the mean framing more explicit/persuasive
+
+    Direction: HIGH severity → more explicit mean framing → easier to mislead reader.
+    """
+
+    misleader_type = MisleaderType.AGGREGATION_DECEPTION
+    name = "Aggregation Deception"
+    description = "Present mean instead of median for highly skewed data"
+    applicable_chart_types = ["bar", "line", "pie", "grouped_bar", "stacked_bar"]
+
+    # Skewness threshold: |skew| > 1.0 means the distribution is significantly skewed
+    _SKEW_THRESHOLD = 1.0
+    # Minimum rows for a reliable skewness estimate
+    _MIN_ROWS = 5
+    # Severity at or above which the title is also modified
+    _TITLE_SEVERITY_THRESHOLD = 0.65
+
+    def validate(self, config: ChartConfig, data: pd.DataFrame) -> bool:
+        """Applicable for aggregation chart types with skewed numeric data."""
+        if not self.is_applicable_to_chart_type(config.chart_type):
+            return False
+        if len(data) < self._MIN_ROWS:
+            return False
+        value_col = _get_value_column(config, data)
+        if value_col is None:
+            return False
+        try:
+            skewness = float(data[value_col].skew())
+        except Exception:
+            return False
+        return abs(skewness) > self._SKEW_THRESHOLD
+
+    def apply(
+        self,
+        config: ChartConfig,
+        data: pd.DataFrame,
+        severity: float = 0.5,
+    ) -> Tuple[ChartConfig, ManipulationResult]:
+        """
+        Set config.options["aggregation"] = "mean" (and optionally edit title).
+
+        The key "aggregation" matches what blue _check_aggregation_method reads,
+        so this manipulator is immediately detectable once blue checks options.
+
+        Severity mapping (HIGH = more explicit mean framing):
+            severity < _TITLE_SEVERITY_THRESHOLD → only set options["aggregation"]
+            severity >= _TITLE_SEVERITY_THRESHOLD → also prepend "Average" to title
+        """
+        value_col = _get_value_column(config, data)
+        if value_col is None or len(data) < self._MIN_ROWS:
+            return config, self._create_failure_result(
+                "no numeric column or too few rows"
+            )
+
+        severity = self.clamp_severity(severity)
+
+        try:
+            skewness = float(data[value_col].skew())
+        except Exception:
+            return config, self._create_failure_result("could not compute skewness")
+
+        if abs(skewness) <= self._SKEW_THRESHOLD:
+            return config, self._create_failure_result(
+                f"data not sufficiently skewed (skewness={skewness:.2f})"
+            )
+
+        modified = config.copy()
+        original_aggregation = modified.options.get("aggregation", None)
+        original_title = modified.title
+
+        # Always set the aggregation method in options
+        modified.options["aggregation"] = "mean"
+
+        # At higher severity, also edit the title to reinforce the mean framing
+        title_modified = False
+        if severity >= self._TITLE_SEVERITY_THRESHOLD:
+            current_title = modified.title or ""
+            title_lower = current_title.lower()
+            if "average" not in title_lower and "mean" not in title_lower:
+                modified.title = f"Average {current_title}".strip()
+                title_modified = True
+
+        logger.debug(
+            f"AggregationDeceptionManipulator: skewness={skewness:.2f}, "
+            f"severity={severity:.2f}, title_modified={title_modified}"
+        )
+
+        return modified, self._create_success_result(
+            severity=severity,
+            original={
+                "aggregation": original_aggregation,
+                "title": original_title,
+                "skewness": round(skewness, 3),
+            },
+            modified={
+                "aggregation": "mean",
+                "title": modified.title,
+                "title_modified": title_modified,
+            },
+            description=(
+                f"Aggregation deception: set aggregation=mean on skewed data "
+                f"(skewness={skewness:.2f})"
+                + ("; also updated title to reinforce mean framing" if title_modified else "")
+            ),
+        )
+
+
 # Exported list for registry registration
 DATA_MANIPULATORS = [
     CherryPickingManipulator,
     OutlierHidingManipulator,
     BaselineManipulator,
+    BinningManipulator,
+    AggregationDeceptionManipulator,
 ]

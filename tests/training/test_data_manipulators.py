@@ -347,10 +347,11 @@ class TestDataManipulatorsRegistered:
         assert m is not None
         assert isinstance(m, BaselineManipulator)
 
-    def test_registry_count_is_20(self):
+    def test_registry_count_is_22(self):
+        # v10B added BinningManipulator + AggregationDeceptionManipulator (+2 → 22)
         from src.agents.red_agent.manipulators.registry import ManipulatorRegistry
 
-        assert ManipulatorRegistry.count() == 20
+        assert ManipulatorRegistry.count() == 22
 
 
 # ========== Integration: MisleadingChart carries modified data ==========

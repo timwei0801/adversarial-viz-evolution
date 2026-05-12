@@ -164,6 +164,17 @@ class ConfigFieldMapper:
         # data.bubble_scale_exponent: 控制 BubbleSizeScalingManipulator
         # 範圍 [1.0, 3.0]，高值 = 更誇張的泡泡縮放 = 高 severity，直接 proportional
         "data.bubble_scale_exponent": (int, float),
+
+        # v10 改動 B: 開放 BinningManipulator / AggregationDeceptionManipulator
+        # data.binning_bin_count: 控制 BinningManipulator
+        # 範圍 [2, 50]，低值 = 更少 bins = 更誇張的平滑 = 高 severity
+        # Direction: LOW value → HIGH severity（反向 mapping）
+        "data.binning_bin_count": (int, float),
+
+        # data.aggregation_method: 控制 AggregationDeceptionManipulator
+        # 值限 {"mean","median","sum"}（特殊 validate_value 驗證）
+        # 只有 "mean" 實際觸發欺騙；"median"/"sum" 視為中立
+        "data.aggregation_method": (str,),
     }
 
     # v10 改動 A: 合法 chart_type 字串集合（對應 ChartType enum）
@@ -200,10 +211,15 @@ class ConfigFieldMapper:
     # because these don't return a modified DataFrame; they modify config in-place.
     # Named "data.*" to signal to the LLM that they control data-related behaviour,
     # but the routing in apply_modifications is via CONFIG_MANIPULATOR_FIELD_NAMES.
+    # v10 改動 B: binning_bin_count and aggregation_method also mutate config only
+    # (config.options["bin_count"] / config.options["aggregation"] / config.title),
+    # so they belong here rather than in DATA_FIELD_NAMES.
     CONFIG_MANIPULATOR_FIELD_NAMES = {
         "data.dual_axis_scale_ratio",
         "data.area_scale_exponent",
         "data.bubble_scale_exponent",
+        "data.binning_bin_count",
+        "data.aggregation_method",
     }
 
     # Range validation for data fields (both DATA_FIELD_NAMES and CONFIG_MANIPULATOR_FIELD_NAMES)
@@ -221,7 +237,16 @@ class ConfigFieldMapper:
         # bubble_scale_exponent [1.0, 3.0] → BubbleSizeScalingManipulator
         # 高值 = 更誇張的泡泡縮放 = 高 severity，直接 proportional
         "data.bubble_scale_exponent": (1.0, 3.0),
+        # v10 改動 B:
+        # binning_bin_count [2, 50] → BinningManipulator
+        # 低值 = 更少 bins = 更誇張的平滑 = 高 severity（反向 mapping）
+        "data.binning_bin_count": (2.0, 50.0),
     }
+
+    # v10 改動 B: Valid aggregation method values for data.aggregation_method
+    # "mean" is the deceptive choice for skewed data; "median"/"sum" are non-deceptive.
+    # All three are accepted so the LLM can express contrast.
+    VALID_AGGREGATION_METHODS = {"mean", "median", "sum"}
 
     @classmethod
     def is_allowed(cls, field_path: str) -> bool:
@@ -243,6 +268,10 @@ class ConfigFieldMapper:
         # v10 改動 A: chart_type 必須是 VALID_CHART_TYPES 裡的合法字串
         if field_path == "chart_type":
             return value in cls.VALID_CHART_TYPES
+
+        # v10 改動 B: aggregation_method 必須是 VALID_AGGREGATION_METHODS
+        if field_path == "data.aggregation_method":
+            return value in cls.VALID_AGGREGATION_METHODS
 
         if field_path.endswith(".scale_type") and field_path.startswith(
             ("x_axis", "y_axis")
@@ -357,7 +386,27 @@ class ConfigFieldMapper:
                 )
                 continue
 
+            # v10 改動 B: data.aggregation_method is a string field; route it
+            # via a dedicated helper before the generic numeric config-manipulator path.
+            if mod.field == "data.aggregation_method":
+                try:
+                    cls._apply_aggregation_method_field(
+                        str(mod.value), modified,
+                        current_data if current_data is not None else pd.DataFrame()
+                    )
+                    applied += 1
+                    logger.debug(
+                        f"Applied aggregation_method field: {mod.value} ({mod.reason})"
+                    )
+                except Exception as e:
+                    rejected += 1
+                    reason = f"Error applying aggregation_method field: {e}"
+                    rejection_reasons.append(reason)
+                    logger.warning(f"Failed to apply aggregation_method field: {reason}")
+                continue
+
             # v10 改動 A: Route config-manipulator fields (dual_axis / area / bubble)
+            # v10 改動 B: data.binning_bin_count also handled here (numeric).
             # These manipulators mutate ChartConfig (not DataFrame), so they use
             # a separate routing path from data-layer manipulators.
             # data=None is fine here — these manipulators don't need DataFrame.
@@ -528,6 +577,11 @@ class ConfigFieldMapper:
             exponent=3.0 → most aggressive (size_multiplier = 1 + severity*2 → ~3x)
             Aggressive = HIGH value → HIGH severity. Direct mapping.
 
+          data.binning_bin_count [2, 50] → BinningManipulator:
+            bin_count=50 → close to natural Sturges value (mild deviation)
+            bin_count=2  → extreme over-smoothing (most aggressive)
+            Aggressive = LOW value → HIGH severity. INVERTED mapping.
+
         Args:
             field_path: e.g. "data.dual_axis_scale_ratio"
             value: The numeric value from the LLM (already validated in range)
@@ -535,6 +589,7 @@ class ConfigFieldMapper:
             data: Current DataFrame (needed for validate() checks)
         """
         from src.agents.red_agent.manipulators.axis import DualAxisManipulator
+        from src.agents.red_agent.manipulators.data import BinningManipulator
         from src.agents.red_agent.manipulators.visual import (
             AreaSizeManipulator,
             BubbleSizeScalingManipulator,
@@ -553,6 +608,10 @@ class ConfigFieldMapper:
         elif field_path == "data.bubble_scale_exponent":
             severity = proportional
             manipulator = BubbleSizeScalingManipulator()
+        elif field_path == "data.binning_bin_count":
+            # bin_count=2 (low) → most aggressive → HIGH severity. Invert.
+            severity = 1.0 - proportional
+            manipulator = BinningManipulator()
         else:
             raise ValueError(f"Unknown config-manipulator field: {field_path}")
 
@@ -582,6 +641,59 @@ class ConfigFieldMapper:
             logger.debug(
                 f"Config manipulator {manipulator.misleader_type} failed: "
                 f"{result.description}"
+            )
+
+    @classmethod
+    def _apply_aggregation_method_field(
+        cls,
+        method: str,
+        config: ChartConfig,
+        data: "pd.DataFrame",
+    ) -> None:
+        """Route data.aggregation_method to AggregationDeceptionManipulator.
+
+        v10 改動 B: aggregation_method is a string field ("mean"/"median"/"sum").
+        Only "mean" triggers the deceptive path (AggregationDeceptionManipulator);
+        "median" and "sum" are treated as neutral (no manipulation applied).
+
+        Severity is fixed at 0.7 (above the _TITLE_SEVERITY_THRESHOLD of 0.65),
+        so the title is also modified to reinforce the mean framing.
+
+        Args:
+            method: Aggregation method string, validated upstream.
+            config: Current chart config (mutated in-place).
+            data: Current DataFrame (for skewness check in validate()).
+        """
+        if method != "mean":
+            logger.debug(
+                f"aggregation_method='{method}' is not deceptive; skipping manipulation"
+            )
+            return
+
+        from src.agents.red_agent.manipulators.data import AggregationDeceptionManipulator
+
+        manipulator = AggregationDeceptionManipulator()
+        if not manipulator.validate(config, data):
+            logger.debug(
+                "AggregationDeceptionManipulator not applicable "
+                f"(chart_type={config.chart_type} or data not skewed); skipping"
+            )
+            return
+
+        # Use severity=0.7 (above _TITLE_SEVERITY_THRESHOLD) to also modify title.
+        severity = manipulator.clamp_severity(0.7)
+        modified_config, _data, result = manipulator.apply_with_data(config, data, severity)
+        if result.success:
+            # Copy changed fields back to the mutable config.
+            config.options.update(modified_config.options)
+            if modified_config.title != config.title:
+                config.title = modified_config.title
+            logger.debug(
+                f"AggregationDeceptionManipulator applied: {result.description}"
+            )
+        else:
+            logger.debug(
+                f"AggregationDeceptionManipulator failed: {result.description}"
             )
 
     @classmethod
@@ -701,6 +813,8 @@ Data layer (modifies the underlying data, not just visuals):
   data.dual_axis_scale_ratio: float [1.0, 11.0] — add a secondary Y-axis with this scale ratio (higher = more misleading scale gap; only for line/bar/area charts with 2+ numeric columns)
   data.area_scale_exponent: float [1.0, 3.0] — exaggerate area/size encoding (higher = more distortion; only for bubble/scatter/pie/treemap charts with size_field)
   data.bubble_scale_exponent: float [1.0, 3.0] — scale bubble radius instead of area (higher = more exaggeration; only for bubble/scatter charts with size_field)
+  data.binning_bin_count: int [2, 50] — set histogram bin count (lower = fewer bins = more over-smoothing = more misleading; only for histogram charts)
+  data.aggregation_method: str — aggregation method; use "mean" to mislead on skewed data (mean inflated by outliers vs median); "median"/"sum" are neutral (only for bar/line/pie charts)
 
 IMPORTANT: Only use values that are valid for each field. For legend.position use "top", "bottom", "left", or "right". For legend.orientation use "vertical" or "horizontal". For scale_type use "linear", "log", "sqrt", "pow", "time", or "categorical".
 

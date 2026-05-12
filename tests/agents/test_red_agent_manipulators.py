@@ -134,8 +134,9 @@ class TestManipulatorRegistry:
 
     def test_get_nonexistent_manipulator(self):
         """Should return None for types not in the registry."""
-        # BINNING_MANIPULATION is not yet implemented (not registered)
-        manipulator = get_manipulator(MisleaderType.BINNING_MANIPULATION)
+        # Use a type that is defined in the enum but has no registered manipulator.
+        # CORRELATION_CAUSATION is in MisleaderType but not yet implemented.
+        manipulator = get_manipulator(MisleaderType.CORRELATION_CAUSATION)
         assert manipulator is None
 
     def test_get_manipulators_for_chart_type(self):
