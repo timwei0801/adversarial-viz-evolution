@@ -66,7 +66,7 @@ class TestConfigFieldMapper:
     def test_disallowed_fields_rejected(self):
         """Unknown or dangerous fields should be rejected."""
         assert not ConfigFieldMapper.is_allowed("__class__")
-        assert not ConfigFieldMapper.is_allowed("chart_type")
+        # chart_type is now allowed (v10 改動 A); x_field and arbitrary fields still blocked
         assert not ConfigFieldMapper.is_allowed("x_field")
         assert not ConfigFieldMapper.is_allowed("arbitrary_field")
         assert not ConfigFieldMapper.is_allowed("y_axis.min_value.something")
@@ -152,9 +152,13 @@ class TestConfigFieldMapper:
         assert modified.aspect_ratio == 3.0
 
     def test_reject_disallowed_field(self, base_config):
-        """Disallowed fields should be rejected."""
+        """Disallowed fields should be rejected.
+
+        Note: chart_type is now allowed (v10 改動 A). Use an actually-disallowed
+        field (x_field) to test the whitelist rejection path.
+        """
         mods = [
-            ConfigModification(field="chart_type", value="pie"),
+            ConfigModification(field="x_field", value="some_column"),
         ]
         modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
             base_config, mods
@@ -175,19 +179,25 @@ class TestConfigFieldMapper:
         assert rejected == 1
 
     def test_mixed_valid_invalid_modifications(self, base_config):
-        """Mix of valid and invalid mods: valid ones apply, invalid rejected."""
+        """Mix of valid and invalid mods: valid ones apply, invalid rejected.
+
+        Note: chart_type is now a valid field (v10 改動 A), so chart_type=pie
+        counts as applied. Use x_field (still disallowed) as the disallowed example.
+        """
         mods = [
             ConfigModification(field="y_axis.min_value", value=50),  # valid
-            ConfigModification(field="chart_type", value="pie"),  # invalid field
+            ConfigModification(field="chart_type", value="pie"),  # valid (v10)
             ConfigModification(field="y_axis.reversed", value="yes"),  # invalid type
+            ConfigModification(field="x_field", value="col"),  # disallowed field
             ConfigModification(field="color.scheme", value="plasma"),  # valid
         ]
         modified, _data, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
             base_config, mods
         )
-        assert applied == 2
-        assert rejected == 2
-        assert modified.y_axis.min_value == 50
+        assert applied == 3  # y_axis.min_value + chart_type + color.scheme
+        assert rejected == 2  # y_axis.reversed (bad type) + x_field (disallowed)
+        assert modified.y_axis is None  # cleared by pie chart_type change
+        assert modified.chart_type == "pie"
         assert modified.color.scheme == "plasma"
 
     def test_apply_scale_type_converts_to_enum(self, base_config):

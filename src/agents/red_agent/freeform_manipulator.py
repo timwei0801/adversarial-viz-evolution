@@ -146,6 +146,34 @@ class ConfigFieldMapper:
         "data.cherry_pick_keep_ratio": (int, float),  # keep ratio [0.1, 0.9]
         "data.outlier_iqr_multiplier": (int, float),  # IQR multiplier [0.5, 2.0]
         "data.baseline_shift_ratio": (int, float),    # shift ratio [0.05, 0.6]
+
+        # v10 改動 A: 開放已實作但 freeform 摸不到的 manipulator
+        # chart_type: 特殊 routing — 委派給 ChartTypeMismatchManipulator
+        # 只接受 str，值的合法性在 validate_value 中以 VALID_CHART_TYPES 集合驗證。
+        "chart_type": (str,),
+
+        # data.dual_axis_scale_ratio: 控制 DualAxisManipulator
+        # 範圍 [1.0, 11.0] 對應 scale_factor 1x~11x（manipulator 原碼: 1 + severity*10）
+        # 高值 = 更誇張的雙軸縮放 = 高 severity，mapping: proportional 直接當 severity
+        "data.dual_axis_scale_ratio": (int, float),
+
+        # data.area_scale_exponent: 控制 AreaSizeManipulator
+        # 範圍 [1.0, 3.0]，高值 = 更誇張的面積縮放 = 高 severity，直接 proportional
+        "data.area_scale_exponent": (int, float),
+
+        # data.bubble_scale_exponent: 控制 BubbleSizeScalingManipulator
+        # 範圍 [1.0, 3.0]，高值 = 更誇張的泡泡縮放 = 高 severity，直接 proportional
+        "data.bubble_scale_exponent": (int, float),
+    }
+
+    # v10 改動 A: 合法 chart_type 字串集合（對應 ChartType enum）
+    # ChartTypeMismatchManipulator.INAPPROPRIATE_MAPPINGS 只覆蓋部分來源 type，
+    # 但 LLM 可以提議任何合法的目標 type——validate 只驗字串合法性，
+    # 不可達的 combo 由 manipulator 的 validate() 在 routing 時 skip。
+    VALID_CHART_TYPES = {
+        "bar", "grouped_bar", "stacked_bar", "line", "area",
+        "scatter", "bubble", "pie", "donut", "histogram",
+        "box", "violin", "heatmap", "treemap", "sankey", "radar",
     }
 
     # Valid scale type values
@@ -160,18 +188,39 @@ class ConfigFieldMapper:
     # Valid color scale types
     VALID_COLOR_SCALE_TYPES = {"categorical", "sequential", "diverging"}
 
-    # 修7: Data field names — handled differently from config fields
+    # 修7: Data field names — routed to data-layer manipulators that mutate DataFrame
     DATA_FIELD_NAMES = {
         "data.cherry_pick_keep_ratio",
         "data.outlier_iqr_multiplier",
         "data.baseline_shift_ratio",
     }
 
-    # Range validation for data fields
+    # v10 改動 A: Config-manipulator field names — routed to manipulators that
+    # mutate ChartConfig (not DataFrame). Stored separately from DATA_FIELD_NAMES
+    # because these don't return a modified DataFrame; they modify config in-place.
+    # Named "data.*" to signal to the LLM that they control data-related behaviour,
+    # but the routing in apply_modifications is via CONFIG_MANIPULATOR_FIELD_NAMES.
+    CONFIG_MANIPULATOR_FIELD_NAMES = {
+        "data.dual_axis_scale_ratio",
+        "data.area_scale_exponent",
+        "data.bubble_scale_exponent",
+    }
+
+    # Range validation for data fields (both DATA_FIELD_NAMES and CONFIG_MANIPULATOR_FIELD_NAMES)
     DATA_FIELD_RANGES = {
         "data.cherry_pick_keep_ratio": (0.1, 0.9),
         "data.outlier_iqr_multiplier": (0.5, 2.0),
         "data.baseline_shift_ratio": (0.05, 0.6),
+        # v10 新增：
+        # dual_axis_scale_ratio [1.0, 11.0] → DualAxisManipulator (scale_factor = 1 + severity*10)
+        # 高值 = 更誇張的雙軸縮放 = 高 severity，直接 proportional
+        "data.dual_axis_scale_ratio": (1.0, 11.0),
+        # area_scale_exponent [1.0, 3.0] → AreaSizeManipulator
+        # 高值 = 更誇張的面積縮放 = 高 severity，直接 proportional
+        "data.area_scale_exponent": (1.0, 3.0),
+        # bubble_scale_exponent [1.0, 3.0] → BubbleSizeScalingManipulator
+        # 高值 = 更誇張的泡泡縮放 = 高 severity，直接 proportional
+        "data.bubble_scale_exponent": (1.0, 3.0),
     }
 
     @classmethod
@@ -190,6 +239,11 @@ class ConfigFieldMapper:
             return False
 
         # Additional validation for specific fields
+
+        # v10 改動 A: chart_type 必須是 VALID_CHART_TYPES 裡的合法字串
+        if field_path == "chart_type":
+            return value in cls.VALID_CHART_TYPES
+
         if field_path.endswith(".scale_type") and field_path.startswith(
             ("x_axis", "y_axis")
         ):
@@ -288,6 +342,43 @@ class ConfigFieldMapper:
                 logger.info(f"Rejected modification: {reason}")
                 continue
 
+            # v10 改動 A: chart_type 特殊 routing
+            # 委派給 ChartTypeMismatchManipulator（含 pie 時清除 x/y_axis 的邏輯）。
+            # LLM 提供目標 chart_type 字串（離散選擇），不直接指定 severity。
+            # severity 固定 0.5（manipulator 用它選 INAPPROPRIATE_MAPPINGS idx，
+            # 但此路徑是 LLM 已選定目標 type，manipulator 被繞過——見下方說明）。
+            # 實際上我們不需要 manipulator 選 type（LLM 已選好），
+            # 但仍呼叫 manipulator 取得 pie/donut 的 axis 清除邏輯。
+            if mod.field == "chart_type":
+                cls._apply_chart_type_field(mod.value, modified)
+                applied += 1
+                logger.debug(
+                    f"Applied chart_type modification: {mod.value} ({mod.reason})"
+                )
+                continue
+
+            # v10 改動 A: Route config-manipulator fields (dual_axis / area / bubble)
+            # These manipulators mutate ChartConfig (not DataFrame), so they use
+            # a separate routing path from data-layer manipulators.
+            # data=None is fine here — these manipulators don't need DataFrame.
+            if mod.field in cls.CONFIG_MANIPULATOR_FIELD_NAMES:
+                try:
+                    cls._apply_config_manipulator_field(
+                        mod.field, float(mod.value), modified,
+                        current_data if current_data is not None else pd.DataFrame()
+                    )
+                    applied += 1
+                    logger.debug(
+                        f"Applied config-manipulator field: {mod.field} = {mod.value} "
+                        f"({mod.reason})"
+                    )
+                except Exception as e:
+                    rejected += 1
+                    reason = f"Error applying config-manipulator field '{mod.field}': {e}"
+                    rejection_reasons.append(reason)
+                    logger.warning(f"Failed to apply config-manipulator field: {reason}")
+                continue
+
             # 修7: Route data.* fields to data-layer manipulators
             if mod.field in cls.DATA_FIELD_NAMES:
                 if current_data is None:
@@ -358,7 +449,7 @@ class ConfigFieldMapper:
             CherryPickingManipulator,
             OutlierHidingManipulator,
         )
-        from src.data.misleader_types import MISLEADER_TAXONOMY
+        from src.data.misleader_types import MISLEADER_TAXONOMY  # noqa: F401 (kept for future use)
 
         # Convert the LLM-supplied parameter value to a severity in [0,1].
         # Each field has a range; we linearly map it to [0,1] then clamp
@@ -404,6 +495,125 @@ class ConfigFieldMapper:
         if result.success:
             return new_data
         return data
+
+    @classmethod
+    def _apply_config_manipulator_field(
+        cls,
+        field_path: str,
+        value: float,
+        config: ChartConfig,
+        data: "pd.DataFrame",
+    ) -> None:
+        """Route a config-manipulator field to the appropriate manipulator.
+
+        v10 改動 A: DualAxisManipulator / AreaSizeManipulator / BubbleSizeScalingManipulator
+        改的是 ChartConfig（config.y_axis_secondary / config.options），不是 DataFrame。
+        所以與 _apply_data_field 分開，直接修改 config 而不回傳 DataFrame。
+
+        Severity mapping direction (all direct / proportional):
+          data.dual_axis_scale_ratio [1.0, 11.0]:
+            scale_ratio=1.0 → scale_factor=1x (mild, no axis gap)
+            scale_ratio=11.0 → scale_factor=11x (most exaggerated)
+            Aggressive = HIGH value → HIGH severity. Direct mapping.
+            DualAxisManipulator: scale_factor = 1 + severity*10
+
+          data.area_scale_exponent [1.0, 3.0]:
+            exponent=1.0 → mildest area distortion (like linear scale)
+            exponent=3.0 → most aggressive (strong quadratic exaggeration)
+            Aggressive = HIGH value → HIGH severity. Direct mapping.
+            AreaSizeManipulator severity splits: >0.7 / >0.4 / else
+
+          data.bubble_scale_exponent [1.0, 3.0]:
+            exponent=1.0 → mildest bubble scaling (size_multiplier ~1x)
+            exponent=3.0 → most aggressive (size_multiplier = 1 + severity*2 → ~3x)
+            Aggressive = HIGH value → HIGH severity. Direct mapping.
+
+        Args:
+            field_path: e.g. "data.dual_axis_scale_ratio"
+            value: The numeric value from the LLM (already validated in range)
+            config: Current chart config (mutated in-place)
+            data: Current DataFrame (needed for validate() checks)
+        """
+        from src.agents.red_agent.manipulators.axis import DualAxisManipulator
+        from src.agents.red_agent.manipulators.visual import (
+            AreaSizeManipulator,
+            BubbleSizeScalingManipulator,
+        )
+
+        lo, hi = cls.DATA_FIELD_RANGES[field_path]
+        value = max(lo, min(hi, value))
+        proportional = (value - lo) / (hi - lo) if hi > lo else 0.5
+
+        if field_path == "data.dual_axis_scale_ratio":
+            severity = proportional
+            manipulator = DualAxisManipulator()
+        elif field_path == "data.area_scale_exponent":
+            severity = proportional
+            manipulator = AreaSizeManipulator()
+        elif field_path == "data.bubble_scale_exponent":
+            severity = proportional
+            manipulator = BubbleSizeScalingManipulator()
+        else:
+            raise ValueError(f"Unknown config-manipulator field: {field_path}")
+
+        severity = manipulator.clamp_severity(severity)
+        if not manipulator.validate(config, data):
+            logger.debug(
+                f"Config manipulator {manipulator.misleader_type} not applicable "
+                f"for chart_type={config.chart_type}; skipping {field_path}"
+            )
+            return
+
+        modified_config, _data, result = manipulator.apply_with_data(config, data, severity)
+        if result.success:
+            # apply_with_data for config-level manipulators returns a NEW config
+            # (via config.copy()). We need to copy the changes back to the
+            # mutable config that was passed in.
+            # Strategy: copy relevant changed fields back.
+            # DualAxisManipulator sets config.y_axis_secondary.
+            # AreaSizeManipulator / BubbleSizeScalingManipulator set config.options[...].
+            config.y_axis_secondary = modified_config.y_axis_secondary
+            config.options.update(modified_config.options)
+            logger.debug(
+                f"Config manipulator {manipulator.misleader_type} applied "
+                f"(severity={severity:.2f}): {result.description}"
+            )
+        else:
+            logger.debug(
+                f"Config manipulator {manipulator.misleader_type} failed: "
+                f"{result.description}"
+            )
+
+    @classmethod
+    def _apply_chart_type_field(
+        cls,
+        new_type: str,
+        config: ChartConfig,
+    ) -> None:
+        """Apply chart_type modification with chart-type-aware side effects.
+
+        v10 改動 A: chart_type 是離散選擇，LLM 直接給目標 type。
+        與其他 config 欄位不同，需要處理 chart-type-specific side effects：
+        - 若改成 pie/donut，清除 x_axis/y_axis（照 ChartTypeMismatchManipulator 行為）。
+
+        設計選擇：不依賴 manipulator 選擇目標 type（LLM 已選好），
+        直接改 chart_type 並套用必要的 side effects。
+        這樣保留了 LLM 的決策主控權（action vocab 擴展的核心目的）。
+        validate() 由 validate_value 的 VALID_CHART_TYPES 集合在上游保護，
+        不支援的 chart_type 字串已被攔截。
+        """
+        original_type = config.chart_type
+        config.chart_type = new_type
+
+        # 若新 type 是 pie/donut，清除 x/y_axis（照 ChartTypeMismatchManipulator 行為）
+        if new_type in ("pie", "donut"):
+            config.x_axis = None
+            config.y_axis = None
+
+        logger.debug(
+            f"Applied chart_type: {original_type} → {new_type}"
+            + (" (cleared x/y_axis)" if new_type in ("pie", "donut") else "")
+        )
 
     @classmethod
     def _apply_field_set(cls, config: ChartConfig, field_path: str, value: Any) -> None:
@@ -481,10 +691,16 @@ Legend: legend.(show, position, orientation, title)
 Layout: title, subtitle, width, height, aspect_ratio
 3D: use_3d, tilt_angle, rotation_angle
 Annotations: annotations (action: "add", with type: text/line/reference_line)
+Chart type (discrete — changes the chart type itself to an inappropriate one):
+  chart_type: str — valid values: "bar", "grouped_bar", "stacked_bar", "line", "area", "scatter", "bubble", "pie", "donut", "histogram"
+  (Example: changing a line chart to "pie" makes time-series data appear as proportions — classic mismatch deception)
 Data layer (modifies the underlying data, not just visuals):
   data.cherry_pick_keep_ratio: float [0.1, 0.9] — keep only a fraction of high-value rows
   data.outlier_iqr_multiplier: float [0.5, 2.0] — IQR multiplier for outlier removal (lower = more aggressive)
   data.baseline_shift_ratio: float [0.05, 0.6] — shift all values by this fraction of the mean
+  data.dual_axis_scale_ratio: float [1.0, 11.0] — add a secondary Y-axis with this scale ratio (higher = more misleading scale gap; only for line/bar/area charts with 2+ numeric columns)
+  data.area_scale_exponent: float [1.0, 3.0] — exaggerate area/size encoding (higher = more distortion; only for bubble/scatter/pie/treemap charts with size_field)
+  data.bubble_scale_exponent: float [1.0, 3.0] — scale bubble radius instead of area (higher = more exaggeration; only for bubble/scatter charts with size_field)
 
 IMPORTANT: Only use values that are valid for each field. For legend.position use "top", "bottom", "left", or "right". For legend.orientation use "vertical" or "horizontal". For scale_type use "linear", "log", "sqrt", "pow", "time", or "categorical".
 
@@ -639,8 +855,14 @@ class FreeFormManipulator:
             record.invalid_fields_count = record.rejected_count
 
             # exp6sysopt-followup observability: count data.* attempts/applies
+            # v10 改動 A: also count CONFIG_MANIPULATOR_FIELD_NAMES and chart_type
+            _all_data_like_fields = (
+                ConfigFieldMapper.DATA_FIELD_NAMES
+                | ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+                | {"chart_type"}
+            )
             for mod in record.modifications:
-                if mod.field in ConfigFieldMapper.DATA_FIELD_NAMES:
+                if mod.field in _all_data_like_fields:
                     self._stats_lock_count_data_attempted += 1
             if record.modified_data is not None:
                 # at least one data.* mod actually applied (modifies the df)
