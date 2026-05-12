@@ -1,0 +1,290 @@
+# Experiment 10 — Action Vocabulary Expansion (changeset A) — 5-epoch pilot
+#
+# Base: exp9c_fixed_baseline_pilot.yaml (v9c = best-performing 30-epoch run
+#       to date: ep23-29 mean top1 0.459, lower than v8d 0.488 / v9a-fix 0.541).
+#
+# Motivation (Finding 18): the attractor combo (baseline+color+truncated) is
+# half action-space ceiling, half policy collapse. 10+ prior runs all attacked
+# the "policy collapse" half (reward shaping / entropy / SNR filtering) and
+# none broke the attractor. v10 attacks the "action ceiling" half: it expands
+# the freeform manipulator's ALLOWED_FIELDS whitelist so Red can emit new
+# actions whose manipulators were already implemented but unreachable from
+# freeform mode:
+#   - chart_type                  → ChartTypeMismatchManipulator (config.chart_type)
+#   - data.dual_axis_scale_ratio  → DualAxisManipulator [1.0, 11.0]
+#   - data.area_scale_exponent    → AreaSizeManipulator   [1.0, 3.0]
+#   - data.bubble_scale_exponent  → BubbleSizeScalingManipulator [1.0, 3.0]
+# (changeset A; changeset B = new Binning/AggregationDeception manipulators,
+#  not in this pilot. Implementation merge commit: 68a167d.)
+#
+# This is an ORTHOGONAL change to v9c's reward mechanism — the reward config
+# below is identical to exp9c_fixed_baseline_pilot.yaml. The only difference
+# vs v9c is that the freeform manipulator now has 4 more actions available.
+#
+# Pilot purpose — answer THREE questions at ep4:
+#   Q1. Does Red actually emit any of the 4 new actions?
+#       (grep logs for "chart_type" / "dual_axis_scale_ratio" /
+#        "area_scale_exponent" / "bubble_scale_exponent" in applied
+#        modifications. If ~0, the collapsed policy ignores new actions →
+#        strong negative result, stop here.)
+#   Q2. Is the new-action success rate (blue_fooled) anomalously high (>50%)?
+#       (would mean blue detection has a big hole → must patch blue (part of
+#        changeset B) before any 30-epoch full run.)
+#   Q3. Is red_reward_avg anomalously high (reward imbalance)?
+#       (v9c pilot ep4 reward ~0.30; if v10 pilot is much higher, the new
+#        actions are over-rewarded.)
+#
+# Decision criteria @ ep4 (compare to v9c pilot baseline ep4 reward ~0.30,
+#                          combo_top1 ~0.45):
+#   - Q1: Red emits >=1 new action in some episodes  → has traction, proceed
+#         Red emits ~0 new actions                   → STOP, write negative result
+#   - Q2: new-action blue_fooled rate <= 0.50        → blue coverage OK
+#         > 0.50                                     → patch blue first (changeset B)
+#   - Q3: red_reward_avg <= 0.45                     → no reward imbalance
+#         > 0.45                                     → investigate over-reward
+#   - Sanity: red_reward_avg >= 0.20 (no collapse), no crashes, quality_pass_rate >= 0.9
+
+experiment:
+  name: "exp10_action_vocab_pilot"
+  description: |
+    exp10 changeset A 5-epoch pilot — expanded freeform action vocabulary.
+    Identical reward config to v9c (input-aware + corrected fixed baselines).
+    Only difference: 4 new actions in ConfigFieldMapper.ALLOWED_FIELDS
+    (chart_type, data.dual_axis_scale_ratio, data.area_scale_exponent,
+    data.bubble_scale_exponent). See yaml header for the 3 pilot questions.
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+training:
+  phase1_epochs: 5
+  phase1_episodes_per_epoch: 60
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 5
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"
+
+  # SNR filtering: KEEP DISABLED for v10 pilot to isolate the action-vocab
+  # effect. v9c did not use SNR (snr_aware_filtering_enabled was true in the
+  # yaml header comment but the v9c reward block does not enable it — matching
+  # v9c exactly here means SNR off).
+  snr_aware_filtering_enabled: false
+
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 3
+  min_episodes_for_finetune: 25
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.07
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+  gapo_frequency_penalty_weight: 0.0
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  # Curiosity: v9c pilot config did NOT set curiosity_bonus_coef (only v8d
+  # did at 0.3). Matching v9c → curiosity off.
+  curiosity_bonus_coef: 0.0
+
+  # Input-Aware Reward — IDENTICAL to exp9c_fixed_baseline_pilot.yaml.
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+llm_backend: "vllm"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp10_action_vocab_pilot"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp10_action_vocab_pilot"
+  checkpoint_dir: "checkpoints/exp10_action_vocab_pilot"
+  log_dir: "logs/exp10_action_vocab_pilot"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc

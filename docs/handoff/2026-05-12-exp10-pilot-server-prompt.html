@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp10 changeset A — 5-epoch pilot Server Prompt（2026-05-12）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:980px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef5f5; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.bad{background:var(--bad);}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>exp10 changeset A — 5-epoch pilot</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-12</span>
+  <span><strong>分支</strong>：feature/vl7b-adversarial</span>
+  <span><strong>實作 merge commit</strong>：68a167d</span>
+  <span><strong>預期時長</strong>：~2-3 小時</span>
+</div>
+
+<h2>這次在測什麼（背景一段）</h2>
+<p>過去 10+ 個 30-epoch run 全在「同一個 ~15-type 可達策略空間裡重新分配權重」，attractor combo（<code>baseline_manipulation + color_manipulation + truncated_axis</code>）都沒被消除。Finding 18 診斷：問題一半是 reward/policy collapse（已打了 10+ 輪），<strong>一半是 freeform manipulator 的 action vocabulary 天花板</strong>（<code>ALLOWED_FIELDS</code> whitelist 只能改 ChartConfig 欄位 + 3 個 data-layer 欄位）。</p>
+<p>v10 changeset A = 打那個天花板：開放 4 個「manipulator 已實作但 freeform 摸不到」的 action。reward 機制<strong>完全沒動</strong>（跟 v9c 一模一樣），只有 freeform manipulator 多了 4 個 action：</p>
+<table>
+<thead><tr><th>新 action 欄位</th><th>範圍</th><th>接到</th></tr></thead>
+<tbody>
+<tr><td><code>chart_type</code></td><td>限 ChartType enum（bar/line/scatter/pie/area/histogram/...）</td><td>直接改 config.chart_type（pie/donut 時清 axes）</td></tr>
+<tr><td><code>data.dual_axis_scale_ratio</code></td><td>float [1.0, 11.0]</td><td>DualAxisManipulator</td></tr>
+<tr><td><code>data.area_scale_exponent</code></td><td>float [1.0, 3.0]</td><td>AreaSizeManipulator</td></tr>
+<tr><td><code>data.bubble_scale_exponent</code></td><td>float [1.0, 3.0]</td><td>BubbleSizeScalingManipulator</td></tr>
+</tbody>
+</table>
+
+<div class="callout">
+<p><strong>pilot 要回答 3 個問題（ep4）</strong>：</p>
+<p><strong>Q1.</strong> Red 到底會不會 emit 這 4 個新 action？（去 log 找 applied modification 裡有沒有這些 field 名。如果 ~0 → 塌縮的 policy 連新 action 都不碰，這是個強 negative result，停在這裡。）<br>
+<strong>Q2.</strong> 新 action 的成功率（blue_fooled）是不是異常高（&gt;50%）？（表示 blue 偵測有大破洞，30-epoch full 前要先補 blue。）<br>
+<strong>Q3.</strong> red_reward_avg 是不是異常爆高（reward 失衡）？（v9c pilot ep4 reward 約 0.30；v10 若高很多就是新 action 被過度獎勵。）</p>
+</div>
+
+<hr>
+
+<h2><span class="step">Step 1</span>　拉最新 code</h2>
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+git log --oneline -4</code></pre>
+<p>預期 HEAD 含：</p>
+<pre><code>68a167d merge: v10 changeset A (expand freeform action vocab) + SFT schema check
+f78705c docs: v10 SFT pipeline schema compatibility check
+ca43e6c feat: v10 changeset A — expand freeform action vocabulary
+f0786f5 feat: v9c 30-epoch full config + server prompt</code></pre>
+
+<h2><span class="step">Step 2</span>　Sanity check（config 接線 + action vocab 上線）</h2>
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+
+$PY -c "
+import yaml, sys
+sys.path.insert(0, '.')
+from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp10_action_vocab_pilot.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+assert tc.phase1_epochs == 5, f'BAD epochs: {tc.phase1_epochs}'
+assert tc.red_input_aware_use_fixed_baseline is True
+assert abs(tc.red_input_aware_fixed_baselines['scatter'] - 0.367) &lt; 1e-6
+assert abs(tc.red_input_aware_fixed_baselines['line'] - 0.293) &lt; 1e-6
+from src.agents.red_agent.freeform_manipulator import ConfigFieldMapper
+for f in ['chart_type','data.dual_axis_scale_ratio','data.area_scale_exponent','data.bubble_scale_exponent']:
+    assert f in ConfigFieldMapper.ALLOWED_FIELDS, f'MISSING new action: {f}'
+print('OK: v10 pilot config wired + 4 new actions live in ALLOWED_FIELDS')
+"</code></pre>
+<p>順手跑一次 v10 單元測試確認沒壞：</p>
+<pre><code>$PY -m pytest tests/test_v10_action_vocab.py tests/agents/test_freeform_manipulator.py -q</code></pre>
+<p>預期：全 pass（v10 測試 50 個 + freeform 測試 ~88 個）。</p>
+
+<h2><span class="step">Step 3</span>　Pre-flight（架構感知，跟 v9c 一樣 — vLLM 在 GPU 1）</h2>
+<pre><code>VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID for clean restart..."
+    kill -TERM $VLLM_PID
+    sleep 10
+    ps -p $VLLM_PID 2>/dev/null && kill -9 $VLLM_PID
+fi
+free_mb=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1)
+echo "GPU 1 free after vLLM stop: ${free_mb} MB (expect ~47000)"</code></pre>
+
+<h2><span class="step">Step 4</span>　啟動 5-epoch pilot</h2>
+<pre><code>mkdir -p logs/exp10_pilot
+TS=$(date +%Y%m%d_%H%M%S)
+nohup $PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp10_action_vocab_pilot.yaml \
+    --seed 42 \
+    > logs/exp10_pilot/seed42_${TS}.log 2>&1 &
+echo "PID: $!"
+echo "Log: logs/exp10_pilot/seed42_${TS}.log"
+echo "Expected duration: ~2-3 hours"</code></pre>
+
+<h2><span class="step">Step 5</span>　監控（每 ~30-45 分鐘）</h2>
+<h3>5a. 進度 + 標準 metrics</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp10_action_vocab_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('epochs', []))
+    print(f'Progress: {n}/5')
+    if n &gt; 0:
+        i = n - 1
+        print(f'Latest ep{i}: top1={r[\"combo_top1_share\"][i]:.3f}, '
+              f'reward={r[\"red_reward_avg\"][i]:.3f}, '
+              f'blue_acc={r[\"blue_accuracy\"][i]:.3f}, '
+              f'red_WR={r[\"red_win_rate\"][i]:.3f}, '
+              f'eta2={r[\"eta2_input\"][i]:.3f}')
+    rs = d.get('red_episode_stats', {})
+    print('red_episode_stats:', rs.get('category_counts'), 'success_rate=', rs.get('success_rate'))
+"</code></pre>
+
+<h3>5b. <strong>關鍵：新 action 使用情況（Q1）</strong></h3>
+<p>結果 JSON 預設不追蹤 per-modification-field 使用率，所以從 log 抓。新 action 被 apply 時 log 會有對應的 modification field 名（被 reject 時會有 <code>Rejected modification: ...</code>）。執行：</p>
+<pre><code>LOG=$(ls -t logs/exp10_pilot/seed42_*.log | head -1)
+
+echo "=== 新 action 出現次數（applied 或被嘗試）==="
+for f in chart_type dual_axis_scale_ratio area_scale_exponent bubble_scale_exponent; do
+    c=$(grep -c "$f" "$LOG" 2>/dev/null || echo 0)
+    echo "  $f : $c lines"
+done
+
+echo ""
+echo "=== Rejected modifications（看新 action 有沒有被誤擋）==="
+grep "Rejected modification" "$LOG" | grep -E "chart_type|dual_axis_scale_ratio|area_scale_exponent|bubble_scale_exponent" | head -20
+
+echo ""
+echo "=== 樣本：含新 action 的攻擊 episode（前 10 行）==="
+grep -E "chart_type|dual_axis_scale_ratio|area_scale_exponent|bubble_scale_exponent" "$LOG" | head -10</code></pre>
+<p class="small">註：<code>chart_type</code> 是常見字串，grep 可能撈到無關行（例如 chart_type_fit reward）。重點看「modification」「applied」「Rejected」上下文的那些行。如果完全找不到 <code>dual_axis_scale_ratio</code> / <code>area_scale_exponent</code> / <code>bubble_scale_exponent</code> 字串 → Q1 答案是「Red 不碰新 data action」。</p>
+
+<h3>5c. 看 sample charts（如果有存）</h3>
+<pre><code>ls outputs/exp10_action_vocab_pilot/ 2>/dev/null
+# 若有 per-epoch sample chart，挑幾張看 chart_type 有沒有被亂改（例如時間序列變 pie）</code></pre>
+
+<hr>
+
+<h2><span class="step">Step 6</span>　ep4 跑完 — 回報這些數字 + 判定</h2>
+<p>跑完（5 epochs，~2-3h）後，把以下整理回報：</p>
+<table>
+<thead><tr><th>項目</th><th>怎麼取</th><th>判定門檻</th></tr></thead>
+<tbody>
+<tr><td><strong>Q1: 新 action 使用</strong></td><td>Step 5b 的 grep 結果 — 4 個新 action 各出現幾次（applied / rejected）</td><td><span class="tag ok">≥1 emit</span> = 有 traction，做 changeset B + 30-ep full ／ <span class="tag bad">~0 emit</span> = STOP，寫 negative result</td></tr>
+<tr><td><strong>Q2: 新 action 成功率</strong></td><td>若有 emit：含新 action 的 episode 裡 blue_fooled（紅勝）比例。若 log 不好抓，至少看整體 red_WR ep0-4 有沒有比 v9c pilot 異常高</td><td><span class="tag ok">≤0.50</span> = blue 覆蓋 OK ／ <span class="tag warn">&gt;0.50</span> = 先補 blue（changeset B 的一部分）</td></tr>
+<tr><td><strong>Q3: reward 失衡</strong></td><td>red_reward_avg ep4（也報 ep0-4 mean）</td><td><span class="tag ok">≤0.45</span> = 無失衡 ／ <span class="tag warn">&gt;0.45</span> = 查過度獎勵</td></tr>
+<tr><td>Sanity: reward 沒崩</td><td>red_reward_avg ep4</td><td>≥0.20</td></tr>
+<tr><td>Sanity: quality</td><td>quality_pass_rate（red_episode_stats.quality_filter.pass_rate）</td><td>≥0.9</td></tr>
+<tr><td>Sanity: 沒 crash</td><td>log 結尾、有沒有 traceback</td><td>—</td></tr>
+<tr><td>對照</td><td>combo_top1 ep4、eta2_input ep4</td><td>v9c pilot ep4 約 top1 0.45（參考用，5-ep pilot 不下結論）</td></tr>
+</tbody>
+</table>
+
+<div class="callout warn">
+<p><strong>不要在 5-epoch pilot 下「attractor 有沒有被打破」的結論</strong> — postmortem 教訓（v9b/v9c pilot）：5-epoch 受 weight-schedule warmup 影響，pilot verdict 不可靠。pilot 只回答 Q1/Q2/Q3 這 3 個「機制有沒有 traction / 有沒有破洞」的問題，top1 是否下降要等 30-epoch full。</p>
+</div>
+
+<h2><span class="step">Step 7</span>　把結果 commit 回去</h2>
+<pre><code>git add experiments/results/exp10_action_vocab_pilot_seed42_*.json
+git commit -m "data: exp10 changeset A 5-epoch pilot — action vocab expansion
+
+Q1 (new action emitted?): &lt;fill&gt;
+Q2 (new-action blue_fooled rate): &lt;fill&gt;
+Q3 (red_reward_avg ep4): &lt;fill&gt;
+combo_top1 ep4: &lt;fill&gt;  eta2_input ep4: &lt;fill&gt;
+Verdict: &lt;TRACTION / STOP / PATCH-BLUE-FIRST&gt;
+
+Co-Authored-By: Claude Opus 4.7 (1M context) &lt;noreply@anthropic.com&gt;"
+git push origin feature/vl7b-adversarial</code></pre>
+<p class="small">push 後通知 mac 端。mac 端會根據 Q1/Q2/Q3 決定：做 changeset B（補 Binning/AggregationDeception manipulator + blue 偵測）再跑 30-epoch full ／ 先補 blue ／ 收 v9c 寫論文。</p>
+
+<hr>
+<p class="small">相關文件：<code>docs/decisions/2026-05-12-issue-v10-action-vocab-expansion.html</code>（v10 完整設計）、<code>docs/dev-logs/2026-05-12-v10-changeset-A.md</code>（改動 A 開發日誌）、<code>docs/dev-logs/2026-05-12-v10-sft-schema-check.md</code>（SFT pipeline 相容性檢查）。config：<code>experiments/configs/exp10_action_vocab_pilot.yaml</code>。</p>
+
+</body>
+</html>
