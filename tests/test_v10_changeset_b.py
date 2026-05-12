@@ -175,6 +175,26 @@ class TestBinningManipulatorApply:
         m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
         assert histogram_config.options == original_options
 
+    def test_apply_writes_bin_count_data_n_to_options(
+        self, histogram_config, sufficient_uniform_data
+    ):
+        """apply() must persist len(data) in config.options['bin_count_data_n']."""
+        m = BinningManipulator()
+        modified_config, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
+        assert result.success is True
+        assert "bin_count_data_n" in modified_config.options
+        assert modified_config.options["bin_count_data_n"] == len(sufficient_uniform_data)
+
+    def test_apply_records_bin_count_data_n_in_result_modified(
+        self, histogram_config, sufficient_uniform_data
+    ):
+        """result.modified_values must also contain bin_count_data_n for debug visibility."""
+        m = BinningManipulator()
+        _, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
+        assert result.success is True
+        assert "bin_count_data_n" in result.modified_values
+        assert result.modified_values["bin_count_data_n"] == len(sufficient_uniform_data)
+
 
 # ========== 3. AggregationDeceptionManipulator.validate ==========
 
@@ -505,6 +525,61 @@ class TestBlueCheckBinning:
         from src.data.misleader_types import MisleaderType
         types = [i.issue_type for i in all_issues]
         assert MisleaderType.BINNING_MANIPULATION in types
+
+    def test_uses_bin_count_data_n_key_for_sturges(self, rule_checker, histogram_config):
+        """
+        _check_binning should prefer 'bin_count_data_n' (written by BinningManipulator)
+        over the legacy 'n_rows' key when both are present.
+        """
+        # bin_count=2, true n=30 → Sturges≈6 → should flag
+        histogram_config.options["bin_count"] = 2
+        histogram_config.options["bin_count_data_n"] = 30
+        # Also set a misleading legacy key to confirm priority
+        histogram_config.options["n_rows"] = 1000  # would give Sturges≈11; different result
+        issues = rule_checker._check_binning(histogram_config)
+        # With n=30, Sturges=6, bin_count=2 < 3 → should flag
+        from src.data.misleader_types import MisleaderType
+        assert len(issues) == 1
+        assert issues[0].issue_type == MisleaderType.BINNING_MANIPULATION
+
+    def test_no_issue_when_no_row_count_key_present(self, rule_checker, histogram_config):
+        """
+        _check_binning must not crash and must return empty list when no row-count key
+        is present in config.options (fallback skip, not false positive).
+        """
+        histogram_config.options["bin_count"] = 2
+        # Deliberately do NOT set bin_count_data_n, n_rows, or data_n_rows
+        issues = rule_checker._check_binning(histogram_config)
+        assert len(issues) == 0
+
+    def test_malformed_row_count_does_not_crash(self, rule_checker, histogram_config):
+        """bin_count_data_n with a non-numeric value must not raise — returns empty list."""
+        histogram_config.options["bin_count"] = 2
+        histogram_config.options["bin_count_data_n"] = "not_a_number"
+        issues = rule_checker._check_binning(histogram_config)
+        assert len(issues) == 0
+
+    def test_end_to_end_manipulator_then_detector(
+        self, rule_checker, histogram_config, sufficient_uniform_data
+    ):
+        """
+        Full round-trip: BinningManipulator.apply() writes bin_count_data_n;
+        _check_binning then uses it to correctly flag the manipulated config
+        without access to the original DataFrame.
+        """
+        m = BinningManipulator()
+        modified_config, result = m.apply(
+            histogram_config, sufficient_uniform_data, severity=0.7
+        )
+        assert result.success is True
+        # Now feed only the config to the rule-based checker (no data available)
+        issues = rule_checker._check_binning(modified_config)
+        from src.data.misleader_types import MisleaderType
+        assert len(issues) == 1, (
+            f"Expected 1 issue; bin_count={modified_config.options['bin_count']}, "
+            f"n={modified_config.options['bin_count_data_n']}"
+        )
+        assert issues[0].issue_type == MisleaderType.BINNING_MANIPULATION
 
 
 # ========== 9. Blue _check_aggregation_method (v10B threshold) ==========

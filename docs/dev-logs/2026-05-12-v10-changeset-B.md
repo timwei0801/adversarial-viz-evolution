@@ -183,11 +183,50 @@ Gamma(shape=3) 的 sample skewness 是隨機的，有時候落在 (1.0, 1.5] 以
 
 ## 待確認事項
 
-1. **n_rows 寫入 config.options**: 若想讓 RuleBasedChecker 在 config-only mode 也能精確偵測 binning，可以讓 BinningManipulator 在 apply() 時把 n_rows 也寫進 config.options["n_rows"]。目前沒做，因為 task 要求「最小改動」。待主 Agent 確認是否需要。
+1. ~~**n_rows 寫入 config.options**: 待確認~~ → **已實作**（見下方追記）
 
 2. **AggregationDeceptionManipulator title 修改**: 目前 severity >= 0.65 時才加 "Average" 前綴。這個閾值合理，但可能在某些 edge case（title 已有 "average" 的大寫變體）漏掉 double-prefix check。目前只檢查小寫 "average" 和 "mean"，已有 double-prefix guard。
 
 3. **13 unreachable types**: 本次解決 BINNING_MANIPULATION 和 AGGREGATION_DECEPTION 2 個，剩餘 11 個待未來版本處理。
+
+---
+
+## 追記：bin_count_data_n 小修（2026-05-12）
+
+主 Agent 確認：需要讓 BinningManipulator 把 row 數寫進 config.options，使 _check_binning 在 config-only / config-aware mode 也能運作。
+
+### 改動
+
+**`BinningManipulator.apply()`**（data.py）:
+- 新增 `modified.options["bin_count_data_n"] = n`（key 名選 `bin_count_data_n`，scoped 避免衝突）
+- `result.modified_values` 也加入 `"bin_count_data_n": n`，方便除錯
+
+**`_check_binning()`**（agent.py）:
+- 改為優先讀 `config.options.get("bin_count_data_n")`（manipulator 寫入的精確值）
+- fallback 順序：`n_rows` → `data_n_rows`（舊 key，保留向下相容）
+- 如果三個 key 都不存在：直接 `return issues`（不 flag，避免 false positive）— 比原先的「fallback 30 rows」更保守、更正確
+- `int()` cast 失敗或 n_rows < 2 時也直接 return（不 crash）
+
+**key 名選擇理由**: `bin_count_data_n` 比 `n_rows` 更具體，只跟 binning 的 Sturges 計算有關，不會被其他 manipulator 或 renderer 誤用。
+
+### 新增測試（`tests/test_v10_changeset_b.py`）
+
+新增 6 個測試（TestBinningManipulatorApply 2 個 + TestBlueCheckBinning 4 個）：
+- `test_apply_writes_bin_count_data_n_to_options` — apply() 後 options 有正確 key/value
+- `test_apply_records_bin_count_data_n_in_result_modified` — result.modified_values 也有
+- `test_uses_bin_count_data_n_key_for_sturges` — 優先使用新 key（priority 測試）
+- `test_no_issue_when_no_row_count_key_present` — 無 key 時不 crash，返回空 list
+- `test_malformed_row_count_does_not_crash` — 非數字值不 crash
+- `test_end_to_end_manipulator_then_detector` — 完整 round-trip：manipulator 寫入 → checker 在 config-only mode 正確偵測
+
+### 測試結果
+
+| 指標 | changeset B 初版 | 追記後 |
+|------|-----------------|--------|
+| failed | 40 | 40 (no regression) |
+| passed | 1367 | 1373 (+6 new tests) |
+| skipped | 22 | 22 |
+| errors | 6 | 6 |
 
 ---
 

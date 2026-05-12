@@ -479,10 +479,15 @@ class BinningManipulator(BaseManipulator):
         modified = config.copy()
         original_bin_count = modified.options.get("bin_count", natural_bins)
         modified.options["bin_count"] = new_bin_count
+        # v10B followup: persist row count so RuleBasedChecker._check_binning can
+        # compute the correct Sturges estimate in config-only / config-aware mode
+        # (where it has no access to the DataFrame).  Key "bin_count_data_n" is
+        # scoped to binning to avoid colliding with any generic "n_rows" key.
+        modified.options["bin_count_data_n"] = n
 
         logger.debug(
             f"BinningManipulator: natural_bins={natural_bins}, "
-            f"new_bin_count={new_bin_count} (severity={severity:.2f})"
+            f"new_bin_count={new_bin_count}, n={n} (severity={severity:.2f})"
         )
 
         return modified, self._create_success_result(
@@ -492,7 +497,7 @@ class BinningManipulator(BaseManipulator):
                 "sturges_estimate": natural_bins,
                 "n_rows": n,
             },
-            modified={"bin_count": new_bin_count},
+            modified={"bin_count": new_bin_count, "bin_count_data_n": n},
             description=(
                 f"Binning manipulation: reduced bin count from {natural_bins} "
                 f"(Sturges estimate) to {new_bin_count}, hiding distribution detail"

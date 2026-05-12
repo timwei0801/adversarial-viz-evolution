@@ -2519,16 +2519,27 @@ class RuleBasedChecker:
         except (TypeError, ValueError):
             return issues
 
-        # Estimate expected bin count from row count if available in options
-        n_rows = config.options.get("n_rows") or config.options.get("data_n_rows")
+        # Estimate expected bin count from row count if available in options.
+        # v10B followup: prefer "bin_count_data_n" (written by BinningManipulator),
+        # then legacy keys "n_rows" / "data_n_rows", then a conservative default.
+        # Using the manipulator-written key gives accurate Sturges estimates in
+        # config-only / config-aware ablation modes where the DataFrame is absent.
+        n_rows = (
+            config.options.get("bin_count_data_n")
+            or config.options.get("n_rows")
+            or config.options.get("data_n_rows")
+        )
         if n_rows is None:
-            # Fall back to a conservative default (30 rows → Sturges ~6)
-            n_rows = 30
+            # No row-count info available — cannot compute a meaningful Sturges
+            # estimate; skip the check rather than risk false positives.
+            return issues
 
         try:
             n_rows = int(n_rows)
+            if n_rows < 2:
+                return issues
         except (TypeError, ValueError):
-            n_rows = 30
+            return issues
 
         natural_bins = max(2, math.ceil(math.log2(max(n_rows, 2)) + 1))
 
