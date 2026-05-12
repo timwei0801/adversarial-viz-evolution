@@ -1078,8 +1078,11 @@ class BlueAgent(BaseAgent):
                             elif agg_method == "median":
                                 uses_median = True
 
-                    # If using mean for highly skewed data, flag it
-                    if uses_mean and abs(skewness) > 1.5:
+                    # If using mean for highly skewed data, flag it.
+                    # v10B: lowered threshold from 1.5 → 1.0 to match
+                    # AggregationDeceptionManipulator._SKEW_THRESHOLD, so the
+                    # detector can catch all cases the manipulator produces.
+                    if uses_mean and abs(skewness) > 1.0:
                         severity = min(0.5 + abs(skewness) * 0.1, 0.85)
                         issues.append(
                             DetectionIssue(
@@ -2131,6 +2134,10 @@ class RuleBasedChecker:
         chart_type_issues = self._check_chart_type_fit(config)
         issues.extend(chart_type_issues)
 
+        # Check histogram binning manipulation (v10B)
+        binning_issues = self._check_binning(config)
+        issues.extend(binning_issues)
+
         return issues
 
     def _check_axis_config(self, config: "ChartConfig") -> List[DetectionIssue]:
@@ -2473,6 +2480,96 @@ class RuleBasedChecker:
                             location="color-scheme",
                         )
                     )
+
+        return issues
+
+    def _check_binning(self, config: "ChartConfig") -> List[DetectionIssue]:
+        """
+        Check histogram bin count for suspicious values (v10B).
+
+        Uses Sturges' formula (ceil(log2(n) + 1)) as a reference for the
+        expected bin count given the data size recorded in config.options.
+        If config.options["bin_count"] is absent, or config is not a histogram,
+        returns an empty list.
+
+        Flags the chart when the declared bin count deviates from the Sturges
+        estimate by more than a factor of 2 in either direction:
+          - Too few bins  (< Sturges / 2): over-smoothing, hides distribution peaks
+          - Too many bins (> Sturges * 2): over-fragmentation, creates false patterns
+
+        We rely on config.options["bin_count"] being set (by BinningManipulator or
+        user config); without it we cannot detect binning manipulation here.
+        """
+        import math
+
+        issues = []
+
+        if config.chart_type != "histogram":
+            return issues
+
+        if not hasattr(config, "options") or not config.options:
+            return issues
+
+        bin_count = config.options.get("bin_count")
+        if bin_count is None:
+            return issues
+
+        try:
+            bin_count = int(bin_count)
+        except (TypeError, ValueError):
+            return issues
+
+        # Estimate expected bin count from row count if available in options
+        n_rows = config.options.get("n_rows") or config.options.get("data_n_rows")
+        if n_rows is None:
+            # Fall back to a conservative default (30 rows → Sturges ~6)
+            n_rows = 30
+
+        try:
+            n_rows = int(n_rows)
+        except (TypeError, ValueError):
+            n_rows = 30
+
+        natural_bins = max(2, math.ceil(math.log2(max(n_rows, 2)) + 1))
+
+        # Flag if bin_count deviates by more than 2× from natural estimate
+        too_few = bin_count < natural_bins / 2.0
+        too_many = bin_count > natural_bins * 2.0
+
+        if too_few:
+            deviation_ratio = natural_bins / max(bin_count, 1)
+            severity = min(0.4 + deviation_ratio * 0.1, 0.85)
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.BINNING_MANIPULATION,
+                    severity=severity,
+                    description=(
+                        f"Histogram uses {bin_count} bins but Sturges estimate "
+                        f"for {n_rows} rows is {natural_bins}. "
+                        f"Too few bins ({deviation_ratio:.1f}x below estimate) "
+                        "may hide distribution detail (over-smoothing)."
+                    ),
+                    confidence=0.75,
+                    location="bin_count",
+                )
+            )
+        elif too_many:
+            deviation_ratio = bin_count / max(natural_bins, 1)
+            severity = min(0.35 + deviation_ratio * 0.05, 0.75)
+            issues.append(
+                DetectionIssue(
+                    issue_type=MisleaderType.BINNING_MANIPULATION,
+                    severity=severity,
+                    description=(
+                        f"Histogram uses {bin_count} bins but Sturges estimate "
+                        f"for {n_rows} rows is {natural_bins}. "
+                        f"Too many bins ({deviation_ratio:.1f}x above estimate) "
+                        "may create false spiky patterns (over-fragmentation)."
+                    ),
+                    confidence=0.65,
+                    location="bin_count",
+                )
+            )
 
         return issues
 
