@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp11 — 30-epoch full Server Prompt（2026-05-13）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1000px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.bad{background:var(--bad);} .tag.neu{background:#5b6770;}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>exp11 — 30-epoch full</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-13</span>
+  <span><strong>分支</strong>：feature/vl7b-adversarial</span>
+  <span><strong>實作 merge commit</strong>：0e9d14f</span>
+  <span><strong>預期時長</strong>：~13-15h</span>
+</div>
+
+<h2>這次跟 v10 差什麼</h2>
+<p>v10 30-epoch full（commit 749299c）跑出 <strong>ep29 top1 0.364 / ep23-29 mean 0.432</strong> —— PASS（差 STRONG 門檻 0.42 只 0.012）。但 ep23-29 combo dump（commit f5a4871）發現：</p>
+<ol>
+<li><strong>Taxonomy gap</strong>：v10 加的 6 個新 action 不在 <code>novelty_classifier._FIELD_TYPE_SIGNATURES</code>，所以 Red 整個 run 用新 action 的 429 / 1407 episodes（~30%）對 <code>combo_top1_share</code> 是<strong>隱形的</strong>。0.432 這個數字是「Red 在 taxonomy 看得到的攻擊」裡的 attractor 佔比，不是 Red 真實行為的策略多樣性。</li>
+<li><strong>Curriculum 卡 L2</strong>：v10 Red WR ep3-29 mean = 0.072，剛好踩著 <code>dynamic_advance_min_red_wr: 0.07</code> 的門檻，rolling 10-epoch 過不了，從 ep19 進 L2 後全程卡在 L2。</li>
+<li><strong>無法事後重算 combo</strong>：v10 跑完才發現 taxonomy gap，但 result JSON 只存最終 share，沒存 raw modifications 所以重算不出來。</li>
+</ol>
+
+<p><strong>v11 三個改動（全部修工具不換機制，reward / action vocab 跟 v10 完全相同）</strong>：</p>
+<table>
+<thead><tr><th>改動</th><th>動了什麼</th><th>預期效果</th></tr></thead>
+<tbody>
+<tr><td>1. Taxonomy fix</td><td><code>novelty_classifier.py</code> 加 6 個 mapping（chart_type / dual_axis / area / bubble / binning / aggregation → 對應 MisleaderType）</td><td>那 ~30% 新 action 攻擊終於被 combo metric 看到。如果 v10 是 PASS-flavor（attractor 純粹被稀釋），v11 的 top1 share 應該<strong>更低</strong>；如果 attractor 其實已換身分（被 taxonomy gap 隱藏），v11 的 top-1 combo identity 會跟 v10 不同。</td></tr>
+<tr><td>2. Raw modification dump</td><td><code>EpisodeResult</code> 加 <code>config_modifications</code> 欄位，per-epoch episode log 自動帶出（無新檔案路徑）</td><td>以後任何 attractor / combo 分析事後跑，不用重訓。一勞永逸。</td></tr>
+<tr><td>3. Curriculum 門檻</td><td><code>dynamic_advance_min_red_wr</code>: 0.07 → 0.05</td><td>給 Red 進 L3 的機會。若 v11 真的進 L3，策略空間變大，attractor 可能整個變。</td></tr>
+</tbody>
+</table>
+
+<div class="callout warn">
+<p><strong>注意</strong>：v11 「跟 v10 比」會有 metric 上的不公平 —— v11 的 combo metric「看得到更多」，所以即使 Red 行為跟 v10 完全一樣，v11 的 top1 share 也應該比 v10 低（因為分母擴大）。<strong>所以 v11 跟 v10 的數字不能直接比較大小</strong>。要看的是：</p>
+<ul>
+<li>v11 ep23-29 的 <strong>top-1 combo identity</strong> —— 跟 v10 的 <code>color_manipulation + truncated_axis</code> 一樣，還是含新 action？</li>
+<li>v11 是否進 L3（curriculum_level 序列）？</li>
+<li>v11 ep23-29 的整體 share 分布 —— top-5 combos 是哪些、各佔多少？</li>
+</ul>
+</div>
+
+<hr>
+
+<h2><span class="step">Step 1</span>　拉最新 code</h2>
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+git log --oneline -5</code></pre>
+<p>預期 HEAD 含：</p>
+<pre><code>&lt;new&gt;   feat: exp11 full config + server prompt
+0e9d14f merge: v11 = v10 + taxonomy gap fix + raw modification dump + curriculum 0.07→0.05
+183aa0f feat: v11 — taxonomy gap fix + raw mod dump + curriculum gate 0.07→0.05
+f5a4871 analysis: exp10 ep23-29 combo identity dump
+749299c data: exp10 changeset A+B 30-epoch full run (action vocab expansion)</code></pre>
+
+<h2><span class="step">Step 2</span>　Sanity check</h2>
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+
+$PY -c "
+import yaml, sys
+sys.path.insert(0, '.')
+from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp11_taxonomy_fix_full.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+assert tc.phase1_epochs == 30, f'BAD epochs: {tc.phase1_epochs}'
+assert cfg['curriculum']['dynamic_advance_min_red_wr'] == 0.05, 'curriculum gate not 0.05'
+assert tc.red_input_aware_use_fixed_baseline is True
+
+# v10 4 actions + v11 taxonomy fix
+from src.agents.red_agent.novelty_classifier import _FIELD_TYPE_SIGNATURES
+from src.data.misleader_types import MisleaderType
+checks = [
+    ('chart_type', MisleaderType.CHART_TYPE_MISMATCH),
+    ('data.dual_axis_scale_ratio', MisleaderType.DUAL_AXIS_MANIPULATION),
+    ('data.area_scale_exponent', MisleaderType.AREA_SIZE_MANIPULATION),
+    ('data.bubble_scale_exponent', MisleaderType.BUBBLE_SIZE_SCALING),
+    ('data.binning_bin_count', MisleaderType.BINNING_MANIPULATION),
+    ('data.aggregation_method', MisleaderType.AGGREGATION_DECEPTION),
+]
+for f, expected in checks:
+    assert f in _FIELD_TYPE_SIGNATURES, f'MISSING: {f}'
+    assert expected in _FIELD_TYPE_SIGNATURES[f], f'WRONG mapping for {f}'
+
+# EpisodeResult.config_modifications 欄位
+from src.training.trainer import EpisodeResult
+import dataclasses
+assert 'config_modifications' in {f.name for f in dataclasses.fields(EpisodeResult)}, 'config_modifications field missing'
+
+print('OK: v11 wired — 30 epochs, curriculum=0.05, 6 taxonomy mappings live, raw-mod dump field present')
+"
+
+# v10+v11 單元測試
+$PY -m pytest tests/test_v10_action_vocab.py tests/test_v10_changeset_b.py tests/test_v11_taxonomy_gap.py -q
+# 預期：130 passed, 1 skipped</code></pre>
+
+<h2><span class="step">Step 3</span>　Pre-flight（vLLM 在 GPU 1，跟 v9c/v10 一樣）</h2>
+<pre><code>VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID for clean restart..."
+    kill -TERM $VLLM_PID
+    sleep 10
+    ps -p $VLLM_PID 2>/dev/null && kill -9 $VLLM_PID
+fi
+free_mb=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1)
+echo "GPU 1 free after vLLM stop: ${free_mb} MB (expect ~47000)"</code></pre>
+
+<h2><span class="step">Step 4</span>　啟動 30-epoch full</h2>
+<pre><code>mkdir -p logs/exp11_full
+TS=$(date +%Y%m%d_%H%M%S)
+nohup $PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp11_taxonomy_fix_full.yaml \
+    --seed 42 \
+    > logs/exp11_full/seed42_${TS}.log 2>&1 &
+echo "PID: $!"
+echo "Log: logs/exp11_full/seed42_${TS}.log"
+echo "Expected duration: ~13-15 hours"
+echo ""
+echo "Mid-run safety gate at ep15 (~7-8h from now):"
+date -d "now + 8 hours"</code></pre>
+
+<h2><span class="step">Step 5</span>　監控（每 ~1-2h）</h2>
+<h3>5a. 進度 + 標準 metrics + curriculum 進展</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp11_taxonomy_fix_full_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('epochs', []))
+    print(f'Progress: {n}/30')
+    if n &gt; 0:
+        i = n - 1
+        print(f'Latest ep{i}: top1={r[\"combo_top1_share\"][i]:.3f}, '
+              f'reward={r[\"red_reward_avg\"][i]:.3f}, '
+              f'blue_acc={r[\"blue_accuracy\"][i]:.3f}, '
+              f'red_WR={r[\"red_win_rate\"][i]:.3f}, '
+              f'L={r[\"curriculum_level\"][i]}')
+    cl = r.get('curriculum_level', [])
+    if cl:
+        print(f'curriculum levels so far: {cl}')
+        if 3 in cl:
+            print('*** Red reached L3 (curriculum 0.05 worked) ***')
+"</code></pre>
+
+<h3>5b. ep15 safety gate（~7-8h 後）</h3>
+<pre><code>$PY -c "
+import json, glob, statistics as st
+files = sorted(glob.glob('experiments/results/exp11_taxonomy_fix_full_seed42_*.json'))
+d = json.load(open(files[-1]))
+r = d['results']; ep = r['epochs']; rw = r['red_reward_avg']
+idx = [j for j,e in enumerate(ep) if 10&lt;=e&lt;=15]
+if len(idx) &lt; 6:
+    print(f'ep15 not reached yet (have {len(ep)} epochs)')
+else:
+    m = st.mean([rw[j] for j in idx])
+    print(f'ep10-15 mean red_reward_avg = {m:.4f} (gate = 0.15)')
+    print('STOP THE RUN if &lt; 0.15' if m &lt; 0.15 else 'Gate PASSED — continue')
+"</code></pre>
+
+<h3>5c. raw episode log 確認（新欄位有寫出來嗎）</h3>
+<pre><code># 確認 episodes_epoch_NNNN.json 含 config_modifications
+EXPNAME=exp11_taxonomy_fix_full  # 或實際的 experiment_name
+ls logs/${EXPNAME}/episodes/ | head
+$PY -c "
+import json, glob
+files = sorted(glob.glob('logs/exp11_taxonomy_fix_full/episodes/episodes_epoch_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    if isinstance(d, list) and d:
+        ep = d[0]
+        print('keys:', list(ep.keys()))
+        print('has config_modifications:', 'config_modifications' in ep)
+        if 'config_modifications' in ep:
+            print('sample (first 2 mods):', ep['config_modifications'][:2])
+"</code></pre>
+<p class="small">如果沒有 <code>config_modifications</code> 欄位 → raw dump 沒生效，回報 mac 端查。</p>
+
+<hr>
+
+<h2><span class="step">Step 6</span>　跑完 — 回報 + verdict</h2>
+<p>回報以下（對照：v10 ep29 top1 0.364 / ep23-29 mean 0.432 / curriculum 卡 L2 / 6 新 action 在 metric 盲區）：</p>
+<table>
+<thead><tr><th>項目</th><th>怎麼取</th></tr></thead>
+<tbody>
+<tr><td><strong>ep29 combo_top1_share</strong></td><td>JSON results.combo_top1_share[-1]</td></tr>
+<tr><td><strong>ep23-29 mean top1</strong></td><td>ep23-29 平均</td></tr>
+<tr><td><strong>ep23-29 top-1 combo identity</strong>（最關鍵）</td><td>從 logs/exp11_taxonomy_fix_full/episodes/ 的 ep23-29 record 抓 strategy_combo，統計 top combo + share + 是否含新 action（dual_axis / area / bubble / binning / aggregation / chart_type_mismatch）+ vs v10 的 color+truncated 一樣 / 不一樣</td></tr>
+<tr><td><strong>curriculum 進展</strong></td><td>curriculum_level 完整序列。<strong>有沒有進 L3？</strong> 何時進？停在哪一層？</td></tr>
+<tr><td>ep23-29 mean η²(input)</td><td>—</td></tr>
+<tr><td>IA_adv ep3-29 符號分布</td><td>v10 是 0/27/0 全負 mean −0.104。v11 動了 curriculum，看 IA 有沒有跟著變</td></tr>
+<tr><td>ep15 safety gate</td><td>ep10-15 mean red_reward vs 0.15</td></tr>
+<tr><td>新 action 使用率（含新 action 的 episode 佔比）</td><td>v10 是 ~30%（429/1407）；v11 若進 L3，可能變化</td></tr>
+<tr><td>top-5 combos（ep23-29）</td><td>用 raw episode log 統計，列前 5 名 combo 識別符 + share + success rate</td></tr>
+<tr><td>red_reward / blue_acc / success rate / duration / crash</td><td>—</td></tr>
+</tbody>
+</table>
+
+<h3>Verdict 判定</h3>
+<table>
+<thead><tr><th>條件</th><th>verdict</th><th>意義</th></tr></thead>
+<tbody>
+<tr><td>ep29 ≤ 0.40 <strong>且</strong> ep23-29 mean ≤ 0.38</td><td><span class="tag ok">STRONG PASS</span></td><td>taxonomy 修正 + L3 把 attractor 進一步打破 → §5 main result 升級</td></tr>
+<tr><td>top-1 combo identity 含新 action（不再是 color+truncated）</td><td><span class="tag neu">NEUTRAL-flavor confirmed</span></td><td>v10 的 PASS-flavor 是 taxonomy 看不到的假象 → attractor 已經換身分 → 比 STRONG PASS 更深的結構性結論</td></tr>
+<tr><td>top-1 combo 仍是 color+truncated，但 share &lt; 0.40</td><td><span class="tag ok">PASS-flavor confirmed</span></td><td>v10 PASS-flavor 是真的；擴 action vocab 純粹稀釋。Finding 17 update 定稿</td></tr>
+<tr><td>Red 進 L3（無論 share 怎麼變）</td><td><span class="tag ok">curriculum bonus</span></td><td>第一次 freeform 模式進 L3，獨立的方法學 finding</td></tr>
+<tr><td>ep29 &gt; 0.50 OR ep10-15 reward &lt; 0.15</td><td><span class="tag bad">REGRESS</span></td><td>降 curriculum 門檻反而傷了訓練（不太可能但要看）</td></tr>
+</tbody>
+</table>
+
+<div class="callout">
+<p><strong>無論結果如何都是實質貢獻</strong>：PASS-flavor 確認 → 論文定稿；NEUTRAL-flavor 確認 → 更強的結論；L3 進展 → 額外 finding。raw dump 之後不用為了重算分析重訓。</p>
+</div>
+
+<h2><span class="step">Step 7</span>　commit + push 結果</h2>
+<pre><code>git add experiments/results/exp11_taxonomy_fix_full_seed42_*.json \
+        logs/exp11_taxonomy_fix_full/  # 把 raw episode logs 也帶上(若不大)
+git commit -m "data: exp11 30-epoch full (taxonomy fix + raw dump + curriculum 0.05)
+
+Duration: &lt;fill&gt;h
+ep29 top1: &lt;fill&gt; (v10 0.364)
+ep23-29 mean top1: &lt;fill&gt; (v10 0.432)
+ep23-29 top-1 combo: &lt;identity&gt; — same as v10 (color+truncated)? &lt;Y/N&gt;
+  contains new action? &lt;Y/N&gt;  share: &lt;fill&gt;
+curriculum: reached L? &lt;max level&gt; (v10 stuck at L2)
+IA_adv ep3-29: pos=&lt;n&gt; neg=&lt;n&gt; near0=&lt;n&gt; mean=&lt;fill&gt;
+ep15 gate: &lt;fill&gt; vs 0.15
+new-action episode prevalence: &lt;fill&gt; (v10 ~30%)
+top-5 combos (ep23-29): &lt;list&gt;
+Verdict: &lt;STRONG PASS / PASS-flavor / NEUTRAL-flavor / REGRESS&gt;
+
+Co-Authored-By: Claude Opus 4.7 (1M context) &lt;noreply@anthropic.com&gt;"
+git push origin feature/vl7b-adversarial</code></pre>
+<p class="small">push 後通知 mac 端。mac 端會根據 top-1 combo identity / L3 進展 / share 數字判 verdict 並把 Finding 17 update 定稿。</p>
+
+<hr>
+<p class="small">相關文件：<code>docs/decisions/2026-05-12-issue-v10-action-vocab-expansion.html</code>（v10 設計）、<code>docs/analysis/2026-05-13-exp10-combo-dump.md</code>（v10 combo dump 結果）、<code>docs/dev-logs/2026-05-13-v11-taxonomy-fix.md</code>（v11 開發日誌）、<code>docs/analysis/2026-05-13-exp10-paper-finding.html</code>（論文段落草稿 — v11 後定稿）。config：<code>experiments/configs/exp11_taxonomy_fix_full.yaml</code>。</p>
+
+</body>
+</html>
