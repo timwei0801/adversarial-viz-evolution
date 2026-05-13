@@ -162,7 +162,7 @@ class TestEpisodeResultBackwardsCompat:
             assert key in d, f"Legacy key '{key}' missing from to_dict()"
 
     def test_total_key_count_matches_expectation(self):
-        # 12 legacy keys + 4 new input_* keys = 16
+        # 12 legacy keys + 4 new input_* keys + 1 v11 config_modifications = 17
         ep = make_full()
         d = ep.to_dict()
-        assert len(d) == 16, f"Expected 16 keys, got {len(d)}: {sorted(d.keys())}"
+        assert len(d) == 17, f"Expected 17 keys, got {len(d)}: {sorted(d.keys())}"
