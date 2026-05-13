@@ -318,6 +318,12 @@ class EpisodeResult:
     input_dataset_id: str = ""            # which dataset baseline_chart was built from
     input_chart_config_summary: str = ""  # short text description from _chart_config_to_summary
     input_baseline_seed: int = -1         # seed used in random.choice for chart_type
+    # v11 raw modification dump: list of per-field dicts from
+    # FreeFormManipulationRecord.modifications so post-hoc combo/attractor
+    # analysis can recover the exact actions without re-running training.
+    # Schema: [{"field": str, "value": Any, "action": str, "reason": str}, ...]
+    # Empty list for non-freeform episodes (strategy_mode != "freeform").
+    config_modifications: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -337,6 +343,7 @@ class EpisodeResult:
             "input_dataset_id": self.input_dataset_id,
             "input_chart_config_summary": self.input_chart_config_summary,
             "input_baseline_seed": self.input_baseline_seed,
+            "config_modifications": self.config_modifications,
         }
 
 
@@ -1608,6 +1615,20 @@ class AdversarialTrainer:
             else:  # not actual_misleading and detected
                 false_positives += 1
 
+            # v11 raw dump: capture freeform modifications so post-hoc
+            # combo/attractor analysis can recover exact actions without
+            # re-running training (closes taxonomy observability gap).
+            _raw_mods: List[Dict[str, Any]] = []
+            if (
+                self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                _raw_mods = [
+                    m.to_dict()
+                    for m in self.red_agent._last_freeform_record.modifications
+                ]
+
             # Create episode result (with combo info from Issue #31)
             episode_result = EpisodeResult(
                 episode_id=episode,
@@ -1624,6 +1645,8 @@ class AdversarialTrainer:
                 # RAGEN-2 template collapse diagnosis: record input identifiers
                 input_chart_type=getattr(baseline_chart, "chart_type", ""),
                 input_chart_config_summary=self._chart_config_to_summary(baseline_chart),
+                # v11 raw modification dump (freeform only)
+                config_modifications=_raw_mods,
             )
             episode_results.append(episode_result)
 

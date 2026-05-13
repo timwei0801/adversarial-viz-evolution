@@ -1,0 +1,286 @@
+# Experiment 11 — Taxonomy Fix + Raw Modification Dump — 30-epoch full
+#
+# Base: exp10_action_vocab_full.yaml (v10 30-epoch full, PASS verdict,
+#       ep23-29 mean combo_top1 0.432, ep18 L2 unlock, stuck L2 ep18-29)
+#
+# v11 vs v10 — exactly 3 changes, nothing else:
+#
+#   1. Taxonomy gap fix (novelty_classifier.py):
+#      6 v10 ALLOWED_FIELDS were missing from _FIELD_TYPE_SIGNATURES, making
+#      429/1407 eps (≈30%) invisible in strategy_combo / combo_top1_share.
+#      Added: chart_type → CHART_TYPE_MISMATCH,
+#             data.dual_axis_scale_ratio → DUAL_AXIS_MANIPULATION,
+#             data.area_scale_exponent → AREA_SIZE_MANIPULATION,
+#             data.bubble_scale_exponent → BUBBLE_SIZE_SCALING,
+#             data.binning_bin_count → BINNING_MANIPULATION,
+#             data.aggregation_method → AGGREGATION_DECEPTION.
+#      Effect: combo metrics now reflect the true action distribution;
+#      no change to reward signal or training dynamics.
+#
+#   2. Raw modification dump (trainer.py EpisodeResult):
+#      EpisodeResult now carries config_modifications: List[Dict] captured
+#      from freeform_rec.modifications at episode build time.
+#      Written into episodes/episodes_epoch_NNNN.json alongside strategy_combo
+#      and detected.  Post-hoc attractor / combo analysis no longer requires
+#      re-running training.  Schema per entry:
+#        {"field": str, "value": Any, "action": str, "reason": str}
+#      Non-freeform episodes get config_modifications = [].
+#
+#   3. Curriculum threshold lowered: dynamic_advance_min_red_wr 0.07 → 0.05.
+#      v10 Red WR ep3-29 mean was 0.072 — just above the gate — but rolling
+#      10-epoch avg rarely cleared it; ep18 was the first L2 unlock, then Red
+#      stayed L2 for all 11 remaining epochs (no L3 exposure).
+#      Lowering by 0.02 gives L2→L3 a realistic shot in v11 without touching
+#      any other curriculum parameter or reward mechanism.
+#
+# Reward mechanism, action vocab, and all other settings: IDENTICAL to v10.
+#
+# Hypotheses (inheriting v10 framing):
+#   - Primary: does fixing the combo metric reveal that new actions already
+#     broke the attractor in v10, or does the attractor persist even with
+#     correct attribution?
+#   - Secondary: does the lower curriculum gate allow L3 exposure and further
+#     attractor dilution?
+#
+# Verdict criteria (same thresholds as v10):
+#   - STRONG: ep29 <= 0.45 AND ep23-29 mean <= 0.42
+#   - PASS:   ep29 <= 0.50 AND ep23-29 mean <= 0.46
+#   - NEUTRAL: ep23-29 mean in (0.46, 0.50]; combo identity changed
+#   - FAIL:   ep29 > 0.55 OR ep23-29 mean > 0.50
+
+experiment:
+  name: "exp11_taxonomy_fix_full"
+  description: |
+    v11: taxonomy gap fix (6 missing _FIELD_TYPE_SIGNATURES mappings) +
+    raw modification dump in EpisodeResult + curriculum gate 0.07→0.05.
+    Reward mechanism and action vocab identical to v10.
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+training:
+  phase1_epochs: 30
+  phase1_episodes_per_epoch: 60
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 5
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"
+
+  snr_aware_filtering_enabled: false
+
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 3
+  min_episodes_for_finetune: 25
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.05   # v11: lowered from 0.07 (v10) to give L2→L3 a shot
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+  gapo_frequency_penalty_weight: 0.0
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  curiosity_bonus_coef: 0.0
+
+  # Input-Aware Reward — IDENTICAL to v10 / exp9c.
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+llm_backend: "vllm"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp11_taxonomy_fix_full"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp11_taxonomy_fix_full"
+  checkpoint_dir: "checkpoints/exp11_taxonomy_fix_full"
+  log_dir: "logs/exp11_taxonomy_fix_full"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc

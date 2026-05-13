@@ -114,6 +114,18 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     "data.cherry_pick_keep_ratio": [MisleaderType.CHERRY_PICKING],
     "data.outlier_iqr_multiplier": [MisleaderType.OUTLIER_HIDING],
     "data.baseline_shift_ratio": [MisleaderType.BASELINE_MANIPULATION],
+    # v10 taxonomy gap fix (v11): The 6 ALLOWED_FIELDS added in changeset A+B
+    # (exp10) were never added here, leaving 429/1407 eps (≈30%) invisible in
+    # strategy_combo / combo_top1_share metrics — Red's new actions appeared
+    # as unmatched → novelty_score inflated, but type distribution was blind
+    # to the actual misleader category.  Adding these 6 mappings closes the
+    # observability gap discovered post-exp10 full run.
+    "chart_type": [MisleaderType.CHART_TYPE_MISMATCH],
+    "data.dual_axis_scale_ratio": [MisleaderType.DUAL_AXIS_MANIPULATION],
+    "data.area_scale_exponent": [MisleaderType.AREA_SIZE_MANIPULATION],
+    "data.bubble_scale_exponent": [MisleaderType.BUBBLE_SIZE_SCALING],
+    "data.binning_bin_count": [MisleaderType.BINNING_MANIPULATION],
+    "data.aggregation_method": [MisleaderType.AGGREGATION_DECEPTION],
 }
 
 
