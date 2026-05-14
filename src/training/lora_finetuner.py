@@ -883,6 +883,190 @@ class LoRAFineTuner:
         except ImportError:
             pass
 
+    # -----------------------------------------------------------------------
+    # v14 GRPO mode: spawn GRPO subprocess worker
+    # -----------------------------------------------------------------------
+
+    def train_grpo(
+        self,
+        prompts_with_metadata: List[Dict[str, Any]],
+        epoch: int,
+        grpo_config: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Execute GRPO training via subprocess worker.
+
+        v14 addition. Compatible interface with finetune() — caller (trainer.py)
+        reads the same result dict keys: success, adapter_path, training_loss,
+        train_runtime.
+
+        Does NOT use _finetune_count or trigger vLLM stop/start — GRPO runs
+        HF generate rollout inside the worker (confirmed in smoke S3/S4).
+
+        Args:
+            prompts_with_metadata: List of prompt dicts produced by trainer.py
+                outer loop. Each dict has:
+                    prompt_text: str
+                    image_path: str | None
+                    scenario_id: str
+                    input_chart_type: str
+                    fixed_baseline: float | None
+                    ia_weight: float
+                    ia_clamp: float
+                    detection_threshold: float
+            epoch: Current training epoch (used for run_id naming)
+            grpo_config: Optional dict with GRPO hyperparameters. If None,
+                defaults from LoRAConfig are used (grpo_* prefixed fields).
+
+        Returns:
+            Dict with training results. Keys match finetune() output for
+            downstream compatibility (trainer.py metric logging).
+        """
+        self._finetune_count += 1
+        run_id = f"grpo_v{self._finetune_count}_epoch{epoch}"
+
+        logger.info(
+            f"=== Starting GRPO Training #{self._finetune_count} "
+            f"at epoch {epoch} ({len(prompts_with_metadata)} prompts) ==="
+        )
+
+        result: Dict[str, Any] = {
+            "run_id": run_id,
+            "finetune_count": self._finetune_count,
+            "epoch": epoch,
+            "num_prompts": len(prompts_with_metadata),
+            "training_mode": "grpo",
+        }
+
+        try:
+            grpo_cfg = grpo_config or {}
+
+            # Build subprocess params
+            params: Dict[str, Any] = {
+                "run_id": run_id,
+                "base_model": self.config.base_model,
+                "output_dir": str(self.config.output_dir),
+                "lora_r": self.config.lora_r,
+                "lora_alpha": self.config.lora_alpha,
+                "lora_dropout": self.config.lora_dropout,
+                "bf16": self.config.bf16,
+                "seed": 42,
+                "max_seq_length": self.config.max_seq_length,
+                "prompts_with_metadata": prompts_with_metadata,
+                # GRPO-specific params (from grpo_config or defaults)
+                "grpo_group_size": int(grpo_cfg.get("grpo_group_size", 8)),
+                "grpo_max_steps": int(grpo_cfg.get("grpo_max_steps", 1)),
+                "grpo_max_completion_length": int(
+                    grpo_cfg.get("grpo_max_completion_length", 256)
+                ),
+                "grpo_temperature": float(grpo_cfg.get("grpo_temperature", 1.0)),
+                "grpo_beta": float(grpo_cfg.get("grpo_beta", 0.04)),
+                "grpo_simplified_reward": bool(
+                    grpo_cfg.get("grpo_simplified_reward", False)
+                ),
+                "per_device_train_batch_size": int(
+                    grpo_cfg.get("per_device_train_batch_size", 1)
+                ),
+                "gradient_accumulation_steps": int(
+                    grpo_cfg.get("gradient_accumulation_steps", 1)
+                ),
+                "load_in_4bit": False,  # mini-pilot used bfloat16 (not 4bit)
+            }
+
+            params_path = self.config.output_dir / run_id / "grpo_params.json"
+            result_path = self.config.output_dir / run_id / "grpo_result.json"
+            params_path.parent.mkdir(parents=True, exist_ok=True)
+
+            # Serialize — prompts_with_metadata must be JSON-serializable
+            with open(params_path, "w") as f:
+                json.dump(params, f, indent=2)
+
+            # Worker script
+            script_path = Path(__file__).parent / "lora_subprocess_worker_grpo.py"
+            if not script_path.exists():
+                raise FileNotFoundError(
+                    f"GRPO worker script not found: {script_path}"
+                )
+
+            # NOTE: GRPO uses HF generate — no vLLM server to stop.
+            # The outer training loop's vLLM server (if any) stays alive.
+            # This is intentional: GRPO worker runs on the same GPU via
+            # CUDA_VISIBLE_DEVICES isolation.
+
+            env = os.environ.copy()
+            env["CUDA_VISIBLE_DEVICES"] = self.config.training_device
+
+            logger.info(
+                f"Launching GRPO worker on GPU {self.config.training_device} "
+                f"(worker: {script_path.name})"
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(script_path),
+                    str(params_path),
+                    str(result_path),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=7200,  # 2 hour max for GRPO (longer than SFT)
+            )
+
+            if proc.stdout:
+                for line in proc.stdout.strip().split("\n"):
+                    logger.info(f"[grpo-worker] {line}")
+            if proc.stderr:
+                for line in proc.stderr.strip().split("\n")[-20:]:
+                    logger.warning(f"[grpo-worker:stderr] {line}")
+
+            if not result_path.exists():
+                raise RuntimeError(
+                    f"GRPO worker exited with rc={proc.returncode} "
+                    f"but no result file. stderr: {proc.stderr[-500:]}"
+                )
+
+            with open(result_path) as f:
+                sub_result = json.load(f)
+
+            if sub_result.get("success"):
+                result.update({
+                    "success": True,
+                    "adapter_path": sub_result["adapter_path"],
+                    "adapter_name": self.current_model_name,
+                    "train_runtime": sub_result.get("train_runtime"),
+                    "training_loss": sub_result.get("training_loss", 0.0),
+                    "lora_delta": sub_result.get("lora_delta"),
+                    "vram_peak_gb": sub_result.get("vram_peak_gb"),
+                    "reward_mean": sub_result.get("reward_mean"),
+                    "parse_success_rate": sub_result.get("parse_success_rate"),
+                    "parse_stats": sub_result.get("parse_stats"),
+                    "step_rewards": sub_result.get("step_rewards"),
+                    "grpo_beta": sub_result.get("grpo_beta"),
+                })
+                logger.info(
+                    f"=== GRPO Training #{self._finetune_count} completed "
+                    f"(adapter: {result['adapter_path']}, "
+                    f"reward_mean={result.get('reward_mean', 0):.4f}) ==="
+                )
+            else:
+                raise RuntimeError(
+                    sub_result.get("error", "Unknown GRPO worker error")
+                )
+
+        except Exception as e:
+            logger.error(f"GRPO training failed: {e}")
+            result["success"] = False
+            result["error"] = str(e)
+            # Rollback count so next epoch retries
+            self._finetune_count -= 1
+
+        finally:
+            self._cleanup_model()
+
+        self._history.append(result)
+        return result
+
     def get_history(self) -> List[Dict[str, Any]]:
         """Get fine-tuning history."""
         return self._history.copy()

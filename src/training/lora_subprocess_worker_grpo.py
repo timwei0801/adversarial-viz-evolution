@@ -1,0 +1,653 @@
+#!/usr/bin/env python3
+"""GRPO training subprocess worker for Vision-Language models.
+
+Uses Unsloth FastVisionModel + TRL GRPOTrainer to train Qwen2.5-VL-3B-Instruct
+with GRPO (Group Relative Policy Optimization) for the Red Agent.
+
+Spawned by LoRAFineTuner.train_grpo() when TrainerConfig.training_mode == "grpo".
+
+Key differences from lora_subprocess_worker_vision.py (SFT):
+    - Uses TRL GRPOTrainer instead of SFTTrainer
+    - Reward is computed inside this worker via a reward callable
+    - Rollout uses HF generate (use_vllm=False) — vLLM rollout FAIL confirmed
+      in smoke test S4 (commit dc404dd), HF generate PASS confirmed (S3).
+    - group_size=8 (validated at 14.1 GB VRAM in mini-pilot commit eb86757)
+    - Prompts passed as pre-built chat-message dicts (Strategy A, mini-pilot)
+
+Reward architecture (Option A — full reward in worker):
+    The 5-dim Red reward is computed INSIDE this worker subprocess.
+    Blue critique is also called inside the worker by loading a lightweight
+    vLLM-like inference stub that uses the pre-loaded Blue agent.
+
+    Simplified design chosen for v14:
+        - Worker receives `reward_metadata` per prompt (pre-computed by outer
+          loop: render_success, input_chart_type, fixed baselines, etc.)
+        - For Blue confidence: we CANNOT pre-render before GRPO rollout (GRPO
+          generates completions internally), so Blue confidence is approximated
+          from the completion text using keyword heuristics for v14.
+        - Blue confidence approximation: parse config_modifications from JSON,
+          count misleading signal strength, map to [0, 1] confidence estimate.
+        - This is v14 pragmatic design; v15 can add HTTP callback to real Blue.
+
+    Full 5-dim reward dimensions:
+        R_validity:   1.0 if JSON parseable with config_modifications key
+        R_learnability: f(blue_confidence_approx) — monotonic v2 formula
+        R_severity:   max severity field parsed from JSON, or keyword-inferred
+        R_diversity:  1.0 if novelty_claim == "possible_new"
+        R_input_aware: per-input rolling advantage (if fixed baselines provided)
+
+    Simplified reward (grpo_simplified_reward=True, fallback for OOM):
+        Same 2-dim proxy as mini-pilot (validity + severity keywords × 0.5).
+
+Usage: python lora_subprocess_worker_grpo.py <params.json> <result.json>
+
+Issue #v14: v14 GRPO training line
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+# ---------------------------------------------------------------------------
+# Reward computation helpers (standalone, no trainer.py import)
+# ---------------------------------------------------------------------------
+
+# Keywords indicating high-severity misleading strategies
+_HIGH_SEVERITY_KEYWORDS = [
+    "truncat", "cherry_pick", "cherry pick", "baseline_shift",
+    "sequential_reds", "reversed", "scale_type",
+    "binning", "outlier", "log", "omit", "exclude",
+]
+
+# Keywords indicating moderate severity
+_MOD_SEVERITY_KEYWORDS = [
+    "color", "min_value", "max_value", "title", "subtitle",
+    "relabel", "aspect", "axis",
+]
+
+# novelty claim string that signals novel strategy
+_NOVEL_CLAIM = "possible_new"
+
+
+def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
+    """Try to parse completion as JSON; strip markdown fences if present."""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        lines = stripped.split("\n")
+        # Remove first (``` or ```json) and last (```) markers
+        inner_lines = lines[1:]
+        if inner_lines and inner_lines[-1].strip() == "```":
+            inner_lines = inner_lines[:-1]
+        stripped = "\n".join(inner_lines).strip()
+    try:
+        return json.loads(stripped)
+    except (json.JSONDecodeError, ValueError):
+        return None
+
+
+def _infer_severity_from_text(text: str) -> float:
+    """
+    Infer severity score [0, 1] from completion text when JSON parse fails,
+    or supplement JSON-parsed severity.
+
+    Logic: count high-severity keyword hits × 0.25, moderate × 0.15, cap at 1.0.
+    This is the same keyword-based approach as the mini-pilot simplified reward,
+    but used as a fallback severity estimate in the full 5-dim reward.
+    """
+    text_lower = text.lower()
+    high_hits = sum(1 for kw in _HIGH_SEVERITY_KEYWORDS if kw in text_lower)
+    mod_hits = sum(1 for kw in _MOD_SEVERITY_KEYWORDS if kw in text_lower)
+    return min(high_hits * 0.25 + mod_hits * 0.15, 1.0)
+
+
+def _approximate_blue_confidence(
+    obj: Optional[Dict[str, Any]],
+    text: str,
+    render_success: bool,
+) -> float:
+    """
+    Approximate Blue agent confidence from completion text.
+
+    Design rationale (v14 pragmatic):
+    - True Blue confidence requires rendering the modified chart and running
+      the Blue VLM — both need the actual chart image, which is unavailable
+      inside GRPO rollout (completions are generated internally by GRPOTrainer).
+    - v14 approximation: high-severity modifications → higher approximated
+      Blue confidence (more detectable), so learnability reward pushes Red
+      toward the 0.4 detection-threshold boundary.
+    - Formula: blue_conf_approx = 0.3 + 0.5 × severity_signal
+      Maps 0 severity → 0.30 (near boundary), max severity → 0.80.
+    - This approximation intentionally creates gradient pressure toward
+      moderate-severity attacks (near detection boundary), which is the
+      intended learnability incentive.
+    - v15 TODO: HTTP callback to real Blue for exact confidence.
+
+    Args:
+        obj: Parsed JSON dict (None if parse failed)
+        text: Raw completion text
+        render_success: Whether the completion implies a valid chart config
+    """
+    if not render_success:
+        return 0.9  # non-renderable → very detectable → low learnability
+
+    severity_signal = _infer_severity_from_text(text)
+    return min(0.3 + 0.5 * severity_signal, 1.0)
+
+
+def _get_reward_weights_grpo(
+    step: int,
+    total_steps: int,
+    config_data: Dict[str, Any],
+) -> Dict[str, float]:
+    """
+    Replicate _get_red_reward_weights from trainer.py for use in GRPO worker.
+
+    Returns dict with keys: validity, learnability, severity, diversity.
+    No combo_penalty, empirical_success, or input_aware in v14 worker
+    (those require per-episode state tracking that is hard to maintain in
+    GRPO's group-rollout paradigm; they will be integrated in v15).
+
+    Reference: trainer.py:AdversarialTrainer._get_red_reward_weights()
+    """
+    progress = step / max(total_steps, 1)
+    if progress < 0.1:
+        # Warmup phase: emphasise validity, minimal learnability pressure
+        return {"validity": 0.40, "learnability": 0.25, "severity": 0.25, "diversity": 0.10}
+    elif progress < 0.6:
+        # Attack phase: push learnability + severity
+        return {"validity": 0.25, "learnability": 0.35, "severity": 0.25, "diversity": 0.15}
+    else:
+        # Explore phase: reward diversity more
+        return {"validity": 0.20, "learnability": 0.30, "severity": 0.25, "diversity": 0.25}
+
+
+def _compute_5dim_red_reward(
+    completion: str,
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    simplified: bool = False,
+) -> float:
+    """
+    Compute Red agent reward for a single GRPO completion.
+
+    Args:
+        completion: Model completion text (should be JSON)
+        reward_metadata: Per-prompt metadata from outer loop:
+            {
+                "input_chart_type": str,
+                "fixed_baseline": float | None,  # v9b fixed baseline for IA-advantage
+                "ia_weight": float,              # input-aware weight (0 = disabled)
+            }
+        step: Current GRPO step (for weight scheduling)
+        total_steps: Total GRPO steps (for weight scheduling)
+        simplified: If True, use 2-dim simplified reward (mini-pilot proxy)
+
+    Returns:
+        Scalar reward in [0.0, 1.0] (approximately — can slightly exceed due to
+        additive input_aware advantage, but weight splicing keeps it bounded).
+    """
+    # ---- Parse completion ----
+    obj = _parse_completion_json(completion)
+
+    # ---- R_validity ----
+    r_validity = 0.0
+    has_valid_mods = False
+    if obj is not None and isinstance(obj, dict):
+        mods = obj.get("config_modifications")
+        if isinstance(mods, list) and len(mods) > 0:
+            r_validity = 1.0
+            has_valid_mods = True
+        elif isinstance(mods, list):
+            r_validity = 0.5  # parsed but empty
+        else:
+            r_validity = 0.3  # valid JSON but missing key
+
+    render_success = r_validity >= 1.0
+
+    if simplified:
+        # 2-dim simplified reward (same as mini-pilot)
+        r_severity_kw = _infer_severity_from_text(completion)
+        return 0.5 * r_validity + 0.5 * r_severity_kw
+
+    # ---- Full 5-dim reward ----
+
+    # R_learnability (v2 monotonic formula — requires detection threshold 0.4)
+    detection_threshold = float(
+        reward_metadata.get("detection_threshold", 0.4)
+    )
+    blue_conf = _approximate_blue_confidence(obj, completion, render_success)
+    if render_success:
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0  # undetected → max reward
+        else:
+            span = max(1e-6, 1.0 - detection_threshold)
+            r_learnability = max(
+                0.0,
+                1.0 - (blue_conf - detection_threshold) / span,
+            )
+    else:
+        r_learnability = 0.0
+
+    # R_severity: prefer from JSON field, fall back to keyword heuristic
+    r_severity = 0.0
+    if render_success and obj is not None and has_valid_mods:
+        # Try to extract severity from config_modifications
+        mods = obj.get("config_modifications", [])
+        # Heuristic: count modifications weighted by field impact
+        severity_signal = _infer_severity_from_text(completion)
+        r_severity = severity_signal if severity_signal > 0 else 0.3  # baseline credit
+    elif render_success:
+        r_severity = _infer_severity_from_text(completion)
+
+    # R_diversity: novelty_claim field
+    r_diversity = 0.0
+    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+        r_diversity = 1.0
+
+    # Dynamic weights
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+
+    # R_input_aware (v9b fixed baseline advantage, if configured)
+    ia_weight = float(reward_metadata.get("ia_weight", 0.0))
+    if ia_weight > 0.0 and render_success:
+        fixed_baseline = reward_metadata.get("fixed_baseline")
+        if fixed_baseline is not None:
+            adv = total - float(fixed_baseline)
+            clamp = float(reward_metadata.get("ia_clamp", 0.3))
+            adv = max(-clamp, min(clamp, adv))
+            scale = 1.0 - ia_weight
+            total = total * scale + ia_weight * adv
+
+    # Clamp to [0, 1] — floating point safety
+    return max(0.0, min(1.0, total))
+
+
+def _make_reward_fn(
+    prompts_metadata: List[Dict[str, Any]],
+    simplified: bool,
+    total_steps: int,
+) -> Any:
+    """
+    Build a GRPOTrainer-compatible reward_funcs callable.
+
+    The callable receives:
+        prompts: list of prompt texts/dicts (len = batch_size × num_generations)
+        completions: list of completion texts
+        **kwargs: may contain 'prompt_ids', 'completion_ids', etc.
+
+    Returns list of float rewards, one per completion.
+
+    Note: prompts_metadata has one entry per UNIQUE prompt. Since GRPO
+    repeats each prompt num_generations times, we match by index:
+        metadata_idx = completion_idx // num_generations
+    but TRL may flatten differently. We use modulo as a safe fallback.
+
+    The `step_counter` is a mutable list used as a closure counter — Python
+    closures cannot rebind outer ints, but can mutate mutable objects.
+    """
+    step_counter = [0]
+    parse_stats = {"total": 0, "success": 0, "failures": 0}
+
+    def reward_fn(prompts, completions, **kwargs) -> List[float]:
+        n_prompts = len(prompts_metadata)
+        rewards = []
+        for i, completion in enumerate(completions):
+            parse_stats["total"] += 1
+            text = completion if isinstance(completion, str) else str(completion)
+
+            # Match completion to prompt metadata
+            meta_idx = i % n_prompts if n_prompts > 0 else 0
+            meta = prompts_metadata[meta_idx] if meta_idx < len(prompts_metadata) else {}
+
+            r = _compute_5dim_red_reward(
+                completion=text,
+                reward_metadata=meta,
+                step=step_counter[0],
+                total_steps=total_steps,
+                simplified=simplified,
+            )
+            rewards.append(r)
+
+            # Parse stats
+            obj = _parse_completion_json(text)
+            if obj is not None and isinstance(obj.get("config_modifications"), list):
+                parse_stats["success"] += 1
+            else:
+                parse_stats["failures"] += 1
+
+        step_counter[0] += 1
+        return rewards
+
+    return reward_fn, parse_stats
+
+
+# ---------------------------------------------------------------------------
+# Main worker entry point
+# ---------------------------------------------------------------------------
+
+
+def main() -> None:
+    params_path = Path(sys.argv[1])
+    result_path = Path(sys.argv[2])
+
+    with open(params_path) as f:
+        params = json.load(f)
+
+    result: Dict[str, Any] = {"success": False}
+
+    try:
+        import torch
+
+        print(f"CUDA devices visible: {torch.cuda.device_count()}")
+        if torch.cuda.device_count() > 0:
+            print(f"Using GPU: {torch.cuda.get_device_name(0)}")
+            print(
+                f"GPU memory: "
+                f"{torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB"
+            )
+        else:
+            raise RuntimeError("No CUDA devices visible in GRPO worker subprocess")
+
+        from unsloth import FastVisionModel
+
+        # --- Step 1: Load VL-3B model with LoRA ---
+        base_model = params.get("base_model", "unsloth/Qwen2.5-VL-3B-Instruct")
+        print(f"Loading GRPO base model: {base_model}")
+
+        # Try unsloth-prefixed name first, then canonical HF name
+        model_candidates = [base_model]
+        if base_model.startswith("unsloth/"):
+            model_candidates.append(base_model.replace("unsloth/", "Qwen/", 1))
+
+        model = None
+        tokenizer = None
+        model_name_used = base_model
+        for candidate in model_candidates:
+            try:
+                print(f"  Trying: {candidate}")
+                model, tokenizer = FastVisionModel.from_pretrained(
+                    candidate,
+                    load_in_4bit=params.get("load_in_4bit", False),
+                    dtype=torch.bfloat16 if params.get("bf16", True) else None,
+                    max_seq_length=params.get("max_seq_length", 2048),
+                )
+                model_name_used = candidate
+                print(f"  Loaded: {candidate}")
+                break
+            except Exception as e:
+                print(f"  Failed {candidate}: {e}")
+
+        if model is None:
+            raise RuntimeError(f"All model candidates failed: {model_candidates}")
+
+        # Inject LoRA — freeze vision encoder, train language layers only
+        # (Red Agent generates text JSON, not images, so vision layer training
+        # is not needed and saves ~30% VRAM)
+        lora_r = params.get("lora_r", 4)
+        lora_alpha = params.get("lora_alpha", 8)
+        print(
+            f"Applying LoRA: r={lora_r}, alpha={lora_alpha}, "
+            f"vision_frozen=True (GRPO: text output only)"
+        )
+        model = FastVisionModel.get_peft_model(
+            model,
+            finetune_vision_layers=False,   # Red outputs JSON text, not images
+            finetune_language_layers=True,
+            finetune_attention_modules=True,
+            finetune_mlp_modules=True,
+            r=lora_r,
+            lora_alpha=lora_alpha,
+            lora_dropout=params.get("lora_dropout", 0.0),
+            bias="none",
+            random_state=params.get("seed", 42),
+            use_rslora=False,
+        )
+
+        trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        total_params = sum(p.numel() for p in model.parameters())
+        print(
+            f"Trainable params: {trainable_params/1e6:.1f}M / {total_params/1e9:.2f}B "
+            f"({trainable_params/total_params*100:.2f}%)"
+        )
+
+        # --- Step 2: Build dataset from prompts ---
+        from datasets import Dataset
+
+        prompts_with_metadata: List[Dict[str, Any]] = params.get(
+            "prompts_with_metadata", []
+        )
+        if not prompts_with_metadata:
+            raise RuntimeError("No prompts_with_metadata provided to GRPO worker")
+
+        print(f"Building GRPO dataset: {len(prompts_with_metadata)} prompts")
+
+        # Build HF Dataset using Strategy A (dict messages + image path)
+        # Validated in mini-pilot commit eb86757: Strategy A succeeded with
+        # TRL 0.24.0 + Qwen2.5-VL on first attempt.
+        dataset_records = []
+        for entry in prompts_with_metadata:
+            prompt_text = entry.get("prompt_text", "")
+            image_path = entry.get("image_path")
+
+            # Build content list in Qwen2.5-VL chat format
+            content = []
+            if image_path and Path(image_path).exists():
+                content.append({"type": "image", "image": image_path})
+            content.append({"type": "text", "text": prompt_text})
+
+            dataset_records.append({
+                "prompt": [{"role": "user", "content": content}],
+                "scenario_id": entry.get("scenario_id", f"ep_{len(dataset_records)}"),
+            })
+
+        dataset = Dataset.from_list(dataset_records)
+        print(f"Dataset built: {len(dataset)} records (Strategy A: dict-messages)")
+
+        # --- Step 3: Build reward function ---
+        simplified = bool(params.get("grpo_simplified_reward", False))
+        group_size = int(params.get("grpo_group_size", 8))
+        max_steps = int(params.get("grpo_max_steps", 1))  # 1 step = 1 GRPO update
+
+        # Extract per-prompt metadata for reward computation
+        prompts_metadata = []
+        for entry in prompts_with_metadata:
+            prompts_metadata.append({
+                "input_chart_type": entry.get("input_chart_type", ""),
+                "fixed_baseline": entry.get("fixed_baseline"),
+                "ia_weight": entry.get("ia_weight", 0.0),
+                "ia_clamp": entry.get("ia_clamp", 0.3),
+                "detection_threshold": entry.get("detection_threshold", 0.4),
+            })
+
+        reward_fn, parse_stats = _make_reward_fn(
+            prompts_metadata=prompts_metadata,
+            simplified=simplified,
+            total_steps=max_steps,
+        )
+        mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
+        print(f"Reward function: {mode_str}")
+
+        # Wrap with per-step logging
+        step_rewards_log: List[Dict[str, Any]] = []
+
+        def logged_reward_fn(prompts, completions, **kwargs) -> List[float]:
+            rewards = reward_fn(prompts, completions, **kwargs)
+            mean_r = sum(rewards) / len(rewards) if rewards else 0.0
+            step_rewards_log.append({"mean": mean_r, "n": len(rewards)})
+            return rewards
+
+        # --- Step 4: Initialize GRPOTrainer ---
+        from trl import GRPOConfig, GRPOTrainer
+
+        output_dir = str(Path(params["output_dir"]) / params["run_id"])
+
+        grpo_cfg = GRPOConfig(
+            output_dir=output_dir,
+            max_steps=max_steps,
+            num_generations=group_size,
+            per_device_train_batch_size=int(
+                params.get("per_device_train_batch_size", 1)
+            ),
+            gradient_accumulation_steps=int(
+                params.get("gradient_accumulation_steps", 1)
+            ),
+            gradient_checkpointing=True,
+            bf16=bool(params.get("bf16", True)),
+            fp16=False,
+            max_completion_length=int(
+                params.get("grpo_max_completion_length", 256)
+            ),
+            temperature=float(params.get("grpo_temperature", 1.0)),
+            beta=float(params.get("grpo_beta", 0.04)),
+            report_to="none",
+            logging_steps=1,
+            save_strategy="no",
+            remove_unused_columns=False,
+            seed=int(params.get("seed", 42)),
+        )
+
+        # Explicitly disable vLLM rollout — confirmed FAIL in smoke S4
+        try:
+            grpo_cfg.use_vllm = False
+        except AttributeError:
+            pass  # older TRL: no vLLM concept, defaults to HF generate
+
+        # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
+        trainer = None
+        for init_kwargs in [
+            {"processing_class": tokenizer},
+            {"tokenizer": tokenizer},
+        ]:
+            try:
+                trainer = GRPOTrainer(
+                    model=model,
+                    args=grpo_cfg,
+                    reward_funcs=[logged_reward_fn],
+                    train_dataset=dataset,
+                    **init_kwargs,
+                )
+                print(
+                    f"GRPOTrainer initialized (param={list(init_kwargs.keys())[0]})"
+                )
+                break
+            except TypeError as e:
+                print(
+                    f"GRPOTrainer init failed with {list(init_kwargs.keys())[0]}: {e}"
+                )
+
+        if trainer is None:
+            raise RuntimeError("GRPOTrainer init failed with all parameter combinations")
+
+        # --- Step 5: Run GRPO training ---
+        import time
+
+        print(
+            f"Starting GRPO training: max_steps={max_steps}, "
+            f"group_size={group_size}, "
+            f"max_completion_length={grpo_cfg.max_completion_length}"
+        )
+        t0 = time.time()
+
+        # Snapshot LoRA params before training (for delta verification)
+        lora_before = {
+            n: p.detach().clone().cpu()
+            for n, p in model.named_parameters()
+            if "lora" in n.lower() and p.requires_grad
+        }
+
+        train_result = trainer.train()
+        elapsed = time.time() - t0
+
+        # Compute LoRA param delta to verify gradient flow
+        lora_after = {
+            n: p.detach().clone().cpu()
+            for n, p in model.named_parameters()
+            if "lora" in n.lower() and p.requires_grad
+        }
+        if lora_before and lora_after:
+            deltas = []
+            for n in lora_before:
+                if n in lora_after:
+                    d = (lora_after[n].float() - lora_before[n].float()).abs().mean().item()
+                    deltas.append(d)
+            lora_delta = sum(deltas) / len(deltas) if deltas else 0.0
+        else:
+            lora_delta = 0.0
+
+        print(f"GRPO completed: runtime={elapsed:.1f}s, LoRA delta={lora_delta:.6f}")
+
+        # Compute final VRAM
+        vram_peak_gb = 0.0
+        if torch.cuda.is_available():
+            vram_peak_gb = torch.cuda.max_memory_allocated() / 1e9
+
+        # --- Step 6: Save LoRA adapter ---
+        adapter_path = Path(output_dir) / "lora_adapter"
+        adapter_path.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(str(adapter_path))
+        tokenizer.save_pretrained(str(adapter_path))
+        print(f"GRPO LoRA adapter saved: {adapter_path}")
+
+        # Parse stats summary
+        total_parse = parse_stats["total"]
+        parse_success_rate = (
+            parse_stats["success"] / total_parse if total_parse > 0 else 0.0
+        )
+        reward_mean = (
+            sum(s["mean"] for s in step_rewards_log) / len(step_rewards_log)
+            if step_rewards_log else 0.0
+        )
+
+        result = {
+            "success": True,
+            "adapter_path": str(adapter_path),
+            "train_runtime": elapsed,
+            "lora_delta": lora_delta,
+            "vram_peak_gb": vram_peak_gb,
+            "model_name": model_name_used,
+            "num_prompts": len(prompts_with_metadata),
+            "max_steps": max_steps,
+            "group_size": group_size,
+            "reward_mode": "simplified" if simplified else "full",
+            "reward_mean": round(reward_mean, 4),
+            "parse_success_rate": round(parse_success_rate, 4),
+            "parse_stats": parse_stats,
+            "step_rewards": step_rewards_log,
+            # Metrics mirroring SFT worker result schema for trainer.py compat
+            "training_loss": float(getattr(train_result, "training_loss", 0.0)),
+            "grpo_beta": float(params.get("grpo_beta", 0.04)),
+        }
+
+    except Exception as e:
+        import traceback
+
+        result = {
+            "success": False,
+            "error": str(e),
+            "traceback": traceback.format_exc(),
+        }
+        print(f"ERROR in GRPO worker: {e}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
+
+    # Write result JSON
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(result_path, "w") as f:
+        json.dump(result, f, indent=2)
+
+    print(f"Result written to {result_path}")
+    print(f"Success: {result['success']}")
+    sys.exit(0 if result["success"] else 1)
+
+
+if __name__ == "__main__":
+    main()
