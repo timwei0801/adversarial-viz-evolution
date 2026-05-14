@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp14 — GRPO Pilot Server Prompt（2026-05-15）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1000px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout.ok { border-color:var(--ok); background:#f0faf0; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.bad{background:var(--bad);} .tag.neu{background:#5b6770;}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+  .verdict { font-size:1.1rem; font-weight:700; padding:.3rem .8rem; border-radius:6px; display:inline-block; }
+  .verdict.pass { background:#e6f4ea; color:var(--ok); border:1.5px solid var(--ok); }
+  .verdict.fail { background:#fce8e6; color:var(--bad); border:1.5px solid var(--bad); }
+  .verdict.neutral { background:#fff8ef; color:var(--warn); border:1.5px solid var(--warn); }
+</style>
+</head>
+<body>
+
+<h1>exp14 — GRPO Pilot（10-epoch, seed 42）</h1>
+<div class="meta">
+  <span><strong>日期</strong>: 2026-05-15</span>
+  <span><strong>分支</strong>: feature/vl7b-adversarial</span>
+  <span><strong>預期時長</strong>: ~7-8h（VL-3B + GRPO group=8 × 10 epochs）</span>
+  <span><strong>比較基線</strong>: exp12 seed42（SFT attractor，combo_top1 = 0.576）</span>
+</div>
+
+<h2>為什麼要跑 exp14</h2>
+
+<p>v12 softban pilot 用「reward side intervention」最後一次驗證 SFT 路線，結果確認了 <strong>attractor 是 SFT-Pareto-optimal</strong>：</p>
+<ul>
+  <li>softban_rate 高達 <code>0.876</code>（Red 知道 truncated_axis 被懲罰），但 top-1 share <code>0.576</code>（高於 v11 0.460），attractor 未逃脫</li>
+  <li>原因：SFT 最佳化的是 episode ranking，不是 reward magnitude。即使個別 episode 被 softban，整批次的 rank 仍讓 attractor combo 居首</li>
+  <li>結論：<strong>SFT-side / token-level / action-level / curriculum-level / metric-level / reward-side 全部無效</strong>。共 12 個版本的系統性排除</li>
+</ul>
+
+<div class="callout ok">
+  <p><strong>GRPO 的理論優勢：</strong> GRPO 使用 policy gradient with group-relative advantage。在同一個 group（8 completions）裡，attractor combo 不能保證拿到最高 advantage——只要有其他 combo 的 reward 更高，attractor 的 advantage 就是負值，gradient 直接降低 attractor 機率。SFT 最佳化 ranking，GRPO 最佳化 advantage gap。這是本質上不同的更新機制。</p>
+</div>
+
+<div class="callout warn">
+  <p><strong>exp14 是 pilot，不是 full run。</strong> 10 epochs，seed 42 only。若 PASS（combo_top1 &lt; 0.50）才擴展到 seeds [42, 123, 456] full 30-epoch run。</p>
+</div>
+
+<h2>v14 相對於 v12 的改動</h2>
+
+<table>
+<thead><tr><th>改動項目</th><th>v12（SFT）</th><th>v14（GRPO）</th></tr></thead>
+<tbody>
+<tr>
+  <td>訓練模式</td>
+  <td><code>training_mode: sft</code></td>
+  <td><code>training_mode: grpo</code></td>
+</tr>
+<tr>
+  <td>Red base model</td>
+  <td>VL-7B（SFT LoRA）</td>
+  <td><strong>VL-3B</strong>（GRPO actor，mini-pilot 驗證 14.1 GB VRAM）</td>
+</tr>
+<tr>
+  <td>Blue model</td>
+  <td>VL-7B（LoRA ON）</td>
+  <td>VL-7B frozen（<code>enable_lora_finetune: false</code>，critic 不更新）</td>
+</tr>
+<tr>
+  <td>GRPO 新增</td>
+  <td>—</td>
+  <td><code>group_size=8, beta=0.04, max_completion_length=256</code>, HF generate（vLLM FAIL confirmed）</td>
+</tr>
+<tr>
+  <td>Rollout backend</td>
+  <td>vLLM</td>
+  <td>HF generate（<code>grpo_use_vllm: false</code>）</td>
+</tr>
+<tr>
+  <td>Attractor softban</td>
+  <td>ON（truncated_axis × 0.05）</td>
+  <td><strong>OFF</strong>（GRPO group-relative advantage 是更強的反 attractor 機制）</td>
+</tr>
+<tr>
+  <td>v11 features</td>
+  <td>全部保留</td>
+  <td>全部保留（taxonomy fix / raw mod dump / curriculum 0.05 / IA fixed baseline）</td>
+</tr>
+</tbody>
+</table>
+
+<h2>成功標準</h2>
+
+<table>
+<thead><tr><th>結果</th><th>條件</th><th>下一步</th></tr></thead>
+<tbody>
+<tr>
+  <td><span class="verdict pass">PASS</span></td>
+  <td><code>combo_top1 &lt; 0.50</code>（vs v12 baseline 0.576）</td>
+  <td>擴展到 seeds [42, 123, 456]，跑 30-epoch full run</td>
+</tr>
+<tr>
+  <td><span class="verdict neutral">NEUTRAL</span></td>
+  <td><code>combo_top1 0.50–0.60</code>，<code>grpo_reward_mean &gt; 0.1</code></td>
+  <td>增加 epochs（20-30），或調整 beta / group_size</td>
+</tr>
+<tr>
+  <td><span class="verdict fail">FAIL</span></td>
+  <td><code>combo_top1 &gt; 0.60</code> 或 <code>grpo_reward_mean &lt; 0.1</code></td>
+  <td>GRPO 路線失敗，attractor 無法用 RL 破解，寫論文 Limitation</td>
+</tr>
+</tbody>
+</table>
+
+<hr>
+
+<h2><span class="step">Step 1</span> 拉最新 code</h2>
+
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+git log --oneline -5</code></pre>
+
+<p>預期 HEAD 含（依序）：</p>
+<pre><code>feat: v14 trainer.py refactor + exp14 config + tests
+feat: v14 GRPO worker + lora_finetuner mode dispatch
+merge: v12 softban pilot (truncated_axis × 0.05, 10 epoch diagnostic)
+...</code></pre>
+
+<h2><span class="step">Step 2</span> Sanity check</h2>
+
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+
+$PY -c "
+import yaml, sys, dataclasses
+sys.path.insert(0, '.')
+from experiments.exp7_vl7b_adversarial import create_trainer_config
+
+cfg = yaml.safe_load(open('experiments/configs/exp14_grpo_pilot.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+
+# --- v14 GRPO core fields ---
+assert tc.training_mode == 'grpo', f'BAD mode: {tc.training_mode}'
+assert tc.grpo_group_size == 8, f'BAD group_size: {tc.grpo_group_size}'
+assert tc.grpo_use_vllm is False, 'grpo_use_vllm must be False (vLLM FAIL confirmed)'
+assert tc.grpo_beta == 0.04, f'BAD beta: {tc.grpo_beta}'
+assert tc.grpo_max_completion_length == 256, f'BAD completion_len: {tc.grpo_max_completion_length}'
+assert tc.grpo_prompts_per_step == 5, f'BAD prompts_per_step: {tc.grpo_prompts_per_step}'
+assert tc.phase1_epochs == 10, f'BAD epochs: {tc.phase1_epochs}'
+
+# --- softban DISABLED ---
+assert tc.v12_attractor_softban_enabled is False, 'softban must be OFF in v14'
+
+# --- Blue LoRA disabled (JC-GRPO-3) ---
+assert tc.enable_lora_finetune is False, 'Blue LoRA must be OFF in GRPO mode'
+
+# --- VL-3B actor ---
+assert '3B' in tc.red_lora_config.base_model or '3b' in tc.red_lora_config.base_model, \
+    f'Red must use VL-3B: {tc.red_lora_config.base_model}'
+
+# --- v11 features retained ---
+assert cfg['curriculum']['dynamic_advance_min_red_wr'] == 0.05, 'curriculum gate must be 0.05'
+assert tc.red_input_aware_use_fixed_baseline is True, 'IA fixed baseline must be ON'
+
+# --- raw mod dump field exists ---
+from src.training.trainer import EpisodeResult
+assert 'config_modifications' in {f.name for f in dataclasses.fields(EpisodeResult)}
+
+# --- GRPO worker importable ---
+import importlib
+grpo_worker = importlib.import_module('src.training.lora_subprocess_worker_grpo')
+assert hasattr(grpo_worker, '_compute_5dim_red_reward'), 'worker missing reward fn'
+assert hasattr(grpo_worker, '_make_reward_fn'), 'worker missing reward fn factory'
+
+print('OK: v14 wired — GRPO mode, group=8, VL-3B actor, Blue frozen, softban OFF, v11 inherited')
+"</code></pre>
+
+<pre><code># Unit tests (8 new v14 tests)
+$PY -m pytest tests/test_v14_grpo.py -v -q
+# Expected: 8 passed</code></pre>
+
+<div class="callout warn">
+  <p><strong>重要：確認 warm-start weights 存在</strong></p>
+  <pre><code>ls -lh data/red_agent_coldstart_sft_v5.jsonl</code></pre>
+  <p>若檔案不存在，編輯 <code>experiments/configs/exp14_grpo_pilot.yaml</code> 將 <code>red_coldstart_sft_path</code> 設為 <code>null</code> 或改成已存在的 coldstart jsonl 路徑，再繼續。</p>
+</div>
+
+<h2><span class="step">Step 3</span> Pre-flight（GPU + vLLM 設定）</h2>
+
+<div class="callout">
+  <p><strong>v14 的 vLLM 設定與 v11/v12 不同：</strong> Red 現在是 VL-3B（不是 VL-7B）。vLLM server 需要載入 3B 模型。<code>grpo_use_vllm=false</code> 代表 GRPO rollout 用 HF generate，但 vLLM 依然要為 <em>其他用途</em>（chart generation、Blue 評估）保持運行。</p>
+</div>
+
+<h3>3a. 停舊的 vLLM server（如果跑的是 7B）</h3>
+<pre><code>VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID..."
+    kill -TERM $VLLM_PID
+    sleep 15
+    ps -p $VLLM_PID 2>/dev/null &amp;&amp; kill -9 $VLLM_PID
+fi
+nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1 | xargs -I{} echo "GPU 1 free: {} MB"</code></pre>
+
+<h3>3b. 啟動 VL-3B vLLM server（Red actor）</h3>
+<pre><code>export CUDA_VISIBLE_DEVICES=1
+nohup python -m vllm.entrypoints.openai.api_server \
+    --model Qwen/Qwen2.5-VL-3B-Instruct \
+    --port 8001 \
+    --gpu-memory-utilization 0.55 \
+    --max-model-len 8192 \
+    --limit-mm-per-prompt '{"image": 1}' \
+    > logs/vllm_3b_$(date +%Y%m%d_%H%M%S).log 2>&amp;1 &amp;
+echo "vLLM 3B PID: $!"
+sleep 30
+curl -s http://localhost:8001/health &amp;&amp; echo "vLLM 3B: READY" || echo "vLLM 3B: NOT READY (wait longer)"</code></pre>
+
+<div class="callout warn">
+  <p><strong>若 GPU 1 VRAM 不足啟動 3B vLLM + GRPO worker（14.1 GB peak）：</strong><br>
+  降低 <code>gpu_memory_utilization</code> 至 <code>0.45</code>，或先不啟動 vLLM server，僅靠 GRPO HF generate 完成訓練（將 Blue evaluation 邏輯的 vLLM 呼叫改為 fallback heuristic）。</p>
+</div>
+
+<h2><span class="step">Step 4</span> 啟動 10-epoch GRPO pilot</h2>
+
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+mkdir -p logs/exp14_grpo_pilot
+TS=$(date +%Y%m%d_%H%M%S)
+
+nohup $PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp14_grpo_pilot.yaml \
+    --seed 42 \
+    > logs/exp14_grpo_pilot/seed42_${TS}.log 2>&amp;1 &amp;
+
+echo "PID: $!"
+echo "Log: logs/exp14_grpo_pilot/seed42_${TS}.log"
+echo "Expected duration: ~7-8 hours (10 epochs × GRPO rollout + HF generate)"
+echo ""
+echo "Key checkpoint times:"
+echo "  ep1 (sanity — grpo_worker_success=1): +45min"
+echo "  ep5 (mid-point — combo_top1 trend): +3.5h"
+echo "  ep10 (final verdict): +7-8h"</code></pre>
+
+<h2><span class="step">Step 5</span> 監控（每 ~1h）</h2>
+
+<h3>5a. 進度 + 核心 metrics</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp14_grpo_pilot_seed42_*.json'))
+if not files:
+    print('No results yet — check log for GRPO worker startup')
+else:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('epochs', []))
+    print(f'Progress: {n}/10 epochs')
+    if n > 0:
+        i = n - 1
+        print(f'Latest ep{i}:')
+        print(f'  combo_top1_share : {r.get(\"combo_top1_share\", [0]*n)[i]:.3f}  (target: <0.50)')
+        print(f'  grpo_reward_mean : {r.get(\"grpo_reward_mean\", [0]*n)[i]:.4f}  (sanity: >0.1)')
+        print(f'  grpo_parse_rate  : {r.get(\"grpo_parse_success_rate\", [0]*n)[i]:.3f}')
+        print(f'  grpo_lora_delta  : {r.get(\"grpo_lora_delta\", [0]*n)[i]:.2e}  (gradient check: >0)')
+        print(f'  grpo_vram_peak   : {r.get(\"grpo_vram_peak_gb\", [0]*n)[i]:.1f} GB')
+        print(f'  grpo_worker_ok   : {r.get(\"grpo_worker_success\", [0]*n)[i]}')
+        print(f'  blue_accuracy    : {r.get(\"blue_accuracy\", [0]*n)[i]:.3f}')
+        print(f'  red_win_rate     : {r.get(\"red_win_rate\", [0]*n)[i]:.3f}')
+        print(f'  curriculum_level : {r.get(\"curriculum_level\", [1]*n)[i]}')
+"</code></pre>
+
+<h3>5b. combo_top1 趨勢（核心 attractor escape 指標）</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp14_grpo_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    top1_list = r.get('combo_top1_share', [])
+    print('combo_top1_share per epoch (target: decreasing, final <0.50):')
+    for i, v in enumerate(top1_list):
+        bar = '#' * int(v * 50)
+        verdict = ' <-- PASS trend' if v < 0.50 else (' <-- NEUTRAL' if v < 0.60 else ' <-- FAIL zone')
+        print(f'  ep{i:2d}: {v:.3f} {bar}{verdict}')
+    print(f'v12 baseline: 0.576')
+"</code></pre>
+
+<h3>5c. GRPO worker health check（每 ep 必看）</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp14_grpo_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    worker_ok = r.get('grpo_worker_success', [])
+    lora_delta = r.get('grpo_lora_delta', [])
+    reward_mean = r.get('grpo_reward_mean', [])
+    print('GRPO worker diagnostics:')
+    for i in range(len(worker_ok)):
+        ok_str = 'OK' if worker_ok[i] else 'FAIL'
+        delta = lora_delta[i] if i < len(lora_delta) else 0
+        rew = reward_mean[i] if i < len(reward_mean) else 0
+        flag = '' if worker_ok[i] and delta > 0 else ' *** ALERT ***'
+        print(f'  ep{i:2d}: worker={ok_str}, lora_delta={delta:.2e}, reward_mean={rew:.4f}{flag}')
+"</code></pre>
+
+<h3>5d. Log 關鍵字監控</h3>
+<pre><code># 快速看最新 epoch 的 GRPO worker 輸出
+tail -100 logs/exp14_grpo_pilot/seed42_*.log | grep -E "(GRPO|grpo|worker|lora_delta|parse_rate|reward_mean|VRAM|ep[0-9])" | tail -30</code></pre>
+
+<hr>
+
+<h2><span class="step">Step 6</span> 結束後診斷</h2>
+
+<h3>6a. 最終 verdict</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp14_grpo_pilot_seed42_*.json'))
+if not files:
+    print('ERROR: No result files found')
+    exit(1)
+d = json.load(open(files[-1]))
+r = d.get('results', {})
+n = len(r.get('epochs', []))
+top1_list = r.get('combo_top1_share', [])
+reward_list = r.get('grpo_reward_mean', [])
+
+if n < 10:
+    print(f'WARNING: Only {n}/10 epochs completed — partial result')
+
+final_top1 = top1_list[-1] if top1_list else None
+ep_mean = sum(top1_list[-5:]) / len(top1_list[-5:]) if len(top1_list) >= 5 else None
+final_reward = reward_list[-1] if reward_list else None
+
+print(f'=== exp14 GRPO Pilot Final Report ===')
+print(f'Epochs completed : {n}/10')
+print(f'final combo_top1 : {final_top1:.3f}' if final_top1 else 'N/A')
+print(f'ep5-9 mean top1  : {ep_mean:.3f}' if ep_mean else 'N/A')
+print(f'final reward_mean: {final_reward:.4f}' if final_reward else 'N/A')
+print(f'v12 baseline top1: 0.576')
+print()
+if final_top1 is not None and final_reward is not None:
+    if final_top1 < 0.50 and final_reward >= 0.1:
+        print('VERDICT: PASS — attractor weakened, expand to [42, 123, 456] full run')
+    elif final_top1 < 0.60 and final_reward >= 0.1:
+        print('VERDICT: NEUTRAL — GRPO shows gradient, try more epochs or tune beta')
+    else:
+        print('VERDICT: FAIL — attractor survives GRPO, document as Limitation')
+"</code></pre>
+
+<h3>6b. 詳細 combo 分析</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp14_grpo_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    # combo distribution in last epoch
+    raw = r.get('raw_modification_dump', [])
+    if raw:
+        ep9_mods = [x for x in raw if x.get('epoch') == 9]
+        combo_counts = {}
+        for x in ep9_mods:
+            combo = tuple(sorted(x.get('strategy_combo', [])))
+            combo_counts[combo] = combo_counts.get(combo, 0) + 1
+        total = sum(combo_counts.values()) or 1
+        sorted_combos = sorted(combo_counts.items(), key=lambda x: -x[1])
+        print(f'ep9 combo distribution (top 10):')
+        for combo, cnt in sorted_combos[:10]:
+            share = cnt / total
+            bar = '#' * int(share * 40)
+            print(f'  {share:.3f} ({cnt:3d}) {bar}  {combo}')
+    else:
+        print('No raw_modification_dump found')
+"</code></pre>
+
+<hr>
+
+<h2>關鍵實作細節（供 debug 參考）</h2>
+
+<h3>GRPO Worker 架構</h3>
+
+<table>
+<thead><tr><th>元件</th><th>實作</th></tr></thead>
+<tbody>
+<tr>
+  <td>Worker file</td>
+  <td><code>src/training/lora_subprocess_worker_grpo.py</code>（subprocess，無 trainer.py 依賴）</td>
+</tr>
+<tr>
+  <td>Model loading</td>
+  <td>Unsloth <code>FastVisionModel.from_pretrained("unsloth/Qwen2.5-VL-3B-Instruct")</code>，fallback → <code>Qwen/Qwen2.5-VL-3B-Instruct</code></td>
+</tr>
+<tr>
+  <td>LoRA config</td>
+  <td>r=4, alpha=8, vision layers frozen（Red 輸出 text JSON，不產圖）</td>
+</tr>
+<tr>
+  <td>Rollout backend</td>
+  <td>HF generate（<code>use_vllm=False</code>，vLLM FAIL in smoke S4 / commit dc404dd）</td>
+</tr>
+<tr>
+  <td>Reward</td>
+  <td>Full 5-dim：validity + learnability_v2 + severity + diversity（novel_claim）+ input_aware IA</td>
+</tr>
+<tr>
+  <td>Blue conf proxy</td>
+  <td><code>blue_conf_approx = 0.3 + 0.5 × severity_signal</code>（keyword heuristic，JC-GRPO-1）</td>
+</tr>
+<tr>
+  <td>GRPOConfig</td>
+  <td><code>num_generations=8, beta=0.04, max_completion_length=256, temperature=1.0</code></td>
+</tr>
+<tr>
+  <td>Gradient check</td>
+  <td><code>grpo_lora_delta</code> = mean |W_after - W_before| across all LoRA params，應 &gt; 0</td>
+</tr>
+<tr>
+  <td>Timeout</td>
+  <td>7200s（2h per epoch，vs SFT 3600s）</td>
+</tr>
+</tbody>
+</table>
+
+<h3>Dispatch Logic（trainer.py）</h3>
+
+<pre><code># _train_phase1() 中的 dispatch（v14 新增）
+training_mode = getattr(self.config, "training_mode", "sft")
+if training_mode == "grpo":
+    epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
+else:
+    epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)  # SFT path unchanged</code></pre>
+
+<p>SFT path（<code>_run_phase1_epoch</code>）完全未動，<code>training_mode</code> 預設 <code>"sft"</code>，所有 pre-v14 yaml 向後相容。</p>
+
+<h3>已知 Alert 條件</h3>
+
+<table>
+<thead><tr><th>Alert</th><th>症狀</th><th>處置</th></tr></thead>
+<tbody>
+<tr>
+  <td>Worker FAIL every epoch</td>
+  <td><code>grpo_worker_success: 0</code>，log 有 CalledProcessError</td>
+  <td>檢查 <code>lora_subprocess_worker_grpo.py</code> 獨立執行是否可啟動；確認 unsloth 版本 &gt;= 2025.3</td>
+</tr>
+<tr>
+  <td>parse_success_rate = 0</td>
+  <td>Red 完全不輸出 JSON</td>
+  <td>確認 coldstart_sft_path warm-start 有效；或設 <code>grpo_simplified_reward: true</code> 降低 reward 複雜度</td>
+</tr>
+<tr>
+  <td>lora_delta = 0</td>
+  <td>所有 group reward 相同（advantage = 0）</td>
+  <td>降低 <code>grpo_temperature</code> 至 0.8 增加 diversity；或降 <code>grpo_beta</code> 至 0.02</td>
+</tr>
+<tr>
+  <td>VRAM OOM</td>
+  <td>worker subprocess CUDA OOM</td>
+  <td>降 <code>grpo_group_size</code> 至 4（mini-pilot 驗證 group=8 ok，但需排除其他 GPU 佔用）</td>
+</tr>
+<tr>
+  <td>reward_mean &lt; 0.01 持續</td>
+  <td>reward function 有問題</td>
+  <td>改 <code>grpo_simplified_reward: true</code>（2-dim validity + learnability，去除 Blue conf proxy）</td>
+</tr>
+</tbody>
+</table>
+
+<hr>
+
+<h2>實驗完成後回報格式</h2>
+
+<p>請在實驗結束後貼上以下資訊（用 5b 和 6a 的輸出填入）：</p>
+
+<pre><code>=== exp14 GRPO pilot 結果 ===
+Epochs completed: __ / 10
+combo_top1_share: ep0=___ ep1=___ ep2=___ ep3=___ ep4=___ ep5=___ ep6=___ ep7=___ ep8=___ ep9=___
+ep5-9 mean: ___  (v12 baseline: 0.576)
+grpo_reward_mean final: ___
+grpo_lora_delta final: ___
+grpo_parse_success_rate final: ___
+grpo_worker_success all epochs: yes/no
+VERDICT: PASS / NEUTRAL / FAIL
+Top-1 combo (ep9): ___
+</code></pre>
+
+<hr>
+
+<div class="small">
+  <strong>相關文件：</strong><br>
+  dev log: <code>docs/dev-logs/2026-05-15-v14-grpo-refactor.md</code><br>
+  config: <code>experiments/configs/exp14_grpo_pilot.yaml</code><br>
+  GRPO worker: <code>src/training/lora_subprocess_worker_grpo.py</code><br>
+  lora_finetuner: <code>src/training/lora_finetuner.py</code> (train_grpo method)<br>
+  trainer: <code>src/training/trainer.py</code> (_run_grpo_epoch + TrainerConfig GRPO fields)<br>
+  tests: <code>tests/test_v14_grpo.py</code> (8 tests, all pass)
+</div>
+
+</body>
+</html>
