@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>GRPO Smoke Test — Server Execution Guide（2026-05-14）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:900px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout p:first-child { margin-top:0; } .callout p:last-child { margin-bottom:0; }
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok { background:var(--ok); } .tag.warn { background:var(--warn); } .tag.bad { background:var(--bad); } .tag.neu { background:#5b6770; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+  .phase-box { border:1px solid var(--border); border-radius:6px; padding:.8rem 1rem; margin:.8rem 0; }
+  .phase-box h4 { margin:0 0 .4rem 0; font-size:.95rem; }
+</style>
+</head>
+<body>
+
+<h1>GRPO Smoke Test — Server Execution Guide</h1>
+<div class="meta">
+  <span><strong>日期</strong>: 2026-05-14</span>
+  <span><strong>腳本</strong>: <code>tests/smoke_grpo_unsloth_vl.py</code></span>
+  <span><strong>分支</strong>: feature/backend</span>
+  <span><strong>預計時長</strong>: &lt; 15 分鐘（4 phase 含 env setup）</span>
+</div>
+
+<div class="callout">
+  <p><strong>目的</strong>: 在動 <code>trainer.py</code> 大改（~10 天工時）之前，用這個 standalone smoke test 驗證 TRL GRPOTrainer + Unsloth FastVisionModel + Qwen2.5-VL-3B-Instruct + vLLM rollout 這條技術鏈是否能在訓練環境跑通。</p>
+  <p>唯一未驗證的高風險點：<strong>S4 — TRL GRPOTrainer use_vllm=True 對 VL-3B 的 vLLM rollout 支援</strong>。S1-S3 是前置驗證，S4 是本次最關鍵的。</p>
+</div>
+
+<hr>
+
+<h2>Step 1: 建立 adviz-grpo conda 環境</h2>
+
+<p>在現有 <code>adviz</code> 環境基礎上，建立獨立的 <code>adviz-grpo</code>（避免污染 v12 production 環境）。</p>
+
+<pre><code># 1a. 建立新 env（從 adviz clone）
+conda create --name adviz-grpo --clone adviz -y
+
+# 1b. 啟動
+conda activate adviz-grpo
+
+# 1c. 安裝 GRPO 相關套件
+pip install "trl>=0.16" "peft>=0.10" datasets
+
+# 1d. 安裝 unsloth（需要 CUDA 12.x + torch 2.4+）
+pip install "unsloth>=2024.12"
+# 若上面失敗，試 nightly：
+# pip install --upgrade --no-cache-dir unsloth
+
+# 1e. vllm 通常 adviz 已裝；確認版本
+python -c "import vllm; print(vllm.__version__)"
+# 需要 >= 0.6；若版本舊：pip install "vllm>=0.6"
+
+# 1f. 驗證安裝（不需 GPU）
+python tests/smoke_grpo_unsloth_vl.py --dry-run</code></pre>
+
+<div class="callout warn">
+  <p><strong>重要</strong>: <code>adviz-grpo</code> 只供 smoke test 用。v12 的 vLLM server 繼續用 <code>adviz</code> 環境，不要動它。</p>
+</div>
+
+<h3>預期 dry-run 輸出</h3>
+<p>所有 library 版本顯示 <code>OK</code>，無 <code>ERROR</code>。若 vllm 或 unsloth 是 <code>WARN (version too old)</code>，先 upgrade 再繼續。</p>
+
+<hr>
+
+<h2>Step 2: 啟動 VL-3B vLLM Server（S4 專用）</h2>
+
+<p>S4 需要一個獨立的 vLLM server（port <code>8001</code>，不影響現有 v12 server on port <code>8000</code>）。</p>
+
+<p><strong>在獨立 terminal / tmux pane 啟動：</strong></p>
+
+<pre><code>conda activate adviz-grpo
+
+# 使用 GPU 1（假設 GPU 0 跑 v12）— 依實際 GPU 狀況調整
+CUDA_VISIBLE_DEVICES=1 python -m vllm.entrypoints.openai.api_server \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --dtype bfloat16 \
+  --port 8001 \
+  --gpu-memory-utilization 0.35 \
+  --max-model-len 2048 \
+  --tensor-parallel-size 1</code></pre>
+
+<p>等到看到 <code>Application startup complete</code>，再跑 S4。</p>
+
+<div class="callout warn">
+  <p><strong>Port 衝突確認</strong>: 確認 port 8001 未被占用。<code>lsof -i :8001</code> 確認空的。v12 server 預設在 port 8000，不會衝。</p>
+  <p><strong>GPU 分配</strong>: smoke test actor 跑在 GPU 0（GRPO gradient），vLLM rollout server 跑在 GPU 1（生成）。若只有一張 GPU，先不啟 server，跑 S1-S3，S4 會自動 SKIP。</p>
+</div>
+
+<hr>
+
+<h2>Step 3: 執行 Smoke Test</h2>
+
+<p>確認 <code>adviz-grpo</code> 已 activate，vLLM server 已起（S4 用），在 repo root 跑：</p>
+
+<pre><code>conda activate adviz-grpo
+cd /path/to/adversarial-viz-evolution
+
+# 全跑（推薦）
+python tests/smoke_grpo_unsloth_vl.py --phase=all
+
+# 或分 phase 跑（除錯用）
+python tests/smoke_grpo_unsloth_vl.py --phase=S1
+python tests/smoke_grpo_unsloth_vl.py --phase=S2
+python tests/smoke_grpo_unsloth_vl.py --phase=S3
+python tests/smoke_grpo_unsloth_vl.py --phase=S4  # 需 vLLM server on port 8001
+
+# S4 指定不同 port
+python tests/smoke_grpo_unsloth_vl.py --phase=S4 --vllm-port=8001
+
+# 若 unsloth hub 找不到 VL-3B，指定 HF 模型名
+python tests/smoke_grpo_unsloth_vl.py --phase=all \
+  --model-name Qwen/Qwen2.5-VL-3B-Instruct</code></pre>
+
+<p>每個 phase 在 GPU 上的預期時間：</p>
+
+<table>
+  <thead><tr><th>Phase</th><th>內容</th><th>預計時間</th><th>VRAM 用量</th></tr></thead>
+  <tbody>
+    <tr><td>S1</td><td>Model load + LoRA</td><td>20-40s</td><td>~7-9 GB</td></tr>
+    <tr><td>S2</td><td>Trainer init</td><td>3-10s</td><td>~7-9 GB</td></tr>
+    <tr><td>S3</td><td>1 GRPO step (HF generate)</td><td>40-120s</td><td>~25-35 GB</td></tr>
+    <tr><td>S4</td><td>1 GRPO step (vLLM rollout)</td><td>20-60s</td><td>~20-30 GB</td></tr>
+    <tr><td colspan="2"><strong>Total</strong></td><td><strong>&lt; 15 min</strong></td><td>-</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>Step 4: 解讀結果</h2>
+
+<div class="phase-box">
+  <h4>情況 A: 全部 PASS <span class="tag ok">最佳</span></h4>
+  <pre><code>S1 (model load):       PASS  (8.2 GB,  32s)
+S2 (trainer init):     PASS  (8.3 GB,   5s)
+S3 (one step HF gen):  PASS  (28.4 GB, 58s)
+S4 (vLLM rollout):     PASS  (22.1 GB, 24s)</code></pre>
+  <p><strong>決定</strong>: 全面推進 v13 GRPO 計畫。<code>trainer.py</code> refactor 開始，使用 vLLM rollout + <code>num_generations=16</code>。</p>
+</div>
+
+<div class="phase-box">
+  <h4>情況 B: S1-S3 PASS，S4 FAIL <span class="tag warn">Partial Pass — 可接受</span></h4>
+  <pre><code>S1 (model load):       PASS
+S2 (trainer init):     PASS
+S3 (one step HF gen):  PASS
+S4 (vLLM rollout):     FAIL  (e.g., weight sync failed / TRL use_vllm vision limitation)</code></pre>
+  <p><strong>決定</strong>: Fallback 到 HF generate rollout（S3 已驗過）。修改計畫：</p>
+  <ul>
+    <li><code>num_generations</code>: 16 → 8（HF generate 較慢，縮 group size 補）</li>
+    <li><code>trainer.py</code> refactor 照常進行，不需等 S4 fix</li>
+    <li>S4 的 vLLM rollout 列為 future work（不 blocking 論文時程）</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h4>情況 C: S4 SKIP（vLLM server 未起） <span class="tag neu">可補跑</span></h4>
+  <pre><code>S4 (vLLM rollout):     SKIP  (vLLM server not reachable at 127.0.0.1:8001)</code></pre>
+  <p><strong>決定</strong>: 先用 S1-S3 結果判斷基本可行性；S4 補跑時啟 server 後單獨 <code>--phase=S4</code>。</p>
+</div>
+
+<div class="phase-box">
+  <h4>情況 D: S3 FAIL（vision prompt format） <span class="tag warn">需調整</span></h4>
+  <pre><code>S3 (one step HF gen):  FAIL  (RuntimeError: image/vision/pixel_values related)</code></pre>
+  <p><strong>決定</strong>: TRL GRPOTrainer 不支援 Qwen2.5-VL 的 vision input format。Workaround：GRPO 訓練使用 text-only prompt（Red Agent 任務本質上是 text-output，不需讀入 image）。Server 上修改腳本後重跑 S3。</p>
+</div>
+
+<div class="phase-box">
+  <h4>情況 E: S1 或 S2 FAIL <span class="tag bad">需修環境</span></h4>
+  <p><strong>S1 FAIL 常見原因與修法</strong>:</p>
+  <ul>
+    <li><code>unsloth not installed</code> → <code>pip install unsloth>=2024.12</code></li>
+    <li><code>Model not found</code> → 加 <code>--model-name Qwen/Qwen2.5-VL-3B-Instruct</code></li>
+    <li>VRAM OOM → 確認 GPU 有 &gt;= 8 GB 空間（v12 server 若跑在同 GPU 先 kill）</li>
+    <li><code>trainable_params == 0</code> → unsloth 版本不支援 Qwen2.5-VL，upgrade unsloth</li>
+  </ul>
+  <p><strong>S2 FAIL 常見原因</strong>:</p>
+  <ul>
+    <li><code>TypeError: processing_class</code> → 腳本會自動 fallback 到 <code>tokenizer</code> 參數，若兩個都失敗說明 TRL API 版本差異大，upgrade trl</li>
+    <li><code>num_generations not found</code> → TRL 版本 &lt; 0.12，upgrade</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2>常見問題</h2>
+
+<table>
+  <thead><tr><th>問題</th><th>處理</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>S4 跑比 S3 慢</td>
+      <td>vLLM rollout 路徑沒有真正啟用（可能 fallback 到 HF generate）。檢查 trainer log 中是否有 vLLM 相關訊息。</td>
+    </tr>
+    <tr>
+      <td>S3 VRAM > 35 GB</td>
+      <td>腳本印 WARNING 但不 FAIL。實際訓練時 Blue 7B 也在同張 GPU → 需要確認總 VRAM &lt; 48 GB。若不夠：降 <code>num_generations=2</code> 重測。</td>
+    </tr>
+    <tr>
+      <td>unsloth install 失敗</td>
+      <td>試 <code>pip install unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git</code>（從 GitHub 安裝 latest）。</td>
+    </tr>
+    <tr>
+      <td>GRPOConfig field name 錯誤</td>
+      <td>腳本印出具體欄位名稱不存在的 WARN。查 <code>python -c "from trl import GRPOConfig; help(GRPOConfig)"</code> 看實際 field list。</td>
+    </tr>
+    <tr>
+      <td>S4: "weight sync failed"</td>
+      <td>這是已知風險。情況 B 的 fallback 方案：HF generate rollout。</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>回報格式</h2>
+
+<p>跑完後，把 terminal 最後的 SUMMARY 部分貼回（大約 20 行），例如：</p>
+
+<pre><code>====== SMOKE TEST SUMMARY ======
+S1 (model load):       PASS  (8.2 GB,  32.1s)
+  Model: Qwen/Qwen2.5-VL-3B-Instruct
+  Trainable params: 8.4M / 3.74B (0.22%)
+  VRAM peak: 8.2 GB
+S2 (trainer init):     PASS  (8.3 GB,  4.8s)
+S3 (one step HF gen):  PASS  (28.4 GB, 58.3s)
+  Reward call count: 1
+S4 (vLLM rollout):     FAIL  (weight sync failed)
+  Diagnosis: Unsloth FastVisionModel weight sync...
+
+Decision: fallback to HF generate rollout. Proceed with trainer.py refactor.</code></pre>
+
+<p>這樣就夠了。不需要上傳 log file，純文字貼回即可。</p>
+
+<hr>
+<p class="small">這份文件由 Backend Engineer 產出 — 2026-05-14。腳本位置: <code>tests/smoke_grpo_unsloth_vl.py</code>（feature/backend 分支，未 merge）。</p>
+
+</body>
+</html>
