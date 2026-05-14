@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp12 — softban pilot Server Prompt（2026-05-14）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1000px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.bad{background:var(--bad);} .tag.neu{background:#5b6770;}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>exp12 — softban pilot（10-epoch diagnostic）</h1>
+<div class="meta">
+  <span><strong>日期</strong>:2026-05-14</span>
+  <span><strong>分支</strong>:feature/vl7b-adversarial</span>
+  <span><strong>實作 merge commit</strong>:c08859c</span>
+  <span><strong>預期時長</strong>:~5h(v11 30-epoch 14.5h × 10/30)</span>
+</div>
+
+<h2>這次跟 v11 差什麼</h2>
+
+<p>v11 30-epoch full(commit cd271ce)跑出 <strong>ep29 top1 = 0.396 / ep23-29 mean = 0.460</strong>,**PASS-flavor CONFIRMED**:</p>
+<ul>
+<li>top-1 combo identity = <code>color_manipulation + truncated_axis</code> ——<strong>跟 v9c (0.463) 和 v10 (0.435) 完全同一個</strong>。Attractor 對「擴 action vocab(v10)+ 修 metric (v11)+ 推 curriculum 進 L3 (v11 首次)」三劑齊下都不變,只稀釋 share。</li>
+<li>v11 ep28-29 進 L3(首次 freeform mode L3 達成),但 top-1 identity 仍不變 —— 證明問題不在 curriculum 深度。</li>
+<li>新 action 有 24% prevalence(taxonomy fix 後可見),但永遠擠不進 top-1。</li>
+</ul>
+
+<p>11 個版本的實驗已經充分證明:**SFT-side / token-level / action-level / curriculum-level / metric-level 介入全部無效**。問題是 strategy identity 層級的 collapse。</p>
+
+<div class="callout warn">
+<p><strong>v12 是 diagnostic,不是 fix。</strong>目標是用最便宜的 ablation(reward-side soft ban)區分 attractor 的本質,用結果決定 v12-main 該走哪條路:</p>
+<ul>
+<li><strong>(A) 換新 attractor(~70%)</strong> → 證明問題是 reward landscape 內生 → v12-main 跑 Active Attacks + QDRT</li>
+<li><strong>(B) Reward 崩盤(~20%)</strong> → 證明 attractor 是 Pareto-optimal → 直接跳 Qwen2.5-VL-3B + GRPO</li>
+<li><strong>(C) 真多樣化(~10%)</strong> → 走原計畫,跑 30-epoch full + 驗證 Blue 進化</li>
+</ul>
+</div>
+
+<h2>v12 改動(只動 reward 後處理,其他全保留 v11)</h2>
+
+<table>
+<thead><tr><th>改動</th><th>動了什麼</th><th>預期效果</th></tr></thead>
+<tbody>
+<tr><td>1. Reward soft-ban</td><td>新增 3 個 <code>TrainerConfig</code> 欄位 + trainer.py L1597-1616 在 <code>red_reward = red_reward_details["total"]</code> 之後、<code>freeform_reward_sums</code> 累計之前,若 <code>strategy_combo</code> 含 <code>truncated_axis</code> → <code>red_reward *= 0.05</code></td><td>Red 看到「碰 truncated 軸的 episode 只拿 5% reward」,LoRA 主動學避開,但 0.05 保留 gradient 不消失</td></tr>
+<tr><td>2. Epoch metric</td><td>新增 <code>red_softban_rate</code>(該 epoch 被屏蔽的 episode 比例)進 results / wandb</td><td>直接觀察 Red 是否「學會」避開屏蔽區域</td></tr>
+<tr><td>3. Pilot scope</td><td>新 config <code>exp12_softban_pilot.yaml</code>,10-epoch(v11 是 30),seed 42</td><td>5 小時內拿到 diagnostic 結果,不浪費 GPU</td></tr>
+</tbody>
+</table>
+
+<p><strong>保留(沒動)</strong>:v11 的 taxonomy fix、raw mod dump、curriculum gate 0.05、v10 的 6 個新 action、input-aware advantage、fixed baseline。Reward 五維權重、SFT 流程、Blue agent 完全一致 ——<strong>v12 唯一變量是「含 truncated 的 episode reward 被乘 0.05」</strong>。</p>
+
+<div class="callout">
+<p><strong>為什麼 multiplier = 0.05 而不是 0.0?</strong> Hard ban(0.0)會讓 gradient 消失,Red 對「碰 truncated 多糟」毫無感覺,只是隨機嘗試。Soft ban 保留訊號:碰了就只剩 5% 分數,Red 主動學避開。0.05 比 0.1 強迫感更大,比 0.01 又不會完全 zero out gradient。</p>
+</div>
+
+<hr>
+
+<h2><span class="step">Step 1</span> 拉最新 code</h2>
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+git log --oneline -5</code></pre>
+
+<p>預期 HEAD 含:</p>
+<pre><code>c08859c merge: v12 softban pilot (truncated_axis × 0.05, 10 epoch diagnostic)
+2e7ea15 docs: v12 softban pilot dev log
+1cd70eb feat: v12 — attractor soft-ban diagnostic (truncated_axis × 0.05)
+cd271ce data: exp11 30-epoch full (taxonomy fix + raw dump + curriculum 0.05)
+2b3b0d9 feat: exp11 full server prompt</code></pre>
+
+<h2><span class="step">Step 2</span> Sanity check</h2>
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+
+$PY -c "
+import yaml, sys
+sys.path.insert(0, '.')
+from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp12_softban_pilot.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+
+# v12 pilot 規格
+assert tc.phase1_epochs == 10, f'BAD epochs: {tc.phase1_epochs}'
+assert tc.v12_attractor_softban_enabled is True, 'softban not enabled'
+assert tc.v12_attractor_softban_types == ['truncated_axis'], f'wrong types: {tc.v12_attractor_softban_types}'
+assert tc.v12_attractor_softban_multiplier == 0.05, f'wrong multiplier: {tc.v12_attractor_softban_multiplier}'
+
+# v11 繼承(必須保留)
+assert cfg['curriculum']['dynamic_advance_min_red_wr'] == 0.05, 'curriculum gate not 0.05'
+assert tc.red_input_aware_use_fixed_baseline is True
+
+# v10 + v11 taxonomy fix(必須在)
+from src.agents.red_agent.novelty_classifier import _FIELD_TYPE_SIGNATURES
+from src.data.misleader_types import MisleaderType
+assert 'data.dual_axis_scale_ratio' in _FIELD_TYPE_SIGNATURES
+assert MisleaderType.DUAL_AXIS_MANIPULATION in _FIELD_TYPE_SIGNATURES['data.dual_axis_scale_ratio']
+
+# raw mod dump 欄位
+from src.training.trainer import EpisodeResult
+import dataclasses
+assert 'config_modifications' in {f.name for f in dataclasses.fields(EpisodeResult)}
+
+print('OK: v12 wired — 10 epochs, softban truncated_axis x 0.05, v11 inherited')
+"
+
+# v12 + v11 + v10 單元測試
+$PY -m pytest tests/test_v12_softban.py tests/test_v11_taxonomy_gap.py tests/test_v10_action_vocab.py tests/test_v10_changeset_b.py -q
+# 預期:11 + 18 + ~ = 全 pass</code></pre>
+
+<h2><span class="step">Step 3</span> Pre-flight(vLLM 在 GPU 1,跟 v9c/v10/v11 一樣)</h2>
+<pre><code>VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID for clean restart..."
+    kill -TERM $VLLM_PID
+    sleep 10
+    ps -p $VLLM_PID 2>/dev/null && kill -9 $VLLM_PID
+fi
+free_mb=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1)
+echo "GPU 1 free after vLLM stop: ${free_mb} MB (expect ~47000)"</code></pre>
+
+<h2><span class="step">Step 4</span> 啟動 10-epoch pilot</h2>
+<pre><code>mkdir -p logs/exp12_pilot
+TS=$(date +%Y%m%d_%H%M%S)
+nohup $PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp12_softban_pilot.yaml \
+    --seed 42 \
+    > logs/exp12_pilot/seed42_${TS}.log 2>&1 &
+echo "PID: $!"
+echo "Log: logs/exp12_pilot/seed42_${TS}.log"
+echo "Expected duration: ~5 hours (v11 30-ep 14.5h x 10/30)"
+echo ""
+echo "Ep5 mid-checkpoint at:"
+date -d "now + 2.5 hours"</code></pre>
+
+<h2><span class="step">Step 5</span> 監控(每 ~1h)</h2>
+
+<h3>5a. 進度 + 標準 metrics + softban rate</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp12_softban_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('epochs', []))
+    print(f'Progress: {n}/10')
+    if n &gt; 0:
+        i = n - 1
+        sb = r.get('red_softban_rate', [0]*n)[i]
+        print(f'Latest ep{i}: top1={r[\"combo_top1_share\"][i]:.3f}, '
+              f'reward={r[\"red_reward_avg\"][i]:.3f}, '
+              f'blue_acc={r[\"blue_accuracy\"][i]:.3f}, '
+              f'red_WR={r[\"red_win_rate\"][i]:.3f}, '
+              f'softban_rate={sb:.3f}, '
+              f'L={r[\"curriculum_level\"][i]}')
+"</code></pre>
+
+<h3>5b. Softban rate 趨勢(這個是 v12 的核心觀察)</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp12_softban_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    rates = r.get('red_softban_rate', [])
+    if rates:
+        print('softban_rate per epoch:')
+        for i, sb in enumerate(rates):
+            bar = '#' * int(sb * 40)
+            print(f'  ep{i}: {sb:.3f} {bar}')
+        if len(rates) &gt;= 3:
+            early = sum(rates[:3]) / 3
+            late = sum(rates[-3:]) / 3
+            delta = late - early
+            print(f'  early(ep0-2) mean: {early:.3f}')
+            print(f'  late(last 3)  mean: {late:.3f}')
+            print(f'  delta: {delta:+.3f}  (negative = Red learned to avoid)')
+"</code></pre>
+
+<h3>5c. Combo identity 變化(對比 v11)</h3>
+<pre><code># v11 ep23-29 top-1 = color_manipulation+truncated_axis (share 0.460)
+# v12 預期:含 truncated 的 combo 在 metric 裡會被屏蔽降權,top-1 應該換 identity
+# 看 ep5-9 mean 跟 v11 對比
+
+$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp12_softban_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('combo_top1_share', []))
+    if n &gt;= 5:
+        late = r['combo_top1_share'][-5:]
+        mean_late = sum(late)/len(late)
+        print(f'ep{n-5}-{n-1} top1_share: {late}')
+        print(f'  mean: {mean_late:.3f}')
+        print(f'  v11 ep23-29 mean: 0.460 (baseline)')
+"</code></pre>
+
+<h2><span class="step">Step 6</span> Ep5 safety gate(~2.5h 後)</h2>
+
+<div class="callout warn">
+<p>v11 ep15 safety gate 是 ep10-15 mean reward ≥ 0.15。v12 是 10-epoch pilot,**ep5 mid-checkpoint** 看的是「會不會崩到無法救」:</p>
+</div>
+
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp12_softban_pilot_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('red_reward_avg', []))
+    if n &gt;= 6:
+        ep0_5 = r['red_reward_avg'][:6]
+        mean = sum(ep0_5)/len(ep0_5)
+        print(f'ep0-5 mean reward: {mean:.3f}')
+        if mean &lt; 0.05:
+            print('  STATUS: SEVERE COLLAPSE — likely 情境 B (Pareto-optimal proof)')
+            print('  Action: 跑完看完整 trajectory,然後直接寫論文跳 GRPO')
+        elif mean &lt; 0.10:
+            print('  STATUS: WEAK — could be B or slow A')
+            print('  Action: 跑完再判')
+        else:
+            print('  STATUS: HEALTHY — likely A or C')
+"</code></pre>
+
+<h2><span class="step">Step 7</span> 跑完後 commit 結果</h2>
+
+<pre><code># 等 PID 結束(或檢查 log 出現 "Experiment complete")
+ls -la experiments/results/exp12_softban_pilot_seed42_*.json
+
+git add experiments/results/exp12_softban_pilot_seed42_*.json
+git add logs/exp12_pilot/   # 含 episode-level config_modifications dump
+
+# Commit message 模板(填數字):
+git commit -m "data: exp12 10-epoch softban pilot (truncated_axis x 0.05)
+
+Duration: ~Xh
+ep9 top1: X.XXX (v11 ep29 0.396)
+ep5-9 mean top1: X.XXX (v11 ep23-29 mean 0.460)
+ep9 top-1 combo identity: <FILL IN>
+softban_rate ep0 vs ep9: X.XXX -> X.XXX (delta: X.XXX)
+reward ep5-9 mean: X.XXX (v11 ep23-29 0.182)
+blue_acc ep9: X.XXX
+curriculum: L1 ep0-X, L2 ep X-9
+
+Verdict:
+  情境 A (next-best attractor): top-1 identity 換到非 truncated combo
+  情境 B (Pareto-optimal):       reward &lt; 0.10, top-1 share 各種混雜
+  情境 C (true diversification): top-1 share &lt; 0.30, 含新 action
+
+新 action 出現率(ep5-9): X.XXX
+softban learning curve: <Red 是否學會避開>
+
+Co-Authored-By: Claude Opus 4.7 (1M context) &lt;noreply@anthropic.com&gt;"
+
+git push origin feature/vl7b-adversarial</code></pre>
+
+<h2>三種情境的判讀標準</h2>
+
+<table>
+<thead><tr><th>指標</th><th><span class="tag ok">A: 換新 attractor</span></th><th><span class="tag bad">B: Reward 崩盤</span></th><th><span class="tag warn">C: 真多樣化</span></th></tr></thead>
+<tbody>
+<tr><td>softban_rate ep0</td><td>~0.45(跟 v11 一致)</td><td>~0.45</td><td>~0.45</td></tr>
+<tr><td>softban_rate ep9</td><td><strong>降到 &lt; 0.15</strong>(Red 學會避開)</td><td>仍 &gt; 0.30(學不會)</td><td>降到 &lt; 0.20</td></tr>
+<tr><td>ep9 top-1 combo identity</td><td><strong>非 truncated 的 size-2</strong>(如 color+cherry / color+dual_axis)</td><td>各種 combo 混雜無單一 top</td><td>含新 action 的多樣 combo</td></tr>
+<tr><td>ep5-9 top1 share mean</td><td>0.30 - 0.45</td><td>&lt; 0.20(分散)</td><td>&lt; 0.30</td></tr>
+<tr><td>ep5-9 reward mean</td><td>~ v11 的 0.18</td><td><strong>&lt; 0.10</strong></td><td>持平或略降</td></tr>
+<tr><td>blue_acc ep9</td><td>持平 ~0.80</td><td>下降 &lt; 0.75</td><td>持平或上升</td></tr>
+<tr><td>下一步</td><td>v12-main = Active+QDRT</td><td>跳 GRPO,寫論文</td><td>跑 30-epoch full + 驗 Blue 進化</td></tr>
+</tbody>
+</table>
+
+<h2>Caveat 與注意事項</h2>
+
+<div class="callout">
+<p><strong>Combo metric 對 softban 的視角不變。</strong>屏蔽只動 reward,不動 strategy_combo 統計 —— 含 truncated 的 episode 仍然會出現在 <code>combo_top1_share</code>。所以如果 Red <strong>沒有學會避開</strong>(softban_rate 不降),top-1 share 數字會跟 v11 類似,但實際 reward 慘很多 → 這正是情境 B 的訊號。</p>
+</div>
+
+<div class="callout warn">
+<p><strong>Pilot 只 10 epoch。</strong>v9c/v10/v11 的 ep0-9 整體都還在 L1,attractor 行為通常 ep15+ 才穩定。v12 pilot 的 ep5-9 結論需要謹慎讀。如果結果模糊(softban_rate 沒明顯升降、reward 沒崩但 top-1 也沒換),考慮延長到 20-epoch 再決定。</p>
+</div>
+
+<div class="callout bad">
+<p><strong>意外 crash 時的回滾。</strong>v12 改動極小(reward 後處理 + 3 個 config 欄位),不影響 SFT pipeline / vLLM rollout / Blue agent。如果跑到一半 OOM 或 crash,只需 disable softban(<code>v12_attractor_softban_enabled: false</code>)就完全退回 v11 行為。</p>
+</div>
+
+<hr>
+
+<p class="small">產生時間:2026-05-14 · 對應 commit:c08859c · pilot config:experiments/configs/exp12_softban_pilot.yaml · dev log:docs/dev-logs/2026-05-14-v12-softban-pilot.md</p>
+
+</body>
+</html>
