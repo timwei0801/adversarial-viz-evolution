@@ -358,6 +358,16 @@ def create_trainer_config(
         red_input_aware_fixed_baselines=dict(
             reward.get("red_input_aware_fixed_baselines", {}) or {}
         ),
+        # v12 pilot: attractor soft-ban diagnostic
+        v12_attractor_softban_enabled=bool(
+            reward.get("v12_attractor_softban_enabled", False)
+        ),
+        v12_attractor_softban_types=list(
+            reward.get("v12_attractor_softban_types", []) or []
+        ),
+        v12_attractor_softban_multiplier=float(
+            reward.get("v12_attractor_softban_multiplier", 0.05)
+        ),
     )
 
     # Log EPO status
