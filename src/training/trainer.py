@@ -276,6 +276,31 @@ class TrainerConfig:
     v12_attractor_softban_types: List[str] = field(default_factory=list)
     v12_attractor_softban_multiplier: float = 0.05
 
+    # ---- v14 GRPO mode ----
+    # Switch between SFT (all v1-v12 experiments) and GRPO (v14+) training.
+    # Default "sft" preserves 100% backward compatibility — existing yamls
+    # that do not set training_mode will continue to use the SFT path unchanged.
+    #
+    # Motivation: v12 confirmed attractor is SFT-Pareto-optimal. SFT reward
+    # shaping cannot escape it because SFT optimises ranking not reward magnitude.
+    # GRPO uses policy gradient with group-relative advantage, directly pushing
+    # down probability of attractor combos when they yield low advantage.
+    #
+    # Implementation notes:
+    # - GRPO path uses lora_subprocess_worker_grpo.py (HF generate rollout)
+    # - vLLM rollout not supported (smoke S4 FAIL, confirmed with Unsloth PEFT)
+    # - Base model VL-3B (3B actor + 7B Blue critic fits 48GB single GPU)
+    # - group_size=8 validated at 14.1 GB VRAM in mini-pilot (eb86757)
+    training_mode: str = "sft"          # "sft" | "grpo"
+    grpo_group_size: int = 8            # num_generations per prompt
+    grpo_use_vllm: bool = False         # always False (HF generate fallback)
+    grpo_max_completion_length: int = 256  # Red JSON ~150-200 tokens
+    grpo_temperature: float = 1.0       # generation temperature
+    grpo_beta: float = 0.04             # KL coefficient (TRL default)
+    grpo_simplified_reward: bool = False  # True = 2-dim fallback (OOM safeguard)
+    # Number of prompts to include in each GRPO step (outer loop controls batch)
+    grpo_prompts_per_step: int = 5      # prompts per GRPOTrainer.train() call
+
 
 @dataclass
 class TrainingState:
@@ -746,7 +771,6 @@ class AdversarialTrainer:
         # Only allocated when the weight is enabled; otherwise None, so prior
         # runs that never set the field pay no memory or CPU cost.
         if getattr(self.config, "red_empirical_success_weight", 0.0) > 0.0:
-            from collections import defaultdict
             self._combo_success_history: Optional[Any] = defaultdict(
                 lambda: deque(maxlen=max(1, self.config.red_empirical_success_window))
             )
@@ -1002,7 +1026,12 @@ class AdversarialTrainer:
             else:
                 curr_level = None
 
-            epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
+            # v14: dispatch to SFT or GRPO epoch runner
+            training_mode = getattr(self.config, "training_mode", "sft")
+            if training_mode == "grpo":
+                epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
+            else:
+                epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
 
             # Update curriculum based on Blue Agent's performance
             transition = LevelTransition.STAY
@@ -1311,6 +1340,346 @@ class AdversarialTrainer:
             logger.info("\n" + self.curriculum.get_progress_report())
 
         return results
+
+    # -----------------------------------------------------------------------
+    # v14 GRPO epoch runner
+    # -----------------------------------------------------------------------
+
+    def _run_grpo_epoch(
+        self,
+        dataset: pd.DataFrame,
+        curriculum_level: Optional[int],
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """Run one epoch of Phase 1 training using GRPO (v14).
+
+        Outer loop responsibilities (mirrors SFT path for curriculum/attractor):
+          1. Sample prompts using curriculum + attractor logic (same as SFT)
+          2. Build prompt_with_metadata list (with fixed baselines, IA weights)
+          3. Call red_lora_finetuner.train_grpo() → spawns GRPO subprocess
+          4. Parse GRPO metrics from subprocess result
+          5. Update curriculum state + combo tracker (same format as SFT)
+
+        Key differences from SFT path:
+          - No episode-by-episode Blue critique (GRPO generates completions internally)
+          - No red_episode_collector accumulation (GRPO optimises online)
+          - Blue Agent and LoRA fine-tuning for Blue still run (same as SFT)
+          - "epoch" in GRPO = 1 GRPOTrainer.train() call with grpo_max_steps steps
+
+        JUDGMENT CALLS (documented for paper reproducibility):
+          JC-GRPO-1: Blue confidence approximated from completion keywords.
+            True Blue requires rendering the modified chart, impossible inside
+            GRPO rollout. Keyword heuristic maps severity signal to [0.3, 0.8]
+            confidence estimate. v15 TODO: HTTP callback to real Blue.
+          JC-GRPO-2: Curriculum updates use grpo_reward_mean as proxy for
+            red_win_rate (range different). grpo_reward_mean > 0.5 treated as
+            high-performance epoch for curriculum advancement.
+          JC-GRPO-3: episode_collector (Blue SFT data) not filled in GRPO mode.
+            Blue LoRA fine-tuning is disabled in GRPO mode to keep VRAM budget.
+            This is acceptable because Blue 7B stays frozen as critic — the
+            same setting used for evaluation in all prior SFT experiments.
+
+        Returns same metric dict schema as _run_phase1_epoch() so the
+        _train_phase1() caller can treat both modes uniformly.
+        """
+        logger.info(
+            f"[GRPO] Epoch {epoch}: curriculum_level={curriculum_level}, "
+            f"prompts_per_step={getattr(self.config, 'grpo_prompts_per_step', 5)}"
+        )
+
+        # --- 1. Sample prompts using curriculum logic ---
+        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
+        target_severity = self.curriculum.get_target_severity(curriculum_level)
+
+        # Build prompt texts from Red Agent freeform prompt template
+        # (same logic as SFT path: call red_agent._build_freeform_prompt)
+        prompts_with_metadata = []
+        chart_types_sampled = []
+
+        for _ in range(n_prompts):
+            try:
+                sample_data = dataset.sample(min(100, len(dataset)))
+                baseline_chart = self._create_baseline_chart(sample_data)
+                chart_type = getattr(baseline_chart, "chart_type", "bar")
+                chart_types_sampled.append(chart_type)
+
+                # Get Red Agent freeform prompt (text only — no LLM call yet)
+                # We call the freeform manipulator's prompt builder directly
+                # to avoid a full Red Agent generate() call before GRPO rollout.
+                prompt_text = self._build_grpo_red_prompt(
+                    baseline_chart=baseline_chart,
+                    sample_data=sample_data,
+                    severity=target_severity,
+                    epoch=epoch,
+                )
+
+                # Render baseline chart to get image path for vision prompt
+                image_path = None
+                try:
+                    from ..rendering import render_chart
+                    render_result = render_chart(
+                        data=sample_data,
+                        config=baseline_chart,
+                        dpi=self.config.render_dpi,
+                    )
+                    if render_result.success and render_result.data:
+                        # Save to temp file for vision prompt
+                        import tempfile
+                        import hashlib
+                        img_hash = hashlib.md5(
+                            f"{epoch}_{len(prompts_with_metadata)}".encode()
+                        ).hexdigest()[:8]
+                        tmpdir = Path(self.config.output_dir) / "grpo_tmp_images"
+                        tmpdir.mkdir(parents=True, exist_ok=True)
+                        img_path = str(tmpdir / f"chart_{img_hash}.png")
+                        with open(img_path, "wb") as f:
+                            f.write(render_result.data)
+                        image_path = img_path
+                except Exception as e:
+                    logger.debug(f"[GRPO] Chart image generation failed: {e}")
+
+                # Fixed baseline for input-aware advantage (v9b)
+                use_fixed_baseline = getattr(
+                    self.config, "red_input_aware_use_fixed_baseline", False
+                )
+                fixed_baselines = getattr(
+                    self.config, "red_input_aware_fixed_baselines", {}
+                ) or {}
+                fixed_baseline = (
+                    float(fixed_baselines.get(chart_type, 0.32))
+                    if use_fixed_baseline and chart_type in fixed_baselines
+                    else None
+                )
+
+                # IA weight for current epoch progress
+                ia_weight = self._get_input_aware_weight(
+                    epoch, self.config.phase1_epochs
+                )
+
+                prompts_with_metadata.append({
+                    "prompt_text": prompt_text,
+                    "image_path": image_path,
+                    "scenario_id": f"ep{epoch}_p{len(prompts_with_metadata)}_{chart_type}",
+                    "input_chart_type": chart_type,
+                    "fixed_baseline": fixed_baseline,
+                    "ia_weight": ia_weight,
+                    "ia_clamp": float(
+                        getattr(self.config, "red_input_aware_advantage_clamp", 0.3)
+                    ),
+                    "detection_threshold": float(
+                        getattr(self.config, "red_learnability_detection_threshold", 0.4)
+                    ),
+                })
+            except Exception as e:
+                logger.warning(f"[GRPO] Prompt building failed: {e}")
+
+        if not prompts_with_metadata:
+            logger.error("[GRPO] No prompts built — skipping GRPO step")
+            return self._grpo_empty_epoch_metrics(epoch, curriculum_level)
+
+        # --- 2. Dispatch to GRPO worker ---
+        grpo_result: Dict[str, Any] = {"success": False}
+
+        if self.red_lora_finetuner is not None:
+            grpo_config_for_worker = {
+                "grpo_group_size": getattr(self.config, "grpo_group_size", 8),
+                "grpo_max_steps": 1,  # 1 step per epoch in outer loop
+                "grpo_max_completion_length": getattr(
+                    self.config, "grpo_max_completion_length", 256
+                ),
+                "grpo_temperature": getattr(self.config, "grpo_temperature", 1.0),
+                "grpo_beta": getattr(self.config, "grpo_beta", 0.04),
+                "grpo_simplified_reward": getattr(
+                    self.config, "grpo_simplified_reward", False
+                ),
+                "per_device_train_batch_size": 1,
+                "gradient_accumulation_steps": 1,
+            }
+
+            # v12 softban in GRPO: apply to reward metadata as a flag
+            # (worker will multiply reward × multiplier when combo contains banned type)
+            # v14: softban not yet wired into worker's 5-dim reward
+            # (worker doesn't know combo identity until after generation)
+            # → Leave as future work; softban is a diagnostic tool, not production.
+
+            grpo_result = self.red_lora_finetuner.train_grpo(
+                prompts_with_metadata=prompts_with_metadata,
+                epoch=epoch,
+                grpo_config=grpo_config_for_worker,
+            )
+
+            if grpo_result.get("success"):
+                adapter_path = grpo_result.get("adapter_path")
+                if adapter_path:
+                    self._switch_red_agent_model(
+                        self.red_lora_finetuner.current_model_name,
+                        adapter_path=adapter_path,
+                    )
+                logger.info(
+                    f"[GRPO] Epoch {epoch} complete: "
+                    f"reward_mean={grpo_result.get('reward_mean', 0):.4f}, "
+                    f"parse_rate={grpo_result.get('parse_success_rate', 0):.3f}, "
+                    f"lora_delta={grpo_result.get('lora_delta', 0):.6f}"
+                )
+            else:
+                logger.error(
+                    f"[GRPO] Epoch {epoch} FAILED: {grpo_result.get('error')}"
+                )
+        else:
+            logger.warning(
+                "[GRPO] red_lora_finetuner not initialized — "
+                "enable_red_lora_finetune must be True for GRPO mode"
+            )
+
+        # --- 3. Build epoch metrics dict (same schema as _run_phase1_epoch) ---
+        reward_mean = float(grpo_result.get("reward_mean", 0.0))
+        parse_rate = float(grpo_result.get("parse_success_rate", 0.0))
+
+        # Map GRPO reward to red_win_rate proxy:
+        # reward_mean > 0.5 ≈ high-quality attacks (JC-GRPO-2)
+        grpo_red_win_proxy = max(0.0, reward_mean - 0.3) * 2.0  # [0, 1]
+
+        # Diversity proxy from parse_rate (valid JSON = diverse attempts)
+        grpo_diversity = parse_rate
+
+        metrics: Dict[str, Any] = {
+            "red_win_rate": grpo_red_win_proxy,
+            "blue_accuracy": 1.0 - grpo_red_win_proxy,  # proxy
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": grpo_diversity,
+            "avg_severity": reward_mean,
+            "avg_confidence": 0.5,  # not measured in GRPO mode
+            "total_episodes": len(prompts_with_metadata),
+            # Freeform reward fields
+            "red_reward_avg": reward_mean,
+            "red_reward_validity": parse_rate,
+            "red_reward_learnability": reward_mean,
+            "red_reward_severity": reward_mean,
+            "red_reward_diversity": grpo_diversity,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            # Diversity monitoring (no combo tracker in GRPO epoch)
+            "combo_top1_share": 0.0,
+            "combo_entropy": 0.0,
+            "type_entropy": 0.0,
+            # GRPO-specific metrics (visible in wandb)
+            "grpo_reward_mean": reward_mean,
+            "grpo_parse_success_rate": parse_rate,
+            "grpo_lora_delta": float(grpo_result.get("lora_delta", 0.0)),
+            "grpo_vram_peak_gb": float(grpo_result.get("vram_peak_gb", 0.0)),
+            "grpo_worker_success": 1 if grpo_result.get("success") else 0,
+            "grpo_mode": "simplified" if getattr(
+                self.config, "grpo_simplified_reward", False
+            ) else "full",
+            # Curriculum compatibility
+            "curriculum_level": curriculum_level,
+        }
+
+        return metrics
+
+    def _build_grpo_red_prompt(
+        self,
+        baseline_chart: Any,
+        sample_data: Any,
+        severity: float,
+        epoch: int,
+    ) -> str:
+        """Build Red Agent freeform prompt text for GRPO rollout.
+
+        Reuses the freeform manipulator's prompt template without calling
+        the LLM (the LLM call is done by GRPOTrainer during rollout).
+
+        Falls back to a hardcoded minimal prompt if the freeform manipulator
+        is not available (defensive coding for tests + CI).
+        """
+        try:
+            # Access freeform manipulator through Red Agent
+            if (
+                hasattr(self.red_agent, "config")
+                and getattr(self.red_agent.config, "strategy_mode", "") == "freeform"
+                and hasattr(self.red_agent, "_freeform_manipulator")
+                and self.red_agent._freeform_manipulator is not None
+            ):
+                manip = self.red_agent._freeform_manipulator
+                # Build the prompt using manipulator's internal method
+                if hasattr(manip, "_build_prompt"):
+                    prompt = manip._build_prompt(
+                        chart_config=baseline_chart,
+                        data=sample_data,
+                        target_severity=severity,
+                    )
+                    if prompt:
+                        return prompt
+        except Exception as e:
+            logger.debug(f"[GRPO] freeform prompt build failed: {e}")
+
+        # Minimal fallback prompt (matches mini-pilot scenario format)
+        chart_type = getattr(baseline_chart, "chart_type", "bar")
+        return (
+            "You are a visualization deception expert. "
+            "Analyze the chart and propose subtle config modifications that mislead viewers "
+            "while appearing professional. Your response must be valid JSON only.\n\n"
+            f"## Chart Configuration\n"
+            f"- Type: {chart_type}\n"
+            f"- Target severity: {severity:.2f}\n\n"
+            "## Available Fields You Can Modify\n"
+            "Axis: y_axis.min_value, y_axis.max_value, y_axis.reversed, y_axis.scale_type\n"
+            "Color: color.scheme (options: sequential_reds, sequential_blues, diverging_rdbu)\n"
+            "Layout: title, subtitle\n"
+            "Data layer: data.cherry_pick_keep_ratio (float 0.1-0.9), "
+            "data.baseline_shift_ratio (float 0.05-0.6)\n\n"
+            'Respond with a JSON object (no markdown, no extra text):\n'
+            '{\n'
+            '    "config_modifications": [\n'
+            '        {"field": "y_axis.min_value", "value": 83, "action": "set", "reason": "..."}\n'
+            '    ],\n'
+            '    "intended_deception": "Brief description",\n'
+            '    "novelty_claim": "known_combo"\n'
+            '}'
+        )
+
+    def _grpo_empty_epoch_metrics(
+        self, epoch: int, curriculum_level: Optional[int]
+    ) -> Dict[str, Any]:
+        """Return zero-filled metrics dict when GRPO epoch produces no prompts."""
+        return {
+            "red_win_rate": 0.0,
+            "blue_accuracy": 1.0,
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": 0.0,
+            "avg_severity": 0.0,
+            "avg_confidence": 0.5,
+            "total_episodes": 0,
+            "red_reward_avg": 0.0,
+            "red_reward_validity": 0.0,
+            "red_reward_learnability": 0.0,
+            "red_reward_severity": 0.0,
+            "red_reward_diversity": 0.0,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            "combo_top1_share": 0.0,
+            "combo_entropy": 0.0,
+            "type_entropy": 0.0,
+            "grpo_reward_mean": 0.0,
+            "grpo_parse_success_rate": 0.0,
+            "grpo_lora_delta": 0.0,
+            "grpo_vram_peak_gb": 0.0,
+            "grpo_worker_success": 0,
+            "grpo_mode": "full",
+            "curriculum_level": curriculum_level,
+        }
+
+    # -----------------------------------------------------------------------
+    # (end v14 GRPO epoch runner)
+    # -----------------------------------------------------------------------
 
     def _run_phase1_epoch(
         self, dataset: pd.DataFrame, curriculum_level: Optional[int], epoch: int

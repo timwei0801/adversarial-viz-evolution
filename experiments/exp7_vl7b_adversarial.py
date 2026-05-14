@@ -368,6 +368,15 @@ def create_trainer_config(
         v12_attractor_softban_multiplier=float(
             reward.get("v12_attractor_softban_multiplier", 0.05)
         ),
+        # v14 GRPO mode (default "sft" for backward compat with all prior yamls)
+        training_mode=str(reward.get("training_mode", "sft")),
+        grpo_group_size=int(reward.get("grpo_group_size", 8)),
+        grpo_use_vllm=bool(reward.get("grpo_use_vllm", False)),
+        grpo_max_completion_length=int(reward.get("grpo_max_completion_length", 256)),
+        grpo_temperature=float(reward.get("grpo_temperature", 1.0)),
+        grpo_beta=float(reward.get("grpo_beta", 0.04)),
+        grpo_simplified_reward=bool(reward.get("grpo_simplified_reward", False)),
+        grpo_prompts_per_step=int(reward.get("grpo_prompts_per_step", 5)),
     )
 
     # Log EPO status
