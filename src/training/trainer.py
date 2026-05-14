@@ -263,6 +263,19 @@ class TrainerConfig:
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
 
+    # v12 pilot: reward-side soft-ban for attractor diagnostic.
+    # Multiplies final red_reward by `v12_attractor_softban_multiplier` when the
+    # episode's strategy_combo contains any misleader type in
+    # `v12_attractor_softban_types`.
+    # 0.05 preserves a small gradient (vs hard 0.0 which loses learning signal).
+    # Diagnostic, NOT a proposed solution — we use this to distinguish:
+    #   (A) attractor is reward-landscape internal (Red will pick next-best combo)
+    #   (B) attractor is Pareto-optimal (overall reward collapses)
+    #   (C) attractor was LoRA lock-in (true diversification emerges)
+    v12_attractor_softban_enabled: bool = False
+    v12_attractor_softban_types: List[str] = field(default_factory=list)
+    v12_attractor_softban_multiplier: float = 0.05
+
 
 @dataclass
 class TrainingState:
@@ -969,6 +982,7 @@ class AdversarialTrainer:
             "red_reward_empirical_success": [],  # exp6sysopt-followup B
             "red_reward_input_aware": [],         # exp9a: input-aware advantage avg
             "eta2_input": [],                     # exp9a: per-epoch eta² diagnostic
+            "red_softban_rate": [],              # v12 pilot: fraction of softbanned freeform eps
             # exp5b diversity monitoring (combo collapse detector)
             "combo_top1_share": [],
             "combo_entropy": [],
@@ -1026,6 +1040,9 @@ class AdversarialTrainer:
             )
             results["red_reward_input_aware"].append(
                 epoch_results.get("red_reward_input_aware", 0)
+            )
+            results["red_softban_rate"].append(
+                epoch_results.get("red_softban_rate", 0.0)
             )
             results["eta2_input"].append(epoch_results.get("eta2_input", 0.0))
             # exp5b diversity monitoring
@@ -1123,6 +1140,11 @@ class AdversarialTrainer:
                 wandb_metrics["phase1/combo_top1_share"] = epoch_results.get("combo_top1_share", 0.0)
                 wandb_metrics["phase1/combo_entropy"] = epoch_results.get("combo_entropy", 0.0)
                 wandb_metrics["phase1/type_entropy"] = epoch_results.get("type_entropy", 0.0)
+
+                # v12 pilot: softban rate diagnostic metric
+                wandb_metrics["phase1/red_softban_rate"] = epoch_results.get(
+                    "red_softban_rate", 0.0
+                )
 
                 # exp6sysopt-followup: freeform LLM call observability
                 ffs = epoch_results.get("freeform_stats", {})
@@ -1312,6 +1334,7 @@ class AdversarialTrainer:
             "diversity": 0.0, "combo_penalty": 0.0,
             "empirical_success": 0.0,  # exp6sysopt-followup B
             "count": 0,
+            "softbanned": 0.0,          # v12 pilot: count of softbanned episodes
         }
 
         # exp5b: combo / type distribution (over attack episodes only — excludes
@@ -1582,6 +1605,23 @@ class AdversarialTrainer:
                     ep_success = int(not detected)  # True→1, False→0
                     self._combo_success_history[combo_key_for_reward].append(ep_success)
                 red_reward = red_reward_details["total"]
+
+                # v12 pilot: soft-ban truncated_axis (attractor diagnostic).
+                # See TrainerConfig.v12_attractor_softban_enabled docstring for rationale.
+                _v12_softbanned = False
+                if (
+                    self.config.v12_attractor_softban_enabled
+                    and self.config.v12_attractor_softban_types
+                ):
+                    banned_types = set(self.config.v12_attractor_softban_types)
+                    combo_types_set = set(combo_key_for_reward)
+                    if combo_types_set & banned_types:
+                        multiplier = self.config.v12_attractor_softban_multiplier
+                        red_reward_details["total"] *= multiplier
+                        red_reward = red_reward_details["total"]
+                        _v12_softbanned = True
+                red_reward_details["_v12_softbanned"] = 1.0 if _v12_softbanned else 0.0
+
                 # Accumulate for epoch-level averages
                 freeform_reward_sums["total"] += red_reward_details["total"]
                 freeform_reward_sums["validity"] += red_reward_details["validity"]
@@ -1601,6 +1641,9 @@ class AdversarialTrainer:
                     + red_reward_details.get("input_aware", 0.0)
                 )
                 freeform_reward_sums["count"] += 1
+                freeform_reward_sums["softbanned"] += red_reward_details.get(
+                    "_v12_softbanned", 0.0
+                )
 
             # Update confusion matrix counters
             if actual_misleading and detected:
@@ -1912,6 +1955,10 @@ class AdversarialTrainer:
             )
             weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
             metrics["reward_weights"] = weights
+            # v12 pilot: fraction of freeform episodes that were softbanned
+            metrics["red_softban_rate"] = (
+                freeform_reward_sums.get("softbanned", 0.0) / n
+            )
 
         # exp5b: combo / type diversity metrics (attacks only)
         total_attacks = sum(epoch_combo_counts.values())
