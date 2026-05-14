@@ -38,7 +38,7 @@
 <div class="meta">
   <span><strong>日期</strong>: 2026-05-14</span>
   <span><strong>腳本</strong>: <code>tests/smoke_grpo_unsloth_vl.py</code></span>
-  <span><strong>分支</strong>: feature/backend</span>
+  <span><strong>分支</strong>: feature/vl7b-adversarial(已 merge,commit dc404dd)</span>
   <span><strong>預計時長</strong>: &lt; 15 分鐘（4 phase 含 env setup）</span>
 </div>
 
@@ -46,6 +46,18 @@
   <p><strong>目的</strong>: 在動 <code>trainer.py</code> 大改（~10 天工時）之前，用這個 standalone smoke test 驗證 TRL GRPOTrainer + Unsloth FastVisionModel + Qwen2.5-VL-3B-Instruct + vLLM rollout 這條技術鏈是否能在訓練環境跑通。</p>
   <p>唯一未驗證的高風險點：<strong>S4 — TRL GRPOTrainer use_vllm=True 對 VL-3B 的 vLLM rollout 支援</strong>。S1-S3 是前置驗證，S4 是本次最關鍵的。</p>
 </div>
+
+<hr>
+
+<h2>Step 0: 拉最新 code(必做)</h2>
+<p>腳本已 merge 進 <code>feature/vl7b-adversarial</code>(commit <code>dc404dd</code>),先確認 server 有最新版:</p>
+<pre><code>cd ~/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+ls tests/smoke_grpo_unsloth_vl.py    # 應該存在,1408 行
+git log --oneline -3                  # HEAD 應該含 dc404dd</code></pre>
+<p class="small">⚠️ <strong>不在 feature/backend</strong> —— 那個 branch 只是 backend agent 開發時用,已經 merge 進主分支,server 不需要 checkout 它。</p>
 
 <hr>
 
@@ -252,7 +264,7 @@ Decision: fallback to HF generate rollout. Proceed with trainer.py refactor.</co
 <p>這樣就夠了。不需要上傳 log file，純文字貼回即可。</p>
 
 <hr>
-<p class="small">這份文件由 Backend Engineer 產出 — 2026-05-14。腳本位置: <code>tests/smoke_grpo_unsloth_vl.py</code>（feature/backend 分支，未 merge）。</p>
+<p class="small">這份文件由 Backend Engineer 產出 — 2026-05-14(branch 路徑修正於同日)。腳本位置: <code>tests/smoke_grpo_unsloth_vl.py</code>,已 merge 進 <code>feature/vl7b-adversarial</code>(commit dc404dd)。Server 只需 <code>git checkout feature/vl7b-adversarial &amp;&amp; git pull</code> 即可拿到。</p>
 
 </body>
 </html>
