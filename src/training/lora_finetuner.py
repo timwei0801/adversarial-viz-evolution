@@ -1048,20 +1048,18 @@ class LoRAFineTuner:
                 sub_result = json.load(f)
 
             if sub_result.get("success"):
-                result.update({
-                    "success": True,
-                    "adapter_path": sub_result["adapter_path"],
-                    "adapter_name": self.current_model_name,
-                    "train_runtime": sub_result.get("train_runtime"),
-                    "training_loss": sub_result.get("training_loss", 0.0),
-                    "lora_delta": sub_result.get("lora_delta"),
-                    "vram_peak_gb": sub_result.get("vram_peak_gb"),
-                    "reward_mean": sub_result.get("reward_mean"),
-                    "parse_success_rate": sub_result.get("parse_success_rate"),
-                    "parse_stats": sub_result.get("parse_stats"),
-                    "step_rewards": sub_result.get("step_rewards"),
-                    "grpo_beta": sub_result.get("grpo_beta"),
-                })
+                # Bug M follow-up (2026-05-15): the previous allowlist drop
+                # silently swallowed new worker fields — per_completion_combos
+                # (Bug M wiring) was written to grpo_result.json on disk but
+                # never reached the trainer's _run_grpo_epoch aggregator
+                # because it wasn't in this hardcoded list. Same anti-pattern
+                # that Bug F (real Blue wiring) hit on the prompts_metadata
+                # side. Copy verbatim now, then overlay the trainer-controlled
+                # fields, so every diagnostic field the worker writes is
+                # forwarded.
+                result.update(sub_result)
+                result["success"] = True
+                result["adapter_name"] = self.current_model_name
                 logger.info(
                     f"=== GRPO Training #{self._finetune_count} completed "
                     f"(adapter: {result['adapter_path']}, "
