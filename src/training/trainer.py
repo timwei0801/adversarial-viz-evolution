@@ -673,6 +673,72 @@ def set_global_seed(seed: int) -> None:
     logger.info(f"Global seed set to {seed}")
 
 
+# ========== GRPO combo aggregation (Bug M) ==========
+
+
+def _aggregate_grpo_combos(
+    per_completion_combos: List[Any],
+    epoch: int = 0,
+) -> Tuple[float, float, float]:
+    """Aggregate per-completion misleader-type combos into the SFT-style
+    diversity metrics (combo_top1_share, combo_entropy, type_entropy).
+
+    Entropy is in Shannon bits (log2) to match the SFT path at
+    trainer.py:_compute_freeform_metrics. Empty entries (parse failure /
+    unrecognised types) are excluded — they are not attacks and would
+    distort the top1 share / entropy of the attack distribution.
+
+    Also emits an INFO log line with the top-5 combos so post-hoc analysis
+    can compare attractor identity across v11/v12/v14 runs.
+
+    Args:
+        per_completion_combos: list-of-lists emitted by the GRPO worker.
+            Each inner list is the sorted MisleaderType.value strings for
+            one completion (empty list = no recognised misleader type).
+        epoch: current Phase 1 epoch index, used only for log labelling.
+
+    Returns:
+        (combo_top1_share, combo_entropy_bits, type_entropy_bits).
+        All zero when there are no non-empty combos.
+    """
+    combos: List[Tuple[str, ...]] = []
+    for c in per_completion_combos:
+        if isinstance(c, (list, tuple)) and len(c) > 0:
+            combos.append(tuple(c))
+
+    if not combos:
+        logger.info(f"[GRPO] Epoch {epoch} top-5 combos: (none)")
+        return 0.0, 0.0, 0.0
+
+    combo_counter: Counter = Counter(combos)
+    total_combos = sum(combo_counter.values())
+    top1_share = combo_counter.most_common(1)[0][1] / total_combos
+
+    type_counter: Counter = Counter()
+    for c in combos:
+        for t in c:
+            type_counter[t] += 1
+
+    def _shannon_bits(counter: Counter) -> float:
+        tot = sum(counter.values())
+        if tot <= 0:
+            return 0.0
+        h = 0.0
+        for v in counter.values():
+            p = v / tot
+            if p > 0:
+                h -= p * math.log2(p)
+        return h
+
+    combo_entropy = _shannon_bits(combo_counter)
+    type_entropy = _shannon_bits(type_counter)
+
+    top5 = combo_counter.most_common(5)
+    logger.info(f"[GRPO] Epoch {epoch} top-5 combos: {top5}")
+
+    return top1_share, combo_entropy, type_entropy
+
+
 # ========== Main Trainer Class ==========
 
 
@@ -1687,6 +1753,17 @@ class AdversarialTrainer:
         # Diversity proxy from parse_rate (valid JSON = diverse attempts)
         grpo_diversity = parse_rate
 
+        # Bug M (2026-05-15): aggregate per-completion combos into the same
+        # attractor-diagnostic metrics the SFT path emits (combo_top1_share,
+        # combo_entropy, type_entropy in Shannon bits via log2). Empty combos
+        # (parse failure / unrecognised mods) are excluded — they're not
+        # attacks. Matches the convention at trainer.py:2477-2499 for the
+        # SFT path so v14 numbers are directly comparable to v11/v12.
+        combo_top1_share, combo_entropy, type_entropy = _aggregate_grpo_combos(
+            grpo_result.get("per_completion_combos", []) or [],
+            epoch=epoch,
+        )
+
         metrics: Dict[str, Any] = {
             "red_win_rate": grpo_red_win_proxy,
             "blue_accuracy": 1.0 - grpo_red_win_proxy,  # proxy
@@ -1707,10 +1784,10 @@ class AdversarialTrainer:
             "red_reward_input_aware": 0.0,
             "red_softban_rate": 0.0,
             "eta2_input": 0.0,
-            # Diversity monitoring (no combo tracker in GRPO epoch)
-            "combo_top1_share": 0.0,
-            "combo_entropy": 0.0,
-            "type_entropy": 0.0,
+            # Bug M: combo-distribution metrics from worker classification
+            "combo_top1_share": combo_top1_share,
+            "combo_entropy": combo_entropy,
+            "type_entropy": type_entropy,
             # GRPO-specific metrics (visible in wandb)
             "grpo_reward_mean": reward_mean,
             "grpo_parse_success_rate": parse_rate,

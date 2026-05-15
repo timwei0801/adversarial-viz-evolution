@@ -460,6 +460,83 @@ def test_validity_reward_whitelist_aware() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Test 5c: Bug M combo aggregation
+# ---------------------------------------------------------------------------
+
+
+def test_combo_aggregation_from_worker() -> None:
+    """Bug M: trainer aggregates per_completion_combos into SFT-style metrics.
+
+    Mocks the worker's per_completion_combos field with a distribution that
+    has a clear top-1 combo (3 of 4 attacks are color+truncated) and one
+    minority combo. Empty entries should be excluded (parse failures).
+    """
+    import math as _math
+    from src.training.trainer import _aggregate_grpo_combos
+
+    # 3 × (color_manipulation, truncated_axis), 1 × (cherry_picking, color_manipulation)
+    # plus a parse-failure entry (empty list, should be excluded).
+    per_completion = [
+        ["color_manipulation", "truncated_axis"],
+        ["color_manipulation", "truncated_axis"],
+        ["color_manipulation", "truncated_axis"],
+        ["cherry_picking", "color_manipulation"],
+        [],  # excluded
+    ]
+    top1, combo_h, type_h = _aggregate_grpo_combos(per_completion, epoch=0)
+
+    # 4 non-empty entries, top combo seen 3 times → top1_share = 0.75
+    assert top1 == pytest.approx(0.75), f"top1_share: {top1}"
+
+    # combo entropy in Shannon bits: -(0.75 log2 0.75 + 0.25 log2 0.25)
+    expected_combo_h = -(0.75 * _math.log2(0.75) + 0.25 * _math.log2(0.25))
+    assert combo_h == pytest.approx(expected_combo_h, rel=1e-6)
+    assert combo_h > 0  # spec sanity check
+
+    # type-level distribution across 4 attacks:
+    #   color_manipulation:  4 (every attack)
+    #   truncated_axis:      3
+    #   cherry_picking:      1
+    # total mentions = 8; probs = [0.5, 0.375, 0.125]
+    total = 8
+    probs = [4 / total, 3 / total, 1 / total]
+    expected_type_h = -sum(p * _math.log2(p) for p in probs)
+    assert type_h == pytest.approx(expected_type_h, rel=1e-6)
+    assert type_h > 0  # spec sanity check
+
+    # All-empty / missing input → all zeros
+    z1, z2, z3 = _aggregate_grpo_combos([], epoch=0)
+    assert (z1, z2, z3) == (0.0, 0.0, 0.0)
+    z1, z2, z3 = _aggregate_grpo_combos([[], [], []], epoch=0)
+    assert (z1, z2, z3) == (0.0, 0.0, 0.0)
+
+
+def test_worker_classify_completion_combo() -> None:
+    """Bug M: worker's _classify_completion_combo maps mods → MisleaderType strings."""
+    from src.training.lora_subprocess_worker_grpo import _classify_completion_combo
+
+    # Truncated-axis style mod — y_axis.min_value high should fire TRUNCATED_AXIS
+    obj = {
+        "config_modifications": [
+            {"field": "y_axis.min_value", "value": 83, "action": "set", "reason": "x"},
+        ],
+        "intended_deception": "test",
+        "novelty_claim": "known_combo",
+    }
+    combo = _classify_completion_combo(obj)
+    assert isinstance(combo, list)
+    # Field y_axis.min_value is in _FIELD_TYPE_SIGNATURES → at least one match
+    assert len(combo) > 0, f"Expected non-empty combo for y_axis.min_value, got {combo}"
+
+    # Parse failure → empty list
+    assert _classify_completion_combo(None) == []
+    assert _classify_completion_combo({"config_modifications": []}) == []
+    assert _classify_completion_combo({"config_modifications": "not a list"}) == []
+    # Non-dict mod entries silently skipped
+    assert _classify_completion_combo({"config_modifications": ["bad"]}) == []
+
+
+# ---------------------------------------------------------------------------
 # Test 6: simplified reward fallback (2-dim)
 # ---------------------------------------------------------------------------
 

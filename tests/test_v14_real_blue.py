@@ -213,7 +213,7 @@ def test_worker_calls_server() -> None:
             "baseline_image_path": None,
         }]
 
-        reward_fn, parse_stats = _make_reward_fn(
+        reward_fn, parse_stats, _combos = _make_reward_fn(
             prompts_metadata=meta,
             simplified=False,
             total_steps=10,
@@ -357,7 +357,7 @@ def test_real_blue_vs_surrogate_config() -> None:
     }]
 
     # Mode A: surrogate (keyword heuristic)
-    reward_fn_kw, stats_kw = _make_reward_fn(
+    reward_fn_kw, stats_kw, _ = _make_reward_fn(
         prompts_metadata=meta,
         simplified=False,
         total_steps=10,
@@ -368,7 +368,7 @@ def test_real_blue_vs_surrogate_config() -> None:
     rewards_kw = reward_fn_kw(["dummy"], [valid_completion])
 
     # Mode B: real Blue disabled via flag (even with a URL provided)
-    reward_fn_off, stats_off = _make_reward_fn(
+    reward_fn_off, stats_off, _ = _make_reward_fn(
         prompts_metadata=meta,
         simplified=False,
         total_steps=10,

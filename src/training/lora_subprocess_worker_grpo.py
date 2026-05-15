@@ -52,6 +52,15 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+# Ensure project root on sys.path so `from src.X import Y` resolves inside the
+# subprocess. Script lives at <root>/src/training/lora_subprocess_worker_grpo.py
+# and is launched via subprocess.run([python, script_path, ...]) with no
+# explicit cwd — the subprocess's sys.path[0] is the script's directory, not
+# the project root.
+_PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
 # ---------------------------------------------------------------------------
 # Bug G fix: SFT v5 prompt schema alignment
 #
@@ -281,6 +290,74 @@ def _count_whitelist_accepted(mods: list) -> Tuple[int, int]:
         if field in _ALLOWED_FIELD_PATHS:
             accepted += 1
     return accepted, total
+
+
+# Bug M (2026-05-15): per-completion misleader-type classification for
+# attractor diagnostics. NoveltyClassifier.classify() requires 3 args
+# (mods, original_config, modified_config) — we only need the per-mod
+# type signatures, so call the package's per-mod primitive _classify_single
+# directly. Imports are lazy + cached so the worker module stays importable
+# in unit tests that don't have the full src.* tree wired up.
+_NOVELTY_CLASSIFIER = None
+_NOVELTY_CLASSIFIER_FAILED = False
+
+
+def _get_novelty_classifier():
+    """Build NoveltyClassifier on first use; cache the singleton."""
+    global _NOVELTY_CLASSIFIER, _NOVELTY_CLASSIFIER_FAILED
+    if _NOVELTY_CLASSIFIER is not None:
+        return _NOVELTY_CLASSIFIER
+    if _NOVELTY_CLASSIFIER_FAILED:
+        return None
+    try:
+        from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+        _NOVELTY_CLASSIFIER = NoveltyClassifier()
+        return _NOVELTY_CLASSIFIER
+    except Exception as exc:
+        _NOVELTY_CLASSIFIER_FAILED = True
+        print(f"[Bug M] NoveltyClassifier unavailable, combos will be empty: {exc}")
+        return None
+
+
+def _classify_completion_combo(obj: Optional[Dict[str, Any]]) -> List[str]:
+    """Map a parsed Red completion to a sorted list of MisleaderType string values.
+
+    Returns [] when:
+      - obj is not a dict
+      - obj has no non-empty config_modifications list
+      - classifier import / classification raises any exception
+    Otherwise returns the union of MisleaderType.value strings across all
+    proposed modifications, sorted for stable tuple keys downstream.
+    """
+    if not isinstance(obj, dict):
+        return []
+    mods_raw = obj.get("config_modifications")
+    if not isinstance(mods_raw, list) or not mods_raw:
+        return []
+    classifier = _get_novelty_classifier()
+    if classifier is None:
+        return []
+    try:
+        from src.agents.red_agent.freeform_manipulator import ConfigModification
+        matched: set = set()
+        for m in mods_raw:
+            if not isinstance(m, dict):
+                continue
+            field = m.get("field")
+            if not isinstance(field, str) or not field:
+                continue
+            mod = ConfigModification(
+                field=field,
+                value=m.get("value"),
+                action=str(m.get("action", "set")),
+                reason=str(m.get("reason", "")),
+            )
+            for mt in classifier._classify_single(mod):
+                matched.add(mt.value)
+        return sorted(matched)
+    except Exception as exc:
+        print(f"[Bug M] Classify failed: {exc}")
+        return []
 
 
 def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
@@ -637,6 +714,11 @@ def _make_reward_fn(
         "blue_real": 0,       # completions where real Blue was used
         "blue_fallback": 0,   # completions where keyword heuristic was used
     }
+    # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
+    # strings). Aligned 1:1 with the order completions are processed in the
+    # reward callback, so trainer aggregation across the epoch is just a
+    # Counter over these entries.
+    per_completion_combos: List[List[str]] = []
     # Effective real-Blue mode: only enabled when URL is provided AND flag is on
     _use_real_blue = use_real_blue and bool(blue_server_url)
 
@@ -684,10 +766,15 @@ def _make_reward_fn(
             else:
                 parse_stats["failures"] += 1
 
+            # Bug M: per-completion combo classification (empty list if
+            # parse failed or no recognised types). Always recorded so the
+            # list length matches the reward list length 1:1.
+            per_completion_combos.append(_classify_completion_combo(obj))
+
         step_counter[0] += 1
         return rewards
 
-    return reward_fn, parse_stats
+    return reward_fn, parse_stats, per_completion_combos
 
 
 # ---------------------------------------------------------------------------
@@ -870,7 +957,7 @@ def main() -> None:
             params.get("grpo_blue_server_timeout", 30.0)
         )
 
-        reward_fn, parse_stats = _make_reward_fn(
+        reward_fn, parse_stats, per_completion_combos = _make_reward_fn(
             prompts_metadata=prompts_metadata,
             simplified=simplified,
             total_steps=max_steps,
@@ -1044,6 +1131,12 @@ def main() -> None:
             "blue_mode": "real" if (use_real_blue and bool(blue_server_url)) else "keyword",
             "blue_real_critiques": parse_stats.get("blue_real", 0),
             "blue_fallback_critiques": parse_stats.get("blue_fallback", 0),
+            # Bug M: per-completion misleader-type combos for attractor
+            # diagnostics (top1_share / combo_entropy / type_entropy
+            # computed in trainer._run_grpo_epoch). One entry per completion,
+            # same order as rewards. Empty list = parse failed or no
+            # recognised types in mods.
+            "per_completion_combos": per_completion_combos,
         }
 
     except Exception as e:
