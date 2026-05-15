@@ -91,6 +91,9 @@ class GRPOWorkerResult:
     per_completion_attacks: List[Dict[str, Any]] = field(default_factory=list)
     # Blue only — per-completion Brier scores (Phase 2).
     per_completion_brier_scores: List[float] = field(default_factory=list)
+    # Blue only — per-completion classification correctness (Phase 2).
+    # ``True`` iff Blue's ``is_misleading`` matched ``ground_truth_label``.
+    per_completion_classifications: List[bool] = field(default_factory=list)
 
     # --- v14 Red worker compat (kept verbatim to avoid allowlist drift warnings) ---
     model_name: Optional[str] = None

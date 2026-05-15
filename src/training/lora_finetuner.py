@@ -999,7 +999,7 @@ class LoRAFineTuner:
                 json.dump(params, f, indent=2)
 
             # Worker script
-            script_path = Path(__file__).parent / "lora_subprocess_worker_grpo.py"
+            script_path = Path(__file__).parent / "lora_subprocess_worker_grpo_red.py"
             if not script_path.exists():
                 raise FileNotFoundError(
                     f"GRPO worker script not found: {script_path}"
@@ -1081,6 +1081,230 @@ class LoRAFineTuner:
             result["success"] = False
             result["error"] = str(e)
             # Rollback count so next epoch retries
+            self._finetune_count -= 1
+
+        finally:
+            self._cleanup_model()
+
+        self._history.append(result)
+        return result
+
+    def train_grpo_blue(
+        self,
+        prompts_with_metadata: List[Dict[str, Any]],
+        epoch: int,
+        grpo_config: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Execute Blue GRPO training via the v15 Phase 2 subprocess worker.
+
+        Mirror of :meth:`train_grpo` (Red) — same JSON-on-disk contract via
+        :class:`GRPOWorkerResult`.  Differences:
+
+        * Worker module: ``lora_subprocess_worker_grpo_blue``
+        * Param dict carries Blue-specific fields:
+            ``blue_base_model``, ``blue_grpo_reward_alpha``,
+            ``blue_grpo_reward_beta``, ``blue_grpo_temperature``,
+            ``blue_grpo_beta``, ``blue_grpo_max_completion_length``,
+            ``blue_grpo_group_size``, ``blue_grpo_learning_rate``,
+            ``blue_grpo_warmup_ratio``, ``blue_grpo_max_steps``
+        * ``prior_adapter_path`` is passed through verbatim from
+          ``grpo_config`` (the caller — trainer's outer loop — is
+          responsible for resolving it via ``_resolve_prior_adapter("blue")``).
+        * Output namespace: ``outputs/.../blue_grpo_v{N}_epoch{N-1}/`` — same
+          ``run_id`` shape as Red but ``blue_`` prefixed so the two never
+          collide on disk.
+
+        Args:
+            prompts_with_metadata: List of attack metadata dicts, one per
+                rendered Red attack.  Each dict must contain at least
+                ``attack_image_path`` (str) and ``ground_truth_label``
+                ("misleading" | "valid").  Schema documented in
+                ``lora_subprocess_worker_grpo_blue.py`` (master spec §7.2).
+            epoch: Current training epoch (used for run_id naming).
+            grpo_config: Optional dict with Blue-side hyperparameters.  Any
+                extra keys (e.g. ``prior_adapter_path``) are merged into
+                params verbatim — worker reads via ``params.get(...)`` with
+                its own defaults so unknown keys are harmless.
+
+        Returns:
+            Dict matching :meth:`train_grpo` shape — caller can pull
+            ``adapter_path``, ``training_loss``, ``train_runtime``,
+            ``reward_mean``, etc.  Round-tripped through
+            :class:`GRPOWorkerResult` so schema drift triggers a loguru
+            warning (no allowlist drop).
+        """
+        self._finetune_count += 1
+        run_id = f"blue_grpo_v{self._finetune_count}_epoch{epoch}"
+
+        logger.info(
+            f"=== Starting Blue GRPO Training #{self._finetune_count} "
+            f"at epoch {epoch} ({len(prompts_with_metadata)} prompts) ==="
+        )
+
+        result: Dict[str, Any] = {
+            "run_id": run_id,
+            "finetune_count": self._finetune_count,
+            "epoch": epoch,
+            "num_prompts": len(prompts_with_metadata),
+            "training_mode": "grpo_blue",
+        }
+
+        try:
+            grpo_cfg = grpo_config or {}
+
+            # Typed defaults first (mirror Red's pattern).  Caller can
+            # override via grpo_cfg keys; extra keys merged verbatim below.
+            params: Dict[str, Any] = {
+                "run_id": run_id,
+                # Blue model — separate field from Red's ``base_model`` to
+                # let a single LoRAFineTuner instance drive both agents
+                # without ambiguity.  Worker also accepts the legacy
+                # ``base_model`` key as a fallback if Blue field missing.
+                "blue_base_model": grpo_cfg.get(
+                    "blue_base_model",
+                    getattr(
+                        self.config, "blue_base_model",
+                        "unsloth/Qwen2.5-VL-7B-Instruct",
+                    ),
+                ),
+                "output_dir": str(self.config.output_dir),
+                "lora_r": self.config.lora_r,
+                "lora_alpha": self.config.lora_alpha,
+                "lora_dropout": self.config.lora_dropout,
+                "bf16": self.config.bf16,
+                "seed": 42,
+                "max_seq_length": self.config.max_seq_length,
+                "prompts_with_metadata": prompts_with_metadata,
+                # Blue-specific GRPO hyperparameters (typed defaults match
+                # master spec §6.2 + §7.2; can be overridden via grpo_cfg).
+                "blue_grpo_group_size": int(
+                    grpo_cfg.get("blue_grpo_group_size", 8)
+                ),
+                "blue_grpo_max_steps": int(
+                    grpo_cfg.get("blue_grpo_max_steps", 1)
+                ),
+                "blue_grpo_max_completion_length": int(
+                    grpo_cfg.get("blue_grpo_max_completion_length", 512)
+                ),
+                "blue_grpo_temperature": float(
+                    grpo_cfg.get("blue_grpo_temperature", 0.7)
+                ),
+                "blue_grpo_beta": float(grpo_cfg.get("blue_grpo_beta", 0.10)),
+                "blue_grpo_reward_alpha": float(
+                    grpo_cfg.get("blue_grpo_reward_alpha", 0.6)
+                ),
+                "blue_grpo_reward_beta": float(
+                    grpo_cfg.get("blue_grpo_reward_beta", 0.4)
+                ),
+                "blue_grpo_learning_rate": float(
+                    grpo_cfg.get("blue_grpo_learning_rate", 5e-5)
+                ),
+                "blue_grpo_warmup_ratio": float(
+                    grpo_cfg.get("blue_grpo_warmup_ratio", 0.0)
+                ),
+                "per_device_train_batch_size": int(
+                    grpo_cfg.get("per_device_train_batch_size", 1)
+                ),
+                "gradient_accumulation_steps": int(
+                    grpo_cfg.get("gradient_accumulation_steps", 1)
+                ),
+                "load_in_4bit": False,
+            }
+            # Merge any additional grpo_cfg fields not in the typed defaults
+            # (e.g. ``prior_adapter_path``).  Worker reads via
+            # ``params.get(...)`` with its own defaults — extra keys are
+            # harmless.  Matches Red's anti-allowlist-drop pattern.
+            for k, v in grpo_cfg.items():
+                if k not in params:
+                    params[k] = v
+
+            params_path = self.config.output_dir / run_id / "grpo_params.json"
+            result_path = self.config.output_dir / run_id / "grpo_result.json"
+            params_path.parent.mkdir(parents=True, exist_ok=True)
+
+            with open(params_path, "w") as f:
+                json.dump(params, f, indent=2)
+
+            script_path = (
+                Path(__file__).parent / "lora_subprocess_worker_grpo_blue.py"
+            )
+            if not script_path.exists():
+                raise FileNotFoundError(
+                    f"Blue GRPO worker script not found: {script_path}"
+                )
+
+            env = os.environ.copy()
+            env["CUDA_VISIBLE_DEVICES"] = self.config.training_device
+
+            logger.info(
+                f"Launching Blue GRPO worker on GPU "
+                f"{self.config.training_device} (worker: {script_path.name})"
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(script_path),
+                    str(params_path),
+                    str(result_path),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=7200,
+            )
+
+            if proc.stdout:
+                for line in proc.stdout.strip().split("\n"):
+                    logger.info(f"[blue-grpo-worker] {line}")
+            if proc.stderr:
+                for line in proc.stderr.strip().split("\n")[-20:]:
+                    logger.warning(f"[blue-grpo-worker:stderr] {line}")
+
+            if not result_path.exists():
+                raise RuntimeError(
+                    f"Blue GRPO worker exited with rc={proc.returncode} "
+                    f"but no result file. stderr: {proc.stderr[-500:]}"
+                )
+
+            with open(result_path) as f:
+                raw_sub_result = json.load(f)
+
+            # v15 Phase 1 invariant: route worker JSON through
+            # GRPOWorkerResult so unknown keys warn instead of being
+            # silently swallowed (master spec §4 trap 2).
+            from .grpo_result_schema import GRPOWorkerResult
+
+            sub_result_obj = GRPOWorkerResult.from_dict(raw_sub_result)
+            sub_result = sub_result_obj.to_dict()
+
+            if sub_result.get("success"):
+                # Verbatim merge — no allowlist drop.  Trainer-controlled
+                # fields (run_id, finetune_count, training_mode) are
+                # overlaid AFTER the merge so they win on collision.
+                result.update(sub_result)
+                result["run_id"] = run_id
+                result["finetune_count"] = self._finetune_count
+                result["epoch"] = epoch
+                result["training_mode"] = "grpo_blue"
+                result["adapter_name"] = (
+                    f"blue-agent-evolved-v{self._finetune_count}"
+                )
+                logger.info(
+                    f"=== Blue GRPO Training #{self._finetune_count} "
+                    f"completed (adapter: {result['adapter_path']}, "
+                    f"reward_mean={result.get('reward_mean', 0):.4f}) ==="
+                )
+            else:
+                raise RuntimeError(
+                    sub_result.get("error") or "Unknown Blue GRPO worker error"
+                )
+
+        except Exception as e:
+            logger.error(f"Blue GRPO training failed: {e}")
+            result["success"] = False
+            result["error"] = str(e)
+            # Rollback count so next epoch retries with the same run_id.
             self._finetune_count -= 1
 
         finally:

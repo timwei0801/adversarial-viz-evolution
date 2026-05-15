@@ -254,7 +254,7 @@ def test_5dim_reward_in_worker() -> None:
     """Worker 5-dim reward function returns correct values for known inputs."""
     # Import the worker module's reward helpers
     # The worker is a standalone script, but its reward functions are importable
-    from src.training.lora_subprocess_worker_grpo import (
+    from src.training.lora_subprocess_worker_grpo_red import (
         _compute_5dim_red_reward,
         _parse_completion_json,
         _infer_severity_from_text,
@@ -371,7 +371,7 @@ def test_validity_reward_whitelist_aware() -> None:
       half accepted         → 0.75
       all accepted          → 1.0
     """
-    from src.training.lora_subprocess_worker_grpo import (
+    from src.training.lora_subprocess_worker_grpo_red import (
         _compute_5dim_red_reward,
         _count_whitelist_accepted,
         _ALLOWED_FIELD_PATHS,
@@ -513,7 +513,7 @@ def test_combo_aggregation_from_worker() -> None:
 
 def test_worker_classify_completion_combo() -> None:
     """Bug M: worker's _classify_completion_combo maps mods → MisleaderType strings."""
-    from src.training.lora_subprocess_worker_grpo import _classify_completion_combo
+    from src.training.lora_subprocess_worker_grpo_red import _classify_completion_combo
 
     # Truncated-axis style mod — y_axis.min_value high should fire TRUNCATED_AXIS
     obj = {
@@ -543,7 +543,7 @@ def test_worker_classify_completion_combo() -> None:
 
 def test_grpo_simplified_reward_fallback() -> None:
     """grpo_simplified_reward=True uses 2-dim proxy (validity + severity keywords)."""
-    from src.training.lora_subprocess_worker_grpo import _compute_5dim_red_reward
+    from src.training.lora_subprocess_worker_grpo_red import _compute_5dim_red_reward
 
     valid_json = json.dumps({
         "config_modifications": [

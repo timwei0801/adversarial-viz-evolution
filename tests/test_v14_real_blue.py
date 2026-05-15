@@ -39,7 +39,7 @@ from src.training.blue_inference_server import (
     _run_critique,
     _parse_completion_json,
 )
-from src.training.lora_subprocess_worker_grpo import (
+from src.training.lora_subprocess_worker_grpo_red import (
     _request_real_blue_critique,
     _compute_5dim_red_reward,
     _make_reward_fn,

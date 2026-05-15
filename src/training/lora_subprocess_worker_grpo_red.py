@@ -39,7 +39,7 @@ Reward architecture (Option A — full reward in worker):
     Simplified reward (grpo_simplified_reward=True, fallback for OOM):
         Same 2-dim proxy as mini-pilot (validity + severity keywords × 0.5).
 
-Usage: python lora_subprocess_worker_grpo.py <params.json> <result.json>
+Usage: python lora_subprocess_worker_grpo_red.py <params.json> <result.json>
 
 Issue #v14: v14 GRPO training line
 """
@@ -53,7 +53,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure project root on sys.path so `from src.X import Y` resolves inside the
-# subprocess. Script lives at <root>/src/training/lora_subprocess_worker_grpo.py
+# subprocess. Script lives at <root>/src/training/lora_subprocess_worker_grpo_red.py
 # and is launched via subprocess.run([python, script_path, ...]) with no
 # explicit cwd — the subprocess's sys.path[0] is the script's directory, not
 # the project root.

@@ -287,7 +287,8 @@ class TrainerConfig:
     # down probability of attractor combos when they yield low advantage.
     #
     # Implementation notes:
-    # - GRPO path uses lora_subprocess_worker_grpo.py (HF generate rollout)
+    # - GRPO path uses lora_subprocess_worker_grpo_red.py (Red, HF generate rollout)
+    # - v15 dual-GRPO additionally uses lora_subprocess_worker_grpo_blue.py
     # - vLLM rollout not supported (smoke S4 FAIL, confirmed with Unsloth PEFT)
     # - Base model VL-3B (3B actor + 7B Blue critic fits 48GB single GPU)
     # - group_size=8 validated at 14.1 GB VRAM in mini-pilot (eb86757)
