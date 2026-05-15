@@ -1481,6 +1481,32 @@ class AdversarialTrainer:
                     else None
                 )
 
+                # Bug G fix: compute n_data_points and data_stats from sample_data
+                # so GRPO worker can reconstruct a user message byte-identical to
+                # the SFT v5 template. Both are needed by build_sft_aligned_user_message.
+                n_data_points = len(sample_data)
+                # ChartConfig.y_field is defined as Optional[str] = None in the
+                # dataclass — always present, direct access is safe.
+                y_field_local: Optional[str] = baseline_chart.y_field  # type: ignore[union-attr]
+                try:
+                    import pandas as _pd
+                    numeric_cols = sample_data.select_dtypes(include="number").columns.tolist()
+                    data_stats: Dict[str, Any] = {}
+                    for col in numeric_cols:
+                        data_stats[col] = {
+                            "min": round(float(sample_data[col].min()), 4),
+                            "max": round(float(sample_data[col].max()), 4),
+                            "mean": round(float(sample_data[col].mean()), 4),
+                            "std": round(float(sample_data[col].std()), 4),
+                        }
+                    # If y_field is known and present, keep only that column to
+                    # mirror the SFT v5 format (one-column stats block).
+                    if y_field_local and y_field_local in data_stats:
+                        data_stats = {y_field_local: data_stats[y_field_local]}
+                except Exception as _stats_err:
+                    logger.debug(f"[GRPO] data_stats computation failed: {_stats_err}")
+                    data_stats = {}
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -1498,6 +1524,10 @@ class AdversarialTrainer:
                     # can reconstruct + modify config, render image, run real Blue VLM.
                     "baseline_config_dict": baseline_config_dict,
                     "baseline_image_path": image_path,  # same PNG used for vision prompt
+                    # Bug G fix: SFT v5 user-message fields — needed by worker to
+                    # reconstruct chat-template prompt byte-identical to SFT training.
+                    "n_data_points": n_data_points,
+                    "data_stats": data_stats,
                 })
             except Exception as e:
                 logger.warning(f"[GRPO] Prompt building failed: {e}")

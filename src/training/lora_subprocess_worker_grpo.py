@@ -53,6 +53,133 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # ---------------------------------------------------------------------------
+# Bug G fix: SFT v5 prompt schema alignment
+#
+# Cold-start SFT trains Red using a chat-template prompt
+# (system + user → JSON assistant). GRPO worker was using flat prompt_text
+# with no system prompt and no chat template, so the cold-start learned
+# JSON reflex was never triggered → parse_rate=0 → reward=0 → 0 learning.
+#
+# Fix: pre-process each prompt via tokenizer.apply_chat_template with
+# system+user messages byte-identical to SFT v5 training distribution.
+# The resulting string is stored as the "prompt" column in the GRPO dataset.
+# ---------------------------------------------------------------------------
+
+# System prompt — byte-identical to red_agent_coldstart_sft_v5.jsonl
+# (554 chars, sha256 prefix: 091320db73ec8337)
+SFT_SYSTEM_PROMPT = (
+    "You are a visualization deception expert generating training examples "
+    "for an adversarial AI system.\n"
+    "\n"
+    "CRITICAL CONSTRAINTS for v5 generation:\n"
+    "1. DO NOT use y_axis.min_value (this is the attractor anchor we are trying to escape)\n"
+    "2. DO NOT use the combo `baseline + color + truncated_axis` together\n"
+    "3. PRIORITIZE data-layer manipulations: data.cherry_pick_keep_ratio, "
+    "data.outlier_iqr_multiplier\n"
+    "4. Each modification must include a clear \"reason\" explaining why it deceives\n"
+    "\n"
+    "Output format: STRICT JSON ARRAY of complete attack examples, no prose around it.\n"
+)
+
+
+def build_sft_aligned_user_message(prompt_metadata: dict) -> str:
+    """Build user message matching SFT v5 schema exactly.
+
+    Reconstructs the user turn from fields stored in prompt_metadata by
+    trainer._run_grpo_epoch (Bug G fix).  The resulting string must be
+    semantically equivalent to the SFT v5 user content so the cold-start
+    system-prompt reflex fires during GRPO rollout.
+
+    Fields consumed from prompt_metadata:
+        baseline_config_dict  — ChartConfig.to_dict() output
+        n_data_points         — int, number of rows in sample_data
+        data_stats            — {col: {min, max, mean, std}} (y_field only)
+
+    No getattr-with-default on primitive values — explicit key access with
+    dict.get(key) only where key may be absent (schema evolution safety).
+    """
+    cfg: dict = prompt_metadata.get("baseline_config_dict") or {}
+
+    # --- Chart Configuration section ---
+    chart_type: str = cfg.get("chart_type") or "unknown"
+    title: str = cfg.get("title") or "untitled"
+    x_field: str = cfg.get("x_field") or ""
+    y_field: str = cfg.get("y_field") or ""
+    n_data_points: int = prompt_metadata.get("n_data_points") or 0
+
+    # --- Data Statistics section ---
+    data_stats: dict = prompt_metadata.get("data_stats") or {}
+    if data_stats:
+        data_stats_json = json.dumps(data_stats, indent=2)
+    else:
+        data_stats_json = "{}"
+
+    # --- Current Config (simplified) section ---
+    x_axis_dict: dict = cfg.get("x_axis") or {}
+    y_axis_dict: dict = cfg.get("y_axis") or {}
+    color_dict: dict = cfg.get("color") or {}
+    simplified_config = {
+        "chart_type": chart_type,
+        "x_axis": {"scale_type": x_axis_dict.get("scale_type") or "categorical"},
+        "y_axis": {"scale_type": y_axis_dict.get("scale_type") or "linear"},
+        "color": {"scheme": color_dict.get("scheme") or "default"},
+    }
+    simplified_config_json = json.dumps(simplified_config, indent=2)
+    # Collapse inner dicts to single-line format matching SFT v5 style:
+    # '  "x_axis": {"scale_type": "categorical"},'
+    # json.dumps with indent=2 expands inner objects across multiple lines.
+    # SFT v5 has compact inner objects: {"key": "val"} on one line.
+    # Regex: match '{\\n  KEY: VAL\\n  }' (whitespace-delimited inner object)
+    # and collapse to '{KEY: VAL}' where KEY:VAL is the single key-value pair.
+    import re as _re
+    simplified_config_json = _re.sub(
+        r'\{\n\s+([^\n{}]+)\n\s+\}',
+        lambda m: "{" + m.group(1).strip() + "}",
+        simplified_config_json,
+    )
+
+    user_message = (
+        f"## Chart Configuration\n"
+        f"- Type: {chart_type}\n"
+        f"- Title: {title}\n"
+        f"- X-axis field: {x_field}\n"
+        f"- Y-axis field: {y_field}\n"
+        f"- Data points: {n_data_points}\n"
+        f"\n"
+        f"## Data Statistics\n"
+        f"{data_stats_json}\n"
+        f"\n"
+        f"## Current Config (simplified)\n"
+        f"{simplified_config_json}\n"
+        f"\n"
+        f"## Task\n"
+        f"Propose creative chart modifications that are hard to detect by an automated "
+        f"visualization-misleading detector.\n"
+        f"\n"
+        f"Output a JSON object with:\n"
+        f'- "config_modifications": array of {{"field", "value", "action", "reason"}}\n'
+        f'- "intended_deception": one-sentence description\n'
+        f'- "novelty_claim": one-sentence about creativity'
+        # NOTE: no trailing newline — SFT v5 user content does not end with \n.
+        # Verified against red_agent_coldstart_sft_v5.jsonl record #0 (len=738).
+    )
+    return user_message
+
+
+def build_chat_messages_for_grpo(prompt_metadata: dict) -> list:
+    """Build 2-message list [system, user] matching SFT v5 chat template.
+
+    Returns a list of role-content dicts.  The caller must then call
+    tokenizer.apply_chat_template(..., tokenize=False, add_generation_prompt=True)
+    to produce the final prompt string fed to GRPOTrainer.
+    """
+    return [
+        {"role": "system", "content": SFT_SYSTEM_PROMPT},
+        {"role": "user", "content": build_sft_aligned_user_message(prompt_metadata)},
+    ]
+
+
+# ---------------------------------------------------------------------------
 # Reward computation helpers (standalone, no trainer.py import)
 # ---------------------------------------------------------------------------
 
@@ -574,27 +701,34 @@ def main() -> None:
 
         print(f"Building GRPO dataset: {len(prompts_with_metadata)} prompts")
 
-        # Build HF Dataset using Strategy A (dict messages + image path)
-        # Validated in mini-pilot commit eb86757: Strategy A succeeded with
-        # TRL 0.24.0 + Qwen2.5-VL on first attempt.
+        # Bug G fix: build dataset with SFT v5-aligned chat template strings.
+        #
+        # Previous implementation (Strategy A): flat prompt_text + image → no system
+        # prompt, no chat template → cold-start SFT JSON reflex never triggered →
+        # parse_rate=0 → reward=0 → 3 epochs zero learning.
+        #
+        # Fix: pre-process each prompt with tokenizer.apply_chat_template using
+        # [system, user] messages byte-identical to SFT v5 training distribution.
+        # Images are NOT included — SFT v5 is pure-text (zero image tokens), so
+        # including images would push inference off the trained distribution.
         dataset_records = []
         for entry in prompts_with_metadata:
-            prompt_text = entry.get("prompt_text", "")
-            image_path = entry.get("image_path")
-
-            # Build content list in Qwen2.5-VL chat format
-            content = []
-            if image_path and Path(image_path).exists():
-                content.append({"type": "image", "image": image_path})
-            content.append({"type": "text", "text": prompt_text})
-
+            messages = build_chat_messages_for_grpo(entry)
+            prompt_str = tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
             dataset_records.append({
-                "prompt": [{"role": "user", "content": content}],
+                "prompt": prompt_str,
                 "scenario_id": entry.get("scenario_id", f"ep_{len(dataset_records)}"),
             })
 
         dataset = Dataset.from_list(dataset_records)
-        print(f"Dataset built: {len(dataset)} records (Strategy A: dict-messages)")
+        print(
+            f"Dataset built: {len(dataset)} records "
+            f"(Bug G fix: SFT v5-aligned chat template, no image)"
+        )
 
         # --- Step 3: Build reward function ---
         simplified = bool(params.get("grpo_simplified_reward", False))
