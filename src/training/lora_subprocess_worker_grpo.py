@@ -820,7 +820,11 @@ def main() -> None:
     with open(params_path) as f:
         params = json.load(f)
 
-    result: Dict[str, Any] = {"success": False}
+    # v15 Phase 1: import schema lazily so the worker module stays importable
+    # even when src.* isn't fully wired (e.g. py_compile-only smoke tests).
+    from src.training.grpo_result_schema import GRPOWorkerResult
+
+    result_obj: GRPOWorkerResult = GRPOWorkerResult(success=False)
 
     try:
         import torch
@@ -1140,59 +1144,63 @@ def main() -> None:
             if step_rewards_log else 0.0
         )
 
-        result = {
-            "success": True,
-            "adapter_path": str(adapter_path),
-            "train_runtime": elapsed,
-            "lora_delta": lora_delta,
-            "vram_peak_gb": vram_peak_gb,
-            "model_name": model_name_used,
-            "num_prompts": len(prompts_with_metadata),
-            "max_steps": max_steps,
-            "group_size": group_size,
-            "reward_mode": "simplified" if simplified else "full",
-            "reward_mean": round(reward_mean, 4),
-            "parse_success_rate": round(parse_success_rate, 4),
-            "parse_stats": parse_stats,
-            "step_rewards": step_rewards_log,
+        # v15 Phase 1: assemble via GRPOWorkerResult dataclass so the JSON
+        # round-trip is schema-checked (master spec §4 陷阱 2 — kills the
+        # historical allowlist-drop antipattern).
+        result_obj = GRPOWorkerResult(
+            success=True,
+            adapter_path=str(adapter_path),
+            train_runtime=elapsed,
+            lora_delta=lora_delta,
+            vram_peak_gb=vram_peak_gb,
+            model_name=model_name_used,
+            num_prompts=len(prompts_with_metadata),
+            max_steps=max_steps,
+            group_size=group_size,
+            reward_mode="simplified" if simplified else "full",
+            reward_mean=round(reward_mean, 4),
+            parse_success_rate=round(parse_success_rate, 4),
+            parse_stats=parse_stats,
+            step_rewards=step_rewards_log,
             # Metrics mirroring SFT worker result schema for trainer.py compat
-            "training_loss": float(getattr(train_result, "training_loss", 0.0)),
-            "grpo_beta": float(params.get("grpo_beta", 0.04)),
+            training_loss=float(getattr(train_result, "training_loss", 0.0)),
+            grpo_beta=float(params.get("grpo_beta", 0.04)),
             # v14 upgrade: real Blue critique stats
-            "blue_mode": "real" if (use_real_blue and bool(blue_server_url)) else "keyword",
-            "blue_real_critiques": parse_stats.get("blue_real", 0),
-            "blue_fallback_critiques": parse_stats.get("blue_fallback", 0),
+            blue_mode="real" if (use_real_blue and bool(blue_server_url)) else "keyword",
+            blue_real_critiques=parse_stats.get("blue_real", 0),
+            blue_fallback_critiques=parse_stats.get("blue_fallback", 0),
             # Bug M: per-completion misleader-type combos for attractor
             # diagnostics (top1_share / combo_entropy / type_entropy
             # computed in trainer._run_grpo_epoch). One entry per completion,
             # same order as rewards. Empty list = parse failed or no
             # recognised types in mods.
-            "per_completion_combos": per_completion_combos,
+            per_completion_combos=per_completion_combos,
             # Bug N: raw field-path strings per completion (1:1 with combos).
             # Used to audit NoveltyClassifier coverage and harvest unknown
             # fields for taxonomy expansion (see v14b dev-log).
-            "per_completion_fields": per_completion_fields,
-        }
+            per_completion_fields=per_completion_fields,
+        )
 
     except Exception as e:
         import traceback
 
-        result = {
-            "success": False,
-            "error": str(e),
-            "traceback": traceback.format_exc(),
-        }
+        result_obj = GRPOWorkerResult(
+            success=False,
+            error=str(e),
+            traceback=traceback.format_exc(),
+        )
         print(f"ERROR in GRPO worker: {e}", file=sys.stderr)
         traceback.print_exc(file=sys.stderr)
 
-    # Write result JSON
+    # Write result JSON via the dataclass — guarantees every declared field
+    # is on disk, so the trainer-side from_dict() round-trip is lossless.
     result_path.parent.mkdir(parents=True, exist_ok=True)
     with open(result_path, "w") as f:
-        json.dump(result, f, indent=2)
+        json.dump(result_obj.to_dict(), f, indent=2)
 
     print(f"Result written to {result_path}")
-    print(f"Success: {result['success']}")
-    sys.exit(0 if result["success"] else 1)
+    print(f"Success: {result_obj.success}")
+    sys.exit(0 if result_obj.success else 1)
 
 
 if __name__ == "__main__":

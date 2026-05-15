@@ -178,6 +178,22 @@ def create_trainer_config(
         epo_section.get("min_entropy_threshold", 0.0)
     )
 
+    # ---- v15 Phase 1: training_mode resolution ----
+    # Master spec §11.2 places ``training_mode`` at top level for v15 yamls.
+    # v14b yamls put it under ``reward:``. Support both with explicit
+    # precedence (top-level wins) — backward compat with all v14b yamls.
+    training_mode_top = config.get("training_mode")
+    training_mode_reward = reward.get("training_mode")
+    if training_mode_top is not None:
+        training_mode_val = str(training_mode_top)
+    elif training_mode_reward is not None:
+        training_mode_val = str(training_mode_reward)
+    else:
+        training_mode_val = "sft"
+
+    # ---- v15 Phase 1: adapter_swap block (optional) ----
+    adapter_swap_section = config.get("adapter_swap", {}) or {}
+
     output_base = output.get("base_dir", f"outputs/{experiment_name}")
 
     curriculum_config = CurriculumConfig(
@@ -368,8 +384,9 @@ def create_trainer_config(
         v12_attractor_softban_multiplier=float(
             reward.get("v12_attractor_softban_multiplier", 0.05)
         ),
-        # v14 GRPO mode (default "sft" for backward compat with all prior yamls)
-        training_mode=str(reward.get("training_mode", "sft")),
+        # v14 GRPO mode + v15 dual-GRPO mode. ``training_mode`` resolved
+        # above (top-level wins, falls back to reward.training_mode, then "sft").
+        training_mode=training_mode_val,
         grpo_group_size=int(reward.get("grpo_group_size", 8)),
         grpo_use_vllm=bool(reward.get("grpo_use_vllm", False)),
         grpo_max_completion_length=int(reward.get("grpo_max_completion_length", 256)),
@@ -380,6 +397,47 @@ def create_trainer_config(
         # v14 upgrade: real Blue HTTP callback fields
         grpo_use_real_blue=bool(reward.get("grpo_use_real_blue", True)),
         grpo_blue_server_timeout=float(reward.get("grpo_blue_server_timeout", 30.0)),
+        # ---- v15 dual-GRPO (Phase 1 scaffolding) ----
+        # Red GRPO mirrors of v14 fields. Default to the matching v14 grpo_*
+        # value when not explicitly set, so v14b yamls produce identical
+        # red_grpo_* fields and no drift.
+        red_grpo_group_size=int(
+            reward.get("red_grpo_group_size", reward.get("grpo_group_size", 8))
+        ),
+        red_grpo_temperature=float(
+            reward.get("red_grpo_temperature", reward.get("grpo_temperature", 1.0))
+        ),
+        red_grpo_beta=float(
+            reward.get("red_grpo_beta", reward.get("grpo_beta", 0.04))
+        ),
+        red_grpo_use_real_blue=bool(
+            reward.get("red_grpo_use_real_blue", reward.get("grpo_use_real_blue", True))
+        ),
+        # Blue GRPO (v15 new)
+        blue_grpo_group_size=int(reward.get("blue_grpo_group_size", 8)),
+        blue_grpo_temperature=float(reward.get("blue_grpo_temperature", 0.7)),
+        blue_grpo_beta=float(reward.get("blue_grpo_beta", 0.10)),
+        blue_grpo_max_completion_length=int(
+            reward.get("blue_grpo_max_completion_length", 512)
+        ),
+        blue_grpo_reward_alpha=float(reward.get("blue_grpo_reward_alpha", 0.6)),
+        blue_grpo_reward_beta=float(reward.get("blue_grpo_reward_beta", 0.4)),
+        # Fixed curriculum mix (v15 replaces dynamic threshold)
+        curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
+        fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),
+        fixed_mix_l2=float(curriculum.get("fixed_mix_l2", 0.50)),
+        fixed_mix_l3=float(curriculum.get("fixed_mix_l3", 0.20)),
+        # AdapterSwapManager (Phase 0 already in repo)
+        adapter_swap_max_retries=int(adapter_swap_section.get("max_retries", 2)),
+        adapter_swap_shutdown_timeout=float(
+            adapter_swap_section.get("shutdown_timeout_sec", 60.0)
+        ),
+        adapter_swap_startup_timeout=float(
+            adapter_swap_section.get("startup_timeout_sec", 120.0)
+        ),
+        adapter_swap_gpu_release_timeout=float(
+            adapter_swap_section.get("gpu_release_timeout_sec", 30.0)
+        ),
     )
 
     # Log EPO status

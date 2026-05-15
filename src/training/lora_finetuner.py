@@ -1045,18 +1045,24 @@ class LoRAFineTuner:
                 )
 
             with open(result_path) as f:
-                sub_result = json.load(f)
+                raw_sub_result = json.load(f)
+
+            # v15 Phase 1: route worker JSON through GRPOWorkerResult so
+            # unknown keys raise a loguru warning (kills the allowlist-drop
+            # antipattern — master spec §4 陷阱 2). The schema covers every
+            # field the v14b Red worker writes, so a clean v14b run produces
+            # zero warnings; only future schema drift fires.
+            from .grpo_result_schema import GRPOWorkerResult
+            sub_result_obj = GRPOWorkerResult.from_dict(raw_sub_result)
+            sub_result = sub_result_obj.to_dict()
 
             if sub_result.get("success"):
-                # Bug M follow-up (2026-05-15): the previous allowlist drop
-                # silently swallowed new worker fields — per_completion_combos
-                # (Bug M wiring) was written to grpo_result.json on disk but
-                # never reached the trainer's _run_grpo_epoch aggregator
-                # because it wasn't in this hardcoded list. Same anti-pattern
-                # that Bug F (real Blue wiring) hit on the prompts_metadata
-                # side. Copy verbatim now, then overlay the trainer-controlled
-                # fields, so every diagnostic field the worker writes is
-                # forwarded.
+                # Bug M follow-up (2026-05-15) + v15 Phase 1: copy verbatim
+                # via the schema-validated dict, then overlay trainer-controlled
+                # fields. Round-tripping through GRPOWorkerResult means every
+                # diagnostic field the worker writes is forwarded, *and*
+                # silently-added worker fields trigger a warning instead of
+                # being swallowed.
                 result.update(sub_result)
                 result["success"] = True
                 result["adapter_name"] = self.current_model_name
@@ -1067,7 +1073,7 @@ class LoRAFineTuner:
                 )
             else:
                 raise RuntimeError(
-                    sub_result.get("error", "Unknown GRPO worker error")
+                    sub_result.get("error") or "Unknown GRPO worker error"
                 )
 
         except Exception as e:

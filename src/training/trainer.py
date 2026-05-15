@@ -291,7 +291,7 @@ class TrainerConfig:
     # - vLLM rollout not supported (smoke S4 FAIL, confirmed with Unsloth PEFT)
     # - Base model VL-3B (3B actor + 7B Blue critic fits 48GB single GPU)
     # - group_size=8 validated at 14.1 GB VRAM in mini-pilot (eb86757)
-    training_mode: str = "sft"          # "sft" | "grpo"
+    training_mode: str = "sft"          # "sft" | "grpo" | "dual_grpo"
     grpo_group_size: int = 8            # num_generations per prompt
     grpo_use_vllm: bool = False         # always False (HF generate fallback)
     grpo_max_completion_length: int = 256  # Red JSON ~150-200 tokens
@@ -304,6 +304,36 @@ class TrainerConfig:
     grpo_use_real_blue: bool = True     # True = BlueInferenceServer (option B)
     grpo_blue_server_timeout: float = 30.0  # per-critique HTTP timeout (seconds)
     grpo_blue_server_max_concurrent: int = 8  # reserved for v14b parallel upgrade
+
+    # ---- v15 dual-GRPO co-evolution (Phase 1 scaffolding) ----
+    # Red GRPO mirrors of the v14 fields above (kept as separate names so v15
+    # outer loop can dispatch on agent without touching v14 grpo_* defaults
+    # used by SFT-path tests). Backward compat: when not set in yaml, the v15
+    # config-loader copies the v14 grpo_* defaults across.
+    red_grpo_group_size: int = 8
+    red_grpo_temperature: float = 1.0
+    red_grpo_beta: float = 0.04
+    red_grpo_use_real_blue: bool = True
+
+    # Blue GRPO (v15 new — Phase 2 will consume; Phase 1 only wires defaults)
+    blue_grpo_group_size: int = 8
+    blue_grpo_temperature: float = 0.7      # lower than Red (Blue conservative)
+    blue_grpo_beta: float = 0.10            # higher than Red (avoid collapse)
+    blue_grpo_max_completion_length: int = 512
+    blue_grpo_reward_alpha: float = 0.6     # Brier weight
+    blue_grpo_reward_beta: float = 0.4      # Binary weight
+
+    # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
+    curriculum_use_fixed_mix: bool = False
+    fixed_mix_l1: float = 0.30
+    fixed_mix_l2: float = 0.50
+    fixed_mix_l3: float = 0.20
+
+    # AdapterSwapManager (Phase 0 — already in repo; Phase 1 surfaces config)
+    adapter_swap_max_retries: int = 2
+    adapter_swap_shutdown_timeout: float = 60.0
+    adapter_swap_startup_timeout: float = 120.0
+    adapter_swap_gpu_release_timeout: float = 30.0
 
 
 @dataclass
@@ -872,6 +902,15 @@ class AdversarialTrainer:
         # call.  Read by _trigger_red_lora_finetune to compute per-chart-type
         # reward variance without changing the epoch loop return type.
         self._last_epoch_episode_results: List["EpisodeResult"] = []
+
+        # v15 dual-GRPO adapter chaining (Phase 1 scaffolding).
+        # Each agent gets its own "last successful adapter" pointer; the v15
+        # outer loop in Phase 3 (and the helper ``_resolve_prior_adapter``)
+        # consult these to propagate adapter chaining across epochs. Kept
+        # alongside the v14-only ``_grpo_last_adapter_path`` (Red singular)
+        # for full backward compatibility — v14 Red GRPO path is unchanged.
+        self._red_grpo_last_adapter_path: Optional[str] = None
+        self._blue_grpo_last_adapter_path: Optional[str] = None
 
         # Setup directories
         self._setup_directories()
@@ -2879,6 +2918,51 @@ class AdversarialTrainer:
 
         return "\n".join(parts)
 
+    # ----------------------------------------------------------------------
+    # v15 Phase 1 — adapter chaining helper (master spec §4 陷阱 1)
+    # ----------------------------------------------------------------------
+    def _resolve_prior_adapter(self, agent: str) -> Optional[str]:
+        """Single source of truth for v15 GRPO adapter chaining.
+
+        Resolution order (per agent, mirrors master spec §4):
+          1. self._{agent}_grpo_last_adapter_path  (set after each successful epoch)
+          2. self.{agent}_lora_finetuner.coldstart_adapter_path  (first epoch)
+          3. None  (fresh LoRA — pre-cold-start state)
+
+        Returns the on-disk path string if a checkpoint exists on disk, else
+        falls through to the next layer.  Returns ``None`` only when no layer
+        yields a path that ``Path.exists()`` confirms.
+
+        Args:
+            agent: Literal "red" or "blue".  Any other string raises
+                ``ValueError`` — protects against typo-induced silent failure.
+
+        v14 教訓: previous Red-only resolver used ``getattr`` with default
+        + ``Path(...).exists()`` directly — that worked but didn't generalise
+        to both agents.  This helper centralises the logic so Phase 3's
+        ``_run_dual_grpo_epoch`` can call it for both agents uniformly.
+        """
+        if agent == "red":
+            last = getattr(self, "_red_grpo_last_adapter_path", None)
+            finetuner = getattr(self, "red_lora_finetuner", None)
+        elif agent == "blue":
+            last = getattr(self, "_blue_grpo_last_adapter_path", None)
+            finetuner = getattr(self, "lora_finetuner", None)
+        else:
+            raise ValueError(
+                f"_resolve_prior_adapter: unknown agent {agent!r}; "
+                f"expected 'red' or 'blue'"
+            )
+
+        if last and Path(last).exists():
+            return str(last)
+
+        coldstart = getattr(finetuner, "coldstart_adapter_path", None) if finetuner else None
+        if coldstart and Path(coldstart).exists():
+            return str(coldstart)
+
+        return None
+
     def _trigger_lora_finetune(self, epoch: int) -> Dict[str, Any]:
         """
         Trigger LoRA fine-tuning and switch Blue Agent's model.
@@ -2935,10 +3019,28 @@ class AdversarialTrainer:
         Supports both OllamaClient (text_model swap) and VLLMClient
         (model field swap + adapter registration).
 
+        v15 Phase 1 (master spec §4 陷阱 3): short-circuit in GRPO modes.
+        ``_switch_red_agent_model`` got the same short-circuit in v14
+        (Bug E: vllm register_adapter 4-min hang when no vLLM server
+        is running). Without this Blue analogue, v15 dual-GRPO would
+        re-hit the same hang the first time Blue LoRA fine-tuning
+        triggers a Blue model swap.  ``dual_grpo`` is the new v15 mode;
+        ``grpo`` covers Phase 0 stress test paths that may also flow
+        through this helper.
+
         Args:
             new_model_name: New model/adapter name
             adapter_path: LoRA adapter path (vLLM only)
         """
+        if self.config.training_mode in ("grpo", "dual_grpo"):
+            logger.info(
+                f"[v15 dual-GRPO] Skipping Blue agent vLLM adapter switch "
+                f"(new_model={new_model_name}, adapter_path={adapter_path}). "
+                f"BlueServer adapter swap is handled by AdapterSwapManager "
+                f"(Phase 0)."
+            )
+            return
+
         from ..llm.ollama_client import OllamaClient
         from ..llm.vllm_client import VLLMClient
 
