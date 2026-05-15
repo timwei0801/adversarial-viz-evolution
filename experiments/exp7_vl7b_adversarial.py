@@ -661,6 +661,16 @@ def main():
         "--dry-run", action="store_true", help="Dry run with minimal settings"
     )
     parser.add_argument(
+        "--max-epochs",
+        type=int,
+        default=None,
+        help=(
+            "Override training.phase1_epochs in the loaded yaml. Useful "
+            "for sanity-run / pre-flight checks (e.g. --max-epochs 1 for "
+            "1-epoch dry-run). When omitted, yaml value is used as-is."
+        ),
+    )
+    parser.add_argument(
         "--no-wandb", action="store_true", help="Disable wandb logging"
     )
     parser.add_argument(
@@ -690,6 +700,21 @@ def main():
     config = load_config(args.config)
     if args.no_wandb:
         config.setdefault("logging", {})["use_wandb"] = False
+
+    # v15 Phase 7 pre-flight: allow CLI to override yaml phase1_epochs for
+    # sanity-run / 1-epoch dry-run without editing the config file.
+    if args.max_epochs is not None:
+        if args.max_epochs < 1:
+            raise ValueError(
+                f"--max-epochs must be >= 1, got {args.max_epochs}"
+            )
+        training_cfg = config.setdefault("training", {})
+        original_epochs = training_cfg.get("phase1_epochs", 100)
+        training_cfg["phase1_epochs"] = args.max_epochs
+        logger.info(
+            f"[--max-epochs] Overriding phase1_epochs: "
+            f"{original_epochs} -> {args.max_epochs}"
+        )
 
     _inject_vllm_env_settings(config)
 
