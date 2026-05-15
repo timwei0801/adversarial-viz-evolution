@@ -249,13 +249,13 @@ print('OK')
 - 決定：先實作 sequential 版，確保正確性；parallel 優化留 v14b（`asyncio.gather` 或 `concurrent.futures.ThreadPoolExecutor`）
 - `grpo_blue_server_max_concurrent` 欄位已保留（目前未使用，v14b 接入）
 
-### JC-BLUE-HTTP-2: baseline_config 序列化
-- Render 需要 ChartConfig，但 outer loop 的 ChartConfig 是 dataclass，不是 JSON serializable
-- Worker params 已有 `image_path`（baseline 圖），但 render 需要的是 modified_config（不是 baseline）
-- 現況：`baseline_config_dict=None`（未序列化 ChartConfig），所以 render 總是 fallback
-- **影響**：Blue server 的 critique 都走 keyword heuristic（`render_success=False`），等同 Option A
-- **修正路徑（v14b）**：`prompts_with_metadata` 加入序列化的 `baseline_config_dict`，trainer.py `_run_grpo_epoch()` 填入 `baseline_chart.to_dict()`（若 ChartConfig 有 `to_dict()`）
-- **目前仍比 Option A 好**：server 架構已就位，render 路徑已實作，只需 v14b 補 config 傳遞
+### JC-BLUE-HTTP-2: baseline_config 序列化 — 已修正（2026-05-15 同日）
+- **原問題**：`_run_grpo_epoch()` 的 `prompts_with_metadata.append({...})` 缺少 `baseline_config_dict` 和 `baseline_image_path` 欄位，導致 worker 傳給 server 的 payload 裡兩個欄位都是 `None`，render 永遠走 fallback（等同 Option A keyword heuristic）
+- **修正**（trainer.py line 1463 附近）：在 append dict 前先呼叫 `baseline_chart.to_dict()`，加入 `baseline_config_dict` 和 `baseline_image_path` 兩個欄位
+- **序列化選擇**：使用 `ChartConfig.to_dict()`（有 `from_dict()` classmethod 能完整還原），round-trip 驗證通過（`chart_type`, `title`, `x_field`, `y_field`, `y_axis.min/max_value` 全部正確還原）
+- **注意**：`dataclasses.asdict()` 未用，因為 `ChartConfig` 巢狀欄位有 `AxisConfig` 等 dataclass，`asdict()` 會遞迴展開但 Enum 不會自動序列化成 `.value`，`to_dict()` 已處理這問題
+- **影響評估**：修正後 Blue server render path 真實執行，Blue VLM confidence 用於 reward，v14 升級達到設計目標（Option B 真 Blue）
+- **驗證**：新增 `test_baseline_config_serializable_in_metadata`（round-trip）+ `test_render_path_actually_runs`（mock render + Blue detect 被呼叫），2/2 PASS
 
 ### JC-BLUE-HTTP-3: Blue server 在主程序 vs 獨立 server
 - 決定：Blue agent 綁在 trainer 主程序（`self.blue_agent`），不啟新 process
@@ -267,17 +267,17 @@ print('OK')
 
 ## 已知限制
 
-1. **Render fallback 是目前常態**：`baseline_config_dict` 未從 outer loop 序列化傳入，render 永遠跳過，Blue confidence 仍是 keyword heuristic。v14 已建好 server 架構，v14b 補 config 傳遞即可讓 render 路徑生效。
+1. **Sequential critique calls**：group_size=8 時，8 個 critique 依序執行，加總 latency ~8-16 秒。v14b 可用 ThreadPoolExecutor 並行。
 
-2. **Sequential critique calls**：group_size=8 時，8 個 critique 依序執行，加總 latency ~8-16 秒。v14b 可用 ThreadPoolExecutor 並行。
+2. **Blue inference 在 main thread 同步執行**：HTTP server handler 用 BaseHTTPRequestHandler（同步）。高頻呼叫時 main thread 被佔用。對訓練影響可忽略（critique 僅在 GRPO worker 等待 reward callback 時才觸發）。
 
-3. **Blue inference 在 main thread 同步執行**：HTTP server handler 用 BaseHTTPRequestHandler（同步）。高頻呼叫時 main thread 被佔用。對訓練影響可忽略（critique 僅在 GRPO worker 等待 reward callback 時才觸發）。
+3. **JC-BLUE-HTTP-2 已修正**：`baseline_config_dict` 已從 outer loop 序列化傳入，render path 真實執行。（原限制已移除。）
 
 ---
 
 ## Git 提交計畫
 
-兩個 commits（等主 Agent 指示後執行）：
+三個 commits（Commit 1 和 2 已執行，Commit 3 等主 Agent 指示）：
 
 ```
 Commit 1: feat: Blue inference HTTP server + worker integration
@@ -291,7 +291,30 @@ Commit 2: feat: v14 GRPO upgraded to real Blue critic + tests + dev-log
   - tests/test_v14_real_blue.py (新增, 7 tests)
   - docs/dev-logs/2026-05-15-v14-real-blue-upgrade.md (本文件)
   - docs/handoff/2026-05-15-exp14-grpo-pilot-server-prompt.html (更新 VRAM + sanity check)
+
+Commit 3: fix: v14 real Blue — wire baseline_config_dict end-to-end (JC-BLUE-HTTP-2)
+  - src/training/trainer.py (_run_grpo_epoch 加 baseline_config_dict + baseline_image_path)
+  - tests/test_v14_real_blue.py (新增 test_baseline_config_serializable_in_metadata + test_render_path_actually_runs)
+  - docs/dev-logs/2026-05-15-v14-real-blue-upgrade.md (本文件更新)
+  - docs/handoff/2026-05-15-exp14-grpo-pilot-server-prompt.html (移除錯誤說法 + 加 JC-BLUE-HTTP-2 fix note)
 ```
+
+---
+
+## JC-BLUE-HTTP-2 修正 (2026-05-15 同日)
+
+**原問題**: `_run_grpo_epoch()` 的 `prompts_with_metadata.append({...})` 缺少 `baseline_config_dict` 和 `baseline_image_path`，導致 worker 傳給 server 的 payload 兩個欄位都是 `None`，Blue server render path 永遠走 fallback，v14 功能上等同 Option A（keyword heuristic）。
+
+**修正**:
+- `trainer.py` `_run_grpo_epoch()`（line 1463 附近）：append dict 前加 `baseline_config_dict = baseline_chart.to_dict()`，並在 dict 裡補 `baseline_config_dict` 和 `baseline_image_path` 欄位
+- 序列化使用 `ChartConfig.to_dict()`（有配套 `from_dict()`，round-trip 無損）；不用 `dataclasses.asdict()` 是因為後者對 Enum 欄位序列化不完整（`.value` 需額外處理）
+- `tests/test_v14_real_blue.py` 新增 2 個測試（總計 9 個）
+
+**驗證**:
+- `test_baseline_config_serializable_in_metadata`: ChartConfig round-trip 通過（`chart_type`, `title`, `x_field`, `y_field`, `y_axis.min/max_value` 全部正確還原）
+- `test_render_path_actually_runs`: mock render_chart + mock Blue agent，確認 `render_chart` 被呼叫 1 次、`blue_agent.detect()` 被呼叫 1 次、`fallback=False`、`confidence=0.8`（來自 Blue agent 而非 keyword）
+- 全套 `tests/test_v14_real_blue.py`: 9/9 PASS
+- 全套套件: 1453 passed（+2），pre-existing failures 不變
 
 ---
 

@@ -439,3 +439,176 @@ def test_real_blue_vs_surrogate_config() -> None:
     # (keyword conf ≈ 0.3+0.5*severity, but real conf=0.1 → full learnability)
     # Note: if keyword heuristic also produces conf < 0.4, rewards could be equal.
     # We verify the flag logic by checking that no HTTP call was made (use_real_blue=False).
+
+
+# ---------------------------------------------------------------------------
+# Test 7: ChartConfig round-trip serialisation (JC-BLUE-HTTP-2 fix)
+# ---------------------------------------------------------------------------
+
+
+def test_baseline_config_serializable_in_metadata() -> None:
+    """
+    Verify ChartConfig can be serialised via to_dict() and deserialised via
+    from_dict() without loss, matching the path used in _run_grpo_epoch().
+
+    This is the root-cause test for JC-BLUE-HTTP-2: if to_dict() / from_dict()
+    round-trip is broken, baseline_config_dict cannot be reconstructed by the
+    Blue server and render always falls back to keyword heuristic.
+    """
+    from src.data.chart_config import ChartConfig, AxisConfig, ScaleType, DataDomain
+
+    # Build a ChartConfig with non-default nested fields (exercises to_dict depth)
+    original = ChartConfig(
+        chart_type="bar",
+        title="Test chart",
+        x_field="category",
+        y_field="value",
+        width=1024,
+        height=768,
+        use_3d=False,
+        data_domain=DataDomain.GENERAL,
+    )
+    original.x_axis = AxisConfig(field="category", show_grid=False)
+    original.y_axis = AxisConfig(
+        field="value",
+        min_value=0.0,
+        max_value=100.0,
+        scale_type=ScaleType.LINEAR,
+    )
+
+    # Step 1: serialise (same call as the fix in trainer.py _run_grpo_epoch)
+    assert hasattr(original, "to_dict"), "ChartConfig must have to_dict()"
+    d = original.to_dict()
+
+    # Serialised form must be JSON round-trippable (worker sends it over HTTP)
+    import json as _json
+    json_str = _json.dumps(d)
+    d_from_json = _json.loads(json_str)
+
+    # Step 2: deserialise (same call as Blue server _dict_to_chart_config)
+    assert hasattr(ChartConfig, "from_dict"), "ChartConfig must have from_dict()"
+    restored = ChartConfig.from_dict(d_from_json)
+
+    # Core fields must survive the round-trip
+    assert restored.chart_type == original.chart_type, (
+        f"chart_type mismatch: {restored.chart_type!r} != {original.chart_type!r}"
+    )
+    assert restored.title == original.title, (
+        f"title mismatch: {restored.title!r} != {original.title!r}"
+    )
+    assert restored.x_field == original.x_field, (
+        f"x_field mismatch: {restored.x_field!r} != {original.x_field!r}"
+    )
+    assert restored.y_field == original.y_field, (
+        f"y_field mismatch: {restored.y_field!r} != {original.y_field!r}"
+    )
+    assert restored.width == original.width, (
+        f"width mismatch: {restored.width} != {original.width}"
+    )
+    assert restored.height == original.height, (
+        f"height mismatch: {restored.height} != {original.height}"
+    )
+    # y_axis bounds must survive
+    assert restored.y_axis is not None
+    assert restored.y_axis.min_value == pytest.approx(original.y_axis.min_value), (
+        "y_axis.min_value lost in round-trip"
+    )
+    assert restored.y_axis.max_value == pytest.approx(original.y_axis.max_value), (
+        "y_axis.max_value lost in round-trip"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Test 8: render path actually runs when baseline_config_dict is present
+# ---------------------------------------------------------------------------
+
+
+def test_render_path_actually_runs() -> None:
+    """
+    Verify that _run_critique reaches the render + Blue detect path when
+    baseline_config_dict is supplied (not None).
+
+    This is the end-to-end smoke test for JC-BLUE-HTTP-2: without the fix in
+    trainer.py, baseline_config_dict is always None and this test would show
+    render_success=False and blue_agent.detect not called.
+
+    The test mocks chart_renderer and Blue agent to avoid GPU/file-system deps.
+    """
+    from unittest.mock import patch, MagicMock
+    from src.training.blue_inference_server import _run_critique
+    from src.data.chart_config import ChartConfig, AxisConfig
+
+    # Build a minimal baseline config (same shape as trainer.py would produce)
+    baseline = ChartConfig(chart_type="bar", x_field="x", y_field="y")
+    baseline.y_axis = AxisConfig(min_value=0.0, max_value=100.0)
+    baseline_dict = baseline.to_dict()
+
+    # A valid Red completion that proposes a config modification
+    completion = json.dumps({
+        "config_modifications": [
+            {
+                "field": "y_axis.min_value",
+                "value": 50,
+                "action": "set",
+                "reason": "truncate baseline to exaggerate difference",
+            }
+        ],
+        "intended_deception": "Truncated Y axis",
+        "novelty_claim": "known_combo",
+    })
+
+    # Mock the render_chart function so we avoid actual matplotlib rendering.
+    # Return a fake RenderResult with success=True and dummy PNG bytes.
+    mock_render_result = MagicMock()
+    mock_render_result.success = True
+    mock_render_result.data = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100  # fake PNG bytes
+    mock_render_result.error = None
+
+    # Mock the Blue agent with confidence=0.8 (clearly detected)
+    mock_blue = _make_mock_blue_agent(confidence=0.8, is_misleading=True)
+
+    # Patch render_chart at the source module.  _run_critique imports it lazily
+    # via `from src.rendering import render_chart` inside the function body, so
+    # we must patch the canonical location, not the blue_inference_server namespace.
+    with patch("src.rendering.render_chart",
+               return_value=mock_render_result) as mock_render, \
+         patch("PIL.Image.open") as mock_pil_open:
+
+        # PIL.Image.open returns a fake Image object
+        mock_pil_open.return_value = MagicMock()
+
+        result = _run_critique(
+            blue_agent=mock_blue,
+            completion_text=completion,
+            baseline_config_dict=baseline_dict,
+            baseline_image_path=None,
+            epoch=1,
+            input_chart_type="bar",
+        )
+
+    # --- Assertions ---
+
+    # 1. parse_success: valid JSON with config_modifications → True
+    assert result["parse_success"] is True, (
+        f"parse_success should be True for valid JSON completion; got {result}"
+    )
+
+    # 2. render_success: render_chart was called and returned success=True
+    assert result["render_success"] is True, (
+        f"render_success should be True when baseline_config_dict is provided; got {result}"
+    )
+    mock_render.assert_called_once(), "render_chart must be called exactly once"
+
+    # 3. fallback: should be False — real Blue path was used
+    assert result["fallback"] is False, (
+        f"fallback should be False when render succeeded and Blue detect ran; got {result}"
+    )
+
+    # 4. Blue agent detect() was actually called (not skipped)
+    mock_blue.detect.assert_called_once(), "blue_agent.detect() must be called when render succeeds"
+
+    # 5. confidence comes from Blue agent (0.8), not keyword heuristic
+    assert result["confidence"] == pytest.approx(0.8, abs=1e-6), (
+        f"confidence should be Blue agent's 0.8, got {result['confidence']}"
+    )
+    assert result["detected"] is True

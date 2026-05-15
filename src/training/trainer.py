@@ -1460,6 +1460,17 @@ class AdversarialTrainer:
                     epoch, self.config.phase1_epochs
                 )
 
+                # Serialise baseline_chart for Blue server render pipeline (JC-BLUE-HTTP-2 fix).
+                # ChartConfig.to_dict() produces a JSON-serialisable dict; ChartConfig.from_dict()
+                # can reconstruct it exactly, so round-trip is lossless.
+                # Without this, baseline_config_dict=None causes Blue server to always fall back
+                # to keyword heuristic, making v14 functionally identical to Option A (surrogate).
+                baseline_config_dict = (
+                    baseline_chart.to_dict()
+                    if hasattr(baseline_chart, "to_dict")
+                    else None
+                )
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -1473,6 +1484,10 @@ class AdversarialTrainer:
                     "detection_threshold": float(
                         getattr(self.config, "red_learnability_detection_threshold", 0.4)
                     ),
+                    # v14 real-Blue fix: pass baseline config to worker so Blue server
+                    # can reconstruct + modify config, render image, run real Blue VLM.
+                    "baseline_config_dict": baseline_config_dict,
+                    "baseline_image_path": image_path,  # same PNG used for vision prompt
                 })
             except Exception as e:
                 logger.warning(f"[GRPO] Prompt building failed: {e}")

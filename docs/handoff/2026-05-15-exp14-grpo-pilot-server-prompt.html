@@ -228,9 +228,18 @@ print('BlueInferenceServer: importable OK')
 print('OK: v14 wired — GRPO mode, group=8, VL-3B actor, Blue frozen, softban OFF, v11 inherited, real Blue HTTP ON')
 "</code></pre>
 
-<pre><code># Unit tests (8 v14 + 7 v14-real-blue)
+<pre><code># Unit tests (8 v14 + 9 v14-real-blue, JC-BLUE-HTTP-2 fix adds 2 new tests)
 $PY -m pytest tests/test_v14_grpo.py tests/test_v14_real_blue.py -v -q
-# Expected: 15 passed (8 + 7)</code></pre>
+# Expected: 17 passed (8 + 9)
+# test_baseline_config_serializable_in_metadata: ChartConfig round-trip pass
+# test_render_path_actually_runs: mock render → Blue detect called → fallback=False</code></pre>
+
+<div class="callout">
+  <p><strong>JC-BLUE-HTTP-2 修正驗證（real Blue 真實執行）：</strong> 在第一個 GRPO epoch 完成後，查看 trainer log 確認 Blue server 真的執行 render path（不是全 fallback）：</p>
+  <pre><code># 應出現 "[BlueServer] Blue detect: confidence=..." 而非全部 "[BlueServer] Render failed"
+# 亦可確認 blue_real_critiques &gt; 0 而 blue_fallback_critiques &lt; total_critiques
+grep "BlueServer.*Blue detect\|blue_real_critiques\|blue_fallback" logs/exp14_grpo_pilot/epoch_001.log | head -10</code></pre>
+</div>
 
 <div class="callout warn">
   <p><strong>重要：確認 warm-start weights 存在</strong></p>
@@ -521,8 +530,8 @@ else:
 </tr>
 <tr>
   <td>Blue server 全部 fallback（<code>blue_real_critiques: 0</code>）</td>
-  <td>render pipeline 失敗（無 baseline_config），每次呼叫都走 keyword heuristic</td>
-  <td>正常現象 — render 需要 baseline ChartConfig dict，若 GRPO outer loop 未序列化 config（<code>baseline_config_dict: None</code>），Blue critique 自動 fallback。可接受。</td>
+  <td>render pipeline 失敗（解析 JSON 錯誤，或 render_chart 拋例外）</td>
+  <td><strong>異常（JC-BLUE-HTTP-2 已修正）</strong> — v14 已補 <code>baseline_config_dict</code> 序列化（<code>baseline_chart.to_dict()</code>），render path 應正常執行。若仍全部 fallback，請確認：(1) completion JSON 格式正確（含 <code>config_modifications</code>），(2) Blue server log 無 render error，(3) 確認使用最新 commit（含 JC-BLUE-HTTP-2 fix）。</td>
 </tr>
 </tbody>
 </table>
