@@ -940,7 +940,10 @@ class LoRAFineTuner:
         try:
             grpo_cfg = grpo_config or {}
 
-            # Build subprocess params
+            # v14 Bug D+F fix (2026-05-15): previous allowlist silently dropped
+            # blue_server_url / grpo_use_real_blue / grpo_blue_server_timeout
+            # AND prior_adapter_path. Result: worker ran with random LoRA every
+            # epoch + keyword-heuristic Blue. Merge grpo_cfg directly instead.
             params: Dict[str, Any] = {
                 "run_id": run_id,
                 "base_model": self.config.base_model,
@@ -952,7 +955,7 @@ class LoRAFineTuner:
                 "seed": 42,
                 "max_seq_length": self.config.max_seq_length,
                 "prompts_with_metadata": prompts_with_metadata,
-                # GRPO-specific params (from grpo_config or defaults)
+                # GRPO-specific params (typed defaults, can be overridden by grpo_cfg)
                 "grpo_group_size": int(grpo_cfg.get("grpo_group_size", 8)),
                 "grpo_max_steps": int(grpo_cfg.get("grpo_max_steps", 1)),
                 "grpo_max_completion_length": int(
@@ -971,6 +974,12 @@ class LoRAFineTuner:
                 ),
                 "load_in_4bit": False,  # mini-pilot used bfloat16 (not 4bit)
             }
+            # Merge any additional grpo_cfg fields not in the typed defaults
+            # (e.g. blue_server_url, grpo_use_real_blue, grpo_blue_server_timeout,
+            # prior_adapter_path). Worker reads via params.get(...) with own defaults.
+            for k, v in grpo_cfg.items():
+                if k not in params:
+                    params[k] = v
 
             params_path = self.config.output_dir / run_id / "grpo_params.json"
             result_path = self.config.output_dir / run_id / "grpo_result.json"

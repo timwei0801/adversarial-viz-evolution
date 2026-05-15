@@ -1229,7 +1229,17 @@ class AdversarialTrainer:
                 callback("phase1_epoch", epoch, epoch_results)
 
             # Evaluation
-            if epoch % self.config.eval_frequency == 0 and validation_data is not None:
+            # v14 Bug E fix (2026-05-15): _evaluate_phase1 uses vLLM-backed
+            # Red FreeForm + Blue vision calls. In GRPO mode no vLLM is running
+            # (HF generate inside subprocess worker), so all eval calls fail with
+            # ConnectError. Skip per-epoch eval in GRPO mode — GRPO worker
+            # metrics (reward_mean, parse_rate, lora_delta) already serve as the
+            # per-epoch training signal.
+            if (
+                getattr(self.config, "training_mode", "sft") != "grpo"
+                and epoch % self.config.eval_frequency == 0
+                and validation_data is not None
+            ):
                 val_metrics = self._evaluate_phase1(validation_data)
                 logger.info(
                     f"Validation: Blue Accuracy={val_metrics['blue_accuracy']:.3f}"
@@ -1528,6 +1538,31 @@ class AdversarialTrainer:
                     blue_server_url = None
 
             try:
+                # v14 Bug D fix (2026-05-15): persist adapter across epochs.
+                # Without this each epoch worker spawned with random LoRA on
+                # raw VL-3B, ignoring cold-start AND prior GRPO progress.
+                # Resolution order:
+                #   1. self._grpo_last_adapter_path (set after each successful epoch)
+                #   2. cold-start adapter if it exists on disk (first epoch)
+                #   3. None (fresh LoRA — pre-cold-start state)
+                prior_adapter_path: Optional[str] = getattr(
+                    self, "_grpo_last_adapter_path", None
+                )
+                if prior_adapter_path is None:
+                    # Fall back to cold-start adapter (saved by coldstart_finetune)
+                    coldstart_candidate = (
+                        Path(self.red_lora_finetuner.config.output_dir)
+                        / f"{getattr(self.red_lora_finetuner.config, 'adapter_name', 'red-agent-evolved-grpo')}_lora_checkpoints_seed{getattr(self.config, 'seed', 42)}"
+                        / "coldstart_v1"
+                        / "lora_adapter"
+                    )
+                    if coldstart_candidate.exists():
+                        prior_adapter_path = str(coldstart_candidate)
+                        logger.info(
+                            f"[GRPO] Using cold-start adapter as starting point: "
+                            f"{prior_adapter_path}"
+                        )
+
                 grpo_config_for_worker = {
                     "grpo_group_size": getattr(self.config, "grpo_group_size", 8),
                     "grpo_max_steps": 1,  # 1 step per epoch in outer loop
@@ -1546,6 +1581,8 @@ class AdversarialTrainer:
                     "grpo_blue_server_timeout": float(
                         getattr(self.config, "grpo_blue_server_timeout", 30.0)
                     ),
+                    # v14 Bug D fix: load prior adapter so LoRA persists across epochs
+                    "prior_adapter_path": prior_adapter_path,
                 }
                 if blue_server_url is not None:
                     grpo_config_for_worker["blue_server_url"] = blue_server_url
@@ -1576,6 +1613,11 @@ class AdversarialTrainer:
             if grpo_result.get("success"):
                 adapter_path = grpo_result.get("adapter_path")
                 if adapter_path:
+                    # v14 Bug D fix: remember adapter for next epoch's
+                    # prior_adapter_path resolution. Note _switch_red_agent_model
+                    # below is a no-op in GRPO mode (short-circuit), but kept for
+                    # SFT-compatible flow shape.
+                    self._grpo_last_adapter_path = adapter_path
                     self._switch_red_agent_model(
                         self.red_lora_finetuner.current_model_name,
                         adapter_path=adapter_path,

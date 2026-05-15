@@ -504,28 +504,57 @@ def main() -> None:
         if model is None:
             raise RuntimeError(f"All model candidates failed: {model_candidates}")
 
-        # Inject LoRA — freeze vision encoder, train language layers only
-        # (Red Agent generates text JSON, not images, so vision layer training
-        # is not needed and saves ~30% VRAM)
+        # v14 Bug D fix (2026-05-15): if prior_adapter_path provided, load it
+        # instead of creating fresh random LoRA. This makes the cold-start
+        # adapter (epoch 0) and prior GRPO progress (epoch 1+) actually carry
+        # forward, enabling cumulative training. Without this each epoch worker
+        # started from raw VL-3B with random LoRA → zero learning.
+        prior_adapter_path = params.get("prior_adapter_path")
         lora_r = params.get("lora_r", 4)
         lora_alpha = params.get("lora_alpha", 8)
-        print(
-            f"Applying LoRA: r={lora_r}, alpha={lora_alpha}, "
-            f"vision_frozen=True (GRPO: text output only)"
-        )
-        model = FastVisionModel.get_peft_model(
-            model,
-            finetune_vision_layers=False,   # Red outputs JSON text, not images
-            finetune_language_layers=True,
-            finetune_attention_modules=True,
-            finetune_mlp_modules=True,
-            r=lora_r,
-            lora_alpha=lora_alpha,
-            lora_dropout=params.get("lora_dropout", 0.0),
-            bias="none",
-            random_state=params.get("seed", 42),
-            use_rslora=False,
-        )
+
+        if prior_adapter_path and os.path.isdir(prior_adapter_path):
+            # Load existing LoRA adapter onto base model
+            print(f"Loading prior LoRA adapter: {prior_adapter_path}")
+            try:
+                from peft import PeftModel
+                model = PeftModel.from_pretrained(
+                    model,
+                    prior_adapter_path,
+                    is_trainable=True,
+                )
+                print(
+                    f"  Prior adapter loaded (trainable=True). "
+                    f"Continuing GRPO from this point."
+                )
+            except Exception as load_err:
+                print(
+                    f"  WARNING: Failed to load prior adapter ({load_err!r}), "
+                    f"falling back to fresh LoRA."
+                )
+                prior_adapter_path = None  # fall through to fresh-LoRA branch
+
+        if not (prior_adapter_path and os.path.isdir(prior_adapter_path)):
+            # Inject fresh LoRA — freeze vision encoder, train language layers only
+            # (Red Agent generates text JSON, not images, so vision layer training
+            # is not needed and saves ~30% VRAM)
+            print(
+                f"Applying fresh LoRA: r={lora_r}, alpha={lora_alpha}, "
+                f"vision_frozen=True (GRPO: text output only)"
+            )
+            model = FastVisionModel.get_peft_model(
+                model,
+                finetune_vision_layers=False,   # Red outputs JSON text
+                finetune_language_layers=True,
+                finetune_attention_modules=True,
+                finetune_mlp_modules=True,
+                r=lora_r,
+                lora_alpha=lora_alpha,
+                lora_dropout=params.get("lora_dropout", 0.0),
+                bias="none",
+                random_state=params.get("seed", 42),
+                use_rslora=False,
+            )
 
         trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
         total_params = sum(p.numel() for p in model.parameters())
