@@ -3031,10 +3031,25 @@ class AdversarialTrainer:
 
         Issue #49: Supports both OllamaClient and VLLMClient.
 
+        v14: short-circuit in GRPO mode. _run_grpo_epoch (trainer.py:1411-1418)
+        does not invoke Red agent generate — rollout happens inside the GRPO
+        subprocess worker via HF generate. The main-process Red agent and
+        its vLLM adapter are dead code in GRPO path. Calling vllm register_adapter
+        when no vLLM server is running causes 300s timeout (Bug found 2026-05-15
+        server pre-flight: cold-start adapter switch failed after 4min training).
+
         Args:
             new_model_name: New model/adapter name
             adapter_path: LoRA adapter path (vLLM only)
         """
+        if getattr(self.config, "training_mode", "sft") == "grpo":
+            logger.info(
+                f"[v14 GRPO] Skipping Red agent vLLM adapter switch "
+                f"(new_model={new_model_name}, adapter_path={adapter_path}). "
+                f"GRPO rollout uses HF generate inside worker subprocess."
+            )
+            return
+
         from ..llm.ollama_client import OllamaClient
         from ..llm.vllm_client import VLLMClient
 
