@@ -319,6 +319,28 @@ def _get_novelty_classifier():
         return None
 
 
+def _extract_completion_fields(obj: Optional[Dict[str, Any]]) -> List[str]:
+    """Return the raw field-path strings from a parsed Red completion.
+
+    Bug N (2026-05-15): paired with _classify_completion_combo so that
+    coverage gaps in _FIELD_TYPE_SIGNATURES can be audited post-hoc.
+    Returns [] when obj is not a dict, has no config_modifications list,
+    or none of the entries carry a usable 'field' string.
+    """
+    if not isinstance(obj, dict):
+        return []
+    mods_raw = obj.get("config_modifications")
+    if not isinstance(mods_raw, list) or not mods_raw:
+        return []
+    fields: List[str] = []
+    for m in mods_raw:
+        if isinstance(m, dict):
+            f = m.get("field")
+            if isinstance(f, str) and f:
+                fields.append(f)
+    return fields
+
+
 def _classify_completion_combo(obj: Optional[Dict[str, Any]]) -> List[str]:
     """Map a parsed Red completion to a sorted list of MisleaderType string values.
 
@@ -719,6 +741,10 @@ def _make_reward_fn(
     # reward callback, so trainer aggregation across the epoch is just a
     # Counter over these entries.
     per_completion_combos: List[List[str]] = []
+    # Bug N (2026-05-15): per-completion raw field names (list of str) for
+    # NoveltyClassifier coverage auditing. Same 1:1 alignment as
+    # per_completion_combos. Empty list = parse failed / no field path strings.
+    per_completion_fields: List[List[str]] = []
     # Effective real-Blue mode: only enabled when URL is provided AND flag is on
     _use_real_blue = use_real_blue and bool(blue_server_url)
 
@@ -771,10 +797,15 @@ def _make_reward_fn(
             # list length matches the reward list length 1:1.
             per_completion_combos.append(_classify_completion_combo(obj))
 
+            # Bug N: raw field names (uncategorised) for coverage auditing.
+            # Lets post-hoc analysis map unknown fields → MisleaderType when
+            # _FIELD_TYPE_SIGNATURES is expanded.
+            per_completion_fields.append(_extract_completion_fields(obj))
+
         step_counter[0] += 1
         return rewards
 
-    return reward_fn, parse_stats, per_completion_combos
+    return reward_fn, parse_stats, per_completion_combos, per_completion_fields
 
 
 # ---------------------------------------------------------------------------
@@ -957,7 +988,7 @@ def main() -> None:
             params.get("grpo_blue_server_timeout", 30.0)
         )
 
-        reward_fn, parse_stats, per_completion_combos = _make_reward_fn(
+        reward_fn, parse_stats, per_completion_combos, per_completion_fields = _make_reward_fn(
             prompts_metadata=prompts_metadata,
             simplified=simplified,
             total_steps=max_steps,
@@ -1137,6 +1168,10 @@ def main() -> None:
             # same order as rewards. Empty list = parse failed or no
             # recognised types in mods.
             "per_completion_combos": per_completion_combos,
+            # Bug N: raw field-path strings per completion (1:1 with combos).
+            # Used to audit NoveltyClassifier coverage and harvest unknown
+            # fields for taxonomy expansion (see v14b dev-log).
+            "per_completion_fields": per_completion_fields,
         }
 
     except Exception as e:

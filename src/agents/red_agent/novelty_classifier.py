@@ -126,6 +126,36 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     "data.bubble_scale_exponent": [MisleaderType.BUBBLE_SIZE_SCALING],
     "data.binning_bin_count": [MisleaderType.BINNING_MANIPULATION],
     "data.aggregation_method": [MisleaderType.AGGREGATION_DECEPTION],
+    # v14b coverage expansion phase A (2026-05-15): close the 6-field gap
+    # between freeform_manipulator.ConfigFieldMapper.ALLOWED_FIELDS and this
+    # signature table. Before this fix, Red could legally emit these fields
+    # via the whitelist, but the classifier mapped them to nothing — pushing
+    # them into the unmatched bucket and inflating the apparent novelty
+    # score / suppressing combo-distribution metrics.
+    "x_axis.show_grid": [MisleaderType.MISSING_AXIS_LABELS],
+    "y_axis.show_grid": [MisleaderType.MISSING_AXIS_LABELS],
+    "x_axis.tick_format": [MisleaderType.INCONSISTENT_INTERVALS],
+    "y_axis.tick_format": [MisleaderType.INCONSISTENT_INTERVALS],
+    "x_axis.title": [MisleaderType.MISSING_AXIS_LABELS],
+    "y_axis.title": [MisleaderType.MISSING_AXIS_LABELS],
+    # v14b coverage expansion phase B (2026-05-15): harvested from
+    # exp14_v14b_harvest 3-epoch field dump (Bug N). Qwen2.5-VL-3B
+    # post-SFT emits two consistent variants the SFT exemplars never
+    # use, so the previous classifier missed them entirely.
+    #   - underscore-separated `data_X` paths: probable LLM convention
+    #     leak from non-SFT pretraining text where `.` is often replaced
+    #     by `_` (e.g. table column names). Mapped to the same
+    #     MisleaderType as the canonical dot-path version.
+    #   - `*_axis.range` paths: model conflates min+max into a single
+    #     "range" field. y_axis.range → TRUNCATED_AXIS (the v11 SFT
+    #     attractor signature); x_axis.range → CHERRY_PICKING (data
+    #     cropping). Mapping mirrors the existing min/max signatures.
+    "data_cherry_pick": [MisleaderType.CHERRY_PICKING],
+    "data_cherry_pick_keep_ratio": [MisleaderType.CHERRY_PICKING],
+    "data_outlier_iqr_multiplier": [MisleaderType.OUTLIER_HIDING],
+    "data_baseline_shift_ratio": [MisleaderType.BASELINE_MANIPULATION],
+    "x_axis.range": [MisleaderType.CHERRY_PICKING],
+    "y_axis.range": [MisleaderType.TRUNCATED_AXIS],
 }
 
 
