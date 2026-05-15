@@ -130,6 +130,11 @@ class LoRAFineTuner:
         self._model = None
         self._tokenizer = None
 
+        # v14 Bug D root-cause fix (2026-05-15): persist cold-start adapter path
+        # for GRPO outer loop to read (avoids path reconstruction-by-convention).
+        # None until coldstart_finetune() succeeds.
+        self.coldstart_adapter_path: Optional[str] = None
+
         # Track fine-tuning history
         self._history: List[Dict[str, Any]] = []
 
@@ -345,6 +350,10 @@ class LoRAFineTuner:
                 result["adapter_path"] = sub_result["adapter_path"]
                 result["adapter_name"] = self.current_model_name
                 result["success"] = True
+                # v14 Bug D root-cause fix (2026-05-15): persist cold-start
+                # adapter path on instance so GRPO outer loop reads ground truth
+                # instead of reconstructing-by-convention with wrong getattr defaults.
+                self.coldstart_adapter_path = sub_result["adapter_path"]
                 logger.info(
                     f"=== Cold-start completed: {self.current_model_name} ==="
                 )

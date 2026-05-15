@@ -1538,29 +1538,37 @@ class AdversarialTrainer:
                     blue_server_url = None
 
             try:
-                # v14 Bug D fix (2026-05-15): persist adapter across epochs.
-                # Without this each epoch worker spawned with random LoRA on
-                # raw VL-3B, ignoring cold-start AND prior GRPO progress.
+                # v14 Bug D root-cause fix (2026-05-15, 2nd attempt):
+                # First attempt reconstructed the cold-start path by convention
+                # using getattr defaults that masked a non-existent attribute
+                # (`adapter_name`) and produced double-nested wrong paths. Three
+                # epochs ran with reward_mean=0 / parse_rate=0 / lora_delta=0
+                # because the cold-start fallback path .exists() returned False.
+                #
+                # Fix: read ground-truth `coldstart_adapter_path` directly from
+                # the finetuner instance (set by coldstart_finetune on success).
+                # No path construction, no convention, no getattr defaults.
                 # Resolution order:
                 #   1. self._grpo_last_adapter_path (set after each successful epoch)
-                #   2. cold-start adapter if it exists on disk (first epoch)
+                #   2. self.red_lora_finetuner.coldstart_adapter_path (first epoch)
                 #   3. None (fresh LoRA — pre-cold-start state)
                 prior_adapter_path: Optional[str] = getattr(
                     self, "_grpo_last_adapter_path", None
                 )
                 if prior_adapter_path is None:
-                    # Fall back to cold-start adapter (saved by coldstart_finetune)
-                    coldstart_candidate = (
-                        Path(self.red_lora_finetuner.config.output_dir)
-                        / f"{getattr(self.red_lora_finetuner.config, 'adapter_name', 'red-agent-evolved-grpo')}_lora_checkpoints_seed{getattr(self.config, 'seed', 42)}"
-                        / "coldstart_v1"
-                        / "lora_adapter"
+                    cs_path = getattr(
+                        self.red_lora_finetuner, "coldstart_adapter_path", None
                     )
-                    if coldstart_candidate.exists():
-                        prior_adapter_path = str(coldstart_candidate)
+                    if cs_path and Path(cs_path).exists():
+                        prior_adapter_path = str(cs_path)
                         logger.info(
                             f"[GRPO] Using cold-start adapter as starting point: "
                             f"{prior_adapter_path}"
+                        )
+                    elif cs_path:
+                        logger.warning(
+                            f"[GRPO] coldstart_adapter_path set but path missing: "
+                            f"{cs_path} — starting fresh LoRA"
                         )
 
                 grpo_config_for_worker = {
