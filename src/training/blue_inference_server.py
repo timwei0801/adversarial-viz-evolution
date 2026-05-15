@@ -280,9 +280,12 @@ def _run_critique(
             else:
                 # Bug J diagnostic (2026-05-15): promoted to INFO so the
                 # render-failure reason surfaces in pilot logs.
+                # Bug K fix: RenderResult attribute is `error_message`, not
+                # `error` — old getattr always returned the default 'unknown'
+                # and hid the real failure.
                 logger.info(
                     f"[BlueServer] Render failed: "
-                    f"{getattr(render_result, 'error', 'unknown')}"
+                    f"{getattr(render_result, 'error_message', 'unknown')}"
                 )
         except Exception as exc:
             logger.info(f"[BlueServer] Render pipeline error: {exc}")
@@ -365,18 +368,51 @@ def _dict_to_chart_config(d: Dict[str, Any]) -> Any:
 
 
 def _build_minimal_data(config: Any, chart_type: str) -> "Any":
-    """Build minimal synthetic DataFrame suitable for rendering config."""
+    """Build minimal synthetic DataFrame whose columns match config.x_field /
+    config.y_field so render_chart can do data[config.x_field] lookups.
+
+    Bug K fix (2026-05-15): old version named columns after
+    config.x_axis.label / config.y_axis.label, which are typically None →
+    columns were "x"/"y", but render_chart does data[config.x_field] (e.g.
+    "vendor") → KeyError → render fail → BlueServer fallback for every
+    parsed Red completion. Now we name the columns after the field paths
+    the renderer actually uses, and pick numeric vs categorical x by
+    chart_type so common shapes render successfully.
+    """
     import pandas as pd
     import numpy as np
 
     n = 10
     rng = np.random.default_rng(seed=42)
-    x_col = getattr(getattr(config, "x_axis", None), "label", None) or "x"
-    y_col = getattr(getattr(config, "y_axis", None), "label", None) or "y"
-    return pd.DataFrame({
-        x_col: [f"A{i}" for i in range(n)],
-        y_col: rng.uniform(10, 100, n),
-    })
+
+    x_col = getattr(config, "x_field", None) or "x"
+    y_col = getattr(config, "y_field", None) or "y"
+
+    # Chart families that need a numeric x axis (continuous data)
+    numeric_x_charts = {"scatter", "bubble", "line", "area", "histogram"}
+    if chart_type in numeric_x_charts:
+        x_values: Any = rng.uniform(0, 100, n)
+    else:
+        x_values = [f"A{i}" for i in range(n)]
+
+    df_columns: Dict[str, Any] = {}
+    # Build in insertion order; if x_col == y_col (degenerate), keep y_col only
+    if x_col != y_col:
+        df_columns[x_col] = x_values
+    df_columns[y_col] = rng.uniform(10, 100, n)
+
+    # Optional categorical fields some chart types need
+    color_field = getattr(config, "color_field", None)
+    if color_field and color_field not in df_columns:
+        df_columns[color_field] = [f"G{i % 3}" for i in range(n)]
+    size_field = getattr(config, "size_field", None)
+    if size_field and size_field not in df_columns:
+        df_columns[size_field] = rng.uniform(5, 50, n)
+    label_field = getattr(config, "label_field", None)
+    if label_field and label_field not in df_columns:
+        df_columns[label_field] = [f"L{i}" for i in range(n)]
+
+    return pd.DataFrame(df_columns)
 
 
 # ---------------------------------------------------------------------------
