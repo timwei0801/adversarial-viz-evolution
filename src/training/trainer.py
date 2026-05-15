@@ -33,6 +33,7 @@ from .curriculum import (
     AdaptiveCurriculumScheduler,
     CurriculumConfig,
     CurriculumScheduler,
+    FixedMixCurriculum,
     LevelTransition,
 )
 from .attack_reference_pool import AttackReferencePool
@@ -864,6 +865,32 @@ class AdversarialTrainer:
             self.curriculum = AdaptiveCurriculumScheduler(self.config.curriculum_config)
         else:
             self.curriculum = CurriculumScheduler(self.config.curriculum_config)
+
+        # v15 Phase 6 — fixed-mix curriculum (master spec §2.Q3 + §11).
+        # Construct only when explicitly requested via ``curriculum_use_fixed_mix``.
+        # Dynamic curriculum (``self.curriculum`` above) is left untouched so
+        # v14b and prior code paths see no behaviour change.  The seed is
+        # derived from ``self.config.seed`` so per-seed reproducibility holds.
+        self._fixed_mix_curriculum: Optional[FixedMixCurriculum] = None
+        if self.config.curriculum_use_fixed_mix:
+            mix_rng = (
+                np.random.RandomState(self.config.seed)
+                if self.config.seed is not None
+                else np.random.RandomState()
+            )
+            self._fixed_mix_curriculum = FixedMixCurriculum(
+                self.config.fixed_mix_l1,
+                self.config.fixed_mix_l2,
+                self.config.fixed_mix_l3,
+                rng=mix_rng,
+            )
+            logger.info(
+                f"[v15] FixedMixCurriculum enabled: "
+                f"L1={self.config.fixed_mix_l1:.2f} / "
+                f"L2={self.config.fixed_mix_l2:.2f} / "
+                f"L3={self.config.fixed_mix_l3:.2f}"
+            )
+
         self.reward_calculator = RewardCalculator(self.config.reward_config)
 
         # Training state
@@ -3490,37 +3517,53 @@ class AdversarialTrainer:
 
         Reuses the v14b prompt-building logic from ``_run_grpo_epoch`` for
         backward parity (so v15 metric distributions remain directly
-        comparable to v14b).  In dual-GRPO mode the curriculum is fixed
-        L1/L2/L3 mix; ``curriculum_level`` is passed as None so the
-        existing v14b call gets the mix-aware target severity.
+        comparable to v14b).
 
-        Phase 3 keeps this thin — the heavy lifting still lives in the
-        v14b code path's helpers (``_build_grpo_red_prompt``,
-        ``_create_baseline_chart``, etc.).  Phase 6 will refactor the
-        prompt building to honour ``fixed_mix_l*`` directly.
+        Phase 6: replaces the Phase 3 ``curriculum_level=2`` placeholder
+        with proper per-prompt fixed-mix sampling when
+        ``curriculum_use_fixed_mix=True``.  Each prompt's
+        ``curriculum_level`` is drawn IID from ``FixedMixCurriculum`` and
+        the target severity is derived from that level (so a single epoch
+        contains a deterministic mix of L1/L2/L3 prompts rather than a
+        single uniform target).  When fixed-mix is OFF this reproduces
+        Phase 3 behaviour (one global level for all prompts).
         """
-        # Use curriculum level 2 as default target when fixed-mix curriculum is
-        # enabled (matches master spec §3.1 — disable dynamic, use L2 mix).
-        # When fixed-mix is OFF, fall back to whatever the curriculum scheduler
-        # would have produced (v14b behaviour).
-        if self.config.curriculum_use_fixed_mix:
-            target_curr_level = 2
+        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
+
+        # Resolve per-prompt curriculum levels.  Two paths:
+        #   * fixed-mix ON  : sample n_prompts IID via FixedMixCurriculum
+        #   * fixed-mix OFF : take dynamic curriculum's current level for all
+        if (
+            self.config.curriculum_use_fixed_mix
+            and self._fixed_mix_curriculum is not None
+        ):
+            levels: List[Optional[int]] = list(
+                self._fixed_mix_curriculum.sample_levels(n=n_prompts)
+            )
         else:
-            target_curr_level = (
+            dynamic_level = (
                 self.curriculum.current_level
                 if self.config.use_curriculum
                 else None
             )
+            levels = [dynamic_level] * n_prompts
+
+        # Pre-compute target_severity per level so the inner loop is O(1)
+        # rather than calling get_target_severity n_prompts times.
+        severity_cache: Dict[Optional[int], float] = {}
+        for lvl in levels:
+            if lvl not in severity_cache:
+                severity_cache[lvl] = self.curriculum.get_target_severity(lvl)
 
         # We reuse `_run_grpo_epoch`'s prompt-building logic but inline the
         # part we need — we don't want to actually run the Red GRPO worker
         # twice.  The prompt builder is robust enough that we can call the
         # private helpers directly.
-        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
-        target_severity = self.curriculum.get_target_severity(target_curr_level)
         prompts_with_metadata: List[Dict[str, Any]] = []
 
-        for _ in range(n_prompts):
+        for prompt_idx in range(n_prompts):
+            prompt_level = levels[prompt_idx]
+            target_severity = severity_cache[prompt_level]
             try:
                 sample_data = dataset.sample(min(100, len(dataset)))
                 baseline_chart = self._create_baseline_chart(sample_data)
@@ -3606,6 +3649,9 @@ class AdversarialTrainer:
                     "baseline_image_path": image_path,
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    # Phase 6: per-prompt curriculum level (None when dynamic
+                    # curriculum is off and use_curriculum=False).
+                    "curriculum_level": prompt_level,
                 })
             except Exception as e:
                 logger.warning(f"[v15] dual-grpo prompt build failed: {e}")
@@ -3929,6 +3975,20 @@ class AdversarialTrainer:
         # reward_mean > 0.5 → high-quality attacks (JC-GRPO-2).
         red_win_proxy = max(0.0, red_reward_mean - 0.3) * 2.0
 
+        # v15 Phase 6 — diagnostic: empirical curriculum-level distribution
+        # over the prompts actually used in this epoch (fixed-mix mode).
+        # When fixed-mix is OFF every prompt has the same level so the dist
+        # collapses to a single 1.0; we still emit it so the metric is
+        # present for downstream parsing (master spec §11 DoD).
+        red_prompt_levels = [
+            p.get("curriculum_level") for p in red_prompts
+            if p.get("curriculum_level") is not None
+        ]
+        if red_prompt_levels:
+            level_dist = FixedMixCurriculum.level_distribution(red_prompt_levels)
+        else:
+            level_dist = {1: 0.0, 2: 0.0, 3: 0.0}
+
         metrics.update({
             # SFT-compat aliases the _train_phase1 wandb / log block reads.
             "red_win_rate": red_win_proxy,
@@ -3989,6 +4049,10 @@ class AdversarialTrainer:
             "blue_error": blue_error,
             "blue_server_needs_recovery": swap_failure_recovery_needed,
             "consecutive_dual_grpo_failures": self._consecutive_dual_grpo_failures,
+            # Phase 6 — fixed-mix curriculum diagnostics.
+            "red_curriculum_l1_pct": float(level_dist[1]),
+            "red_curriculum_l2_pct": float(level_dist[2]),
+            "red_curriculum_l3_pct": float(level_dist[3]),
         })
 
         logger.info(

@@ -18,6 +18,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+import numpy as np
 from loguru import logger
 
 from ..data.misleader_types import (
@@ -813,3 +814,131 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
             }
 
         return summary
+
+
+# ---------------------------------------------------------------------------
+# v15 Phase 6 — Fixed-Mix Curriculum (master spec §2.Q3 + §11)
+# ---------------------------------------------------------------------------
+
+
+class FixedMixCurriculum:
+    """Stateless fixed-mix curriculum (master spec §2.Q3).
+
+    In v14b's dynamic curriculum, advancement was gated on Red win rate.
+    Under v15 dual-GRPO, Blue is being trained concurrently and suppresses
+    Red's win rate, so the dynamic threshold never fires and the curriculum
+    stays stuck at L1.  The fixed-mix curriculum side-steps that by drawing
+    each prompt's difficulty IID from a fixed Categorical(p_l1, p_l2, p_l3)
+    distribution, producing a well-defined training distribution that does
+    not depend on the evolving win-rate signal.
+
+    The class is intentionally stateless across epochs:
+      * No history of past samples is kept.
+      * Each ``sample_levels`` call is a fresh IID draw.
+      * Diagnostics (``level_distribution``) operate on caller-supplied lists.
+
+    The trainer chooses between dynamic and fixed-mix at construction time
+    via ``TrainerConfig.curriculum_use_fixed_mix``.  Dynamic mode is left
+    untouched (this class does NOT replace ``CurriculumScheduler``).
+    """
+
+    def __init__(
+        self,
+        mix_l1: float,
+        mix_l2: float,
+        mix_l3: float,
+        *,
+        rng: Optional[np.random.RandomState] = None,
+    ):
+        """Construct a fixed-mix curriculum.
+
+        Args:
+            mix_l1: Probability of drawing L1 (easy).  Must be in [0, 1].
+            mix_l2: Probability of drawing L2 (medium).  Must be in [0, 1].
+            mix_l3: Probability of drawing L3 (hard).  Must be in [0, 1].
+            rng: Optional seeded RandomState for deterministic sampling.
+                When ``None`` a fresh module-level RandomState is created
+                so default usage is non-deterministic (matches numpy default).
+
+        Raises:
+            ValueError: if any weight is negative or NaN, or if the three
+                weights do not sum to 1.0 within 1e-6 tolerance.
+        """
+        for name, val in (("mix_l1", mix_l1), ("mix_l2", mix_l2), ("mix_l3", mix_l3)):
+            if not np.isfinite(val):
+                raise ValueError(
+                    f"FixedMixCurriculum: {name}={val!r} is not a finite number"
+                )
+            if val < 0.0:
+                raise ValueError(
+                    f"FixedMixCurriculum: {name}={val} is negative; "
+                    f"weights must be in [0, 1]"
+                )
+
+        total = float(mix_l1) + float(mix_l2) + float(mix_l3)
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(
+                f"FixedMixCurriculum: mix weights must sum to 1.0 "
+                f"(within 1e-6 tolerance); got "
+                f"mix_l1={mix_l1}, mix_l2={mix_l2}, mix_l3={mix_l3}, "
+                f"sum={total}"
+            )
+
+        self.mix_l1 = float(mix_l1)
+        self.mix_l2 = float(mix_l2)
+        self.mix_l3 = float(mix_l3)
+        # Cache the (levels, probs) pair so np.random.choice has identical
+        # inputs every call — important for the reproducibility test.
+        self._levels = np.array([1, 2, 3], dtype=np.int64)
+        self._probs = np.array(
+            [self.mix_l1, self.mix_l2, self.mix_l3], dtype=np.float64
+        )
+        # Normalise away tiny floating-point residue so np.random.choice
+        # does not raise on a sum like 1.0 + 1e-17.
+        self._probs = self._probs / self._probs.sum()
+        self._rng = rng if rng is not None else np.random.RandomState()
+
+        logger.debug(
+            f"FixedMixCurriculum initialised: "
+            f"L1={self.mix_l1:.3f}, L2={self.mix_l2:.3f}, L3={self.mix_l3:.3f}"
+        )
+
+    def sample_levels(self, n: int) -> List[int]:
+        """Sample ``n`` curriculum levels IID from the fixed mix.
+
+        Args:
+            n: Number of samples to draw.  Must be >= 0.
+
+        Returns:
+            A list of length ``n`` containing values from {1, 2, 3}.
+            With a seeded ``rng`` the output is fully deterministic.
+
+        Raises:
+            ValueError: if ``n`` is negative.
+        """
+        if n < 0:
+            raise ValueError(
+                f"FixedMixCurriculum.sample_levels: n={n} must be non-negative"
+            )
+        if n == 0:
+            return []
+        samples = self._rng.choice(self._levels, size=n, p=self._probs)
+        return [int(x) for x in samples]
+
+    @staticmethod
+    def level_distribution(samples: List[int]) -> Dict[int, float]:
+        """Compute empirical proportions of L1/L2/L3 in a sample list.
+
+        Returns a dict with keys 1, 2, 3 always present (zero for absent
+        levels) so downstream metrics don't need to handle missing keys.
+        Unknown levels in ``samples`` are silently ignored — this matches
+        the contract that callers only ever pass output of ``sample_levels``.
+        """
+        if not samples:
+            return {1: 0.0, 2: 0.0, 3: 0.0}
+        n = len(samples)
+        counts = {1: 0, 2: 0, 3: 0}
+        for lvl in samples:
+            if lvl in counts:
+                counts[lvl] += 1
+        return {k: v / n for k, v in counts.items()}
