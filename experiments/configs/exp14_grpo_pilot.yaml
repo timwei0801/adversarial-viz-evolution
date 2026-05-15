@@ -205,7 +205,13 @@ reward:
   training_mode: grpo
   grpo_group_size: 8
   grpo_use_vllm: false         # HF generate (vLLM FAIL confirmed)
-  grpo_max_completion_length: 256
+  # Bug L fix (2026-05-15): 256 truncated almost every Red completion
+  # (pilot v5-v8 stats: mean_length 242-249, clipped_ratio 0.75-0.875,
+  # parse_rate 0.0-0.125). SFT v5 assistant exemplars are ~1186 chars
+  # (~300-400 tokens) so Red can't close the JSON within 256.
+  # Bumping to 512 → activation memory ~20 GB (mini-pilot @256 was 14.1 GB,
+  # well within GPU 1's 48 GB budget).
+  grpo_max_completion_length: 512
   grpo_temperature: 1.0
   grpo_beta: 0.04              # KL coefficient
   grpo_simplified_reward: false   # full 5-dim reward (false = full)

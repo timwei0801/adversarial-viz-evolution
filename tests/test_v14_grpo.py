@@ -73,7 +73,7 @@ def test_grpo_config_load() -> None:
     )
     assert reward.get("grpo_group_size") == 8, "grpo_group_size should be 8"
     assert reward.get("grpo_use_vllm") is False, "grpo_use_vllm should be false"
-    assert reward.get("grpo_max_completion_length") == 256
+    assert reward.get("grpo_max_completion_length") == 512  # Bug L (was 256)
     assert reward.get("grpo_temperature") == pytest.approx(1.0)
     assert reward.get("grpo_beta") == pytest.approx(0.04)
     assert reward.get("grpo_simplified_reward") is False, (
@@ -121,7 +121,7 @@ def test_grpo_config_load() -> None:
     assert tc.training_mode == "grpo"
     assert tc.grpo_group_size == 8
     assert tc.grpo_use_vllm is False
-    assert tc.grpo_max_completion_length == 256
+    assert tc.grpo_max_completion_length == 512  # Bug L (was 256)
     assert tc.grpo_beta == pytest.approx(0.04)
     assert tc.grpo_simplified_reward is False
     assert tc.phase1_epochs == 10
