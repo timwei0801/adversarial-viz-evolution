@@ -698,6 +698,139 @@ def _compute_5dim_red_reward(
     return max(0.0, min(1.0, total))
 
 
+# ---------------------------------------------------------------------------
+# v15 Phase 3 — per-completion attack rendering for Blue training pipeline
+# ---------------------------------------------------------------------------
+
+
+def _render_completion_attack(
+    completion_obj: Optional[Dict[str, Any]],
+    prompt_metadata: Dict[str, Any],
+    output_dir: Path,
+    completion_id: str,
+) -> Optional[str]:
+    """Render the chart implied by ``completion_obj`` modifications to disk.
+
+    v15 Phase 3 needs Red's rendered attacks as Blue training data
+    (``per_completion_attacks`` field).  This mirrors the BlueServer
+    render pipeline (which already exists in-process) but writes the PNG
+    to ``output_dir`` so the next-step Blue worker can read it from
+    disk.  No HTTP round-trip.
+
+    Returns the absolute path of the saved PNG on success, ``None`` on
+    any failure (parse fail, missing baseline config, render fail, IO
+    error).  ``None`` is meaningful — the dual-GRPO loop's
+    ``_build_blue_training_data`` filters out entries without an image
+    path so Blue never trains on phantom attacks.
+    """
+    if not isinstance(completion_obj, dict):
+        return None
+    mods_raw = completion_obj.get("config_modifications")
+    if not isinstance(mods_raw, list):
+        return None
+
+    baseline_config_dict = prompt_metadata.get("baseline_config_dict")
+    if not isinstance(baseline_config_dict, dict) or not baseline_config_dict:
+        return None
+
+    try:
+        # Lazy import — the worker module must stay importable even when the
+        # rendering subsystem is missing (CI w/o matplotlib).
+        from src.data.chart_config import ChartConfig
+        from src.agents.red_agent.freeform_manipulator import (
+            ConfigFieldMapper,
+            ConfigModification,
+        )
+        from src.rendering import render_chart
+
+        if hasattr(ChartConfig, "from_dict"):
+            baseline_config = ChartConfig.from_dict(baseline_config_dict)
+        else:
+            baseline_config = ChartConfig(
+                chart_type=baseline_config_dict.get("chart_type", "bar")
+            )
+
+        mods = []
+        for m in mods_raw:
+            if isinstance(m, dict) and m.get("field"):
+                mods.append(
+                    ConfigModification(
+                        field=str(m.get("field", "")),
+                        value=m.get("value"),
+                        action=str(m.get("action", "set")),
+                        reason=str(m.get("reason", "")),
+                    )
+                )
+
+        if not mods:
+            return None
+
+        modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
+            baseline_config, mods
+        )
+
+        # Build minimal synthetic data — same approach as BlueServer's
+        # _build_minimal_data. We re-implement inline so this module
+        # stays decoupled from blue_inference_server.
+        import pandas as pd
+        import numpy as np
+
+        n = 10
+        rng = np.random.default_rng(seed=42)
+        x_field = getattr(modified_config, "x_field", None) or "x"
+        y_field = getattr(modified_config, "y_field", None) or "y"
+        chart_type = getattr(modified_config, "chart_type", "bar")
+        if chart_type in ("scatter", "line", "area"):
+            x_vals = rng.uniform(0, 10, size=n)
+        else:
+            x_vals = [f"cat_{i}" for i in range(n)]
+        y_vals = rng.uniform(1, 100, size=n)
+        data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
+
+        render_result = render_chart(data=data, config=modified_config, dpi=96)
+        if not (render_result.success and render_result.data):
+            return None
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        out_path = output_dir / f"{completion_id}.png"
+        with open(out_path, "wb") as f:
+            f.write(render_result.data)
+        return str(out_path)
+
+    except Exception as exc:
+        # Best-effort: never crash the reward callback over rendering
+        print(f"[v15 Phase 3] attack render failed for {completion_id}: {exc}")
+        return None
+
+
+def _extract_completion_severity(
+    completion_obj: Optional[Dict[str, Any]],
+    fallback_text: str,
+) -> float:
+    """Pull severity from JSON if present, else infer from text keywords.
+
+    Mirrors the severity extraction logic in ``_compute_5dim_red_reward``
+    but exposed as a small standalone so the attack record can carry the
+    same value the reward function used.
+    """
+    if isinstance(completion_obj, dict):
+        sev = completion_obj.get("severity")
+        if isinstance(sev, (int, float)):
+            return max(0.0, min(1.0, float(sev)))
+        mods = completion_obj.get("config_modifications")
+        if isinstance(mods, list):
+            max_sev = 0.0
+            for m in mods:
+                if isinstance(m, dict):
+                    s = m.get("severity")
+                    if isinstance(s, (int, float)):
+                        max_sev = max(max_sev, float(s))
+            if max_sev > 0:
+                return max(0.0, min(1.0, max_sev))
+    # Fall back to keyword inference.
+    return _infer_severity_from_text(fallback_text)
+
+
 def _make_reward_fn(
     prompts_metadata: List[Dict[str, Any]],
     simplified: bool,
@@ -705,6 +838,8 @@ def _make_reward_fn(
     blue_server_url: Optional[str] = None,
     use_real_blue: bool = True,
     blue_server_timeout: float = 30.0,
+    attacks_output_dir: Optional[Path] = None,
+    epoch: int = 0,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -745,6 +880,11 @@ def _make_reward_fn(
     # NoveltyClassifier coverage auditing. Same 1:1 alignment as
     # per_completion_combos. Empty list = parse failed / no field path strings.
     per_completion_fields: List[List[str]] = []
+    # v15 Phase 3: per-completion attack records (rendered image path +
+    # ground-truth strategy combo + severity).  Each entry is a dict; the
+    # list is 1:1 with rewards/combos.  Empty image_path == None means
+    # the trainer's _build_blue_training_data will skip the entry.
+    per_completion_attacks: List[Dict[str, Any]] = []
     # Effective real-Blue mode: only enabled when URL is provided AND flag is on
     _use_real_blue = use_real_blue and bool(blue_server_url)
 
@@ -802,10 +942,44 @@ def _make_reward_fn(
             # _FIELD_TYPE_SIGNATURES is expanded.
             per_completion_fields.append(_extract_completion_fields(obj))
 
+            # v15 Phase 3: render the attack to disk + record metadata so the
+            # next-step Blue worker can train on Red's actual outputs.  Save
+            # path is None on failure → trainer filters those out before
+            # building Blue training data.
+            completion_id = (
+                f"ep{epoch}_g{meta_idx}_c{step_counter[0]}_{i}"
+            )
+            rendered_image_path: Optional[str] = None
+            if attacks_output_dir is not None:
+                rendered_image_path = _render_completion_attack(
+                    completion_obj=obj,
+                    prompt_metadata=meta,
+                    output_dir=attacks_output_dir,
+                    completion_id=completion_id,
+                )
+            attack_severity = _extract_completion_severity(obj, text)
+            attack_combo = per_completion_combos[-1]
+            per_completion_attacks.append({
+                "completion_id": completion_id,
+                "rendered_image_path": rendered_image_path,
+                "strategy_combo": list(attack_combo),
+                "severity": float(attack_severity),
+                "completion_text": text[:2000],  # truncate for JSON sanity
+                "scenario_id": meta.get(
+                    "scenario_id", f"ep{epoch}_unknown_{i}"
+                ),
+            })
+
         step_counter[0] += 1
         return rewards
 
-    return reward_fn, parse_stats, per_completion_combos, per_completion_fields
+    return (
+        reward_fn,
+        parse_stats,
+        per_completion_combos,
+        per_completion_fields,
+        per_completion_attacks,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -992,13 +1166,30 @@ def main() -> None:
             params.get("grpo_blue_server_timeout", 30.0)
         )
 
-        reward_fn, parse_stats, per_completion_combos, per_completion_fields = _make_reward_fn(
+        # v15 Phase 3: per-completion attack renders go alongside the run
+        # output dir so the next-step Blue worker can find them by path.
+        # Mirror trainer-side ``output_dir / run_id`` layout used by GRPOConfig
+        # below so the attacks live in a stable, post-hoc-locatable subdir.
+        attacks_output_dir = (
+            Path(params["output_dir"]) / params["run_id"] / "rendered_attacks"
+        )
+        epoch_for_attacks = int(params.get("epoch", 0))
+
+        (
+            reward_fn,
+            parse_stats,
+            per_completion_combos,
+            per_completion_fields,
+            per_completion_attacks,
+        ) = _make_reward_fn(
             prompts_metadata=prompts_metadata,
             simplified=simplified,
             total_steps=max_steps,
             blue_server_url=blue_server_url,
             use_real_blue=use_real_blue,
             blue_server_timeout=blue_server_timeout,
+            attacks_output_dir=attacks_output_dir,
+            epoch=epoch_for_attacks,
         )
         mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
         real_blue_active = use_real_blue and bool(blue_server_url)
@@ -1179,6 +1370,10 @@ def main() -> None:
             # Used to audit NoveltyClassifier coverage and harvest unknown
             # fields for taxonomy expansion (see v14b dev-log).
             per_completion_fields=per_completion_fields,
+            # v15 Phase 3: rendered attacks for Blue training pipeline.
+            # Each entry: {completion_id, rendered_image_path, strategy_combo,
+            # severity, completion_text}. 1:1 with per_completion_combos.
+            per_completion_attacks=per_completion_attacks,
         )
 
     except Exception as e:

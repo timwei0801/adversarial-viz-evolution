@@ -913,6 +913,33 @@ class AdversarialTrainer:
         self._red_grpo_last_adapter_path: Optional[str] = None
         self._blue_grpo_last_adapter_path: Optional[str] = None
 
+        # v15 Phase 3 dual-GRPO components — lazily wired so non-dual_grpo
+        # modes (sft, grpo) stay at zero cost.  When ``training_mode ==
+        # "dual_grpo"`` we set up:
+        #   * ``self.adapter_swap_manager``  — owns BlueServer hot-swap
+        #   * ``self.blue_lora_finetuner``   — mirror of red_lora_finetuner
+        # AdapterSwapManager construction is deferred until the first dual
+        # epoch's ``_run_dual_grpo_epoch`` call (so init() never touches
+        # BlueInferenceServer / VLM), but ``blue_lora_finetuner`` is built
+        # eagerly because LoRAFineTuner construction is cheap (no model load).
+        self.adapter_swap_manager: Optional[Any] = None
+        self.blue_lora_finetuner: Optional[LoRAFineTuner] = None
+        if (
+            getattr(self.config, "training_mode", "sft") == "dual_grpo"
+            and self.config.enable_lora_finetune
+            and self.config.lora_config is not None
+        ):
+            # Reuse the same LoRAConfig as the SFT Blue finetuner but track
+            # separately on a v15-only attribute so v14b paths see no
+            # behaviour change.  The Blue GRPO worker reads ``base_model``
+            # via the bridge's ``blue_base_model`` kw — that field lives on
+            # the LoRA config already.
+            self.blue_lora_finetuner = LoRAFineTuner(self.config.lora_config)
+            logger.info(
+                "[v15] Blue LoRA fine-tuner initialised for dual_grpo "
+                "(separate from v14b Blue SFT lora_finetuner)"
+            )
+
         # Setup directories
         self._setup_directories()
 
@@ -1136,9 +1163,15 @@ class AdversarialTrainer:
             else:
                 curr_level = None
 
-            # v14: dispatch to SFT or GRPO epoch runner
+            # v14/v15: dispatch to SFT (v14), Red-only GRPO (v14b), or
+            # sequential dual-GRPO (v15 Phase 3).  Each mode owns a
+            # dedicated epoch-runner — keeping them on separate methods
+            # avoids the 200-line patch warned about in master spec §3.2
+            # finding 1.
             training_mode = getattr(self.config, "training_mode", "sft")
-            if training_mode == "grpo":
+            if training_mode == "dual_grpo":
+                epoch_results = self._run_dual_grpo_epoch(dataset, epoch)
+            elif training_mode == "grpo":
                 epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
             else:
                 epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
@@ -2948,7 +2981,14 @@ class AdversarialTrainer:
             finetuner = getattr(self, "red_lora_finetuner", None)
         elif agent == "blue":
             last = getattr(self, "_blue_grpo_last_adapter_path", None)
-            finetuner = getattr(self, "lora_finetuner", None)
+            # v15 Phase 3: Blue GRPO finetuner takes precedence over the v14b
+            # SFT lora_finetuner (which doesn't track Blue cold-start in
+            # dual_grpo mode). Falls back to the SFT instance to preserve
+            # v14b behaviour when dual_grpo isn't in play.
+            finetuner = (
+                getattr(self, "blue_lora_finetuner", None)
+                or getattr(self, "lora_finetuner", None)
+            )
         else:
             raise ValueError(
                 f"_resolve_prior_adapter: unknown agent {agent!r}; "
@@ -2963,6 +3003,564 @@ class AdversarialTrainer:
             return str(coldstart)
 
         return None
+
+    # ----------------------------------------------------------------------
+    # v15 Phase 3 — sequential dual-GRPO outer loop
+    # ----------------------------------------------------------------------
+
+    def _ensure_adapter_swap_manager(self) -> Any:
+        """Lazily build :class:`AdapterSwapManager` on first dual-GRPO epoch.
+
+        Construction is deferred so non-dual_grpo modes pay zero cost and
+        unit tests that exercise the v14b ``_run_grpo_epoch`` path never
+        accidentally start a BlueServer.  The factory closure pins
+        ``self.blue_agent`` so the manager can spawn a fresh
+        ``BlueInferenceServer`` per adapter swap without the trainer
+        having to know which port / which Blue weights are loaded.
+
+        Returns the manager (also stashed on ``self.adapter_swap_manager``).
+        """
+        if self.adapter_swap_manager is not None:
+            return self.adapter_swap_manager
+
+        from .adapter_swap_manager import AdapterSwapManager
+        from .blue_inference_server import BlueInferenceServer
+
+        blue_agent_ref = self.blue_agent
+
+        def _factory(*, adapter_path: Optional[str] = None) -> Any:
+            # NB: BlueInferenceServer's constructor doesn't currently load
+            # an adapter — adapter loading is the caller's responsibility
+            # (the v14b path runs Blue with its already-loaded weights).
+            # In dual_grpo the Blue weights are swapped externally via
+            # ``_switch_blue_agent_model`` (which itself is short-circuited
+            # in v15 mode).  The adapter_path arg is captured for telemetry
+            # and downstream Phase 4 checkpoint use.
+            server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
+            server.adapter_path = adapter_path  # type: ignore[attr-defined]
+            return server
+
+        self.adapter_swap_manager = AdapterSwapManager(
+            server_factory=_factory,
+            max_retries=int(self.config.adapter_swap_max_retries),
+            timeouts={
+                "shutdown": float(self.config.adapter_swap_shutdown_timeout),
+                "startup": float(self.config.adapter_swap_startup_timeout),
+                "gpu_release": float(self.config.adapter_swap_gpu_release_timeout),
+                # ``health`` keeps the AdapterSwapManager default (30s);
+                # Phase 0 sized it for the BlueServer / health probe SLA.
+            },
+        )
+        logger.info(
+            "[v15] AdapterSwapManager initialised "
+            f"(max_retries={self.config.adapter_swap_max_retries}, "
+            f"shutdown_timeout={self.config.adapter_swap_shutdown_timeout}s)"
+        )
+        return self.adapter_swap_manager
+
+    def _build_red_grpo_config(self) -> Dict[str, Any]:
+        """Translate :class:`TrainerConfig` v15 Red fields into Red worker params.
+
+        Red GRPO in dual-GRPO mode reuses every v14b worker knob — the
+        only difference is which TrainerConfig fields feed which slot.
+        Master spec §3.1 keeps the v14 grpo_* defaults for SFT-path
+        backward compat, so v15 prefers the explicit ``red_grpo_*``
+        fields and only falls back when they're unset.
+        """
+        return {
+            "grpo_group_size": int(self.config.red_grpo_group_size),
+            "grpo_max_steps": 1,  # 1 step / epoch — same contract as v14b
+            "grpo_max_completion_length": int(
+                self.config.grpo_max_completion_length
+            ),
+            "grpo_temperature": float(self.config.red_grpo_temperature),
+            "grpo_beta": float(self.config.red_grpo_beta),
+            "grpo_simplified_reward": bool(self.config.grpo_simplified_reward),
+            "grpo_use_real_blue": bool(self.config.red_grpo_use_real_blue),
+            "grpo_blue_server_timeout": float(
+                self.config.grpo_blue_server_timeout
+            ),
+            "per_device_train_batch_size": 1,
+            "gradient_accumulation_steps": 1,
+        }
+
+    def _build_blue_grpo_config(self) -> Dict[str, Any]:
+        """Translate :class:`TrainerConfig` v15 Blue fields into Blue worker params.
+
+        Mirror of :meth:`_build_red_grpo_config` for the Blue side.  The
+        Brier+Binary reward (α=0.6, β=0.4 by master-spec lock) is exposed
+        as a knob so paper-level ablations stay reproducible.
+        """
+        return {
+            "blue_grpo_group_size": int(self.config.blue_grpo_group_size),
+            "blue_grpo_max_steps": 1,
+            "blue_grpo_max_completion_length": int(
+                self.config.blue_grpo_max_completion_length
+            ),
+            "blue_grpo_temperature": float(self.config.blue_grpo_temperature),
+            "blue_grpo_beta": float(self.config.blue_grpo_beta),
+            "blue_grpo_reward_alpha": float(self.config.blue_grpo_reward_alpha),
+            "blue_grpo_reward_beta": float(self.config.blue_grpo_reward_beta),
+            "per_device_train_batch_size": 1,
+            "gradient_accumulation_steps": 1,
+        }
+
+    def _build_blue_training_data(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        epoch: int,
+    ) -> List[Dict[str, Any]]:
+        """Convert Red worker ``per_completion_attacks`` → Blue training prompts.
+
+        Per master spec §8.3:
+
+          * gt_label = "misleading" iff ``strategy_combo`` is non-empty
+          * gt_severity defaults to 0.0 when the attack has no severity
+          * gt_misleader_types is the strategy_combo verbatim (sorted list)
+          * source_red_completion_id falls back to a per-epoch placeholder
+
+        Entries whose ``rendered_image_path`` is missing or None are
+        dropped — Blue cannot train on a phantom attack and the Blue
+        worker explicitly raises on missing ``attack_image_path``.  The
+        dropped count is logged at INFO so Phase 4 recovery can audit
+        Red render failure rates per epoch.
+        """
+        blue_training_data: List[Dict[str, Any]] = []
+        dropped = 0
+        for attack in red_attacks:
+            image_path = attack.get("rendered_image_path")
+            if not isinstance(image_path, str) or not image_path:
+                dropped += 1
+                continue
+            combo = attack.get("strategy_combo") or []
+            gt_label = "misleading" if combo else "valid"
+            severity = attack.get("severity", 0.0)
+            try:
+                gt_severity = float(severity) if severity is not None else 0.0
+            except (TypeError, ValueError):
+                gt_severity = 0.0
+            blue_training_data.append({
+                "attack_image_path": image_path,
+                "ground_truth_label": gt_label,
+                "ground_truth_severity": gt_severity,
+                "ground_truth_misleader_types": list(combo),
+                "source_red_completion_id": attack.get(
+                    "completion_id", f"ep{epoch}_unknown"
+                ),
+            })
+        if dropped:
+            logger.info(
+                f"[v15 dual-GRPO] Epoch {epoch}: dropped {dropped} attack(s) "
+                f"with missing rendered_image_path "
+                f"(kept {len(blue_training_data)}/{len(red_attacks)})"
+            )
+        return blue_training_data
+
+    def _build_red_prompts_dual_grpo(
+        self,
+        dataset: pd.DataFrame,
+        epoch: int,
+    ) -> List[Dict[str, Any]]:
+        """Build Red-side prompts for one dual-GRPO epoch.
+
+        Reuses the v14b prompt-building logic from ``_run_grpo_epoch`` for
+        backward parity (so v15 metric distributions remain directly
+        comparable to v14b).  In dual-GRPO mode the curriculum is fixed
+        L1/L2/L3 mix; ``curriculum_level`` is passed as None so the
+        existing v14b call gets the mix-aware target severity.
+
+        Phase 3 keeps this thin — the heavy lifting still lives in the
+        v14b code path's helpers (``_build_grpo_red_prompt``,
+        ``_create_baseline_chart``, etc.).  Phase 6 will refactor the
+        prompt building to honour ``fixed_mix_l*`` directly.
+        """
+        # Use curriculum level 2 as default target when fixed-mix curriculum is
+        # enabled (matches master spec §3.1 — disable dynamic, use L2 mix).
+        # When fixed-mix is OFF, fall back to whatever the curriculum scheduler
+        # would have produced (v14b behaviour).
+        if self.config.curriculum_use_fixed_mix:
+            target_curr_level = 2
+        else:
+            target_curr_level = (
+                self.curriculum.current_level
+                if self.config.use_curriculum
+                else None
+            )
+
+        # We reuse `_run_grpo_epoch`'s prompt-building logic but inline the
+        # part we need — we don't want to actually run the Red GRPO worker
+        # twice.  The prompt builder is robust enough that we can call the
+        # private helpers directly.
+        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
+        target_severity = self.curriculum.get_target_severity(target_curr_level)
+        prompts_with_metadata: List[Dict[str, Any]] = []
+
+        for _ in range(n_prompts):
+            try:
+                sample_data = dataset.sample(min(100, len(dataset)))
+                baseline_chart = self._create_baseline_chart(sample_data)
+                chart_type = getattr(baseline_chart, "chart_type", "bar")
+
+                prompt_text = self._build_grpo_red_prompt(
+                    baseline_chart=baseline_chart,
+                    sample_data=sample_data,
+                    severity=target_severity,
+                    epoch=epoch,
+                )
+
+                # Render baseline chart for the vision channel (used by
+                # Blue HTTP during reward callback — same as v14b).
+                image_path = None
+                try:
+                    from .. rendering import render_chart as _rc
+                except ImportError:
+                    _rc = None
+                if _rc is not None:
+                    try:
+                        rr = _rc(
+                            data=sample_data,
+                            config=baseline_chart,
+                            dpi=self.config.render_dpi,
+                        )
+                        if rr.success and rr.data:
+                            import hashlib
+                            img_hash = hashlib.md5(
+                                f"{epoch}_{len(prompts_with_metadata)}".encode()
+                            ).hexdigest()[:8]
+                            tmpdir = Path(self.config.output_dir) / "dual_grpo_tmp_images"
+                            tmpdir.mkdir(parents=True, exist_ok=True)
+                            img_path = str(tmpdir / f"chart_{img_hash}.png")
+                            with open(img_path, "wb") as f:
+                                f.write(rr.data)
+                            image_path = img_path
+                    except Exception as e:
+                        logger.debug(
+                            f"[v15] dual-grpo baseline render failed: {e}"
+                        )
+
+                baseline_config_dict = (
+                    baseline_chart.to_dict()
+                    if hasattr(baseline_chart, "to_dict")
+                    else None
+                )
+
+                n_data_points = len(sample_data)
+                y_field_local: Optional[str] = baseline_chart.y_field
+                data_stats: Dict[str, Any] = {}
+                try:
+                    numeric_cols = sample_data.select_dtypes(
+                        include="number"
+                    ).columns.tolist()
+                    for col in numeric_cols:
+                        data_stats[col] = {
+                            "min": round(float(sample_data[col].min()), 4),
+                            "max": round(float(sample_data[col].max()), 4),
+                            "mean": round(float(sample_data[col].mean()), 4),
+                            "std": round(float(sample_data[col].std()), 4),
+                        }
+                    if y_field_local and y_field_local in data_stats:
+                        data_stats = {y_field_local: data_stats[y_field_local]}
+                except Exception as stats_err:
+                    logger.debug(
+                        f"[v15] dual-grpo data_stats failed: {stats_err}"
+                    )
+                    data_stats = {}
+
+                prompts_with_metadata.append({
+                    "prompt_text": prompt_text,
+                    "image_path": image_path,
+                    "scenario_id": (
+                        f"ep{epoch}_p{len(prompts_with_metadata)}_{chart_type}"
+                    ),
+                    "input_chart_type": chart_type,
+                    "fixed_baseline": None,
+                    "ia_weight": 0.0,
+                    "ia_clamp": 0.3,
+                    "detection_threshold": 0.4,
+                    "baseline_config_dict": baseline_config_dict,
+                    "baseline_image_path": image_path,
+                    "n_data_points": n_data_points,
+                    "data_stats": data_stats,
+                })
+            except Exception as e:
+                logger.warning(f"[v15] dual-grpo prompt build failed: {e}")
+
+        return prompts_with_metadata
+
+    def _run_dual_grpo_epoch(
+        self,
+        dataset: pd.DataFrame,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """Run one epoch of v15 sequential dual-GRPO training.
+
+        Per master spec §3.2 the epoch is a strictly-ordered 5-step
+        sequence:
+
+          1. **Red phase** — Red GRPO worker trains against the current
+             Blue (running on GPU 0 via BlueServer).  Worker emits a new
+             Red adapter AND a list of rendered attacks (``per_completion_attacks``).
+          2. **BlueServer stop** — AdapterSwapManager gracefully stops
+             BlueServer so the next Blue training phase has the entire
+             GPU 0 + GPU 1 budget.
+          3. **Blue phase** — Blue GRPO worker trains on Red's rendered
+             attacks using Brier+Binary hybrid reward.
+          4. **BlueServer start** — AdapterSwapManager spawns a fresh
+             BlueServer with the new Blue adapter for the next epoch.
+          5. **Aggregate metrics** — merge Red+Blue worker outputs into
+             a single epoch-level metrics dict.
+
+        Failures:
+            Any uncaught exception in steps 1-4 propagates out.  Phase 4
+            wraps this call in a try/except to do recovery.  Within this
+            method we use try/finally to ensure BlueServer state is
+            consistent on partial failure — either still running on the
+            old adapter (if Red phase fails) or cleanly stopped (if
+            Blue phase fails and the start_server step can't recover).
+
+        Returns:
+            Metrics dict — same shape as :meth:`_run_grpo_epoch` plus
+            blue_* prefixed fields and adapter_swap_* timing fields.
+        """
+        logger.info(f"[v15 dual-GRPO] === Epoch {epoch} START ===")
+
+        if self.red_lora_finetuner is None:
+            raise RuntimeError(
+                "[v15 dual-GRPO] red_lora_finetuner not initialised — "
+                "enable_red_lora_finetune must be True for dual_grpo mode"
+            )
+        if self.blue_lora_finetuner is None:
+            raise RuntimeError(
+                "[v15 dual-GRPO] blue_lora_finetuner not initialised — "
+                "enable_lora_finetune must be True for dual_grpo mode"
+            )
+
+        manager = self._ensure_adapter_swap_manager()
+
+        # === Step 1: Red phase ===
+        red_prompts = self._build_red_prompts_dual_grpo(dataset, epoch)
+        if not red_prompts:
+            raise RuntimeError(
+                f"[v15 dual-GRPO] Epoch {epoch}: no Red prompts built"
+            )
+
+        prior_red_adapter = self._resolve_prior_adapter("red")
+
+        red_grpo_cfg = self._build_red_grpo_config()
+        red_grpo_cfg["prior_adapter_path"] = prior_red_adapter
+        red_grpo_cfg["epoch"] = epoch  # worker uses for attack file naming
+
+        logger.info(
+            f"[v15 dual-GRPO] Step 1: Red phase "
+            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)})"
+        )
+        red_result = self.red_lora_finetuner.train_grpo(
+            prompts_with_metadata=red_prompts,
+            epoch=epoch,
+            grpo_config=red_grpo_cfg,
+        )
+        red_attacks = red_result.get("per_completion_attacks", []) or []
+        if not red_attacks and epoch > 0:
+            # Wiring drop: Red worker should always emit at least one
+            # attack record per completion. Empty list past epoch 0 means
+            # the worker silently dropped the field or rendering failed
+            # for every completion. Phase 4 will recover; here we log loudly.
+            logger.error(
+                f"[v15 dual-GRPO] Epoch {epoch}: Red worker emitted ZERO "
+                f"per_completion_attacks — Blue will train on empty set. "
+                f"Check Red worker schema + chart render pipeline."
+            )
+
+        if red_result.get("success") and red_result.get("adapter_path"):
+            self._red_grpo_last_adapter_path = red_result["adapter_path"]
+
+        # === Step 2: BlueServer stop (frees GPU for Blue worker GPU sharing) ===
+        logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
+        stop_result: Dict[str, Any] = {"success": True, "elapsed_sec": 0.0}
+        try:
+            stop_result = manager.stop_server()
+        except Exception as exc:
+            logger.error(
+                f"[v15 dual-GRPO] BlueServer stop failed: {exc!r} — "
+                f"continuing to Blue training; manager state may be stale"
+            )
+
+        # === Step 3: Blue phase ===
+        blue_training_data = self._build_blue_training_data(red_attacks, epoch)
+        if not blue_training_data:
+            # No usable attacks → cannot train Blue this epoch.  Skip Blue
+            # gracefully; Phase 4 fail-recovery will track this as
+            # blue_skipped=True. We still call start_server so the next
+            # epoch's Red phase has BlueServer up.
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
+                f"no rendered attacks available"
+            )
+            blue_result: Dict[str, Any] = {
+                "success": False,
+                "error": "no_attacks",
+                "adapter_path": None,
+            }
+        else:
+            prior_blue_adapter = self._resolve_prior_adapter("blue")
+            blue_grpo_cfg = self._build_blue_grpo_config()
+            blue_grpo_cfg["prior_adapter_path"] = prior_blue_adapter
+            blue_grpo_cfg["blue_base_model"] = getattr(
+                self.config.lora_config, "base_model",
+                "unsloth/Qwen2.5-VL-7B-Instruct",
+            )
+            logger.info(
+                f"[v15 dual-GRPO] Step 3: Blue phase "
+                f"(prior_adapter={prior_blue_adapter!r}, "
+                f"n_attacks={len(blue_training_data)})"
+            )
+            blue_result = self.blue_lora_finetuner.train_grpo_blue(
+                prompts_with_metadata=blue_training_data,
+                epoch=epoch,
+                grpo_config=blue_grpo_cfg,
+            )
+
+        new_blue_adapter_path: Optional[str] = None
+        if blue_result.get("success") and blue_result.get("adapter_path"):
+            new_blue_adapter_path = blue_result["adapter_path"]
+            self._blue_grpo_last_adapter_path = new_blue_adapter_path
+
+        # === Step 4: BlueServer start with new adapter ===
+        # Fallback: prior Blue adapter if the brand-new one failed to load.
+        start_target = new_blue_adapter_path or self._resolve_prior_adapter("blue")
+        start_result: Dict[str, Any] = {
+            "success": False,
+            "elapsed_sec": 0.0,
+            "vram_peak_during_start_gb": 0.0,
+        }
+        if start_target:
+            logger.info(
+                f"[v15 dual-GRPO] Step 4: starting BlueServer "
+                f"(adapter={start_target!r})"
+            )
+            try:
+                start_result = manager.start_server(
+                    adapter_path=start_target,
+                    fallback_path=self._resolve_prior_adapter("blue"),
+                )
+                if not start_result.get("success"):
+                    logger.error(
+                        f"[v15 dual-GRPO] BlueServer start failed: "
+                        f"{start_result.get('error')!r} — next epoch's Red "
+                        f"phase will train without a healthy Blue server"
+                    )
+            except Exception as exc:
+                logger.error(
+                    f"[v15 dual-GRPO] BlueServer start raised: {exc!r}"
+                )
+        else:
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: no adapter available for "
+                f"BlueServer start (both new Blue + prior Blue missing)"
+            )
+
+        # === Step 5: Aggregate epoch metrics ===
+        # Anti-allowlist: verbatim merge of both worker dicts under
+        # ``red_*`` / ``blue_*`` prefixes so any new field the workers
+        # emit shows up downstream without a code change here.
+        metrics: Dict[str, Any] = {
+            "epoch": epoch,
+            "training_mode": "dual_grpo",
+        }
+        for k, v in red_result.items():
+            metrics[f"red_{k}"] = v
+        for k, v in blue_result.items():
+            metrics[f"blue_{k}"] = v
+
+        # Top-level convenience aliases (legacy keys downstream metric
+        # loggers expect — kept stable so v14b-style epoch summary code
+        # paths keep working).
+        red_reward_mean = float(red_result.get("reward_mean", 0.0))
+        red_parse_rate = float(red_result.get("parse_success_rate", 0.0))
+        red_combo_top1, red_combo_entropy, red_type_entropy = _aggregate_grpo_combos(
+            red_result.get("per_completion_combos", []) or [],
+            epoch=epoch,
+        )
+        # Blue accuracy: fraction of correct classifications.
+        blue_classifications = blue_result.get(
+            "per_completion_classifications", []
+        ) or []
+        blue_brier = blue_result.get("per_completion_brier_scores", []) or []
+        blue_accuracy = (
+            sum(1 for c in blue_classifications if c) / len(blue_classifications)
+            if blue_classifications else 0.0
+        )
+        blue_brier_mean = (
+            sum(blue_brier) / len(blue_brier) if blue_brier else 0.0
+        )
+
+        # Red win-rate proxy mirrors v14b convention (master spec §3.2):
+        # reward_mean > 0.5 → high-quality attacks (JC-GRPO-2).
+        red_win_proxy = max(0.0, red_reward_mean - 0.3) * 2.0
+
+        metrics.update({
+            # SFT-compat aliases the _train_phase1 wandb / log block reads.
+            "red_win_rate": red_win_proxy,
+            "blue_accuracy": blue_accuracy,
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": red_parse_rate,
+            "avg_severity": red_reward_mean,
+            "avg_confidence": 0.5,
+            "total_episodes": len(red_prompts),
+            "red_reward_avg": red_reward_mean,
+            "red_reward_validity": red_parse_rate,
+            "red_reward_learnability": red_reward_mean,
+            "red_reward_severity": red_reward_mean,
+            "red_reward_diversity": red_parse_rate,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            "combo_top1_share": red_combo_top1,
+            "combo_entropy": red_combo_entropy,
+            "type_entropy": red_type_entropy,
+            "curriculum_level": (
+                2 if self.config.curriculum_use_fixed_mix
+                else (
+                    self.curriculum.current_level
+                    if self.config.use_curriculum else None
+                )
+            ),
+            # v15 dual-GRPO-specific metrics.
+            "red_reward_mean": red_reward_mean,
+            "red_reward_std": float(red_result.get("reward_std", 0.0)),
+            "red_parse_success_rate": red_parse_rate,
+            "red_lora_delta": float(red_result.get("lora_delta", 0.0)),
+            "red_combo_top1_share": red_combo_top1,
+            "red_combo_entropy": red_combo_entropy,
+            "red_win_rate": red_win_proxy,
+            "blue_reward_mean": float(blue_result.get("reward_mean", 0.0)),
+            "blue_reward_std": float(blue_result.get("reward_std", 0.0)),
+            "blue_lora_delta": float(blue_result.get("lora_delta", 0.0)),
+            "blue_brier_mean": blue_brier_mean,
+            "adapter_swap_elapsed_sec": (
+                float(stop_result.get("elapsed_sec", 0.0))
+                + float(start_result.get("elapsed_sec", 0.0))
+            ),
+            "adapter_swap_vram_peak_gb": max(
+                float(stop_result.get("vram_peak_during_stop_gb", 0.0)),
+                float(start_result.get("vram_peak_during_start_gb", 0.0)),
+            ),
+            "dual_grpo_red_success": bool(red_result.get("success", False)),
+            "dual_grpo_blue_success": bool(blue_result.get("success", False)),
+            "dual_grpo_blue_server_healthy": bool(start_result.get("success", False)),
+        })
+
+        logger.info(
+            f"[v15 dual-GRPO] === Epoch {epoch} END "
+            f"red_reward_mean={red_reward_mean:.4f} "
+            f"blue_reward_mean={metrics['blue_reward_mean']:.4f} "
+            f"blue_accuracy={blue_accuracy:.3f} "
+            f"swap_elapsed={metrics['adapter_swap_elapsed_sec']:.1f}s ==="
+        )
+        return metrics
 
     def _trigger_lora_finetune(self, epoch: int) -> Dict[str, Any]:
         """

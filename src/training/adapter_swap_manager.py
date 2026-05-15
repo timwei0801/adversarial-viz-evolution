@@ -264,6 +264,130 @@ class AdapterSwapManager:
             return False
         return self._probe_health(url, timeout_sec=self._timeouts["health"])
 
+    def stop_server(self) -> Dict[str, Any]:
+        """Stop the currently-running BlueServer (if any).
+
+        v15 Phase 3 dual-GRPO epoch flow needs to free GPU 0 BlueServer
+        memory BEFORE Blue training runs, then bring it back AFTER Blue
+        adapter is saved.  ``swap_adapter`` couples stop+start into one
+        call which is the wrong granularity for that sequence — Phase 3
+        wants the two halves separately.
+
+        Returns dict with keys:
+            success: bool — True if no server was running OR shutdown
+                completed without raising. ``stop_server`` never raises
+                so the dual-GRPO outer loop can call it inside a
+                ``try/finally`` without nested exception handling.
+            elapsed_sec: float — wall time of the stop call (small).
+            vram_peak_during_stop_gb: float — peak GPU memory observed.
+            error: Optional[str] — last error message if anything went
+                sideways during teardown (never propagated as exception).
+        """
+        start_time = time.monotonic()
+        error_msg: Optional[str] = None
+        with _VramTracker(gpu_index=self._gpu_index) as tracker:
+            if self._current_server is None:
+                # Nothing to do — keep returning success so callers can
+                # treat stop_server as idempotent.
+                pass
+            else:
+                try:
+                    self._stop_current(timeout_sec=self._timeouts["shutdown"])
+                except Exception as exc:  # pragma: no cover — defensive
+                    error_msg = f"stop_server: {exc!r}"
+                    logger.warning(f"[AdapterSwap] {error_msg}")
+                    # _stop_current already drops the handle on exit, but
+                    # make doubly sure so a partial-teardown server doesn't
+                    # linger across the dual-GRPO epoch boundary.
+                    self._force_teardown_current()
+            elapsed = time.monotonic() - start_time
+            peak = tracker.peak_gb
+
+        return {
+            "success": error_msg is None,
+            "elapsed_sec": elapsed,
+            "vram_peak_during_stop_gb": peak,
+            "error": error_msg,
+        }
+
+    def start_server(
+        self,
+        adapter_path: str,
+        fallback_path: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Start a fresh BlueServer with ``adapter_path`` loaded.
+
+        v15 Phase 3 counterpart of :meth:`stop_server`.  After Blue
+        training saves a new adapter, the trainer calls ``start_server``
+        with the new path to bring BlueServer back online for the next
+        Red epoch.
+
+        Honours the same retry / fallback semantics as
+        :meth:`swap_adapter` (without the leading stop+gpu-release
+        stages):
+
+          * Attempt #1 uses ``adapter_path``.
+          * On failure, subsequent attempts use ``fallback_path`` if
+            provided, else ``adapter_path`` again.
+          * Total attempts = ``self._max_retries``.
+
+        Returns dict with keys mirroring :meth:`swap_adapter`:
+            success, elapsed_sec, vram_peak_during_start_gb,
+            active_adapter_path, error.
+
+        Note: when ``self._current_server is not None`` (someone forgot
+        to call ``stop_server`` first) we tear it down before starting,
+        because the factory has to be called against a clean GPU state.
+        """
+        if not adapter_path:
+            raise ValueError("adapter_path must be a non-empty string")
+
+        start_time = time.monotonic()
+        last_error: Optional[str] = None
+        success = False
+
+        with _VramTracker(gpu_index=self._gpu_index) as tracker:
+            # Defensive: if a prior server is still up, tear it down.
+            if self._current_server is not None:
+                logger.warning(
+                    "[AdapterSwap] start_server called while a server was "
+                    "still running; tearing down stale server first"
+                )
+                self._force_teardown_current()
+
+            for attempt in range(self._max_retries):
+                target_path = (
+                    adapter_path
+                    if attempt == 0 or fallback_path is None
+                    else fallback_path
+                )
+                logger.info(
+                    f"[AdapterSwap] start_server attempt "
+                    f"{attempt + 1}/{self._max_retries} target={target_path!r}"
+                )
+                try:
+                    self._start_only(target_path)
+                    success = True
+                    last_error = None
+                    break
+                except Exception as exc:  # broad: orchestration must never raise
+                    last_error = f"attempt {attempt + 1}: {exc!r}"
+                    logger.warning(f"[AdapterSwap] {last_error}")
+                    self._force_teardown_current()
+
+            elapsed = time.monotonic() - start_time
+            peak = tracker.peak_gb
+
+        result: Dict[str, Any] = {
+            "success": success,
+            "elapsed_sec": elapsed,
+            "vram_peak_during_start_gb": peak,
+            "active_adapter_path": self._current_adapter_path,
+            "error": last_error,
+        }
+        logger.info(f"[AdapterSwap] start_server result: {result}")
+        return result
+
     def swap_adapter(
         self,
         new_adapter_path: str,
@@ -353,7 +477,23 @@ class AdapterSwapManager:
                 timeout_sec=self._timeouts["gpu_release"],
             )
 
-        # === Stage 3: build new server via factory ===
+        # === Stages 3-4: build + start new server via factory ===
+        # Extracted into _start_only so start_server() can reuse the same
+        # build-and-health-check sequence without the leading stop / GPU
+        # release stages.
+        self._start_only(target_adapter_path)
+
+    def _start_only(self, target_adapter_path: str) -> None:
+        """Build a fresh BlueServer via the factory, call .start(), wait /health.
+
+        Used by both :meth:`_do_single_swap` (Stage 3-4) and :meth:`start_server`
+        (Phase 3 explicit start-after-Blue-train).  Raises on any failure
+        (factory error, start() error, health-check timeout).
+
+        On a failed health check the constructed server is left in
+        ``self._current_server`` so the caller's retry logic (or
+        ``_force_teardown_current``) can tear it down cleanly.
+        """
         try:
             new_server = self._server_factory(adapter_path=target_adapter_path)
         except Exception as exc:
@@ -361,7 +501,6 @@ class AdapterSwapManager:
         if new_server is None:
             raise RuntimeError("server_factory returned None")
 
-        # === Stage 4: start + wait until /health 200 ===
         startup_deadline = time.monotonic() + self._timeouts["startup"]
         try:
             new_server.start()
@@ -373,7 +512,6 @@ class AdapterSwapManager:
         self._current_server = new_server
         self._current_adapter_path = target_adapter_path
 
-        # Poll /health until success or timeout.
         url = new_server.url + "/health"
         while time.monotonic() < startup_deadline:
             if self._probe_health(url, timeout_sec=self._timeouts["health"]):
