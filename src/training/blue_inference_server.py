@@ -278,11 +278,14 @@ def _run_critique(
                 chart_image = Image.open(io.BytesIO(render_result.data))
                 render_success = True
             else:
-                logger.debug(
-                    f"[BlueServer] Render failed: {getattr(render_result, 'error', 'unknown')}"
+                # Bug J diagnostic (2026-05-15): promoted to INFO so the
+                # render-failure reason surfaces in pilot logs.
+                logger.info(
+                    f"[BlueServer] Render failed: "
+                    f"{getattr(render_result, 'error', 'unknown')}"
                 )
         except Exception as exc:
-            logger.debug(f"[BlueServer] Render pipeline error: {exc}")
+            logger.info(f"[BlueServer] Render pipeline error: {exc}")
 
     # Step 3 — Run Blue agent detect() on the rendered image
     if render_success and chart_image is not None and blue_agent is not None:
@@ -293,9 +296,12 @@ def _run_critique(
             )
             confidence = float(getattr(detection, "confidence", 0.5))
             detected = bool(getattr(detection, "is_misleading", False))
-            logger.debug(
-                f"[BlueServer] Blue detect: confidence={confidence:.3f}, "
-                f"detected={detected}, epoch={epoch}"
+            # Bug J trace (2026-05-15): one INFO line per /critique, captures
+            # parse/render/confidence/detected/fallback in one place for diagnosis.
+            logger.info(
+                f"[BlueServer] /critique: parse={parse_success}, render=True, "
+                f"conf={confidence:.3f}, detected={detected}, fallback=False, "
+                f"epoch={epoch}"
             )
             return {
                 "confidence": confidence,
@@ -311,6 +317,12 @@ def _run_critique(
     # Step 4 — Fallback: keyword heuristic (same as original worker)
     # Triggered when: parse failed, render failed, or Blue detect raised
     fallback_conf = _keyword_fallback_confidence(completion_text)
+    # Bug J trace: matching INFO line on the fallback path.
+    logger.info(
+        f"[BlueServer] /critique: parse={parse_success}, "
+        f"render={render_success}, conf={fallback_conf:.3f}, "
+        f"detected={fallback_conf >= 0.4}, fallback=True, epoch={epoch}"
+    )
     return {
         "confidence": fallback_conf,
         "detected": fallback_conf >= 0.4,

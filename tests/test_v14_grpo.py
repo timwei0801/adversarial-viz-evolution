@@ -357,6 +357,109 @@ def test_5dim_reward_in_worker() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Test 5b: Bug J whitelist-aware validity reward
+# ---------------------------------------------------------------------------
+
+
+def test_validity_reward_whitelist_aware() -> None:
+    """Bug J: r_validity scales with proportion of mods whose field is whitelisted.
+
+    Bands:
+      no parse              → 0.0
+      empty config_mods []  → 0.5
+      all rejected          → 0.5 (same as empty: no usable mods)
+      half accepted         → 0.75
+      all accepted          → 1.0
+    """
+    from src.training.lora_subprocess_worker_grpo import (
+        _compute_5dim_red_reward,
+        _count_whitelist_accepted,
+        _ALLOWED_FIELD_PATHS,
+    )
+
+    # Sanity: whitelist includes the v5 prompt's promoted fields
+    for f in (
+        "y_axis.min_value", "y_axis.max_value",
+        "color.scheme", "data.cherry_pick_keep_ratio",
+        "data.baseline_shift_ratio", "title",
+    ):
+        assert f in _ALLOWED_FIELD_PATHS, f"Expected '{f}' in whitelist"
+
+    # Whitelist counter behaviour
+    accepted, total = _count_whitelist_accepted([
+        {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
+        {"field": "color.scheme", "value": "reds", "action": "set", "reason": "x"},
+    ])
+    assert (accepted, total) == (2, 2)
+
+    accepted, total = _count_whitelist_accepted([
+        {"field": "y_axis", "value": 1, "action": "set", "reason": "x"},
+        {"field": "data_selection", "value": 1, "action": "set", "reason": "x"},
+    ])
+    assert (accepted, total) == (0, 2)
+
+    accepted, total = _count_whitelist_accepted([
+        {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
+        {"field": "x_axis", "value": "bad", "action": "set", "reason": "x"},  # rejected
+    ])
+    assert (accepted, total) == (1, 2)
+
+    # Non-dict / no-field entries don't count toward total
+    accepted, total = _count_whitelist_accepted(["not a dict", {"no_field_key": 1}])
+    assert (accepted, total) == (0, 0)
+
+    # Helper to build a completion JSON with chosen mod fields
+    def make_completion(fields: list) -> str:
+        return json.dumps({
+            "config_modifications": [
+                {"field": f, "value": 1, "action": "set", "reason": "x"}
+                for f in fields
+            ],
+            "intended_deception": "test",
+            "novelty_claim": "known_combo",
+        })
+
+    meta = {
+        "input_chart_type": "bar",
+        "fixed_baseline": None,
+        "ia_weight": 0.0,
+        "ia_clamp": 0.3,
+        "detection_threshold": 0.4,
+    }
+
+    # All accepted (1 mod, whitelisted) → full validity reward path
+    r_all_ok = _compute_5dim_red_reward(
+        completion=make_completion(["y_axis.min_value"]),
+        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+    )
+    # All rejected (1 mod, NOT whitelisted) → much weaker reward
+    r_all_bad = _compute_5dim_red_reward(
+        completion=make_completion(["y_axis"]),  # top-level y_axis is NOT in whitelist
+        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+    )
+    # Half accepted (1 OK + 1 bad)
+    r_half = _compute_5dim_red_reward(
+        completion=make_completion(["y_axis.min_value", "data_selection"]),
+        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+    )
+
+    # Whitelist-aware ordering: all-accepted > half > all-rejected
+    assert r_all_ok > r_half > r_all_bad, (
+        f"Expected ordering r_all_ok({r_all_ok}) > r_half({r_half}) > "
+        f"r_all_bad({r_all_bad})"
+    )
+    # Floor: all-rejected still beats no-parse (still has validity scaffold 0.5)
+    r_no_parse = _compute_5dim_red_reward(
+        completion="this is not JSON", reward_metadata=meta,
+        step=0, total_steps=1, simplified=False,
+    )
+    assert r_all_bad >= r_no_parse, (
+        f"All-rejected ({r_all_bad}) should >= no-parse ({r_no_parse}) "
+        f"because JSON shape still gives validity scaffold"
+    )
+
+
+# ---------------------------------------------------------------------------
 # Test 6: simplified reward fallback (2-dim)
 # ---------------------------------------------------------------------------
 

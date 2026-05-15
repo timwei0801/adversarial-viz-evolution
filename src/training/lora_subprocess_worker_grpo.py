@@ -200,6 +200,89 @@ _MOD_SEVERITY_KEYWORDS = [
 _NOVEL_CLAIM = "possible_new"
 
 
+# Bug J fix (2026-05-15): whitelist mirror of ConfigFieldMapper.ALLOWED_FIELDS
+# (src/agents/red_agent/freeform_manipulator.py). Worker scores R_validity by
+# per-mod whitelist acceptance so Red learns via gradient to use legal fields,
+# without changing SFT_SYSTEM_PROMPT or the apply_modifications whitelist
+# (preserves v12 softban ablation prerequisite + SFT v5 byte-identity).
+# Duplicated as a frozenset of field-path strings; type/range validation is
+# enforced server-side on render path — worker only counts field-name match.
+_ALLOWED_FIELD_PATHS: frozenset = frozenset({
+    "annotations",
+    "aspect_ratio",
+    "chart_type",
+    "color.background_color",
+    "color.highlight_color",
+    "color.primary_color",
+    "color.scale_type",
+    "color.scheme",
+    "color.secondary_color",
+    "data.aggregation_method",
+    "data.area_scale_exponent",
+    "data.baseline_shift_ratio",
+    "data.binning_bin_count",
+    "data.bubble_scale_exponent",
+    "data.cherry_pick_keep_ratio",
+    "data.dual_axis_scale_ratio",
+    "data.outlier_iqr_multiplier",
+    "height",
+    "legend.orientation",
+    "legend.position",
+    "legend.show",
+    "legend.title",
+    "rotation_angle",
+    "subtitle",
+    "tilt_angle",
+    "title",
+    "use_3d",
+    "width",
+    "x_axis.max_value",
+    "x_axis.min_value",
+    "x_axis.reversed",
+    "x_axis.scale_type",
+    "x_axis.show_axis",
+    "x_axis.show_grid",
+    "x_axis.show_labels",
+    "x_axis.show_title",
+    "x_axis.tick_count",
+    "x_axis.tick_format",
+    "x_axis.title",
+    "y_axis.max_value",
+    "y_axis.min_value",
+    "y_axis.reversed",
+    "y_axis.scale_type",
+    "y_axis.show_axis",
+    "y_axis.show_grid",
+    "y_axis.show_labels",
+    "y_axis.show_title",
+    "y_axis.tick_count",
+    "y_axis.tick_format",
+    "y_axis.title",
+})
+
+
+def _count_whitelist_accepted(mods: list) -> Tuple[int, int]:
+    """Returns (accepted, total) — accepted = mods whose 'field' is in the whitelist.
+
+    Mirrors ConfigFieldMapper.is_allowed() purely on field-path identity.
+    Type/range mismatches are tolerated here (server-side render path enforces
+    them); the goal is a gradient signal that punishes Red for emitting fields
+    the codebase cannot route.
+    """
+    total = 0
+    accepted = 0
+    for m in mods:
+        if not isinstance(m, dict):
+            continue
+        field = m.get("field")
+        if not isinstance(field, str):
+            continue
+        total += 1
+        if field in _ALLOWED_FIELD_PATHS:
+            accepted += 1
+    return accepted, total
+
+
 def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
     """Try to parse completion as JSON; strip markdown fences if present.
 
@@ -411,19 +494,35 @@ def _compute_5dim_red_reward(
     obj = _parse_completion_json(completion)
 
     # ---- R_validity ----
+    # Bug J fix (2026-05-15): score validity by per-mod whitelist acceptance
+    # so Red learns to emit legal field paths. Bands:
+    #   no parse / non-dict        → 0.0
+    #   parsed, no "config_modifications" key → 0.3
+    #   parsed, empty list          → 0.5
+    #   parsed, k accepted of N>0   → 0.5 + 0.5 * (k / N)  ∈ [0.5, 1.0]
+    # has_valid_mods (gates R_learnability / R_severity) now requires k > 0:
+    # if every proposed field is rejected by the whitelist the chart cannot
+    # actually be modified, so Blue would critique the unchanged baseline.
     r_validity = 0.0
     has_valid_mods = False
+    mods_accepted = 0
+    mods_total = 0
     if obj is not None and isinstance(obj, dict):
         mods = obj.get("config_modifications")
         if isinstance(mods, list) and len(mods) > 0:
-            r_validity = 1.0
-            has_valid_mods = True
+            mods_accepted, mods_total = _count_whitelist_accepted(mods)
+            if mods_total > 0:
+                r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
+                has_valid_mods = mods_accepted > 0
+            else:
+                # list of non-mod entries (no field strings) — treat as empty
+                r_validity = 0.5
         elif isinstance(mods, list):
             r_validity = 0.5  # parsed but empty
         else:
             r_validity = 0.3  # valid JSON but missing key
 
-    render_success = r_validity >= 1.0
+    render_success = has_valid_mods
 
     if simplified:
         # 2-dim simplified reward (same as mini-pilot)
@@ -798,6 +897,12 @@ def main() -> None:
 
         output_dir = str(Path(params["output_dir"]) / params["run_id"])
 
+        # Bug I fix (2026-05-15): TRL GRPOConfig leaves learning_rate at a
+        # near-zero default and applies a warmup schedule. With max_steps=1
+        # the effective LR on step 1 was logged as 0 — gradients flowed
+        # (grad_norm=0.1666, training_loss=0.0317 in pilot v6) but no weight
+        # update happened (lora_delta=0.0 exactly). Set LR explicitly to match
+        # the SFT cold-start (5e-5) and disable warmup so every step counts.
         grpo_cfg = GRPOConfig(
             output_dir=output_dir,
             max_steps=max_steps,
@@ -816,6 +921,8 @@ def main() -> None:
             ),
             temperature=float(params.get("grpo_temperature", 1.0)),
             beta=float(params.get("grpo_beta", 0.04)),
+            learning_rate=float(params.get("grpo_learning_rate", 5e-5)),
+            warmup_ratio=float(params.get("grpo_warmup_ratio", 0.0)),
             report_to="none",
             logging_steps=1,
             save_strategy="no",
