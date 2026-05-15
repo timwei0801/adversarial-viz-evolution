@@ -103,8 +103,34 @@
   <td>全部保留</td>
   <td>全部保留（taxonomy fix / raw mod dump / curriculum 0.05 / IA fixed baseline）</td>
 </tr>
+<tr>
+  <td>Blue confidence（reward 中）</td>
+  <td>真實 Blue VLM 推論</td>
+  <td><strong>真實 Blue VLM（HTTP callback，v14 upgrade）</strong><br>
+      <span class="small">原始 v14 設計用 keyword heuristic（JC-GRPO-1 Option A）；
+      upgrade 後改用 BlueInferenceServer，讓 v14 reward 與 v12 公平可比。
+      <code>grpo_use_real_blue: true</code>，fallback 到 keyword heuristic 當 server 連線失敗。</span></td>
+</tr>
 </tbody>
 </table>
+
+<div class="callout warn">
+  <p><strong>v14 upgrade: 真實 Blue 帶來的 VRAM 影響</strong></p>
+  <p>原始 v14 設計：Blue 用 keyword heuristic，main process 不需要載 Blue 7B，<strong>只有 GRPO worker 的 VRAM（~14.1 GB）</strong>。</p>
+  <p>v14 upgrade（<code>grpo_use_real_blue: true</code>）：Blue 7B 在 main process 載入並常駐，供 BlueInferenceServer 推論。</p>
+  <table>
+  <thead><tr><th>元件</th><th>VRAM（估算）</th><th>備註</th></tr></thead>
+  <tbody>
+  <tr><td>VL-3B GRPO actor（weights）</td><td>~6.4 GB</td><td>bfloat16</td></tr>
+  <tr><td>LoRA adapters（r=4）</td><td>~0.1 GB</td><td>language layers only</td></tr>
+  <tr><td>GRPO activations（group=8, len=256）</td><td>~7.6 GB</td><td>mini-pilot 實測 14.1 GB peak = weights + activations</td></tr>
+  <tr><td>Blue VL-7B（main process，weights）</td><td>~14.5 GB</td><td>bfloat16；BlueInferenceServer 用</td></tr>
+  <tr><td>Blue VL-7B KV cache</td><td>~4.1 GB</td><td>per-critique inference buffer</td></tr>
+  <tr><td><strong>Total peak estimate</strong></td><td><strong>~32.7 GB</strong></td><td><strong>vs A100 40 GB → 7.3 GB headroom</strong></td></tr>
+  </tbody>
+  </table>
+  <p><strong>若 OOM：</strong> 先設 <code>grpo_group_size: 4</code>（節省 ~3-4 GB activations），再觀察。若仍 OOM，設 <code>grpo_use_real_blue: false</code> 退回 keyword heuristic（訓練不中斷，但 v14 vs v12 比較不公平）。</p>
+</div>
 
 <h2>成功標準</h2>
 
@@ -189,13 +215,22 @@ import importlib
 grpo_worker = importlib.import_module('src.training.lora_subprocess_worker_grpo')
 assert hasattr(grpo_worker, '_compute_5dim_red_reward'), 'worker missing reward fn'
 assert hasattr(grpo_worker, '_make_reward_fn'), 'worker missing reward fn factory'
+assert hasattr(grpo_worker, '_request_real_blue_critique'), 'worker missing real Blue fn (v14 upgrade)'
 
-print('OK: v14 wired — GRPO mode, group=8, VL-3B actor, Blue frozen, softban OFF, v11 inherited')
+# --- v14 upgrade: real Blue fields ---
+assert tc.grpo_use_real_blue is True, f'grpo_use_real_blue should be True: {tc.grpo_use_real_blue}'
+assert tc.grpo_blue_server_timeout == 30.0, f'grpo_blue_server_timeout: {tc.grpo_blue_server_timeout}'
+
+# --- BlueInferenceServer importable ---
+from src.training.blue_inference_server import BlueInferenceServer
+print('BlueInferenceServer: importable OK')
+
+print('OK: v14 wired — GRPO mode, group=8, VL-3B actor, Blue frozen, softban OFF, v11 inherited, real Blue HTTP ON')
 "</code></pre>
 
-<pre><code># Unit tests (8 new v14 tests)
-$PY -m pytest tests/test_v14_grpo.py -v -q
-# Expected: 8 passed</code></pre>
+<pre><code># Unit tests (8 v14 + 7 v14-real-blue)
+$PY -m pytest tests/test_v14_grpo.py tests/test_v14_real_blue.py -v -q
+# Expected: 15 passed (8 + 7)</code></pre>
 
 <div class="callout warn">
   <p><strong>重要：確認 warm-start weights 存在</strong></p>
@@ -419,8 +454,9 @@ if files:
   <td>Full 5-dim：validity + learnability_v2 + severity + diversity（novel_claim）+ input_aware IA</td>
 </tr>
 <tr>
-  <td>Blue conf proxy</td>
-  <td><code>blue_conf_approx = 0.3 + 0.5 × severity_signal</code>（keyword heuristic，JC-GRPO-1）</td>
+  <td>Blue confidence</td>
+  <td><strong>Real Blue VLM</strong> via <code>BlueInferenceServer</code> HTTP callback（<code>grpo_use_real_blue: true</code>，v14 upgrade）<br>
+  Fallback → keyword heuristic <code>0.3 + 0.5 × severity_signal</code> on timeout/render-fail</td>
 </tr>
 <tr>
   <td>GRPOConfig</td>
@@ -478,6 +514,16 @@ else:
   <td>reward function 有問題</td>
   <td>改 <code>grpo_simplified_reward: true</code>（2-dim validity + learnability，去除 Blue conf proxy）</td>
 </tr>
+<tr>
+  <td>Blue server 無法啟動</td>
+  <td>log 出現 <code>[GRPO] Failed to start Blue server</code>，reward 自動 fallback 到 keyword heuristic</td>
+  <td>訓練不會中斷（fallback 生效），但 v14 vs v12 比較不公平。若需 real Blue：確認主程序的 Blue agent 有正確初始化，或設 <code>grpo_use_real_blue: false</code> 明確關閉</td>
+</tr>
+<tr>
+  <td>Blue server 全部 fallback（<code>blue_real_critiques: 0</code>）</td>
+  <td>render pipeline 失敗（無 baseline_config），每次呼叫都走 keyword heuristic</td>
+  <td>正常現象 — render 需要 baseline ChartConfig dict，若 GRPO outer loop 未序列化 config（<code>baseline_config_dict: None</code>），Blue critique 自動 fallback。可接受。</td>
+</tr>
 </tbody>
 </table>
 
@@ -503,12 +549,15 @@ Top-1 combo (ep9): ___
 
 <div class="small">
   <strong>相關文件：</strong><br>
-  dev log: <code>docs/dev-logs/2026-05-15-v14-grpo-refactor.md</code><br>
+  dev log (v14 refactor): <code>docs/dev-logs/2026-05-15-v14-grpo-refactor.md</code><br>
+  dev log (v14 real Blue upgrade): <code>docs/dev-logs/2026-05-15-v14-real-blue-upgrade.md</code><br>
   config: <code>experiments/configs/exp14_grpo_pilot.yaml</code><br>
   GRPO worker: <code>src/training/lora_subprocess_worker_grpo.py</code><br>
+  Blue inference server: <code>src/training/blue_inference_server.py</code> (new, v14 upgrade)<br>
   lora_finetuner: <code>src/training/lora_finetuner.py</code> (train_grpo method)<br>
   trainer: <code>src/training/trainer.py</code> (_run_grpo_epoch + TrainerConfig GRPO fields)<br>
-  tests: <code>tests/test_v14_grpo.py</code> (8 tests, all pass)
+  tests (v14 GRPO): <code>tests/test_v14_grpo.py</code> (8 tests, all pass)<br>
+  tests (v14 real Blue): <code>tests/test_v14_real_blue.py</code> (7 tests, all pass)
 </div>
 
 </body>

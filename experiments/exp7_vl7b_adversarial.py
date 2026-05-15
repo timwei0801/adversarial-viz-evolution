@@ -377,6 +377,9 @@ def create_trainer_config(
         grpo_beta=float(reward.get("grpo_beta", 0.04)),
         grpo_simplified_reward=bool(reward.get("grpo_simplified_reward", False)),
         grpo_prompts_per_step=int(reward.get("grpo_prompts_per_step", 5)),
+        # v14 upgrade: real Blue HTTP callback fields
+        grpo_use_real_blue=bool(reward.get("grpo_use_real_blue", True)),
+        grpo_blue_server_timeout=float(reward.get("grpo_blue_server_timeout", 30.0)),
     )
 
     # Log EPO status

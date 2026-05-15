@@ -211,6 +211,16 @@ reward:
   grpo_simplified_reward: false   # full 5-dim reward (false = full)
   grpo_prompts_per_step: 5     # prompts per GRPO worker call
 
+  # v14 upgrade: real Blue HTTP callback (option B — fair comparison vs v12)
+  # grpo_use_real_blue=true means each GRPO completion gets real Blue VLM critique
+  # instead of the keyword heuristic surrogate used in the original v14 design.
+  # Blue runs in the main trainer process (already loaded); worker posts to
+  # BlueInferenceServer via local HTTP socket.  Fallback to keyword heuristic
+  # on any timeout/error so training never blocks.
+  grpo_use_real_blue: true
+  grpo_blue_server_timeout: 30.0   # per-critique HTTP timeout (seconds)
+  # grpo_blue_server_max_concurrent reserved for v14b (parallel critique calls)
+
 llm_backend: "vllm"
 
 agents:

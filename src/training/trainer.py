@@ -300,6 +300,10 @@ class TrainerConfig:
     grpo_simplified_reward: bool = False  # True = 2-dim fallback (OOM safeguard)
     # Number of prompts to include in each GRPO step (outer loop controls batch)
     grpo_prompts_per_step: int = 5      # prompts per GRPOTrainer.train() call
+    # v14 upgrade: real Blue HTTP callback (replaces keyword surrogate)
+    grpo_use_real_blue: bool = True     # True = BlueInferenceServer (option B)
+    grpo_blue_server_timeout: float = 30.0  # per-critique HTTP timeout (seconds)
+    grpo_blue_server_max_concurrent: int = 8  # reserved for v14b parallel upgrade
 
 
 @dataclass
@@ -1481,32 +1485,78 @@ class AdversarialTrainer:
         grpo_result: Dict[str, Any] = {"success": False}
 
         if self.red_lora_finetuner is not None:
-            grpo_config_for_worker = {
-                "grpo_group_size": getattr(self.config, "grpo_group_size", 8),
-                "grpo_max_steps": 1,  # 1 step per epoch in outer loop
-                "grpo_max_completion_length": getattr(
-                    self.config, "grpo_max_completion_length", 256
-                ),
-                "grpo_temperature": getattr(self.config, "grpo_temperature", 1.0),
-                "grpo_beta": getattr(self.config, "grpo_beta", 0.04),
-                "grpo_simplified_reward": getattr(
-                    self.config, "grpo_simplified_reward", False
-                ),
-                "per_device_train_batch_size": 1,
-                "gradient_accumulation_steps": 1,
-            }
+            # v14 upgrade: start Blue HTTP server so the worker can get real
+            # Blue confidence instead of keyword heuristic (option B decision).
+            use_real_blue = getattr(self.config, "grpo_use_real_blue", True)
+            blue_server_url: Optional[str] = None
+            blue_server = None
 
-            # v12 softban in GRPO: apply to reward metadata as a flag
-            # (worker will multiply reward × multiplier when combo contains banned type)
-            # v14: softban not yet wired into worker's 5-dim reward
-            # (worker doesn't know combo identity until after generation)
-            # → Leave as future work; softban is a diagnostic tool, not production.
+            if use_real_blue:
+                try:
+                    from .blue_inference_server import BlueInferenceServer
+                    blue_agent_ref = getattr(self, "blue_agent", None)
+                    blue_server = BlueInferenceServer(
+                        blue_agent=blue_agent_ref,
+                        port=0,  # OS picks free port
+                    )
+                    blue_server.start()
+                    blue_server_url = blue_server.url
+                    logger.info(
+                        f"[GRPO] Blue inference server started at {blue_server_url}"
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"[GRPO] Failed to start Blue server, falling back to "
+                        f"keyword heuristic: {e}"
+                    )
+                    blue_server = None
+                    blue_server_url = None
 
-            grpo_result = self.red_lora_finetuner.train_grpo(
-                prompts_with_metadata=prompts_with_metadata,
-                epoch=epoch,
-                grpo_config=grpo_config_for_worker,
-            )
+            try:
+                grpo_config_for_worker = {
+                    "grpo_group_size": getattr(self.config, "grpo_group_size", 8),
+                    "grpo_max_steps": 1,  # 1 step per epoch in outer loop
+                    "grpo_max_completion_length": getattr(
+                        self.config, "grpo_max_completion_length", 256
+                    ),
+                    "grpo_temperature": getattr(self.config, "grpo_temperature", 1.0),
+                    "grpo_beta": getattr(self.config, "grpo_beta", 0.04),
+                    "grpo_simplified_reward": getattr(
+                        self.config, "grpo_simplified_reward", False
+                    ),
+                    "per_device_train_batch_size": 1,
+                    "gradient_accumulation_steps": 1,
+                    # v14 upgrade: real Blue callback params
+                    "grpo_use_real_blue": use_real_blue,
+                    "grpo_blue_server_timeout": float(
+                        getattr(self.config, "grpo_blue_server_timeout", 30.0)
+                    ),
+                }
+                if blue_server_url is not None:
+                    grpo_config_for_worker["blue_server_url"] = blue_server_url
+
+                # v12 softban in GRPO: apply to reward metadata as a flag
+                # (worker will multiply reward × multiplier when combo contains banned type)
+                # v14: softban not yet wired into worker's 5-dim reward
+                # (worker doesn't know combo identity until after generation)
+                # → Leave as future work; softban is a diagnostic tool, not production.
+
+                grpo_result = self.red_lora_finetuner.train_grpo(
+                    prompts_with_metadata=prompts_with_metadata,
+                    epoch=epoch,
+                    grpo_config=grpo_config_for_worker,
+                )
+            finally:
+                # Always stop the Blue server, even if train_grpo() raises
+                if blue_server is not None:
+                    try:
+                        blue_server.stop()
+                        logger.info(
+                            f"[GRPO] Blue server stopped. "
+                            f"Stats: {blue_server.stats}"
+                        )
+                    except Exception as e:
+                        logger.warning(f"[GRPO] Blue server stop error: {e}")
 
             if grpo_result.get("success"):
                 adapter_path = grpo_result.get("adapter_path")
