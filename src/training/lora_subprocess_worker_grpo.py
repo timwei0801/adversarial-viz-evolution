@@ -47,6 +47,8 @@ Issue #v14: v14 GRPO training line
 import json
 import os
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -136,6 +138,71 @@ def _approximate_blue_confidence(
     return min(0.3 + 0.5 * severity_signal, 1.0)
 
 
+def _request_real_blue_critique(
+    completion_text: str,
+    prompt_metadata: Dict[str, Any],
+    blue_server_url: str,
+    timeout: float = 30.0,
+) -> Dict[str, Any]:
+    """
+    POST to the local Blue inference server and return the critique result.
+
+    Called from the GRPO reward callback when grpo_use_real_blue=True.
+    On any network / timeout / JSON error the function returns a fallback dict
+    that replicates the keyword-heuristic result so training never blocks.
+
+    Args:
+        completion_text: Raw Red agent completion (should be JSON string).
+        prompt_metadata: Per-prompt metadata dict from outer loop.  May contain:
+            "baseline_config_dict"   — serialised ChartConfig dict (optional)
+            "baseline_image_path"    — path to baseline PNG (optional)
+            "input_chart_type"       — chart type string
+            "epoch"                  — current epoch int
+        blue_server_url: Base URL of the running BlueInferenceServer.
+        timeout: Request timeout in seconds.
+
+    Returns:
+        Dict with keys: confidence, detected, render_success, parse_success, fallback.
+        On error: fallback=True, confidence from keyword heuristic.
+    """
+    payload = {
+        "completion_text": completion_text,
+        "baseline_config": prompt_metadata.get("baseline_config_dict"),
+        "baseline_image_path": prompt_metadata.get("baseline_image_path"),
+        "epoch": int(prompt_metadata.get("epoch", 0)),
+        "input_chart_type": str(prompt_metadata.get("input_chart_type", "bar")),
+    }
+    try:
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url=f"{blue_server_url}/critique",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        # Validate response schema
+        if not isinstance(result, dict) or "confidence" not in result:
+            raise ValueError(f"Unexpected server response: {result!r}")
+        return result
+    except Exception as exc:
+        # Graceful degradation: fall back to keyword heuristic
+        fallback_conf = _approximate_blue_confidence(
+            obj=None,
+            text=completion_text,
+            render_success=False,
+        )
+        return {
+            "confidence": fallback_conf,
+            "detected": fallback_conf >= 0.4,
+            "render_success": False,
+            "parse_success": False,
+            "fallback": True,
+            "error": str(exc),
+        }
+
+
 def _get_reward_weights_grpo(
     step: int,
     total_steps: int,
@@ -169,6 +236,7 @@ def _compute_5dim_red_reward(
     step: int,
     total_steps: int,
     simplified: bool = False,
+    real_blue_result: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
     Compute Red agent reward for a single GRPO completion.
@@ -184,6 +252,10 @@ def _compute_5dim_red_reward(
         step: Current GRPO step (for weight scheduling)
         total_steps: Total GRPO steps (for weight scheduling)
         simplified: If True, use 2-dim simplified reward (mini-pilot proxy)
+        real_blue_result: Optional dict from _request_real_blue_critique().
+            If provided and fallback=False, use real Blue confidence instead of
+            keyword heuristic. Schema: {confidence, detected, render_success,
+            parse_success, fallback}.
 
     Returns:
         Scalar reward in [0.0, 1.0] (approximately — can slightly exceed due to
@@ -218,7 +290,17 @@ def _compute_5dim_red_reward(
     detection_threshold = float(
         reward_metadata.get("detection_threshold", 0.4)
     )
-    blue_conf = _approximate_blue_confidence(obj, completion, render_success)
+    # Use real Blue confidence from HTTP server when available (v14 upgrade).
+    # Falls back to keyword heuristic if real_blue_result is None or flagged
+    # as a fallback response.
+    if (
+        real_blue_result is not None
+        and not real_blue_result.get("fallback", True)
+        and "confidence" in real_blue_result
+    ):
+        blue_conf = float(real_blue_result["confidence"])
+    else:
+        blue_conf = _approximate_blue_confidence(obj, completion, render_success)
     if render_success:
         if blue_conf < detection_threshold:
             r_learnability = 1.0  # undetected → max reward
@@ -276,6 +358,9 @@ def _make_reward_fn(
     prompts_metadata: List[Dict[str, Any]],
     simplified: bool,
     total_steps: int,
+    blue_server_url: Optional[str] = None,
+    use_real_blue: bool = True,
+    blue_server_timeout: float = 30.0,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -294,9 +379,21 @@ def _make_reward_fn(
 
     The `step_counter` is a mutable list used as a closure counter — Python
     closures cannot rebind outer ints, but can mutate mutable objects.
+
+    v14 upgrade: when blue_server_url is set and use_real_blue=True, each
+    completion is sent to the BlueInferenceServer for real Blue critique instead
+    of the keyword heuristic. Falls back to keyword heuristic on timeout/error.
     """
     step_counter = [0]
-    parse_stats = {"total": 0, "success": 0, "failures": 0}
+    parse_stats = {
+        "total": 0,
+        "success": 0,
+        "failures": 0,
+        "blue_real": 0,       # completions where real Blue was used
+        "blue_fallback": 0,   # completions where keyword heuristic was used
+    }
+    # Effective real-Blue mode: only enabled when URL is provided AND flag is on
+    _use_real_blue = use_real_blue and bool(blue_server_url)
 
     def reward_fn(prompts, completions, **kwargs) -> List[float]:
         n_prompts = len(prompts_metadata)
@@ -309,12 +406,29 @@ def _make_reward_fn(
             meta_idx = i % n_prompts if n_prompts > 0 else 0
             meta = prompts_metadata[meta_idx] if meta_idx < len(prompts_metadata) else {}
 
+            # v14 upgrade: call real Blue server if configured
+            real_blue_result: Optional[Dict[str, Any]] = None
+            if _use_real_blue and blue_server_url:
+                real_blue_result = _request_real_blue_critique(
+                    completion_text=text,
+                    prompt_metadata=meta,
+                    blue_server_url=blue_server_url,
+                    timeout=blue_server_timeout,
+                )
+                if real_blue_result.get("fallback", True):
+                    parse_stats["blue_fallback"] += 1
+                else:
+                    parse_stats["blue_real"] += 1
+            else:
+                parse_stats["blue_fallback"] += 1
+
             r = _compute_5dim_red_reward(
                 completion=text,
                 reward_metadata=meta,
                 step=step_counter[0],
                 total_steps=total_steps,
                 simplified=simplified,
+                real_blue_result=real_blue_result,
             )
             rewards.append(r)
 
@@ -469,13 +583,25 @@ def main() -> None:
                 "detection_threshold": entry.get("detection_threshold", 0.4),
             })
 
+        # v14 upgrade: real Blue HTTP server URL (from trainer.py outer loop)
+        blue_server_url: Optional[str] = params.get("blue_server_url")
+        use_real_blue: bool = bool(params.get("grpo_use_real_blue", True))
+        blue_server_timeout: float = float(
+            params.get("grpo_blue_server_timeout", 30.0)
+        )
+
         reward_fn, parse_stats = _make_reward_fn(
             prompts_metadata=prompts_metadata,
             simplified=simplified,
             total_steps=max_steps,
+            blue_server_url=blue_server_url,
+            use_real_blue=use_real_blue,
+            blue_server_timeout=blue_server_timeout,
         )
         mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
-        print(f"Reward function: {mode_str}")
+        real_blue_active = use_real_blue and bool(blue_server_url)
+        blue_mode_str = "real Blue HTTP" if real_blue_active else "keyword heuristic"
+        print(f"Reward function: {mode_str} | Blue confidence: {blue_mode_str}")
 
         # Wrap with per-step logging
         step_rewards_log: List[Dict[str, Any]] = []
@@ -626,6 +752,10 @@ def main() -> None:
             # Metrics mirroring SFT worker result schema for trainer.py compat
             "training_loss": float(getattr(train_result, "training_loss", 0.0)),
             "grpo_beta": float(params.get("grpo_beta", 0.04)),
+            # v14 upgrade: real Blue critique stats
+            "blue_mode": "real" if (use_real_blue and bool(blue_server_url)) else "keyword",
+            "blue_real_critiques": parse_stats.get("blue_real", 0),
+            "blue_fallback_critiques": parse_stats.get("blue_fallback", 0),
         }
 
     except Exception as e:
