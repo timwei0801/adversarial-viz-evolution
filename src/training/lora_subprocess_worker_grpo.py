@@ -735,16 +735,15 @@ def main() -> None:
         group_size = int(params.get("grpo_group_size", 8))
         max_steps = int(params.get("grpo_max_steps", 1))  # 1 step = 1 GRPO update
 
-        # Extract per-prompt metadata for reward computation
-        prompts_metadata = []
-        for entry in prompts_with_metadata:
-            prompts_metadata.append({
-                "input_chart_type": entry.get("input_chart_type", ""),
-                "fixed_baseline": entry.get("fixed_baseline"),
-                "ia_weight": entry.get("ia_weight", 0.0),
-                "ia_clamp": entry.get("ia_clamp", 0.3),
-                "detection_threshold": entry.get("detection_threshold", 0.4),
-            })
+        # Extract per-prompt metadata for reward computation.
+        # v14 wiring sweep (2026-05-15): previous allowlist dropped
+        # baseline_config_dict + baseline_image_path → Blue HTTP server received
+        # baseline=None → fell back to keyword heuristic (blue_real_critiques=0
+        # despite server running). Same allowlist pattern that caused Bug D+F.
+        #
+        # Fix: pass through every entry verbatim. Reward fn reads via .get()
+        # with its own defaults, so extra fields are harmless.
+        prompts_metadata = [dict(entry) for entry in prompts_with_metadata]
 
         # v14 upgrade: real Blue HTTP server URL (from trainer.py outer loop)
         blue_server_url: Optional[str] = params.get("blue_server_url")
