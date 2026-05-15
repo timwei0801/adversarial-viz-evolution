@@ -11,6 +11,7 @@ Issue #12: 實作對抗訓練迴圈
 import io
 import json
 import math
+import os
 import random
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
@@ -770,6 +771,55 @@ def _aggregate_grpo_combos(
     return top1_share, combo_entropy, type_entropy
 
 
+# ========== v15 Phase 4 checkpoint helpers ==========
+
+
+def _json_safe(obj: Any) -> Any:
+    """Recursively coerce ``obj`` into a JSON-serialisable structure.
+
+    The dual-GRPO epoch metrics dict is assembled by a verbatim merge of
+    both worker results (``red_*`` / ``blue_*`` prefixes). Worker outputs
+    are well-formed JSON, but trainer-side aggregation occasionally
+    sneaks in non-serialisable types (e.g. numpy floats, Path objects).
+    This walker preserves primitives, recurses into lists/tuples/dicts,
+    and falls back to ``str(obj)`` for anything else so the checkpoint
+    file is always loadable on the next process.
+    """
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(x) for x in obj]
+    if isinstance(obj, dict):
+        return {str(k): _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, Path):
+        return str(obj)
+    # numpy scalars / torch tensors / datetimes etc.: best-effort string repr.
+    try:
+        # numpy scalar has .item()
+        return _json_safe(obj.item())  # type: ignore[union-attr]
+    except (AttributeError, ValueError, TypeError):
+        return str(obj)
+
+
+def _checkpoint_epoch_from_filename(path: Path) -> int:
+    """Extract the epoch index from ``dual_grpo_state_epoch_NNN.json``.
+
+    Used by :meth:`AdversarialTrainer._resume_dual_grpo_from_checkpoint`
+    to sort candidate checkpoints by epoch (not mtime).  Robust to
+    rsync-copied files whose mtimes are misleading.  Returns ``-1`` on
+    parse failure so malformed files sort to the back of the list (i.e.
+    are never picked as "latest").
+    """
+    name = path.stem  # "dual_grpo_state_epoch_005"
+    parts = name.rsplit("_", 1)
+    if len(parts) != 2:
+        return -1
+    try:
+        return int(parts[1])
+    except ValueError:
+        return -1
+
+
 # ========== Main Trainer Class ==========
 
 
@@ -912,6 +962,22 @@ class AdversarialTrainer:
         # for full backward compatibility — v14 Red GRPO path is unchanged.
         self._red_grpo_last_adapter_path: Optional[str] = None
         self._blue_grpo_last_adapter_path: Optional[str] = None
+
+        # v15 Phase 4 — failure recovery state.
+        # Counts consecutive epochs where either Red OR Blue training fully
+        # failed.  Reset to 0 after an epoch where BOTH agents succeeded.
+        # AdapterSwapManager start_server failures are infra (not training)
+        # and do NOT increment this counter — they set the recovery flag
+        # below so the next epoch's first health check re-attempts the start.
+        # When this counter hits ``max_consecutive_dual_grpo_failures`` the
+        # outer loop aborts.
+        self._consecutive_dual_grpo_failures: int = 0
+        # Set True iff AdapterSwapManager.start_server reported success=False
+        # in the most recent epoch — Phase 4 uses this as a one-shot recovery
+        # flag the next epoch's Red phase can consult to know BlueServer is
+        # in an unknown state and must be re-started with the previously
+        # known-good adapter.
+        self._blue_server_needs_recovery: bool = False
 
         # v15 Phase 3 dual-GRPO components — lazily wired so non-dual_grpo
         # modes (sft, grpo) stay at zero cost.  When ``training_mode ==
@@ -1154,7 +1220,25 @@ class AdversarialTrainer:
             "red_lora_epo_warning": [],
         }
 
-        for epoch in range(self.config.phase1_epochs):
+        # v15 Phase 4 — resume from checkpoint if one exists.  Outside the
+        # epoch loop because resume modifies state used by the very first
+        # epoch's ``_resolve_prior_adapter`` call.  ``grpo`` and ``sft``
+        # modes don't checkpoint via this path, so we only consult the
+        # checkpoint dir when training_mode == "dual_grpo".
+        training_mode_outer = getattr(self.config, "training_mode", "sft")
+        if training_mode_outer == "dual_grpo":
+            resume_epoch = self._resume_dual_grpo_from_checkpoint()
+            start_epoch = resume_epoch if resume_epoch is not None else 0
+            if start_epoch > 0:
+                logger.info(
+                    f"[v15 Phase 4] Resuming dual-GRPO from epoch {start_epoch}"
+                )
+        else:
+            start_epoch = 0
+        # v15 Phase 4: hard abort threshold (master spec §9.3 row 4).
+        max_consecutive_failures = 3
+
+        for epoch in range(start_epoch, self.config.phase1_epochs):
             self.state.current_epoch = epoch
 
             # Get current curriculum level
@@ -1171,6 +1255,21 @@ class AdversarialTrainer:
             training_mode = getattr(self.config, "training_mode", "sft")
             if training_mode == "dual_grpo":
                 epoch_results = self._run_dual_grpo_epoch(dataset, epoch)
+                # v15 Phase 4 — persist post-epoch state.  Always called,
+                # even if the epoch was partially-failed (consecutive
+                # failure count is part of the state we want recoverable).
+                self._checkpoint_dual_grpo_state(epoch, epoch_results)
+                if (
+                    self._consecutive_dual_grpo_failures
+                    >= max_consecutive_failures
+                ):
+                    logger.error(
+                        f"[v15 Phase 4 FATAL] Consecutive "
+                        f"{max_consecutive_failures} failed epochs (currently "
+                        f"{self._consecutive_dual_grpo_failures}); aborting "
+                        f"dual-GRPO training. Manual intervention required."
+                    )
+                    break
             elif training_mode == "grpo":
                 epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
             else:
@@ -3058,6 +3157,232 @@ class AdversarialTrainer:
         )
         return self.adapter_swap_manager
 
+    # ----------------------------------------------------------------------
+    # v15 Phase 4 — failure recovery state checkpoint / resume
+    # ----------------------------------------------------------------------
+
+    # Schema version for ``dual_grpo_state_epoch_*.json``.  Bump on
+    # breaking changes (renames / removes).  Additive fields are
+    # backward-compatible — resume just ignores them or fills defaults.
+    DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION: str = "v15.0"
+
+    def _dual_grpo_checkpoint_dir(self) -> Path:
+        """Resolve the per-experiment checkpoint dir for dual-GRPO state.
+
+        Master spec §9.1 names the directory ``outputs/{exp_name}/checkpoints``.
+        ``AdversarialTrainer`` doesn't carry an explicit ``exp_name``; we
+        co-locate the checkpoint files under ``self.config.output_dir /
+        "checkpoints"`` so each experiment's outputs stay self-contained.
+        """
+        return Path(self.config.output_dir) / "checkpoints"
+
+    def _checkpoint_dual_grpo_state(
+        self,
+        epoch: int,
+        epoch_metrics: Dict[str, Any],
+    ) -> Path:
+        """Persist post-epoch dual-GRPO state to disk atomically.
+
+        Per master spec §9.2 the on-disk schema captures everything needed
+        to resume the loop at ``epoch + 1`` without re-running the prior
+        ``epoch + 1`` epochs:
+
+          * adapter paths for both agents (chain pointers + most-recent
+            successful, kept under separate keys for clarity)
+          * BlueServer's active adapter (so resume can pick up where the
+            AdapterSwapManager left off)
+          * wandb_run_id (so the resumed run can re-attach to the same
+            wandb run if the user opts in)
+          * consecutive_dual_grpo_failures (Phase 4 abort counter)
+          * results_so_far (the epoch's metrics dict, JSON-serialisable)
+          * schema_version (for future cross-version detection)
+
+        Atomic write semantics: we write to a sibling ``.tmp`` file under
+        the same parent directory, then ``os.rename`` onto the final path.
+        ``os.rename`` is atomic on POSIX, so a crash mid-write leaves
+        either nothing (no partial file) or the old version of the file
+        (if we're overwriting an existing checkpoint, which we don't —
+        each epoch writes a distinct path).
+
+        Returns:
+            Final on-disk path of the written checkpoint.
+        """
+        checkpoint_dir = self._dual_grpo_checkpoint_dir()
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+        # wandb run id is optional — only present if the user enabled
+        # wandb AND the wandb library successfully attached.
+        wandb_run_id: Optional[str] = None
+        if self.wandb_logger is not None and self.wandb_logger.enabled:
+            wb = getattr(self.wandb_logger, "_wandb", None)
+            if wb is not None:
+                try:
+                    run = wb.run
+                    if run is not None:
+                        wandb_run_id = run.id
+                except Exception:  # pragma: no cover — defensive
+                    wandb_run_id = None
+
+        blue_server_adapter_active: Optional[str] = None
+        if self.adapter_swap_manager is not None:
+            try:
+                blue_server_adapter_active = (
+                    self.adapter_swap_manager.get_current_adapter_path()
+                )
+            except Exception:  # pragma: no cover — defensive
+                blue_server_adapter_active = None
+
+        # Make epoch metrics JSON-serialisable: drop any non-primitive
+        # values that snuck in via the verbatim ``red_*``/``blue_*`` merge.
+        results_so_far = _json_safe(epoch_metrics)
+
+        state = {
+            "epoch": int(epoch),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "red_adapter_path": self._red_grpo_last_adapter_path,
+            "blue_adapter_path": self._blue_grpo_last_adapter_path,
+            "red_grpo_last_adapter_path": self._red_grpo_last_adapter_path,
+            "blue_grpo_last_adapter_path": self._blue_grpo_last_adapter_path,
+            "blue_server_adapter_path_active": blue_server_adapter_active,
+            "wandb_run_id": wandb_run_id,
+            "consecutive_failure_count": int(
+                self._consecutive_dual_grpo_failures
+            ),
+            "blue_server_needs_recovery": bool(
+                self._blue_server_needs_recovery
+            ),
+            "results_so_far": results_so_far,
+            "schema_version": self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION,
+        }
+
+        final_path = checkpoint_dir / f"dual_grpo_state_epoch_{epoch:03d}.json"
+        tmp_path = checkpoint_dir / f"dual_grpo_state_epoch_{epoch:03d}.json.tmp"
+
+        # Write to .tmp first then rename.  ``os.rename`` is atomic on
+        # POSIX — a crash between the open() and the rename leaves the
+        # .tmp behind (cleanup-able) but never a partial real file.
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(state, f, indent=2, default=str)
+            f.flush()
+            try:
+                os.fsync(f.fileno())  # durability — survive power loss
+            except (OSError, AttributeError):
+                # Some filesystems / mock files don't support fsync.
+                pass
+
+        os.rename(tmp_path, final_path)
+        logger.info(
+            f"[v15 Phase 4] Checkpoint written: {final_path.name} "
+            f"(red_adapter={self._red_grpo_last_adapter_path!r}, "
+            f"blue_adapter={self._blue_grpo_last_adapter_path!r}, "
+            f"consecutive_failures={self._consecutive_dual_grpo_failures})"
+        )
+        return final_path
+
+    def _resume_dual_grpo_from_checkpoint(
+        self,
+        checkpoint_path: Optional[Path] = None,
+    ) -> Optional[int]:
+        """Restore dual-GRPO state from a prior checkpoint, if any exists.
+
+        Resume semantics (master spec §9):
+
+          * If ``checkpoint_path`` is None we scan ``outputs/{exp}/checkpoints``
+            for ``dual_grpo_state_epoch_*.json`` and pick the latest by
+            epoch number (NOT by mtime — mtime breaks if files were
+            copied with rsync).
+          * On success, restores:
+              - ``self._red_grpo_last_adapter_path``
+              - ``self._blue_grpo_last_adapter_path``
+              - ``self._consecutive_dual_grpo_failures``
+              - ``self._blue_server_needs_recovery``
+            and returns the epoch number the NEXT run should start from
+            (i.e. ``checkpoint_epoch + 1``).
+          * If an adapter path on disk no longer exists (e.g. someone
+            cleaned the outputs dir between runs) we log a loud warning
+            and set the field to ``None`` so ``_resolve_prior_adapter``
+            can fall back to the coldstart adapter.
+          * ``BlueServer`` is NOT restarted here — that happens lazily at
+            the next epoch's first health check via
+            :meth:`_ensure_adapter_swap_manager` + ``start_server``.
+          * Schema version mismatch is non-fatal — we warn and attempt
+            restore.  A truly broken file (missing required keys) raises
+            ``KeyError`` so the outer loop can abort cleanly.
+
+        Returns:
+            The next epoch to run (``checkpoint_epoch + 1``), or ``None``
+            if no checkpoint was found.
+        """
+        if checkpoint_path is None:
+            ckpt_dir = self._dual_grpo_checkpoint_dir()
+            if not ckpt_dir.exists():
+                return None
+            candidates = sorted(
+                ckpt_dir.glob("dual_grpo_state_epoch_*.json"),
+                key=lambda p: _checkpoint_epoch_from_filename(p),
+            )
+            if not candidates:
+                return None
+            checkpoint_path = candidates[-1]
+
+        logger.info(
+            f"[v15 Phase 4] Resuming from checkpoint: {checkpoint_path}"
+        )
+        with open(checkpoint_path, "r", encoding="utf-8") as f:
+            state = json.load(f)
+
+        # Schema version sanity check — additive future fields are OK.
+        file_version = state.get("schema_version")
+        if file_version != self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION:
+            logger.warning(
+                f"[v15 Phase 4] Checkpoint schema_version mismatch "
+                f"(file={file_version!r}, expected="
+                f"{self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION!r}) — "
+                f"attempting restore anyway"
+            )
+
+        epoch = int(state["epoch"])
+
+        # Restore adapter chain pointers with on-disk existence verification.
+        red_path = state.get("red_grpo_last_adapter_path")
+        if red_path is not None and not Path(red_path).exists():
+            logger.warning(
+                f"[v15 Phase 4] Red adapter path from checkpoint no longer "
+                f"exists on disk: {red_path!r} — clearing to None "
+                f"(coldstart fallback will engage)"
+            )
+            red_path = None
+        self._red_grpo_last_adapter_path = red_path
+
+        blue_path = state.get("blue_grpo_last_adapter_path")
+        if blue_path is not None and not Path(blue_path).exists():
+            logger.warning(
+                f"[v15 Phase 4] Blue adapter path from checkpoint no longer "
+                f"exists on disk: {blue_path!r} — clearing to None "
+                f"(coldstart fallback will engage)"
+            )
+            blue_path = None
+        self._blue_grpo_last_adapter_path = blue_path
+
+        # Backward-compat: if the checkpoint was written before
+        # _consecutive_dual_grpo_failures landed, default to 0.
+        self._consecutive_dual_grpo_failures = int(
+            state.get("consecutive_failure_count", 0)
+        )
+        # ditto for the recovery flag.
+        self._blue_server_needs_recovery = bool(
+            state.get("blue_server_needs_recovery", False)
+        )
+
+        logger.info(
+            f"[v15 Phase 4] Resume state restored: epoch={epoch}, "
+            f"red_adapter={self._red_grpo_last_adapter_path!r}, "
+            f"blue_adapter={self._blue_grpo_last_adapter_path!r}, "
+            f"consecutive_failures={self._consecutive_dual_grpo_failures}, "
+            f"next epoch to run = {epoch + 1}"
+        )
+        return epoch + 1
+
     def _build_red_grpo_config(self) -> Dict[str, Any]:
         """Translate :class:`TrainerConfig` v15 Red fields into Red worker params.
 
@@ -3310,13 +3635,20 @@ class AdversarialTrainer:
           5. **Aggregate metrics** — merge Red+Blue worker outputs into
              a single epoch-level metrics dict.
 
-        Failures:
-            Any uncaught exception in steps 1-4 propagates out.  Phase 4
-            wraps this call in a try/except to do recovery.  Within this
-            method we use try/finally to ensure BlueServer state is
-            consistent on partial failure — either still running on the
-            old adapter (if Red phase fails) or cleanly stopped (if
-            Blue phase fails and the start_server step can't recover).
+        Failures (Phase 4 — master spec §9.3):
+            Per-phase ``try/except`` converts isolated worker / swap
+            failures into ``*_skipped=True`` / ``dual_grpo_blue_server_healthy=False``
+            entries in the returned metrics dict.  Only truly unexpected
+            exceptions (e.g. OOM in trainer code itself) propagate.
+
+              * Red worker crash → ``red_skipped=True`` + Blue auto-skipped
+                + adapter-chain state unchanged + consecutive_failure_count++
+              * Blue worker crash → ``blue_skipped=True`` + Blue adapter
+                unchanged + BlueServer NOT re-swapped + consecutive_failure_count++
+              * AdapterSwapManager.start_server failure → ``dual_grpo_blue_server_healthy=False``
+                + recovery flag set + consecutive_failure_count UNCHANGED
+                (infra failure, not training failure)
+              * Red+Blue both success → consecutive_failure_count reset to 0
 
         Returns:
             Metrics dict — same shape as :meth:`_run_grpo_epoch` plus
@@ -3337,6 +3669,12 @@ class AdversarialTrainer:
 
         manager = self._ensure_adapter_swap_manager()
 
+        # --- Per-phase status trackers (Phase 4) ---
+        red_skipped: bool = False
+        red_error: Optional[str] = None
+        blue_skipped: bool = False
+        blue_error: Optional[str] = None
+
         # === Step 1: Red phase ===
         red_prompts = self._build_red_prompts_dual_grpo(dataset, epoch)
         if not red_prompts:
@@ -3354,71 +3692,118 @@ class AdversarialTrainer:
             f"[v15 dual-GRPO] Step 1: Red phase "
             f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)})"
         )
-        red_result = self.red_lora_finetuner.train_grpo(
-            prompts_with_metadata=red_prompts,
-            epoch=epoch,
-            grpo_config=red_grpo_cfg,
-        )
-        red_attacks = red_result.get("per_completion_attacks", []) or []
-        if not red_attacks and epoch > 0:
-            # Wiring drop: Red worker should always emit at least one
-            # attack record per completion. Empty list past epoch 0 means
-            # the worker silently dropped the field or rendering failed
-            # for every completion. Phase 4 will recover; here we log loudly.
-            logger.error(
-                f"[v15 dual-GRPO] Epoch {epoch}: Red worker emitted ZERO "
-                f"per_completion_attacks — Blue will train on empty set. "
-                f"Check Red worker schema + chart render pipeline."
+
+        # Default empty Red result for the "Red crashed before producing
+        # anything" path — downstream metric aggregation still has to
+        # produce a well-formed dict.
+        red_result: Dict[str, Any] = {
+            "success": False,
+            "error": None,
+            "adapter_path": None,
+            "reward_mean": 0.0,
+            "per_completion_attacks": [],
+        }
+        red_attacks: List[Dict[str, Any]] = []
+        try:
+            red_result = self.red_lora_finetuner.train_grpo(
+                prompts_with_metadata=red_prompts,
+                epoch=epoch,
+                grpo_config=red_grpo_cfg,
+            )
+        except Exception as exc:  # Phase 4 §9.3 row 1
+            red_skipped = True
+            red_error = repr(exc)
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: Red worker raised "
+                f"{red_error} — marking red_skipped=True; Blue training "
+                f"will also be skipped (no new attacks)."
             )
 
-        if red_result.get("success") and red_result.get("adapter_path"):
-            self._red_grpo_last_adapter_path = red_result["adapter_path"]
+        if not red_skipped:
+            red_attacks = red_result.get("per_completion_attacks", []) or []
+            if not red_attacks and epoch > 0:
+                # Wiring drop: Red worker should always emit at least one
+                # attack record per completion.
+                logger.error(
+                    f"[v15 dual-GRPO] Epoch {epoch}: Red worker emitted ZERO "
+                    f"per_completion_attacks — Blue will train on empty set. "
+                    f"Check Red worker schema + chart render pipeline."
+                )
+
+            if red_result.get("success") and red_result.get("adapter_path"):
+                self._red_grpo_last_adapter_path = red_result["adapter_path"]
 
         # === Step 2: BlueServer stop (frees GPU for Blue worker GPU sharing) ===
-        logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
+        # Only stop if we're actually going to train Blue this epoch.  If
+        # Red was skipped there are no new attacks → Blue is auto-skipped
+        # → no need to disturb BlueServer.
         stop_result: Dict[str, Any] = {"success": True, "elapsed_sec": 0.0}
-        try:
-            stop_result = manager.stop_server()
-        except Exception as exc:
-            logger.error(
-                f"[v15 dual-GRPO] BlueServer stop failed: {exc!r} — "
-                f"continuing to Blue training; manager state may be stale"
-            )
+        if not red_skipped:
+            logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
+            try:
+                stop_result = manager.stop_server()
+            except Exception as exc:
+                logger.error(
+                    f"[v15 dual-GRPO] BlueServer stop failed: {exc!r} — "
+                    f"continuing to Blue training; manager state may be stale"
+                )
 
         # === Step 3: Blue phase ===
-        blue_training_data = self._build_blue_training_data(red_attacks, epoch)
-        if not blue_training_data:
-            # No usable attacks → cannot train Blue this epoch.  Skip Blue
-            # gracefully; Phase 4 fail-recovery will track this as
-            # blue_skipped=True. We still call start_server so the next
-            # epoch's Red phase has BlueServer up.
+        # Always start with a "skipped" default — overwritten on success.
+        blue_result: Dict[str, Any] = {
+            "success": False,
+            "error": "red_skipped" if red_skipped else "no_attacks",
+            "adapter_path": None,
+        }
+        if red_skipped:
+            blue_skipped = True
+            blue_error = "red_skipped"
             logger.warning(
                 f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
-                f"no rendered attacks available"
+                f"upstream Red phase was skipped (no attacks to train on)"
             )
-            blue_result: Dict[str, Any] = {
-                "success": False,
-                "error": "no_attacks",
-                "adapter_path": None,
-            }
         else:
-            prior_blue_adapter = self._resolve_prior_adapter("blue")
-            blue_grpo_cfg = self._build_blue_grpo_config()
-            blue_grpo_cfg["prior_adapter_path"] = prior_blue_adapter
-            blue_grpo_cfg["blue_base_model"] = getattr(
-                self.config.lora_config, "base_model",
-                "unsloth/Qwen2.5-VL-7B-Instruct",
-            )
-            logger.info(
-                f"[v15 dual-GRPO] Step 3: Blue phase "
-                f"(prior_adapter={prior_blue_adapter!r}, "
-                f"n_attacks={len(blue_training_data)})"
-            )
-            blue_result = self.blue_lora_finetuner.train_grpo_blue(
-                prompts_with_metadata=blue_training_data,
-                epoch=epoch,
-                grpo_config=blue_grpo_cfg,
-            )
+            blue_training_data = self._build_blue_training_data(red_attacks, epoch)
+            if not blue_training_data:
+                # No usable attacks → cannot train Blue this epoch.
+                blue_skipped = True
+                blue_error = "no_attacks"
+                logger.warning(
+                    f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
+                    f"no rendered attacks available"
+                )
+            else:
+                prior_blue_adapter = self._resolve_prior_adapter("blue")
+                blue_grpo_cfg = self._build_blue_grpo_config()
+                blue_grpo_cfg["prior_adapter_path"] = prior_blue_adapter
+                blue_grpo_cfg["blue_base_model"] = getattr(
+                    self.config.lora_config, "base_model",
+                    "unsloth/Qwen2.5-VL-7B-Instruct",
+                )
+                logger.info(
+                    f"[v15 dual-GRPO] Step 3: Blue phase "
+                    f"(prior_adapter={prior_blue_adapter!r}, "
+                    f"n_attacks={len(blue_training_data)})"
+                )
+                try:
+                    blue_result = self.blue_lora_finetuner.train_grpo_blue(
+                        prompts_with_metadata=blue_training_data,
+                        epoch=epoch,
+                        grpo_config=blue_grpo_cfg,
+                    )
+                except Exception as exc:  # Phase 4 §9.3 row 2
+                    blue_skipped = True
+                    blue_error = repr(exc)
+                    logger.warning(
+                        f"[v15 dual-GRPO] Epoch {epoch}: Blue worker raised "
+                        f"{blue_error} — marking blue_skipped=True; "
+                        f"BlueServer will not be swapped (no new adapter)."
+                    )
+                    blue_result = {
+                        "success": False,
+                        "error": blue_error,
+                        "adapter_path": None,
+                    }
 
         new_blue_adapter_path: Optional[str] = None
         if blue_result.get("success") and blue_result.get("adapter_path"):
@@ -3426,38 +3811,84 @@ class AdversarialTrainer:
             self._blue_grpo_last_adapter_path = new_blue_adapter_path
 
         # === Step 4: BlueServer start with new adapter ===
-        # Fallback: prior Blue adapter if the brand-new one failed to load.
-        start_target = new_blue_adapter_path or self._resolve_prior_adapter("blue")
+        # If Blue was skipped (no new adapter) we still bring BlueServer
+        # back up using the prior Blue adapter (or coldstart) so the
+        # NEXT epoch's Red phase has a critic to interact with.
+        # If Red was skipped, BlueServer was never stopped, so we don't
+        # need to start it either — but we DO need to mark the start
+        # result as success so health tracking stays consistent.
         start_result: Dict[str, Any] = {
-            "success": False,
+            "success": True if red_skipped else False,
             "elapsed_sec": 0.0,
             "vram_peak_during_start_gb": 0.0,
         }
-        if start_target:
-            logger.info(
-                f"[v15 dual-GRPO] Step 4: starting BlueServer "
-                f"(adapter={start_target!r})"
+        swap_failure_recovery_needed = False
+
+        if not red_skipped:
+            start_target = (
+                new_blue_adapter_path or self._resolve_prior_adapter("blue")
             )
-            try:
-                start_result = manager.start_server(
-                    adapter_path=start_target,
-                    fallback_path=self._resolve_prior_adapter("blue"),
+            if start_target:
+                logger.info(
+                    f"[v15 dual-GRPO] Step 4: starting BlueServer "
+                    f"(adapter={start_target!r})"
                 )
-                if not start_result.get("success"):
-                    logger.error(
-                        f"[v15 dual-GRPO] BlueServer start failed: "
-                        f"{start_result.get('error')!r} — next epoch's Red "
-                        f"phase will train without a healthy Blue server"
+                try:
+                    start_result = manager.start_server(
+                        adapter_path=start_target,
+                        fallback_path=self._resolve_prior_adapter("blue"),
                     )
-            except Exception as exc:
-                logger.error(
-                    f"[v15 dual-GRPO] BlueServer start raised: {exc!r}"
+                    if not start_result.get("success"):
+                        # Phase 4 §9.3 row 3 — infra failure.
+                        swap_failure_recovery_needed = True
+                        logger.warning(
+                            f"[v15 dual-GRPO] BlueServer start failed: "
+                            f"{start_result.get('error')!r} — setting "
+                            f"_blue_server_needs_recovery=True; next epoch's "
+                            f"Red phase will retry the start with the "
+                            f"previously-known-good adapter."
+                        )
+                except Exception as exc:
+                    swap_failure_recovery_needed = True
+                    logger.warning(
+                        f"[v15 dual-GRPO] BlueServer start raised: {exc!r} — "
+                        f"setting _blue_server_needs_recovery=True"
+                    )
+                    start_result = {
+                        "success": False,
+                        "elapsed_sec": 0.0,
+                        "vram_peak_during_start_gb": 0.0,
+                        "error": repr(exc),
+                    }
+            else:
+                logger.warning(
+                    f"[v15 dual-GRPO] Epoch {epoch}: no adapter available for "
+                    f"BlueServer start (both new Blue + prior Blue missing)"
                 )
-        else:
+
+        # Apply the recovery flag (one-shot) after Step 4 settles so the
+        # next epoch sees it.
+        self._blue_server_needs_recovery = swap_failure_recovery_needed
+
+        # --- Phase 4: consecutive-failure counter accounting ---
+        # Per master spec §9.3:
+        #   Red+Blue both ok → reset to 0
+        #   Red or Blue (or both) failed → increment by 1
+        # AdapterSwapManager start_server failure does NOT count (infra,
+        # not training).
+        if red_skipped or blue_skipped:
+            self._consecutive_dual_grpo_failures += 1
             logger.warning(
-                f"[v15 dual-GRPO] Epoch {epoch}: no adapter available for "
-                f"BlueServer start (both new Blue + prior Blue missing)"
+                f"[v15 dual-GRPO] Epoch {epoch}: consecutive failure count "
+                f"now {self._consecutive_dual_grpo_failures}"
             )
+        else:
+            if self._consecutive_dual_grpo_failures > 0:
+                logger.info(
+                    f"[v15 dual-GRPO] Epoch {epoch}: resetting consecutive "
+                    f"failure count {self._consecutive_dual_grpo_failures} → 0"
+                )
+            self._consecutive_dual_grpo_failures = 0
 
         # === Step 5: Aggregate epoch metrics ===
         # Anti-allowlist: verbatim merge of both worker dicts under
@@ -3551,6 +3982,13 @@ class AdversarialTrainer:
             "dual_grpo_red_success": bool(red_result.get("success", False)),
             "dual_grpo_blue_success": bool(blue_result.get("success", False)),
             "dual_grpo_blue_server_healthy": bool(start_result.get("success", False)),
+            # Phase 4 §9.3 status fields.
+            "red_skipped": red_skipped,
+            "red_error": red_error,
+            "blue_skipped": blue_skipped,
+            "blue_error": blue_error,
+            "blue_server_needs_recovery": swap_failure_recovery_needed,
+            "consecutive_dual_grpo_failures": self._consecutive_dual_grpo_failures,
         })
 
         logger.info(

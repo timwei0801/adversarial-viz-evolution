@@ -536,7 +536,13 @@ class TestFailureRecovery:
         synthetic_dataset,
     ):
         """If Red.train_grpo raises, Blue must never train AND chaining
-        state must not get poisoned."""
+        state must not get poisoned.
+
+        Post-Phase 4: ``_run_dual_grpo_epoch`` catches the worker
+        exception and returns a metrics dict with ``red_skipped=True``
+        (instead of propagating).  The downstream invariants — Blue
+        skipped, adapter chain unchanged — remain the same.
+        """
         mgr = _patched_manager(dual_grpo_trainer)
         _patch_red_prompts(dual_grpo_trainer)
 
@@ -547,9 +553,12 @@ class TestFailureRecovery:
         dual_grpo_trainer._red_grpo_last_adapter_path = "/tmp/prior_red"
         dual_grpo_trainer._blue_grpo_last_adapter_path = "/tmp/prior_blue"
 
-        with pytest.raises(RuntimeError, match="red worker exploded"):
-            dual_grpo_trainer._run_dual_grpo_epoch(synthetic_dataset, epoch=0)
+        out = dual_grpo_trainer._run_dual_grpo_epoch(synthetic_dataset, epoch=0)
 
+        # Phase 4 — exception is caught and converted to skip markers.
+        assert out["red_skipped"] is True
+        assert "red worker exploded" in (out.get("red_error") or "")
+        assert out["blue_skipped"] is True
         # Blue never called
         dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.assert_not_called()
         # Chaining state for BOTH agents unchanged
