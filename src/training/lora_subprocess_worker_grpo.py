@@ -201,7 +201,16 @@ _NOVEL_CLAIM = "possible_new"
 
 
 def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
-    """Try to parse completion as JSON; strip markdown fences if present."""
+    """Try to parse completion as JSON; strip markdown fences if present.
+
+    Bug H fix (2026-05-15): SFT v5 has an internal schema ambiguity —
+    the system prompt says "STRICT JSON ARRAY of complete attack examples"
+    but all 360 assistant exemplars emit a bare object. At high temperature
+    Red occasionally follows the system instruction and wraps as [{...}].
+    Both are valid JSON but downstream reward fn uses obj.get(...) which
+    crashes on list shape with AttributeError. Normalise here so every
+    callsite gets a dict (or None) and stays robust to either shape.
+    """
     stripped = text.strip()
     if stripped.startswith("```"):
         lines = stripped.split("\n")
@@ -211,9 +220,19 @@ def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
             inner_lines = inner_lines[:-1]
         stripped = "\n".join(inner_lines).strip()
     try:
-        return json.loads(stripped)
+        parsed = json.loads(stripped)
     except (json.JSONDecodeError, ValueError):
         return None
+    # Normalise list-shape → first element (or None if empty list).
+    # group_size already provides diversity; multi-attack-per-completion
+    # is not a goal at this level.
+    if isinstance(parsed, list):
+        parsed = parsed[0] if parsed else None
+    # Only return dicts; anything else (string, int, normalised-to-None list)
+    # treated as parse failure so downstream reward fn sees a consistent type.
+    if not isinstance(parsed, dict):
+        return None
+    return parsed
 
 
 def _infer_severity_from_text(text: str) -> float:
