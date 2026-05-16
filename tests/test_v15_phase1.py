@@ -312,6 +312,56 @@ class TestSwitchBlueAgentModelShortCircuit:
 
 
 # ---------------------------------------------------------------------------
+# _switch_red_agent_model short-circuit (mirror of Blue trap 3) — added after
+# v15 Phase 7a dry-run revealed that the Red switch only short-circuited on
+# training_mode == "grpo", not "dual_grpo", and vLLM register_adapter hung
+# trying to talk to a server that wasn't running.
+# ---------------------------------------------------------------------------
+
+
+class TestSwitchRedAgentModelShortCircuit:
+    """Red switch must skip vLLM register_adapter in grpo / dual_grpo modes."""
+
+    def _make_red_with_vllm(self, trainer):
+        from src.llm.vllm_client import VLLMClient
+
+        client = MagicMock(spec=VLLMClient)
+        client.model = "Qwen/Qwen2.5-VL-3B-Instruct"
+
+        async def _async_register(*args, **kwargs):
+            return None
+
+        client.register_adapter = MagicMock(side_effect=_async_register)
+
+        manipulator = MagicMock()
+        manipulator.llm_client = client
+        trainer.red_agent._freeform_manipulator = manipulator
+        return client
+
+    def test_short_circuit_in_dual_grpo_mode(self, trainer):
+        trainer.config.training_mode = "dual_grpo"
+        client = self._make_red_with_vllm(trainer)
+
+        trainer._switch_red_agent_model(
+            "new-adapter", adapter_path="/tmp/red_adapter"
+        )
+
+        client.register_adapter.assert_not_called()
+        assert client.model == "Qwen/Qwen2.5-VL-3B-Instruct"
+
+    def test_short_circuit_in_grpo_mode(self, trainer):
+        trainer.config.training_mode = "grpo"
+        client = self._make_red_with_vllm(trainer)
+
+        trainer._switch_red_agent_model(
+            "new-adapter", adapter_path="/tmp/red_adapter"
+        )
+
+        client.register_adapter.assert_not_called()
+        assert client.model == "Qwen/Qwen2.5-VL-3B-Instruct"
+
+
+# ---------------------------------------------------------------------------
 # End-to-end yaml wiring (master spec §6.3 DoD #6)
 # ---------------------------------------------------------------------------
 

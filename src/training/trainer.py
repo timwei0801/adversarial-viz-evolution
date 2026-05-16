@@ -4412,10 +4412,11 @@ class AdversarialTrainer:
             new_model_name: New model/adapter name
             adapter_path: LoRA adapter path (vLLM only)
         """
-        if getattr(self.config, "training_mode", "sft") == "grpo":
+        if self.config.training_mode in ("grpo", "dual_grpo"):
             logger.info(
-                f"[v14 GRPO] Skipping Red agent vLLM adapter switch "
-                f"(new_model={new_model_name}, adapter_path={adapter_path}). "
+                f"[v14 GRPO / v15 dual-GRPO] Skipping Red agent vLLM adapter switch "
+                f"(new_model={new_model_name}, adapter_path={adapter_path}, "
+                f"mode={self.config.training_mode}). "
                 f"GRPO rollout uses HF generate inside worker subprocess."
             )
             return
