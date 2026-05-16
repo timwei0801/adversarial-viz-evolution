@@ -1495,13 +1495,14 @@ class AdversarialTrainer:
 
             # Evaluation
             # v14 Bug E fix (2026-05-15): _evaluate_phase1 uses vLLM-backed
-            # Red FreeForm + Blue vision calls. In GRPO mode no vLLM is running
-            # (HF generate inside subprocess worker), so all eval calls fail with
-            # ConnectError. Skip per-epoch eval in GRPO mode — GRPO worker
+            # Red FreeForm + Blue vision calls. In GRPO/dual_grpo mode no vLLM
+            # is running (HF generate inside subprocess worker), so all eval
+            # calls fail with ConnectError. Skip per-epoch eval — GRPO worker
             # metrics (reward_mean, parse_rate, lora_delta) already serve as the
-            # per-epoch training signal.
+            # per-epoch training signal. v15 Phase 7a expanded check to
+            # cover ``dual_grpo`` (was: != "grpo" only).
             if (
-                getattr(self.config, "training_mode", "sft") != "grpo"
+                self.config.training_mode not in ("grpo", "dual_grpo")
                 and epoch % self.config.eval_frequency == 0
                 and validation_data is not None
             ):
