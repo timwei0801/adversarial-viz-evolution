@@ -446,6 +446,16 @@ def create_trainer_config(
         red_diver_gate_threshold=float(
             reward.get("red_diver_gate_threshold", 0.5)
         ),
+        # ---- v18.1 NGRPO + SPIRAL RAE flags ----
+        # Defaults DISABLED so v17/v16/v15 yamls preserve their vanilla
+        # GRPO behaviour bit-exactly.  The v18 pilot yaml sets both True.
+        # See project_exp17_diver_deep_dive.md for the binary-policy
+        # collapse this targets.
+        use_ngrpo=bool(reward.get("use_ngrpo", False)),
+        ngrpo_r_max=float(reward.get("ngrpo_r_max", 1.0)),
+        use_spiral_rae=bool(reward.get("use_spiral_rae", False)),
+        rae_alpha=float(reward.get("rae_alpha", 0.9)),
+        rae_baseline_path=str(reward.get("rae_baseline_path", "")),
         # Fixed curriculum mix (v15 replaces dynamic threshold)
         curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
         fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),
