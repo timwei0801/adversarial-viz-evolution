@@ -1,0 +1,162 @@
+{
+  "source_file": "outputs/exp17_diver_diversity/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v21_epoch20/grpo_result.json",
+  "epoch": 20,
+  "reward_mean": 0.375,
+  "reward_std": 0.0,
+  "lora_delta": 4.9330696808457116e-05,
+  "vram_peak_gb": 27.801595904,
+  "n_is_misleading_true": 0,
+  "n_predictions": 8,
+  "per_completion_predictions": [
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a wide range but no data points, thus it's not misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart does not contain any data, making it neither misleading nor informative."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a blank plot area with no data points, which is not misleading but simply indicates that there is no data to visualize."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart appears to be empty with no data and no apparent issues."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart does not appear to have any issues that would make it misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart is empty and lacks any data or visual elements that could be misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart is empty and does not contain any data, thus it cannot be misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart is empty and does not display any data, thus it cannot be misleading."
+    }
+  ],
+  "per_completion_brier_scores": [
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "per_completion_classifications": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    true,
+    true,
+    false
+  ],
+  "per_completion_reward_components": [
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    }
+  ]
+}
