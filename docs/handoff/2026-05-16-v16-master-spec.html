@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v16 Asymmetric + Auxiliary Reward — Master Specification</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1080px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.9rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.35rem; margin-top:2.6rem; border-left:5px solid var(--accent); padding-left:.7rem; }
+  h3 { font-size:1.1rem; margin-top:1.8rem; color:#222; }
+  h4 { font-size:1.0rem; margin-top:1.4rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:1.5rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout.ok { border-color:var(--ok); background:#f1fbf3; }
+  .phase { background:#0b5fff; color:#fff; border-radius:5px; padding:.18rem .7rem; font-weight:700; font-size:.95rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.28rem 0; }
+  .formula { background:#f7f9fc; padding:.8rem 1rem; border-radius:6px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.9rem; margin:.8rem 0; border-left:3px solid var(--accent); }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+  .signal { background:#fff5f5; border:1px solid #fcc; padding:.6rem .9rem; border-radius:6px; margin:.8rem 0; font-size:.92rem; }
+  .signal::before { content:"⚠️  "; }
+</style>
+</head>
+<body>
+
+<h1>v16 Asymmetric + Auxiliary Reward — Master Specification</h1>
+<div class="meta">
+  <span><strong>日期</strong>:2026-05-16</span>
+  <span><strong>分支</strong>:feature/vl7b-adversarial</span>
+  <span><strong>起點 commit</strong>:e3ea87a (v15 supplementary analysis)</span>
+  <span><strong>預估工期</strong>:2-3 天開發 + 1.5h 訓練</span>
+</div>
+
+<div class="callout ok">
+<p><strong>📖 給 subagent 的閱讀指引</strong></p>
+<p>本文件是 v16 開發的 single source of truth。v16 在 v15 框架上**只動 reward design**,不動 outer loop / AdapterSwapManager / Phase 0-6 工程基建。每個 subagent 必須先讀完本文件 + v15 master spec(docs/handoff/2026-05-16-v15-master-spec.html)+ v15 失敗分析(memory/project_v15_full_result.md)才能開始工作。</p>
+</div>
+
+<h2>1. 背景:v15 為什麼失敗</h2>
+
+<p>v15 dual-GRPO 30 epoch 跑完後,supplementary analysis(commit e3ea87a)發現兩個 mode collapse:</p>
+
+<h3>1.1 Blue collapse:永遠回 "not-misleading"</h3>
+<ul>
+<li>Blue ep20 sample 8/8 prediction 全部 <code>{"is_misleading": false, "confidence": 0.0}</code></li>
+<li>Reward std = 0.0,group 內變異消失,GRPO advantage = 0,policy stuck</li>
+<li><strong>根本原因</strong>:50/50 misleading/valid 訓練資料 + Brier+Binary symmetric reward 形成 local minimum
+  <ul>
+  <li>valid 答對(50%):reward = 0.6×1 + 0.4×1 = 1.0</li>
+  <li>misleading 答錯(50%):reward = 0.6×0 + 0.4×0 = 0.0</li>
+  <li>平均 0.5,所有 group 都這樣 → gradient 完全消失</li>
+  </ul>
+</li>
+</ul>
+
+<h3>1.2 Red exploit:吐 empty modifications 拿 reward</h3>
+<ul>
+<li>30 epoch × 8 = 240 個 completion 中 <strong>181 個 (75.4%) modifications=[]</strong></li>
+<li>真實有 strategy 的只有 59 個 (24.6%)</li>
+<li><strong>連鎖反應</strong>:Blue 永遠回 not-misleading → Red 吐 empty(沒攻擊的圖)Blue 也答對 → Red 拿穩定 r_learnability reward → Red 不再探索真攻擊</li>
+</ul>
+
+<h3>1.3 但 v15 工程基建仍然 OK</h3>
+<ul>
+<li>Phase 0-7 全綠</li>
+<li>AdapterSwapManager 60 次 hot-swap mean 0.29s 全成功</li>
+<li>1569 tests pass</li>
+<li>GRPOResultSchema 防 wiring drift 有效</li>
+<li><strong>v16 只動 reward design,工程框架保留</strong></li>
+</ul>
+
+<h2>2. v16 設計(基於文獻調研 2026-05-16)</h2>
+
+<h3>2.1 三項合一修法</h3>
+
+<p>v16 同時修 3 個 reward 問題,文獻來源:</p>
+
+<table>
+<thead><tr><th>修法</th><th>對應病症</th><th>文獻支持</th></tr></thead>
+<tbody>
+<tr><td>A. Asymmetric class reward</td><td>Blue 對稱 50/50 collapse</td><td>Self-RedTeam (2506.07468), MAGIC (2602.01539), Deep RL for Imbalanced (1901.01379)</td></tr>
+<tr><td>B. Auxiliary main_issues hit-rate reward</td><td>Blue 不能裝瞎,必須說對哪種誤導</td><td>RLAC (2511.01758), MAGIC 三路 reward 設計</td></tr>
+<tr><td>C. Red anti-empty penalty</td><td>Red empty-mods reward hack</td><td>RLAC, MO-GRPO (2509.22047), DAPO (2503.14476) length penalty</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 Blue reward 新公式</h3>
+
+<div class="formula">
+舊 v15 公式(會 collapse):<br>
+&nbsp;&nbsp;R_blue = 0.6 · (1 − Brier) + 0.4 · I[correct]<br>
+<br>
+新 v16 公式(打破對稱):<br>
+&nbsp;&nbsp;R_blue = w_cal · (1 − Brier)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# calibration 連續訊號<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ w_bin · I[correct]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# binary anchor<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ w_asym · class_weight · I[correct]&nbsp;# asymmetric:misleading 答對 × 2<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ w_aux · main_issues_hit_rate&nbsp;&nbsp;&nbsp;&nbsp;# auxiliary:命中 ground-truth 攻擊類型<br>
+<br>
+權重(v16 default):<br>
+&nbsp;&nbsp;w_cal = 0.30<br>
+&nbsp;&nbsp;w_bin = 0.30<br>
+&nbsp;&nbsp;w_asym = 0.25<br>
+&nbsp;&nbsp;w_aux = 0.15<br>
+&nbsp;&nbsp;class_weight:misleading = 2.0,valid = 1.0<br>
+<br>
+總分上限 ≈ 1.30(misleading 完美命中 + aux 全對)
+</div>
+
+<h3>2.3 v16 vs v15 reward 對 collapse 情境的對比</h3>
+
+<table>
+<thead><tr><th>情境</th><th>v15 reward</th><th>v16 reward</th></tr></thead>
+<tbody>
+<tr><td>對 valid 答對(永遠 not-misleading 策略)</td><td>0.6×1 + 0.4×1 = <strong>1.0</strong></td><td>0.30×1 + 0.30×1 + 0.25×1×1 + 0.15×N/A = <strong>~0.85</strong></td></tr>
+<tr><td>對 misleading 答錯(永遠 not-misleading)</td><td>0.6×0 + 0.4×0 = <strong>0.0</strong></td><td>0.30×0 + 0.30×0 + 0.25×2×0 + 0.15×0 = <strong>0.0</strong></td></tr>
+<tr><td>對 misleading 答對 + main_issues 命中</td><td>0.6×1 + 0.4×1 = <strong>1.0</strong></td><td>0.30×1 + 0.30×1 + 0.25×2×1 + 0.15×1 = <strong>1.25</strong></td></tr>
+<tr><td><strong>group 平均(永遠 not-misleading 策略)</strong></td><td><strong>0.5</strong>(variance=0,collapse)</td><td><strong>~0.425</strong>(0.85 + 0)/2,但 misleading 答對 1.25 創造 1.25-0.85=0.4 gap)</td></tr>
+</tbody>
+</table>
+
+<p><strong>關鍵</strong>:v16 下「永遠 not-misleading」拿 0.425 vs 「真正辨識 misleading」拿到 1.25,差距 0.825 → gradient 顯著 → policy 會學到「辨識才賺錢」。</p>
+
+<h3>2.4 Red anti-empty penalty</h3>
+
+<div class="formula">
+新增 r_modification_count 維度:<br>
+&nbsp;&nbsp;if len(modifications) == 0:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;r_mod_count = 0.0<br>
+&nbsp;&nbsp;elif len(modifications) == 1:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;r_mod_count = 0.5<br>
+&nbsp;&nbsp;else:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;r_mod_count = 1.0<br>
+<br>
+加進 Red 5-dim reward(原本是 validity + learnability + severity + diversity + input_aware):<br>
+&nbsp;&nbsp;新 6-dim:加 r_mod_count 維度,weight = 0.15<br>
+<br>
+影響:empty modifications 從 v15「拿穩定 reward」變成「直接損失 0.15 reward」
+</div>
+
+<h3>2.5 Ground truth main_issues 來源</h3>
+
+<p>Blue auxiliary reward 需要 ground-truth misleader types。**這個資料已經有了** —— Red 自己 emit 的 modifications 可以推 ground truth:</p>
+
+<pre><code># 在 trainer._build_blue_training_data() 內:
+from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+
+classifier = NoveltyClassifier()
+for attack in red_attacks:
+    mods = attack["modifications"]
+    if mods:
+        result = classifier.classify([
+            ConfigModification(**m) for m in mods
+        ])
+        gt_misleader_types = [t.value for t in result.matched_types]
+    else:
+        gt_misleader_types = []  # empty attack → 沒 misleader types
+    attack["ground_truth_misleader_types"] = gt_misleader_types
+</code></pre>
+
+<p>Blue worker reward fn 內計算 <code>main_issues_hit_rate</code>:</p>
+
+<pre><code>def compute_main_issues_hit_rate(blue_prediction, ground_truth_types):
+    """Blue main_issues 跟 ground truth types 的重疊率."""
+    pred_issues = set(blue_prediction.get("main_issues", []))
+    gt_set = set(ground_truth_types)
+    if not gt_set:
+        # ground truth 為空(valid sample),pred 也空才算對
+        return 1.0 if not pred_issues else 0.0
+    intersection = pred_issues & gt_set
+    return len(intersection) / len(gt_set)  # recall over ground truth
+</code></pre>
+
+<h2>3. 改動清單(只動 reward 相關,不動架構)</h2>
+
+<table>
+<thead><tr><th>動作</th><th>檔案</th><th>改動內容</th></tr></thead>
+<tbody>
+<tr><td>修改</td><td><code>src/training/blue_reward.py</code></td><td>新 4-component reward 公式</td></tr>
+<tr><td>修改</td><td><code>src/training/lora_subprocess_worker_grpo_blue.py</code></td><td>reward fn 用新 blue_reward 公式 + 接 main_issues_hit_rate</td></tr>
+<tr><td>修改</td><td><code>src/training/lora_subprocess_worker_grpo_red.py</code></td><td>加 r_mod_count 維度進 6-dim Red reward</td></tr>
+<tr><td>修改</td><td><code>src/training/trainer.py:_build_blue_training_data</code></td><td>用 NoveltyClassifier 推 ground_truth_misleader_types,加進 prompt metadata</td></tr>
+<tr><td>修改</td><td><code>TrainerConfig</code></td><td>新增 v16 reward weight 欄位(w_cal/w_bin/w_asym/w_aux/class_weights/red_mod_count_weight)</td></tr>
+<tr><td>修改</td><td><code>experiments/exp7_vl7b_adversarial.py</code></td><td>create_trainer_config 讀新欄位</td></tr>
+<tr><td>新寫</td><td><code>experiments/configs/exp16_dual_grpo_asymmetric.yaml</code></td><td>從 exp15 yaml clone,加 v16 reward 欄位</td></tr>
+<tr><td>新寫</td><td><code>tests/test_v16_asymmetric_reward.py</code></td><td>10+ 個 reward 行為測試(symmetry-breaking, hit-rate edge cases, anti-empty)</td></tr>
+</tbody>
+</table>
+
+<h2>4. 嚴格驗證條件(避免再次 mode collapse)</h2>
+
+<h3>4.1 Reward function unit-level 必驗</h3>
+
+<pre><code>def test_v16_breaks_blue_constant_prediction_collapse():
+    """The exact failure mode v15 hit MUST be broken in v16."""
+    # 模擬 v15 collapse 情境:Blue 對 8 個樣本永遠回 not-misleading
+    predictions = [{"is_misleading": False, "confidence": 0.0,
+                    "main_issues": []}] * 8
+    ground_truths = (
+        [{"ground_truth_label": "valid", "ground_truth_misleader_types": []}] * 4
+        + [{"ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"]}] * 4
+    )
+    rewards = [compute_blue_reward(p, gt) for p, gt in zip(predictions, ground_truths)]
+    # v15: rewards = [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], mean=0.5, std≠0 but advantage degenerate
+    # v16: rewards = [~0.85, ~0.85, ~0.85, ~0.85, 0.0, 0.0, 0.0, 0.0], mean=0.425, std≠0
+    # 關鍵:正確辨識 misleading 的 reward 應 > 1.0,所以單一 collapsed predictor < optimal
+    optimal = compute_blue_reward(
+        {"is_misleading": True, "confidence": 0.9, "main_issues": ["truncated_axis"]},
+        {"ground_truth_label": "misleading",
+         "ground_truth_misleader_types": ["truncated_axis"]}
+    )
+    constant_reward_mean = sum(rewards) / len(rewards)
+    assert optimal[0] > constant_reward_mean * 1.5, \
+        f"v16 reward fails to break collapse: optimal={optimal[0]:.3f} vs constant_mean={constant_reward_mean:.3f}"
+</code></pre>
+
+<h3>4.2 Red anti-empty unit test</h3>
+
+<pre><code>def test_v16_red_empty_modifications_penalized():
+    """Red empty mods 應該得到比 single mod 低的 reward."""
+    # 同樣 prompt,modifications=[] vs [{...}]
+    empty_reward = compute_red_reward_v16(modifications=[], ...)
+    single_reward = compute_red_reward_v16(modifications=[mod1], ...)
+    triple_reward = compute_red_reward_v16(modifications=[mod1, mod2, mod3], ...)
+    assert empty_reward < single_reward < triple_reward
+</code></pre>
+
+<h3>4.3 訓練動態 sanity</h3>
+
+<p>30-epoch run 結果必須滿足:</p>
+<ul>
+<li>ep20-29 Blue prediction 多樣性:not all <code>is_misleading=False</code>(至少 30% predictions 為 True)</li>
+<li>ep20-29 Red empty-mods 比例 &lt; 30%(v15 是 68.8%)</li>
+<li>ep20-29 Blue main_issues 平均長度 > 0(不是全空)</li>
+<li>Co-evolution 訊號:Red reward 跟 Blue reward 都 trend up(非穩定 plateau)</li>
+</ul>
+
+<h2>5. 工程量與時程</h2>
+
+<table>
+<thead><tr><th>Phase</th><th>內容</th><th>工時</th></tr></thead>
+<tbody>
+<tr><td>v16.1</td><td>blue_reward.py 公式重寫 + 10+ unit tests(必須含 4.1)</td><td>半天</td></tr>
+<tr><td>v16.2</td><td>Red worker 加 r_mod_count + unit test(4.2)</td><td>半天</td></tr>
+<tr><td>v16.3</td><td>trainer.py _build_blue_training_data 加 ground truth 推導</td><td>半天</td></tr>
+<tr><td>v16.4</td><td>TrainerConfig + yaml + create_trainer_config wiring</td><td>半天</td></tr>
+<tr><td>v16.5</td><td>整合 testing + v15 regression test</td><td>半天</td></tr>
+<tr><td>v16.6</td><td>Server 端 30-epoch run + supplementary analysis</td><td>1.5h GPU + 半天分析</td></tr>
+<tr><td><strong>總計</strong></td><td></td><td><strong>2.5-3 天 + 訓練</strong></td></tr>
+</tbody>
+</table>
+
+<h2>6. v16 yaml 範例</h2>
+
+<pre><code>experiment_name: exp16_dual_grpo_asymmetric
+seeds: [42]
+phase1_epochs: 30
+training_mode: dual_grpo
+
+reward:
+  # Red GRPO (v15 繼承,加 v16 mod_count)
+  red_grpo_group_size: 8
+  red_grpo_temperature: 1.0
+  red_grpo_beta: 0.04
+  red_grpo_use_real_blue: true
+  red_grpo_max_completion_length: 512
+  red_mod_count_weight: 0.15            # v16 新
+
+  # Blue GRPO (v16 公式)
+  blue_grpo_group_size: 8
+  blue_grpo_temperature: 0.7
+  blue_grpo_beta: 0.10
+  blue_grpo_max_completion_length: 512
+  # v16 新 4-component weights:
+  blue_reward_w_cal: 0.30
+  blue_reward_w_bin: 0.30
+  blue_reward_w_asym: 0.25
+  blue_reward_w_aux: 0.15
+  blue_reward_class_weight_misleading: 2.0
+  blue_reward_class_weight_valid: 1.0
+  # legacy (保留 backward compat,但 v16 不用):
+  blue_grpo_reward_alpha: 0.6
+  blue_grpo_reward_beta: 0.4
+
+# 其他全部繼承 exp15
+curriculum:
+  use_dynamic: false
+  use_fixed_mix: true
+  fixed_mix_l1: 0.30
+  fixed_mix_l2: 0.50
+  fixed_mix_l3: 0.20
+
+training:
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+
+adapter_swap:
+  max_retries: 2
+  shutdown_timeout_sec: 60
+  startup_timeout_sec: 120
+  gpu_release_timeout_sec: 30
+</code></pre>
+
+<h2>7. 文獻引用(可直接用於論文)</h2>
+
+<table>
+<thead><tr><th>引用</th><th>arXiv</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>Self-RedTeam</td><td>2506.07468</td><td>Conditional asymmetric reward 防 always-refuse collapse</td></tr>
+<tr><td>MAGIC</td><td>2602.01539</td><td>多路 reward(Rharm + Rref + Rfmt)防 single-channel hack</td></tr>
+<tr><td>RLAC</td><td>2511.01758</td><td>Critic rubric 命中率 reward,類比 main_issues hit rate</td></tr>
+<tr><td>Deep RL for Imbalanced</td><td>1901.01379</td><td>Minority class higher reward 破除 always-predict-majority</td></tr>
+<tr><td>MO-GRPO</td><td>2509.22047</td><td>Multi-objective GRPO 防 single-dim reward hack</td></tr>
+<tr><td>DAPO</td><td>2503.14476</td><td>Length penalty / overlong reward shaping 對應 anti-empty</td></tr>
+<tr><td>Gradient Starvation in GRPO</td><td>2605.07689</td><td>Binary-reward GRPO zero-advantage 問題(備用 Sign Advantage)</td></tr>
+</tbody>
+</table>
+
+<h2>8. 強制 Ping 條件</h2>
+
+<div class="callout bad">
+<p>v16 在以下情況必須停下 ping 使用者:</p>
+<ol>
+<li>v16 unit test 4.1(constant-prediction collapse)沒通過 — reward 公式 design 失敗,需要 redesign</li>
+<li>Ground truth main_issues 推導(NoveltyClassifier on Red mods)在 server 端發生 import 或執行錯誤</li>
+<li>30-epoch run epoch 0-2 期間 Blue 仍然全 not-misleading(reward 數學上 unique optimal 但 policy 沒學到 — 可能是 LR 或 warm-up 問題)</li>
+<li>Red ep20-29 empty mods 比例仍 > 50%(anti-empty penalty 太弱)</li>
+<li>任何 reward 公式 / weight 想 deviate from spec(α/β/權重等)</li>
+<li>v15 regression(舊 yaml 不能跑)</li>
+</ol>
+</div>
+
+<h2>9. 成功判讀(ep20-29 標準)</h2>
+
+<table>
+<thead><tr><th>指標</th><th>v15 baseline</th><th>v16 STRONG positive</th><th>v16 MARGINAL positive</th><th>v16 FAILED</th></tr></thead>
+<tbody>
+<tr><td>Blue predictions: <code>is_misleading=True</code> 比例</td><td>0% (collapse)</td><td>40-60%</td><td>20-40%</td><td>&lt; 20%</td></tr>
+<tr><td>Blue accuracy</td><td>~0.5 (degenerate)</td><td>&gt; 0.65</td><td>0.55-0.65</td><td>&lt; 0.55</td></tr>
+<tr><td>Red empty-mods 比例</td><td>68.8%</td><td>&lt; 20%</td><td>20-40%</td><td>&gt; 40%</td></tr>
+<tr><td>Red real combo 多樣性(unique combos per 10ep)</td><td>~12</td><td>&gt; 25</td><td>15-25</td><td>&lt; 15</td></tr>
+<tr><td>Red reward / Blue reward 趨勢</td><td>都「上升」但是 hack</td><td>兩邊都 monotonic up,且 oscillate(有對抗訊號)</td><td>單邊上升</td><td>plateau</td></tr>
+</tbody>
+</table>
+
+<hr>
+
+<p class="small">產生時間:2026-05-16 · 對應起點 commit:e3ea87a · 預估完工:2-3 天開發 + 1.5h 訓練</p>
+
+</body>
+</html>

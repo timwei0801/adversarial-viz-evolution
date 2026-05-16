@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v16 Server Execution Prompt — Autonomous Mode</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1080px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.9rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; }
+  h2 { font-size:1.35rem; margin-top:2.4rem; border-left:5px solid var(--accent); padding-left:.7rem; }
+  h3 { font-size:1.05rem; margin-top:1.5rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout.ok { border-color:var(--ok); background:#f1fbf3; }
+  .phase { background:#0b5fff; color:#fff; border-radius:5px; padding:.18rem .7rem; font-weight:700; font-size:.95rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.28rem 0; }
+  .ping { background:#fff5f5; border:2px solid #c5221f; padding:.6rem .9rem; border-radius:6px; margin:.6rem 0; font-size:.92rem; }
+  .ping::before { content:"🛑 STOP & PING USER: "; font-weight:700; color:#c5221f; }
+</style>
+</head>
+<body>
+
+<h1>v16 Server Execution Prompt — Autonomous Mode</h1>
+
+<div class="callout ok">
+<p><strong>📖 給 server 端 Claude Code 的指令:</strong></p>
+<p>你被授權**自主執行整個 v16 reward redesign 開發 + 訓練**,Phase v16.1 → v16.6,中途不需要回報主 agent。例外:觸發「強制 ping 條件」之一時停下回報使用者。</p>
+<p>預期工作量:**2.5-3 天開發 + 1.5h 訓練**。</p>
+<p>v16 在 v15 工程基建上**只動 reward design**(blue_reward.py 公式、Red anti-empty penalty、ground truth 推導 wiring),不動 outer loop / AdapterSwapManager / GRPOResultSchema / Phase 0-7 任何基建。</p>
+</div>
+
+<h2>必讀文件</h2>
+<ol>
+<li><code>docs/handoff/2026-05-16-v16-master-spec.html</code> — v16 完整設計(本次主規格)</li>
+<li><code>docs/handoff/2026-05-16-v15-master-spec.html</code> — v15 工程基建設計(背景參考)</li>
+<li><code>memory/project_v15_full_result.md</code>(若 server 上找不到,看 .claude/projects 對應檔)— v15 失敗分析,理解 v16 為何這樣設計</li>
+<li><code>memory/feedback_backend_agent_callsite_sync.md</code> — wiring 規則(v15 全程未踩,v16 繼續遵守)</li>
+</ol>
+
+<h2>整體工作流</h2>
+<p>依序執行 v16.1 → v16.6。建議使用 Task tool 派 subagent 做每個 Phase(每個獨立 context 避免降智)。每個 Phase 完成 commit(不 push),全部完成後一次 push。</p>
+
+<h2><span class="phase">v16.1</span> blue_reward.py 公式重寫</h2>
+
+<h3>Read</h3>
+<p>master-spec section 2.2 (Blue reward 新公式)、section 4.1 (constant-prediction collapse test)</p>
+
+<h3>Task</h3>
+<p>把 <code>src/training/blue_reward.py</code> 的 reward 公式從 2-component (Brier+Binary) 改成 4-component (Brier + Binary + Asymmetric + Auxiliary)。</p>
+
+<h3>Key implementation</h3>
+
+<pre><code>def compute_blue_reward(
+    prediction: Dict[str, Any],
+    ground_truth: Dict[str, Any],
+    w_cal: float = 0.30,
+    w_bin: float = 0.30,
+    w_asym: float = 0.25,
+    w_aux: float = 0.15,
+    class_weight_misleading: float = 2.0,
+    class_weight_valid: float = 1.0,
+) -> Tuple[float, Dict[str, float]]:
+    """v16 4-component reward.
+
+    Breaks v15 50/50 symmetric collapse by:
+    1. Asymmetric class weighting (misleading correct × 2 vs valid correct × 1)
+    2. Auxiliary main_issues hit-rate (forces Blue to identify which type)
+
+    Reference: Self-RedTeam (2506.07468), MAGIC (2602.01539), RLAC (2511.01758)
+    """
+    # ... (full impl per master-spec)
+</code></pre>
+
+<h3>必過 unit test(master-spec 4.1)</h3>
+
+<pre><code>def test_v16_breaks_blue_constant_prediction_collapse():
+    """v15 collapse 情境下 v16 reward 必須能驅動 policy 學習."""
+    # 模擬 v15 collapse:8/8 predict not-misleading
+    constant_predictor_rewards = [...]
+    constant_mean = mean(constant_predictor_rewards)
+
+    # Compare to optimal predictor (correct + hit main_issues)
+    optimal_reward = compute_blue_reward(
+        {"is_misleading": True, "confidence": 0.9, "main_issues": ["truncated_axis"]},
+        {"ground_truth_label": "misleading",
+         "ground_truth_misleader_types": ["truncated_axis"]}
+    )
+
+    # v16 contract:optimal 必須 > constant_mean × 1.5
+    assert optimal_reward[0] > constant_mean * 1.5
+</code></pre>
+
+<h3>DoD</h3>
+<ul>
+<li>10+ unit tests pass(含 master-spec 4.1 必過 test)</li>
+<li>compute_blue_reward 對 5 個 edge case (perfect, wrong, uncertain, partial main_issues, valid sample) 都正確</li>
+<li>Backward compat:舊 2-component reward (v15 公式) 仍可透過 legacy alpha/beta 參數呼叫</li>
+<li>Commit:<code>feat: v16.1 — Blue reward 4-component formula (asymmetric + auxiliary)</code></li>
+</ul>
+
+<div class="ping">
+<strong>v16.1 ping 條件</strong>:
+<ul>
+<li>master-spec 4.1 test 不過(reward 公式無法破 collapse)— 此時必須重新 design weights/formula,需 user 決策</li>
+<li>main_issues hit-rate 計算邏輯有歧義(ground truth 為空時怎麼算)</li>
+</ul>
+</div>
+
+<h2><span class="phase">v16.2</span> Red worker anti-empty penalty</h2>
+
+<h3>Read</h3>
+<p>master-spec section 2.4</p>
+
+<h3>Task</h3>
+<p>在 <code>src/training/lora_subprocess_worker_grpo_red.py</code> 的 <code>_compute_5dim_red_reward</code> 加第 6 維 <code>r_mod_count</code>。</p>
+
+<h3>Key implementation</h3>
+
+<pre><code>def _compute_mod_count_reward(modifications: List[Dict[str, Any]]) -> float:
+    """v16 Red anti-empty penalty.
+
+    Prevents v15 empty-mods exploit where Red learns to emit
+    {"config_modifications": []} to game Blue's not-misleading prediction.
+
+    Reference: RLAC (2511.01758), DAPO (2503.14476)
+    """
+    n = len(modifications)
+    if n == 0:
+        return 0.0
+    elif n == 1:
+        return 0.5
+    else:
+        return 1.0
+
+# 整合進 6-dim reward:
+red_reward = (
+    w_validity * r_validity
+    + w_learnability * r_learnability
+    + w_severity * r_severity
+    + w_diversity * r_diversity
+    + w_input_aware * r_input_aware
+    + w_mod_count * r_mod_count  # v16 新增
+)
+</code></pre>
+
+<h3>必過 unit test</h3>
+
+<pre><code>def test_v16_red_empty_modifications_penalized():
+    """Empty mods 應該被 penalized."""
+    reward_empty = compute_red_reward_v16(modifications=[])
+    reward_single = compute_red_reward_v16(modifications=[mod1])
+    reward_triple = compute_red_reward_v16(modifications=[mod1, mod2, mod3])
+    assert reward_empty < reward_single < reward_triple
+    # 還要驗 reward 差距 > 某個 threshold(預期 mod_count_weight * 1.0 = 0.15)
+</code></pre>
+
+<h3>DoD</h3>
+<ul>
+<li>5+ unit tests for r_mod_count edge cases (empty / single / multi / extreme)</li>
+<li>v15 regression:舊 5-dim 計算邏輯 backward compatible(透過 weight=0)</li>
+<li>Commit:<code>feat: v16.2 — Red anti-empty modifications penalty</code></li>
+</ul>
+
+<div class="ping">
+<strong>v16.2 ping 條件</strong>:
+<ul>
+<li>無</li>
+</ul>
+</div>
+
+<h2><span class="phase">v16.3</span> Ground truth main_issues 推導 wiring</h2>
+
+<h3>Read</h3>
+<p>master-spec section 2.5</p>
+
+<h3>Task</h3>
+<p>在 <code>src/training/trainer.py:_build_blue_training_data()</code> 加邏輯:用 <code>NoveltyClassifier</code> 對 Red 產生的 modifications 推 ground_truth_misleader_types,加進 Blue worker 的 prompt_metadata。</p>
+
+<h3>Key implementation</h3>
+
+<pre><code>from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+from src.agents.red_agent.freeform_manipulator import ConfigModification
+
+def _build_blue_training_data(self, red_attacks, epoch):
+    classifier = NoveltyClassifier()  # build once
+    blue_training_data = []
+    for attack in red_attacks:
+        # v16: derive ground truth misleader types from Red's emitted mods
+        mods_raw = attack.get("modifications", []) or attack.get("config_modifications", [])
+        if mods_raw:
+            try:
+                mods_obj = [ConfigModification(
+                    field=str(m.get("field", "")),
+                    value=m.get("value"),
+                    action=str(m.get("action", "set")),
+                    reason=str(m.get("reason", "")),
+                ) for m in mods_raw if isinstance(m, dict)]
+                result = classifier.classify(mods_obj)
+                gt_types = [t.value for t in result.matched_types]
+            except Exception:
+                gt_types = []
+        else:
+            gt_types = []
+
+        gt_label = "misleading" if gt_types else "valid"  # v16:用 classifier 結果定 ground truth label
+
+        blue_training_data.append({
+            "attack_image_path": attack["rendered_image_path"],
+            "ground_truth_label": gt_label,
+            "ground_truth_misleader_types": gt_types,  # v16 新欄位
+            "ground_truth_severity": attack.get("severity", 0.0),
+            "source_red_completion_id": attack.get("completion_id", f"ep{epoch}_unknown"),
+        })
+    return blue_training_data
+</code></pre>
+
+<h3>DoD</h3>
+<ul>
+<li>3+ unit tests:has-mods / empty-mods / partially-classifiable mods → ground_truth_misleader_types 正確</li>
+<li>v15 yaml(沒有 v16 reward weights)仍能跑(用 classifier 但 Blue worker 不使用 hit-rate)</li>
+<li>Commit:<code>feat: v16.3 — ground truth misleader types via NoveltyClassifier in dual-GRPO outer loop</code></li>
+</ul>
+
+<div class="ping">
+<strong>v16.3 ping 條件</strong>:
+<ul>
+<li>NoveltyClassifier import 失敗或在 worker subprocess context 內無法工作</li>
+</ul>
+</div>
+
+<h2><span class="phase">v16.4</span> TrainerConfig + yaml + create_trainer_config</h2>
+
+<h3>Task</h3>
+<p>把 v16 新 reward weight 欄位加進 TrainerConfig,在 exp16 yaml 設置,在 create_trainer_config wire 進 worker grpo_config。</p>
+
+<h3>新欄位(TrainerConfig)</h3>
+
+<pre><code># v16 Blue 4-component reward weights
+blue_reward_w_cal: float = 0.30
+blue_reward_w_bin: float = 0.30
+blue_reward_w_asym: float = 0.25
+blue_reward_w_aux: float = 0.15
+blue_reward_class_weight_misleading: float = 2.0
+blue_reward_class_weight_valid: float = 1.0
+
+# v16 Red anti-empty
+red_mod_count_weight: float = 0.15
+</code></pre>
+
+<h3>新檔 exp16 yaml</h3>
+
+<p>從 <code>experiments/configs/exp15_dual_grpo.yaml</code> 複製,只加 v16 reward 欄位(見 master-spec section 6)。</p>
+
+<h3>create_trainer_config wiring</h3>
+
+<p><strong>嚴格遵守 feedback_backend_agent_callsite_sync.md:</strong></p>
+<ul>
+<li>NO <code>getattr(obj, 'field', default)</code> 在 production path</li>
+<li>讀 yaml 後立刻 assert 所有 v16 欄位都 propagate 進 TrainerConfig</li>
+<li>backward compat:v15 yaml 沒這些欄位時用 default,assert default 正確</li>
+</ul>
+
+<h3>DoD</h3>
+<ul>
+<li>Wiring verification script:
+<pre><code>$PY -c "
+import yaml; from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp16_dual_grpo_asymmetric.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+assert tc.blue_reward_w_asym == 0.25
+assert tc.blue_reward_class_weight_misleading == 2.0
+assert tc.red_mod_count_weight == 0.15
+print('OK: v16 wired')
+
+cfg_v15 = yaml.safe_load(open('experiments/configs/exp15_dual_grpo.yaml'))
+tc15 = create_trainer_config(cfg_v15, seed=42)
+assert tc15.blue_reward_w_asym == 0.25  # default 生效
+assert tc15.red_mod_count_weight == 0.15
+print('OK: v15 backward compat')
+"
+</code></pre></li>
+<li>Commit:<code>feat: v16.4 — TrainerConfig + exp16 yaml + wiring</code></li>
+</ul>
+
+<div class="ping">
+<strong>v16.4 ping 條件</strong>:
+<ul>
+<li>Wiring verification 失敗</li>
+</ul>
+</div>
+
+<h2><span class="phase">v16.5</span> 整合 testing + v15 regression</h2>
+
+<h3>Task</h3>
+<p>跑全套件,確保 v15 還能跑、v16 新測試全過。</p>
+
+<h3>必通過</h3>
+<ul>
+<li>全套件 pass = v15 baseline + 20+(v16.1 10 + v16.2 5 + v16.3 3 + v16.4 2)</li>
+<li>failed/errors 數量不變(v15 baseline 是 8 pre-existing)</li>
+<li>v15 yaml regression:exp15_dual_grpo.yaml 還能跑 1-epoch dry-run(用 v16 reward 但 weights 已內建 default,結果應該跟 v15 接近但不完全一致 — 因為 Red 也加了 mod_count)</li>
+</ul>
+
+<h3>DoD</h3>
+<ul>
+<li>Commit:<code>test: v16.5 — full acceptance + v15 regression</code></li>
+</ul>
+
+<div class="ping">
+<strong>v16.5 ping 條件</strong>:
+<ul>
+<li>v15 regression 失敗(舊測試 fail)</li>
+<li>新 test 數 &lt; 20(不夠覆蓋)</li>
+</ul>
+</div>
+
+<h2><span class="phase">v16.6</span> 30-epoch run + supplementary analysis</h2>
+
+<h3>Pre-flight</h3>
+
+<pre><code>cd ~/adversarial-viz-evolution
+git fetch origin && git pull origin feature/vl7b-adversarial
+git log --oneline -10  # 確認 v16.1-v16.5 commits 都在
+$PY -m pytest tests/ -x --timeout=120
+# 1-epoch dry-run sanity
+$PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp16_dual_grpo_asymmetric.yaml \
+    --seed 42 \
+    --max-epochs 1
+</code></pre>
+
+<h3>Epoch 0 必看 sanity</h3>
+<ul>
+<li>Blue ep0 predictions 必須有變異性(不全是 is_misleading=False)</li>
+<li>Red ep0 mods 比例:不應該整批 empty(reward signal 已不利於 empty)</li>
+<li>Reward log 顯示 4-component breakdown(R_blue 含 r_cal/r_bin/r_asym/r_aux 四個)</li>
+<li>VRAM peak 同 v15(~32 GB)</li>
+</ul>
+
+<h3>30-epoch full</h3>
+
+<pre><code>$PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp16_dual_grpo_asymmetric.yaml \
+    --seed 42
+# 預估 ~80-100 min(同 v15)
+</code></pre>
+
+<h3>Supplementary analysis(訓練完後跑)</h3>
+
+<p>生成 v16 對應的 supplementary artifacts(類似 v15 commit e3ea87a):</p>
+<ol>
+<li><code>experiments/results/exp16_ep_combo_dump.json</code> — per-epoch top5 combos + parse stats(從 worker logs aggregate)</li>
+<li><code>experiments/results/exp16_blue_sample_ep20.json</code> — ep20 Blue predictions 8 個 + reward components 詳細</li>
+<li><code>experiments/results/exp16_red_sample_ep20.json</code> — ep20 Red completions 8 個 + mod counts</li>
+</ol>
+
+<h3>Final report 必包含</h3>
+
+<pre><code>v16 Complete — Asymmetric+Auxiliary Reward Redesign
+
+Phase commits: <hashes for v16.1-v16.6>
+
+Test suite final: X passed / 8 failed (pre-existing) / Y skipped
+
+30-epoch result: experiments/results/exp16_dual_grpo_asymmetric_seed42_*.json
+- Duration: X min
+- Red reward trajectory: X.XXX → X.XXX
+- Blue reward trajectory: X.XXX → X.XXX (4 components: cal X, bin X, asym X, aux X)
+- AdapterSwap success rate: XX/30
+
+Supplementary (from exp16_ep_combo_dump):
+- Red empty-mods rate ep0-9 / ep10-19 / ep20-29: X.XXX / X.XXX / X.XXX (v15: 0.875 / 0.700 / 0.688)
+- Red real combo diversity (unique per 10ep): X / X / X (v15: ~12)
+- SFT attractor (color+truncated) occurrences: X / 240 (v15: 1/240)
+
+Supplementary (from exp16_blue_sample):
+- Blue ep20 predictions: X/8 is_misleading=True (v15: 0/8)
+- Blue ep20 main_issues distribution: ...
+- Blue ep20 reward 4-component mean: cal X, bin X, asym X, aux X
+
+Co-evolution dynamics:
+- Red wins (low blue acc) at epochs: [list]
+- Blue wins (high acc) at epochs: [list]
+- Both reward curves trend: [up/plateau/oscillate]
+- Verdict: [STRONG / MARGINAL / FAILED] per master-spec section 9
+
+Ready for main agent verdict.
+</code></pre>
+
+<div class="ping">
+<strong>v16.6 強制 ping 條件(epoch 0 sanity)</strong>:
+<ul>
+<li>Blue ep0 predictions 仍全 is_misleading=False(reward 數學上應該不會,但若仍 collapse 代表 LR 或 warm-up 問題)</li>
+<li>Red ep0 empty-mods 仍 &gt; 70%</li>
+<li>任何 reward component 計算 error(NaN, inf)</li>
+<li>VRAM peak &gt; 40 GB</li>
+</ul>
+</div>
+
+<div class="ping">
+<strong>v16.6 強制 ping 條件(30-epoch run 中)</strong>:
+<ul>
+<li>連續 5 epoch Blue predictions 仍全 not-misleading</li>
+<li>連續 5 epoch Red empty-mods &gt; 80%</li>
+<li>AdapterSwap retry 用完(>2 次)</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>強制 Ping 條件總清單</h2>
+
+<div class="callout bad">
+<ol>
+<li>v16.1 master-spec 4.1 test 不過(reward 公式破不了 collapse)</li>
+<li>任何 weight 想 deviate from spec default</li>
+<li>v15 regression failure</li>
+<li>Wiring verification 失敗</li>
+<li>NoveltyClassifier 在 worker context 無法 import/work</li>
+<li>v16.6 epoch 0 sanity 任一條件異常</li>
+<li>30-epoch run 中觸發 5-epoch consecutive collapse</li>
+<li>任何 architecture-level 改動需要(動 outer loop / AdapterSwapManager / GRPOResultSchema 等)</li>
+</ol>
+</div>
+
+<h2>正常結束</h2>
+
+<p>所有 Phase 完成 + 30-epoch run + supplementary analysis 完成:</p>
+<ol>
+<li>Push 全部 commits</li>
+<li>產 final report(格式見 v16.6)</li>
+</ol>
+
+<hr>
+
+<p class="small">產生時間:2026-05-16 · 對應 master spec:docs/handoff/2026-05-16-v16-master-spec.html · 預估完工:2-3 天開發 + 1.5h 訓練 · v16 在 v15 基建上只動 reward design</p>
+
+</body>
+</html>
