@@ -61,10 +61,16 @@ def test_blue_reward_alpha_beta_defaults_locked() -> None:
 
 
 def test_blue_reward_correct_confident_misleading() -> None:
-    """Gt=misleading, pred=misleading@0.9 conf → near-max reward."""
+    """Gt=misleading, pred=misleading@0.9 conf → near-max reward.
+
+    v15 legacy formula path (caller passes alpha+beta).  Validates the v16
+    backward-compat path emits exactly v15 numerics.
+    """
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.9},
         {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # brier = (0.9 - 1.0)^2 = 0.01; r_cal = 0.99; r_class = 1
     # reward = 0.6*0.99 + 0.4*1.0 = 0.994
@@ -75,10 +81,12 @@ def test_blue_reward_correct_confident_misleading() -> None:
 
 
 def test_blue_reward_correct_unsure_valid() -> None:
-    """Gt=valid, pred=valid@0.5 conf → brier 0.25, reward 0.85."""
+    """Gt=valid, pred=valid@0.5 conf → brier 0.25, reward 0.85 (v15 legacy)."""
     r, c = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.5},
         {"ground_truth_label": "valid"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # brier = (0.5 - 0.0)^2 = 0.25; r_cal = 0.75; r_class = 1
     # reward = 0.6*0.75 + 0.4*1.0 = 0.85
@@ -91,11 +99,12 @@ def test_blue_reward_correct_unsure_valid() -> None:
 def test_blue_reward_wrong_confident() -> None:
     """Gt=misleading, pred=valid@1.0 conf (totally wrong-side calibration).
 
-    Under interpretation (a) — ``confidence = P(misleading)`` — a confidence
-    of 1.0 means "definitely misleading", but ``is_misleading=False``
-    contradicts it.  Both signals say Blue is wrong: brier = (1.0 - 1.0)^2 = 0
-    is misleading because confidence aligns with gt; but pred_label=0
-    disagrees with gt_label=1.  Hybrid handles this correctly:
+    v15 legacy formula path.  Under interpretation (a) — ``confidence =
+    P(misleading)`` — a confidence of 1.0 means "definitely misleading",
+    but ``is_misleading=False`` contradicts it.  Both signals say Blue is
+    wrong: brier = (1.0 - 1.0)^2 = 0 is misleading because confidence
+    aligns with gt; but pred_label=0 disagrees with gt_label=1.  Hybrid
+    handles this correctly:
         r_cal = 1 - 0 = 1.0
         r_class = 0 (mismatch)
         reward = 0.6 * 1.0 + 0.4 * 0 = 0.6
@@ -105,6 +114,8 @@ def test_blue_reward_wrong_confident() -> None:
     r, c = compute_blue_reward(
         {"is_misleading": False, "confidence": 1.0},
         {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     assert _approx(c["brier"], 0.0)
     assert _approx(c["r_calibration"], 1.0)
@@ -117,6 +128,8 @@ def test_blue_reward_wrong_unsure() -> None:
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5},
         {"ground_truth_label": "valid"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # brier = (0.5 - 0)^2 = 0.25, r_cal = 0.75, r_class = 0
     # reward = 0.6*0.75 + 0.4*0 = 0.45
@@ -128,6 +141,8 @@ def test_blue_reward_missing_is_misleading() -> None:
     r, c = compute_blue_reward(
         {"confidence": 0.3},
         {"ground_truth_label": "valid"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # pred_label=0 (missing → falsy), conf=0.3, gt_label=0
     # brier = 0.09, r_cal=0.91, r_class=1 (both 0)
@@ -141,6 +156,8 @@ def test_blue_reward_missing_confidence() -> None:
     r, c = compute_blue_reward(
         {"is_misleading": True},
         {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # conf default 0.5, gt 1.0 → brier 0.25, r_cal 0.75, r_class 1
     assert _approx(c["brier"], 0.25)
@@ -152,6 +169,8 @@ def test_blue_reward_confidence_out_of_bounds_negative() -> None:
     r, c = compute_blue_reward(
         {"is_misleading": False, "confidence": -0.5},
         {"ground_truth_label": "valid"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # clamped to 0, brier = 0, r_cal=1, r_class=1
     assert _approx(c["brier"], 0.0)
@@ -163,6 +182,8 @@ def test_blue_reward_confidence_out_of_bounds_above_one() -> None:
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 1.5},
         {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # clamped to 1, brier=0, r_cal=1, r_class=1
     assert _approx(c["brier"], 0.0)
@@ -171,7 +192,12 @@ def test_blue_reward_confidence_out_of_bounds_above_one() -> None:
 
 def test_blue_reward_empty_prediction_dict() -> None:
     """Empty {} is the parse-failure fallback — must not crash."""
-    r, c = compute_blue_reward({}, {"ground_truth_label": "misleading"})
+    r, c = compute_blue_reward(
+        {},
+        {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
+    )
     # pred_label=0 (missing), conf=0.5 (missing default), gt_label=1
     # brier = 0.25, r_cal=0.75, r_class=0 (0!=1)
     # reward = 0.6 * 0.75 + 0.4 * 0 = 0.45
@@ -181,15 +207,24 @@ def test_blue_reward_empty_prediction_dict() -> None:
 
 
 def test_blue_reward_components_keys() -> None:
-    """Components dict must expose exactly 4 keys."""
-    _, c = compute_blue_reward({}, {})
-    assert set(c.keys()) == {
-        "brier", "r_calibration", "r_classification", "reward_total"
-    }
+    """Components dict (v15 legacy path) must expose the v15 keys + the v16
+    structural keys (zero / None on the legacy path so logging code keeps
+    working under v16 even when the worker still passes alpha/beta).
+    """
+    _, c = compute_blue_reward(
+        {}, {}, alpha=DEFAULT_ALPHA, beta=DEFAULT_BETA,
+    )
+    # v15 keys still present
+    assert {"brier", "r_calibration", "r_classification", "reward_total"} <= set(c.keys())
+    # v16 structural keys present but inactive
+    assert c["r_asymmetric"] == 0.0
+    assert c["r_auxiliary"] == 0.0
+    assert c["main_issues_hit_rate"] is None
+    assert c["class_weight_used"] is None
 
 
 def test_blue_reward_total_identity() -> None:
-    """Verify reward_total = alpha * r_cal + beta * r_class identity."""
+    """Verify reward_total = alpha * r_cal + beta * r_class identity (legacy)."""
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.75},
         {"ground_truth_label": "misleading"},
@@ -206,14 +241,20 @@ def test_blue_reward_gt_label_treats_anything_non_misleading_as_valid() -> None:
     r1, c1 = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.0},
         {"ground_truth_label": "valid"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     r2, c2 = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.0},
         {},  # gt key missing
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     r3, c3 = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.0},
         {"ground_truth_label": "something_else"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # All three should yield identical reward: gt=0, pred=0, conf=0
     # brier=0, r_cal=1, r_class=1, reward=1
@@ -368,7 +409,10 @@ def test_blue_parse_failure_yields_floor_reward_via_compute_blue_reward() -> Non
 
     parsed = parse_blue_prediction("garbage")
     r, c = compute_blue_reward(
-        parsed, {"ground_truth_label": "misleading"}
+        parsed,
+        {"ground_truth_label": "misleading"},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # empty dict + gt=misleading: pred_label=0, conf=0.5, gt=1
     # brier=0.25, r_cal=0.75, r_class=0 → 0.6 * 0.75 = 0.45
