@@ -3475,11 +3475,16 @@ class AdversarialTrainer:
     ) -> List[Dict[str, Any]]:
         """Convert Red worker ``per_completion_attacks`` → Blue training prompts.
 
-        Per master spec §8.3:
+        Per master spec §8.3 (v15) + §2.5 (v16.3):
 
-          * gt_label = "misleading" iff ``strategy_combo`` is non-empty
+          * gt_label = "misleading" iff ``gt_misleader_types`` non-empty
           * gt_severity defaults to 0.0 when the attack has no severity
-          * gt_misleader_types is the strategy_combo verbatim (sorted list)
+          * gt_misleader_types is re-derived in the trainer via
+            ``NoveltyClassifier._classify_single`` on Red's emitted
+            modifications. The Red worker (Bug M) already computes
+            ``strategy_combo`` via the same primitive; v16 re-derives here
+            so the Blue auxiliary reward sees the canonical types via the
+            same classifier path the trainer owns.
           * source_red_completion_id falls back to a per-epoch placeholder
 
         Entries whose ``rendered_image_path`` is missing or None are
@@ -3487,7 +3492,47 @@ class AdversarialTrainer:
         worker explicitly raises on missing ``attack_image_path``.  The
         dropped count is logged at INFO so Phase 4 recovery can audit
         Red render failure rates per epoch.
+
+        v16.3 implementation note (master-spec §2.5):
+        ``NoveltyClassifier.classify(mods, original, modified)`` requires
+        before/after ChartConfig snapshots that the trainer does not have
+        at this point (Red worker dropped them after rendering). Following
+        the same pattern as :mod:`lora_subprocess_worker_grpo_red.
+        _classify_completion_combo` (Bug M, 2026-05-15), we call the
+        per-mod primitive ``_classify_single`` directly — this is exactly
+        the call path that produced ``strategy_combo`` on the Red side, so
+        v15 ``strategy_combo`` and v16 ``gt_misleader_types`` are by
+        construction the same set sorted alphabetically.
         """
+        # Build classifier once per call (pattern table lookup is cheap; the
+        # classifier object accumulates novel-candidate state we don't need
+        # here but constructing it is O(0)).
+        classifier = None
+        try:
+            from ..agents.red_agent.novelty_classifier import NoveltyClassifier
+            classifier = NoveltyClassifier()
+        except Exception as exc:  # pragma: no cover — import-time safety
+            logger.warning(
+                f"[v16.3] NoveltyClassifier import failed: {exc!r}; "
+                f"falling back to attack['strategy_combo'] for ground truth."
+            )
+
+        # Lazy import for ConfigModification so unit tests that patch the
+        # red_agent module tree still work.
+        ConfigModification = None
+        if classifier is not None:
+            try:
+                from ..agents.red_agent.freeform_manipulator import (
+                    ConfigModification as _CM,
+                )
+                ConfigModification = _CM
+            except Exception as exc:  # pragma: no cover
+                logger.warning(
+                    f"[v16.3] ConfigModification import failed: {exc!r}; "
+                    f"falling back to attack['strategy_combo']."
+                )
+                classifier = None
+
         blue_training_data: List[Dict[str, Any]] = []
         dropped = 0
         for attack in red_attacks:
@@ -3495,8 +3540,55 @@ class AdversarialTrainer:
             if not isinstance(image_path, str) or not image_path:
                 dropped += 1
                 continue
-            combo = attack.get("strategy_combo") or []
-            gt_label = "misleading" if combo else "valid"
+
+            # v16.3 — derive ground truth types from Red's emitted mods.
+            # Red worker normalises into both "modifications" (free-form
+            # records) and "config_modifications" (parsed JSON); support
+            # either key so this is robust to Red-side schema drift.
+            mods_raw = (
+                attack.get("modifications")
+                or attack.get("config_modifications")
+                or []
+            )
+            gt_types: List[str] = []
+            if mods_raw and classifier is not None and ConfigModification is not None:
+                try:
+                    matched: set = set()
+                    for m in mods_raw:
+                        if not isinstance(m, dict):
+                            continue
+                        field_path = m.get("field")
+                        if not isinstance(field_path, str) or not field_path:
+                            continue
+                        mod_obj = ConfigModification(
+                            field=field_path,
+                            value=m.get("value"),
+                            action=str(m.get("action", "set")),
+                            reason=str(m.get("reason", "")),
+                        )
+                        for mt in classifier._classify_single(mod_obj):
+                            matched.add(mt.value)
+                    gt_types = sorted(matched)
+                except Exception as exc:
+                    logger.warning(
+                        f"[v16.3] NoveltyClassifier failed on attack "
+                        f"{attack.get('completion_id', '?')}: {exc!r}; "
+                        f"falling back to attack['strategy_combo'] for this entry."
+                    )
+                    gt_types = list(attack.get("strategy_combo") or [])
+            else:
+                # No mods to classify OR classifier unavailable → fall back
+                # to the v15 strategy_combo (which Red worker computed via
+                # the same primitive). Empty when no real attack was emitted.
+                gt_types = list(attack.get("strategy_combo") or [])
+
+            # v16.3: gt_label derived from classifier-derived types.
+            # If Red emitted unparseable / no-match mods → label "valid"
+            # (no real misleader). This mirrors the v15 semantics
+            # (combo empty → valid) but now uses the trainer's own
+            # classifier view rather than trusting the worker side.
+            gt_label = "misleading" if gt_types else "valid"
+
             severity = attack.get("severity", 0.0)
             try:
                 gt_severity = float(severity) if severity is not None else 0.0
@@ -3506,7 +3598,7 @@ class AdversarialTrainer:
                 "attack_image_path": image_path,
                 "ground_truth_label": gt_label,
                 "ground_truth_severity": gt_severity,
-                "ground_truth_misleader_types": list(combo),
+                "ground_truth_misleader_types": gt_types,
                 "source_red_completion_id": attack.get(
                     "completion_id", f"ep{epoch}_unknown"
                 ),
