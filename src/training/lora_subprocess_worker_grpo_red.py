@@ -531,6 +531,50 @@ def _request_real_blue_critique(
         }
 
 
+# ---------------------------------------------------------------------------
+# v16.2 — anti-empty modifications penalty (master-spec §2.4)
+#
+# v15 supplementary analysis (commit e3ea87a) found 75.4% (181/240) Red
+# completions had ``modifications=[]`` — Red was farming r_learnability
+# without producing any actual attack because Blue had collapsed to
+# always-not-misleading. v16 adds an explicit reward dimension that punishes
+# zero-mod completions and rewards multi-mod completions.
+#
+# Backward compat: the worker's pure 5-dim function defaults this dimension
+# weight to 0.0 — callers (tests) that don't opt in retain v15 numerics
+# bit-exactly. v16 worker ``main()`` sets the default to 0.15 when
+# ``red_mod_count_weight`` is absent from ``params``.
+# ---------------------------------------------------------------------------
+
+DEFAULT_RED_MOD_COUNT_WEIGHT: float = 0.15
+"""v16 master-spec §2.4 default weight applied by the worker's main()."""
+
+
+def _compute_mod_count_reward(modifications: List[Any]) -> float:
+    """v16 anti-empty Red reward dimension (master-spec §2.4).
+
+    Maps modification-list length to a step-function in [0, 1]:
+
+      * 0 mods   → 0.0  (was the v15 exploit — empty attack)
+      * 1 mod    → 0.5
+      * 2+ mods  → 1.0  (cap)
+
+    The cap at 2+ is intentional: we want to break the empty-mod exploit,
+    not to incentivise mod-count inflation. After two real mods Red has
+    already paid the entry cost and additional mods only matter via their
+    impact on r_severity / r_learnability.
+    """
+    if not isinstance(modifications, list):
+        return 0.0
+    n = len(modifications)
+    if n == 0:
+        return 0.0
+    elif n == 1:
+        return 0.5
+    else:
+        return 1.0
+
+
 def _get_reward_weights_grpo(
     step: int,
     total_steps: int,
@@ -565,6 +609,7 @@ def _compute_5dim_red_reward(
     total_steps: int,
     simplified: bool = False,
     real_blue_result: Optional[Dict[str, Any]] = None,
+    mod_count_weight: float = 0.0,
 ) -> float:
     """
     Compute Red agent reward for a single GRPO completion.
@@ -584,6 +629,10 @@ def _compute_5dim_red_reward(
             If provided and fallback=False, use real Blue confidence instead of
             keyword heuristic. Schema: {confidence, detected, render_success,
             parse_success, fallback}.
+        mod_count_weight: v16.2 — weight on the anti-empty modification-count
+            reward dimension (master-spec §2.4). Default 0.0 keeps the function
+            byte-identical to v15 5-dim numerics (backward compat for v14/v15
+            tests and the v15 yaml). v16 callers pass 0.15.
 
     Returns:
         Scalar reward in [0.0, 1.0] (approximately — can slightly exceed due to
@@ -682,6 +731,20 @@ def _compute_5dim_red_reward(
         + weights["severity"] * r_severity
         + weights["diversity"] * r_diversity
     )
+
+    # v16.2 — anti-empty modifications penalty (master-spec §2.4).
+    # When ``mod_count_weight=0.0`` (default, v15 backward compat) this branch
+    # is a no-op: total stays bit-exactly equal to the 5-dim sum above. When
+    # weight > 0 (v16 worker default 0.15) the empty/single/multi step
+    # function adds a positive contribution that grows monotonically with
+    # ``len(modifications)``. The IA stage below still runs verbatim so the
+    # fixed-baseline advantage is computed on the v16 6-dim total.
+    if mod_count_weight > 0.0:
+        mods_for_count = []
+        if obj is not None and isinstance(obj.get("config_modifications"), list):
+            mods_for_count = obj["config_modifications"]
+        r_mod_count = _compute_mod_count_reward(mods_for_count)
+        total = total + mod_count_weight * r_mod_count
 
     # R_input_aware (v9b fixed baseline advantage, if configured)
     ia_weight = float(reward_metadata.get("ia_weight", 0.0))
@@ -840,6 +903,7 @@ def _make_reward_fn(
     blue_server_timeout: float = 30.0,
     attacks_output_dir: Optional[Path] = None,
     epoch: int = 0,
+    mod_count_weight: float = 0.0,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -870,6 +934,13 @@ def _make_reward_fn(
         "failures": 0,
         "blue_real": 0,       # completions where real Blue was used
         "blue_fallback": 0,   # completions where keyword heuristic was used
+        # v16.2 anti-empty diagnostics — counts of empty/single/multi mod
+        # completions per epoch. These are also surfaced through the worker
+        # result via GRPOWorkerResult.red_mod_count_stats (additive schema).
+        "mod_count_empty": 0,
+        "mod_count_single": 0,
+        "mod_count_multi": 0,
+        "mod_count_weight": float(mod_count_weight),
     }
     # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
     # strings). Aligned 1:1 with the order completions are processed in the
@@ -922,6 +993,7 @@ def _make_reward_fn(
                 total_steps=total_steps,
                 simplified=simplified,
                 real_blue_result=real_blue_result,
+                mod_count_weight=mod_count_weight,
             )
             rewards.append(r)
 
@@ -931,6 +1003,22 @@ def _make_reward_fn(
                 parse_stats["success"] += 1
             else:
                 parse_stats["failures"] += 1
+
+            # v16.2 — track empty/single/multi mod distribution to make the
+            # anti-empty intervention observable post-hoc. Independent of
+            # mod_count_weight so we see the v15-style empty exploitation
+            # rate even when weight=0 (regression diagnostic).
+            mods_count_obs: int = 0
+            if obj is not None:
+                mods_obs = obj.get("config_modifications")
+                if isinstance(mods_obs, list):
+                    mods_count_obs = len(mods_obs)
+            if mods_count_obs == 0:
+                parse_stats["mod_count_empty"] += 1
+            elif mods_count_obs == 1:
+                parse_stats["mod_count_single"] += 1
+            else:
+                parse_stats["mod_count_multi"] += 1
 
             # Bug M: per-completion combo classification (empty list if
             # parse failed or no recognised types). Always recorded so the
@@ -1175,6 +1263,14 @@ def main() -> None:
         )
         epoch_for_attacks = int(params.get("epoch", 0))
 
+        # v16.2 — anti-empty modification-count weight (master-spec §2.4).
+        # Default 0.15 is the locked v16 value; v15 yamls that omit the key
+        # therefore opt into v16 reward shape, while callers who want exact
+        # v15 numerics set the key to 0.0 explicitly.
+        red_mod_count_weight: float = float(
+            params.get("red_mod_count_weight", DEFAULT_RED_MOD_COUNT_WEIGHT)
+        )
+
         (
             reward_fn,
             parse_stats,
@@ -1190,6 +1286,10 @@ def main() -> None:
             blue_server_timeout=blue_server_timeout,
             attacks_output_dir=attacks_output_dir,
             epoch=epoch_for_attacks,
+            mod_count_weight=red_mod_count_weight,
+        )
+        print(
+            f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
         )
         mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
         real_blue_active = use_real_blue and bool(blue_server_url)
@@ -1374,6 +1474,14 @@ def main() -> None:
             # Each entry: {completion_id, rendered_image_path, strategy_combo,
             # severity, completion_text}. 1:1 with per_completion_combos.
             per_completion_attacks=per_completion_attacks,
+            # v16.2 anti-empty diagnostics — surfaced via the schema so the
+            # trainer can log empty/single/multi distribution per epoch
+            # without parsing every completion. weight is echoed so a
+            # post-hoc reader knows whether the bonus was active.
+            red_mod_count_weight=float(red_mod_count_weight),
+            red_mod_count_empty=int(parse_stats.get("mod_count_empty", 0)),
+            red_mod_count_single=int(parse_stats.get("mod_count_single", 0)),
+            red_mod_count_multi=int(parse_stats.get("mod_count_multi", 0)),
         )
 
     except Exception as e:

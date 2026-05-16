@@ -109,6 +109,16 @@ class GRPOWorkerResult:
     blue_fallback_critiques: int = 0
     per_completion_fields: List[List[str]] = field(default_factory=list)
 
+    # --- v16.2 Red anti-empty modifications diagnostics (master-spec §2.4) ---
+    # Echoed by the Red GRPO worker so trainer-side aggregation can audit
+    # whether the v15 empty-mods exploit was broken without parsing the
+    # whole step_rewards / per_completion_attacks payload. Additive only —
+    # absence is fine (schema default 0.0 / 0).
+    red_mod_count_weight: float = 0.0
+    red_mod_count_empty: int = 0
+    red_mod_count_single: int = 0
+    red_mod_count_multi: int = 0
+
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "GRPOWorkerResult":
         """Construct from a plain dict.

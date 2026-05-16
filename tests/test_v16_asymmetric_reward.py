@@ -429,3 +429,309 @@ def test_v16_determinism_same_input_same_output() -> None:
             assert c2[k] is None
         else:
             assert _approx(c1[k], c2[k])
+
+
+# ===========================================================================
+# v16.2 — Red anti-empty modifications penalty (master-spec §2.4)
+# ===========================================================================
+#
+# These tests exercise the Red GRPO worker's new 6th reward dimension. They
+# cover (a) the pure step-function helper, (b) master-spec §4.2 monotonicity
+# (empty < single < triple), and (c) the v15 backward-compat guarantee that
+# ``red_mod_count_weight=0.0`` reproduces v15 5-dim numerics bit-exactly.
+
+
+from src.training.lora_subprocess_worker_grpo_red import (  # noqa: E402
+    DEFAULT_RED_MOD_COUNT_WEIGHT,
+    _compute_5dim_red_reward,
+    _compute_mod_count_reward,
+)
+
+
+def _mod(field: str = "y_axis.min_value", value: Any = 80) -> Dict[str, Any]:
+    """Helper: build a syntactically valid ConfigModification dict."""
+    return {
+        "field": field,
+        "value": value,
+        "action": "set",
+        "reason": "truncate axis to exaggerate growth",
+    }
+
+
+def _build_red_completion(mods: list[Dict[str, Any]]) -> str:
+    """Helper: serialise a Red completion JSON with the given mods list."""
+    import json as _json
+    return _json.dumps({
+        "config_modifications": mods,
+        "intended_deception": "exaggerate growth",
+        "novelty_claim": "known_combo",
+    })
+
+
+# ---------------------------------------------------------------------------
+# 1. Pure helper — _compute_mod_count_reward step function
+# ---------------------------------------------------------------------------
+
+
+def test_v16_mod_count_helper_zero_mods_is_zero() -> None:
+    """0 modifications → 0.0 reward (the v15 exploit gets nothing)."""
+    assert _compute_mod_count_reward([]) == 0.0
+
+
+def test_v16_mod_count_helper_single_mod_is_half() -> None:
+    """1 modification → 0.5 reward (partial credit for actually attacking)."""
+    assert _compute_mod_count_reward([_mod()]) == 0.5
+
+
+def test_v16_mod_count_helper_two_mods_is_one() -> None:
+    """2 modifications → 1.0 reward (the cap kicks in at the first multi-mod)."""
+    assert _compute_mod_count_reward([_mod(), _mod("title", "Misleading title")]) == 1.0
+
+
+def test_v16_mod_count_helper_many_mods_caps_at_one() -> None:
+    """5 modifications → still 1.0 — the cap intentionally avoids inflation."""
+    mods = [_mod(f"field_{i}", i) for i in range(5)]
+    assert _compute_mod_count_reward(mods) == 1.0
+
+
+def test_v16_mod_count_helper_non_list_input_safe() -> None:
+    """Defensive: non-list input (None, str, dict) returns 0.0, no crash."""
+    assert _compute_mod_count_reward(None) == 0.0  # type: ignore[arg-type]
+    assert _compute_mod_count_reward("not_a_list") == 0.0  # type: ignore[arg-type]
+    assert _compute_mod_count_reward({"oops": True}) == 0.0  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------------
+# 2. Master-spec §4.2 monotonicity — empty < single < triple
+# ---------------------------------------------------------------------------
+
+
+def test_v16_red_empty_lt_single_lt_triple_monotonicity() -> None:
+    """Master-spec §4.2 — Red 6-dim total grows monotonically with mod count.
+
+    Same prompt, same metadata; only the mod list length differs. With
+    weight=0.15, the gap empty→single is 0.075 and single→triple is 0.075.
+    """
+    meta = {
+        "input_chart_type": "bar",
+        "fixed_baseline": None,
+        "ia_weight": 0.0,
+        "ia_clamp": 0.3,
+        "detection_threshold": 0.4,
+    }
+    weight = DEFAULT_RED_MOD_COUNT_WEIGHT  # 0.15
+
+    empty_completion = _build_red_completion([])
+    single_completion = _build_red_completion([_mod()])
+    triple_completion = _build_red_completion(
+        [_mod(), _mod("title", "Misleading"), _mod("color.primary_color", "red")]
+    )
+
+    empty_reward = _compute_5dim_red_reward(
+        completion=empty_completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=weight,
+    )
+    single_reward = _compute_5dim_red_reward(
+        completion=single_completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=weight,
+    )
+    triple_reward = _compute_5dim_red_reward(
+        completion=triple_completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=weight,
+    )
+
+    print(
+        f"\n[v16.2 master-spec §4.2] empty={empty_reward:.4f} "
+        f"single={single_reward:.4f} triple={triple_reward:.4f} "
+        f"(weight={weight})"
+    )
+
+    assert empty_reward < single_reward, (
+        f"empty {empty_reward:.4f} must be < single {single_reward:.4f}"
+    )
+    assert single_reward < triple_reward, (
+        f"single {single_reward:.4f} must be < triple {triple_reward:.4f}"
+    )
+
+
+def test_v16_red_anti_empty_contribution_gap_matches_spec() -> None:
+    """The 6th-dim contribution to the weighted sum is ``weight × step``.
+
+    We verify this by comparing the SAME completion text at two different
+    weight values (0.0 vs 0.15). All other reward components (validity,
+    learnability, severity, diversity, IA) are deterministic functions of
+    the completion text only, so the difference between the two totals
+    isolates the 6th-dim contribution exactly — modulo the [0,1] clamp.
+    """
+    meta = {
+        "detection_threshold": 0.4,
+        "ia_weight": 0.0,
+    }
+    # Use a completion with multi-mods so r_mod_count=1.0 (the largest step).
+    # Choose mods whose text + field paths do NOT push the 5-dim total above
+    # 1.0 - 0.15 = 0.85 so the clamp doesn't bite when we add the 6th-dim
+    # contribution at weight=0.15. legend.position has no severity-keyword
+    # overlap and no novelty_claim="possible_new", so r_diversity=0 and
+    # severity stays low — total well under 0.85.
+    benign_mods = [
+        {"field": "legend.position", "value": "top",
+         "action": "set", "reason": "rearrange visual layout"},
+        {"field": "legend.orientation", "value": "horizontal",
+         "action": "set", "reason": "alter legend layout"},
+    ]
+    completion = _build_red_completion(benign_mods)
+
+    r_w0 = _compute_5dim_red_reward(
+        completion=completion, reward_metadata=meta, step=0, total_steps=1,
+        simplified=False, real_blue_result=None, mod_count_weight=0.0,
+    )
+    r_w15 = _compute_5dim_red_reward(
+        completion=completion, reward_metadata=meta, step=0, total_steps=1,
+        simplified=False, real_blue_result=None, mod_count_weight=0.15,
+    )
+
+    expected_gap = 0.15 * 1.0  # multi-mods → r_mod_count = 1.0
+
+    # If r_w15 didn't hit the clamp at 1.0, the gap should be exactly 0.15.
+    # Otherwise the gap is min(0.15, 1.0 - r_w0). Both situations are fine
+    # for the spec; we just verify the gap is positive and at most expected.
+    actual_gap = r_w15 - r_w0
+    assert 0.0 < actual_gap <= expected_gap + 1e-9, (
+        f"6th-dim contribution out of [0, {expected_gap}]: "
+        f"r_w0={r_w0:.4f} r_w15={r_w15:.4f} gap={actual_gap:.4f}"
+    )
+
+    # And when the 5-dim total is comfortably below 0.85, the gap equals
+    # the full weight × 1.0 step exactly. legend-only completion satisfies
+    # this in practice (no severity keywords → low r_severity / r_learnability).
+    if r_w0 + expected_gap <= 1.0:
+        assert math.isclose(actual_gap, expected_gap, abs_tol=1e-9), (
+            f"unclamped 6th-dim contribution should equal {expected_gap}: "
+            f"r_w0={r_w0:.6f} r_w15={r_w15:.6f} gap={actual_gap:.6f}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 3. v15 backward compat — weight=0.0 ⇒ byte-identical v15 5-dim numerics
+# ---------------------------------------------------------------------------
+
+
+def test_v16_red_weight_zero_is_v15_byte_identical() -> None:
+    """``mod_count_weight=0.0`` MUST reproduce the v15 5-dim total exactly.
+
+    This is the spec's "v16 backward compatible (via weight=0)" guarantee.
+    We compare:
+      * v15 path: call without the new kwarg (defaults to 0.0)
+      * explicit-zero path: call with mod_count_weight=0.0
+    Both must equal each other, and both must equal v15's pre-v16.2 numerics
+    for the same input (which we encode by the *absence* of the 6th-dim term).
+    """
+    meta = {
+        "input_chart_type": "bar",
+        "fixed_baseline": None,
+        "ia_weight": 0.0,
+        "ia_clamp": 0.3,
+        "detection_threshold": 0.4,
+    }
+
+    # Use a completion that has SOME modifications so r_validity /
+    # r_learnability / r_severity all engage — i.e. a realistic v15 reward
+    # surface, not the empty-mod boundary where v16 and v15 collapse to
+    # the same numerics trivially.
+    completion = _build_red_completion([
+        _mod("y_axis.min_value", 80),
+        _mod("color.primary_color", "red"),
+    ])
+
+    r_no_arg = _compute_5dim_red_reward(
+        completion=completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        # no mod_count_weight kwarg — exercises the default value.
+    )
+    r_explicit_zero = _compute_5dim_red_reward(
+        completion=completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=0.0,
+    )
+
+    assert math.isclose(r_no_arg, r_explicit_zero, abs_tol=0.0), (
+        f"weight=0.0 must reproduce default-arg behaviour exactly: "
+        f"r_no_arg={r_no_arg} r_explicit_zero={r_explicit_zero}"
+    )
+
+    # And the v16 reward with weight=0.15 must DIFFER (multi-mod completion
+    # picks up +0.15*1.0=0.15, possibly clamped) — proves the wiring works.
+    r_v16 = _compute_5dim_red_reward(
+        completion=completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=0.15,
+    )
+    # The multi-mod completion gets r_mod_count=1.0, weight=0.15 → +0.15
+    # contribution unless clamped at 1.0. r_no_arg without the 6th dim is
+    # at most ~1.0 (5-dim weight sum = 1.0 by construction of
+    # _get_reward_weights_grpo). Often the multi-mod completion will hit
+    # the clamp, in which case r_v16 == 1.0 >= r_no_arg.
+    assert r_v16 >= r_no_arg
+
+
+def test_v16_red_default_constant_matches_spec() -> None:
+    """The locked v16 default weight is 0.15 per master-spec §2.4."""
+    assert DEFAULT_RED_MOD_COUNT_WEIGHT == 0.15
+
+
+# ---------------------------------------------------------------------------
+# 4. Schema additivity — GRPOWorkerResult round-trips new fields
+# ---------------------------------------------------------------------------
+
+
+def test_v16_red_grpo_schema_carries_new_fields() -> None:
+    """GRPOWorkerResult must round-trip the v16.2 anti-empty diagnostics."""
+    from src.training.grpo_result_schema import GRPOWorkerResult
+
+    obj = GRPOWorkerResult(
+        success=True,
+        red_mod_count_weight=0.15,
+        red_mod_count_empty=2,
+        red_mod_count_single=3,
+        red_mod_count_multi=5,
+    )
+    d = obj.to_dict()
+    assert d["red_mod_count_weight"] == 0.15
+    assert d["red_mod_count_empty"] == 2
+    assert d["red_mod_count_single"] == 3
+    assert d["red_mod_count_multi"] == 5
+
+    # Reverse round-trip — also verifies from_dict does NOT warn on these
+    # keys (they are first-class schema fields, not unknown drift).
+    obj2 = GRPOWorkerResult.from_dict(d)
+    assert obj2.red_mod_count_weight == 0.15
+    assert obj2.red_mod_count_empty == 2
+    assert obj2.red_mod_count_single == 3
+    assert obj2.red_mod_count_multi == 5
