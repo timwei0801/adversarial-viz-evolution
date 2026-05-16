@@ -438,6 +438,14 @@ def create_trainer_config(
         ),
         # Red anti-empty modification-count weight (6th reward dim).
         red_mod_count_weight=float(reward.get("red_mod_count_weight", 0.15)),
+        # ---- v17 DIVER diversity bonus (master spec v17) ----
+        # Defaults DISABLED (0.0) so v15/v16 yamls keep their numerics
+        # intact; the v17 yaml explicitly sets red_diver_weight=0.5.
+        red_diver_weight=float(reward.get("red_diver_weight", 0.0)),
+        red_diver_clip=float(reward.get("red_diver_clip", 1.0)),
+        red_diver_gate_threshold=float(
+            reward.get("red_diver_gate_threshold", 0.5)
+        ),
         # Fixed curriculum mix (v15 replaces dynamic threshold)
         curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
         fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),

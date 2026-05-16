@@ -341,6 +341,17 @@ class TrainerConfig:
     # 6-dim reward, breaking the v15 empty-mods reward hack.
     red_mod_count_weight: float = 0.15
 
+    # ---- v17 DIVER diversity-incentivized exploration (master spec v17) ----
+    # Group-level Jaccard-based diversity bonus with Blue-conditional gating.
+    # Defaults DISABLED (weight 0.0) so v15/v16 yamls do not accidentally
+    # start applying DIVER bonus; the v17 yaml explicitly sets weight to 0.5.
+    # When weight > 0, the Red GRPO worker computes a per-completion bonus
+    # via :func:`src.training.diver_reward.compute_diver_bonus_per_completion`
+    # and adds it to the 6-dim reward.
+    red_diver_weight: float = 0.0
+    red_diver_clip: float = 1.0
+    red_diver_gate_threshold: float = 0.5
+
     # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
     curriculum_use_fixed_mix: bool = False
     fixed_mix_l1: float = 0.30
@@ -3464,6 +3475,16 @@ class AdversarialTrainer:
             # Worker reads via params.get("red_mod_count_weight", ...) and
             # plugs it into the 6-dim Red reward (master spec §2.4).
             "red_mod_count_weight": float(self.config.red_mod_count_weight),
+            # v17 DIVER diversity-incentivized exploration knobs. Worker
+            # reads via params.get(...). When red_diver_weight == 0.0
+            # (v16 backward-compat default) the worker skips DIVER
+            # computation entirely. When > 0 the worker adds a Jaccard +
+            # learnability-gated bonus to each completion's reward.
+            "red_diver_weight": float(self.config.red_diver_weight),
+            "red_diver_clip": float(self.config.red_diver_clip),
+            "red_diver_gate_threshold": float(
+                self.config.red_diver_gate_threshold
+            ),
         }
 
     def _build_blue_grpo_config(self) -> Dict[str, Any]:

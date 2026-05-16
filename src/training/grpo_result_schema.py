@@ -119,6 +119,18 @@ class GRPOWorkerResult:
     red_mod_count_single: int = 0
     red_mod_count_multi: int = 0
 
+    # --- v17 DIVER diversity-incentivized exploration diagnostics ---
+    # Echoed by the Red GRPO worker so trainer-side aggregation can audit
+    # the DIVER bonus distribution per epoch without recomputing it from
+    # combos. Additive only — when ``red_diver_weight == 0.0`` the worker
+    # MUST skip DIVER computation entirely (v16 backward compat) and all
+    # diagnostics stay at their zero defaults.
+    red_diver_weight: float = 0.0
+    red_diver_bonus_mean: float = 0.0
+    red_diver_pairwise_jaccard_mean: float = 0.0
+    red_diver_n_gated_in: int = 0
+    red_diver_n_gated_out: int = 0
+
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "GRPOWorkerResult":
         """Construct from a plain dict.

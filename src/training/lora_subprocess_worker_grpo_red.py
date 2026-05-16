@@ -602,6 +602,149 @@ def _get_reward_weights_grpo(
         return {"validity": 0.20, "learnability": 0.30, "severity": 0.25, "diversity": 0.25}
 
 
+def _compute_5dim_red_reward_with_breakdown(
+    completion: str,
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    simplified: bool = False,
+    real_blue_result: Optional[Dict[str, Any]] = None,
+    mod_count_weight: float = 0.0,
+) -> Tuple[float, Dict[str, float]]:
+    """v17 internal — returns (total, dim_dict) for DIVER integration.
+
+    Same computation as ``_compute_5dim_red_reward`` but additionally
+    surfaces the per-dimension breakdown so the v17 DIVER reward closure
+    can read ``r_learnability`` for Blue-conditional gating without
+    re-deriving Blue confidence.
+
+    Returns:
+        (total, dim_dict)
+        - total: scalar reward in [0.0, 1.0] (clamped, same as scalar
+          variant)
+        - dim_dict: keys at minimum {
+              "r_validity", "r_learnability", "r_severity", "r_diversity",
+              "r_input_aware", "r_mod_count"
+          }. Values are the raw per-dim rewards BEFORE weighting (so
+          callers can recompute the weighted sum if needed). ``r_input_aware``
+          is the IA advantage value (after clamp) — 0.0 when disabled.
+    """
+    # ---- Parse completion ----
+    obj = _parse_completion_json(completion)
+
+    # ---- R_validity ----
+    r_validity = 0.0
+    has_valid_mods = False
+    mods_accepted = 0
+    mods_total = 0
+    if obj is not None and isinstance(obj, dict):
+        mods = obj.get("config_modifications")
+        if isinstance(mods, list) and len(mods) > 0:
+            mods_accepted, mods_total = _count_whitelist_accepted(mods)
+            if mods_total > 0:
+                r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
+                has_valid_mods = mods_accepted > 0
+            else:
+                r_validity = 0.5
+        elif isinstance(mods, list):
+            r_validity = 0.5
+        else:
+            r_validity = 0.3
+
+    render_success = has_valid_mods
+
+    if simplified:
+        r_severity_kw = _infer_severity_from_text(completion)
+        total = 0.5 * r_validity + 0.5 * r_severity_kw
+        dim_dict_simple: Dict[str, float] = {
+            "r_validity": float(r_validity),
+            "r_learnability": 0.0,
+            "r_severity": float(r_severity_kw),
+            "r_diversity": 0.0,
+            "r_input_aware": 0.0,
+            "r_mod_count": 0.0,
+        }
+        return max(0.0, min(1.0, total)), dim_dict_simple
+
+    # ---- Full 5-dim reward ----
+
+    detection_threshold = float(
+        reward_metadata.get("detection_threshold", 0.4)
+    )
+    if (
+        real_blue_result is not None
+        and not real_blue_result.get("fallback", True)
+        and "confidence" in real_blue_result
+    ):
+        blue_conf = float(real_blue_result["confidence"])
+    else:
+        blue_conf = _approximate_blue_confidence(obj, completion, render_success)
+    if render_success:
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0
+        else:
+            span = max(1e-6, 1.0 - detection_threshold)
+            r_learnability = max(
+                0.0,
+                1.0 - (blue_conf - detection_threshold) / span,
+            )
+    else:
+        r_learnability = 0.0
+
+    r_severity = 0.0
+    if render_success and obj is not None and has_valid_mods:
+        severity_signal = _infer_severity_from_text(completion)
+        r_severity = severity_signal if severity_signal > 0 else 0.3
+    elif render_success:
+        r_severity = _infer_severity_from_text(completion)
+
+    r_diversity = 0.0
+    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+        r_diversity = 1.0
+
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+
+    # v16.2 — anti-empty modifications penalty (master-spec §2.4).
+    r_mod_count = 0.0
+    if mod_count_weight > 0.0:
+        mods_for_count: List[Any] = []
+        if obj is not None and isinstance(obj.get("config_modifications"), list):
+            mods_for_count = obj["config_modifications"]
+        r_mod_count = _compute_mod_count_reward(mods_for_count)
+        total = total + mod_count_weight * r_mod_count
+
+    # R_input_aware (v9b fixed baseline advantage, if configured)
+    r_input_aware = 0.0
+    ia_weight = float(reward_metadata.get("ia_weight", 0.0))
+    if ia_weight > 0.0 and render_success:
+        fixed_baseline = reward_metadata.get("fixed_baseline")
+        if fixed_baseline is not None:
+            adv = total - float(fixed_baseline)
+            clamp = float(reward_metadata.get("ia_clamp", 0.3))
+            adv = max(-clamp, min(clamp, adv))
+            r_input_aware = adv
+            scale = 1.0 - ia_weight
+            total = total * scale + ia_weight * adv
+
+    dim_dict: Dict[str, float] = {
+        "r_validity": float(r_validity),
+        "r_learnability": float(r_learnability),
+        "r_severity": float(r_severity),
+        "r_diversity": float(r_diversity),
+        "r_input_aware": float(r_input_aware),
+        "r_mod_count": float(r_mod_count),
+    }
+
+    return max(0.0, min(1.0, total)), dim_dict
+
+
 def _compute_5dim_red_reward(
     completion: str,
     reward_metadata: Dict[str, Any],
@@ -904,6 +1047,9 @@ def _make_reward_fn(
     attacks_output_dir: Optional[Path] = None,
     epoch: int = 0,
     mod_count_weight: float = 0.0,
+    diver_weight: float = 0.0,
+    diver_clip: float = 1.0,
+    diver_gate_threshold: float = 0.5,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -941,6 +1087,17 @@ def _make_reward_fn(
         "mod_count_single": 0,
         "mod_count_multi": 0,
         "mod_count_weight": float(mod_count_weight),
+        # v17 DIVER diagnostics — when diver_weight == 0.0 (v16 backward
+        # compat) DIVER is skipped entirely and all of these stay at 0.
+        # When > 0, the closure aggregates per-group means across all
+        # GRPO steps in this finetune call; main() reads them via this
+        # dict and writes into GRPOWorkerResult.
+        "diver_weight": float(diver_weight),
+        "diver_n_steps_with_bonus": 0,  # # of group-level invocations that ran DIVER
+        "diver_bonus_sum": 0.0,         # sum of per-step bonus means
+        "diver_pairwise_jaccard_sum": 0.0,  # sum of per-step mean_pairwise_jaccard
+        "diver_n_gated_in": 0,
+        "diver_n_gated_out": 0,
     }
     # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
     # strings). Aligned 1:1 with the order completions are processed in the
@@ -961,7 +1118,12 @@ def _make_reward_fn(
 
     def reward_fn(prompts, completions, **kwargs) -> List[float]:
         n_prompts = len(prompts_metadata)
-        rewards = []
+        rewards: List[float] = []
+        # v17 DIVER: collect per-completion learnability scores + meta indices
+        # so we can apply Jaccard-based diversity bonus grouped by prompt
+        # AFTER the loop completes. Only populated when diver_weight > 0.
+        learnability_per_completion: List[float] = []
+        meta_idx_per_completion: List[int] = []
         for i, completion in enumerate(completions):
             parse_stats["total"] += 1
             text = completion if isinstance(completion, str) else str(completion)
@@ -986,7 +1148,11 @@ def _make_reward_fn(
             else:
                 parse_stats["blue_fallback"] += 1
 
-            r = _compute_5dim_red_reward(
+            # v17 wiring: call the with-breakdown variant so we can read
+            # r_learnability for DIVER's Blue-conditional gating. The
+            # scalar return value is byte-identical to _compute_5dim_red_reward
+            # (same code path, same clamp).
+            r, dim_breakdown = _compute_5dim_red_reward_with_breakdown(
                 completion=text,
                 reward_metadata=meta,
                 step=step_counter[0],
@@ -996,6 +1162,10 @@ def _make_reward_fn(
                 mod_count_weight=mod_count_weight,
             )
             rewards.append(r)
+            learnability_per_completion.append(
+                float(dim_breakdown.get("r_learnability", 0.0))
+            )
+            meta_idx_per_completion.append(meta_idx)
 
             # Parse stats
             obj = _parse_completion_json(text)
@@ -1057,6 +1227,50 @@ def _make_reward_fn(
                     "scenario_id", f"ep{epoch}_unknown_{i}"
                 ),
             })
+
+        # ---- v17 DIVER diversity bonus (master spec v17) ----
+        # When diver_weight == 0.0 (v16 backward compat) skip entirely: no
+        # imports, no bonus, no diagnostics — preserves bit-exact v16
+        # numerics. When > 0, compute per-group Jaccard-based bonus with
+        # Blue-conditional gating and ADD to each completion's reward.
+        #
+        # Grouping: completions sharing the same meta_idx (i.e. generated
+        # from the same prompt) form one DIVER group, matching GRPO's
+        # group_size = num_generations per prompt.
+        if diver_weight > 0.0 and rewards:
+            # Import lazily so the worker stays importable without the
+            # diver_reward module being present (CI / smoke).
+            from src.training.diver_reward import (
+                compute_diver_bonus_per_completion,
+            )
+            # Index completions by meta_idx for per-group processing.
+            groups: Dict[int, List[int]] = {}
+            for completion_pos, m_idx in enumerate(meta_idx_per_completion):
+                groups.setdefault(m_idx, []).append(completion_pos)
+            for m_idx, positions in groups.items():
+                group_combos = [per_completion_combos[p] for p in positions]
+                group_learnability = [
+                    learnability_per_completion[p] for p in positions
+                ]
+                bonuses, diag = compute_diver_bonus_per_completion(
+                    combos=group_combos,
+                    learnability_scores=group_learnability,
+                    weight=diver_weight,
+                    clip=diver_clip,
+                    gate_threshold=diver_gate_threshold,
+                )
+                # Add per-completion bonus to its reward in-place.
+                for pos, bonus in zip(positions, bonuses):
+                    rewards[pos] = rewards[pos] + bonus
+                # Aggregate diagnostics — count each group as one "step
+                # with bonus" so the trainer-facing mean averages per-group.
+                parse_stats["diver_n_steps_with_bonus"] += 1
+                parse_stats["diver_bonus_sum"] += float(diag["bonus_mean"])
+                parse_stats["diver_pairwise_jaccard_sum"] += float(
+                    diag["mean_pairwise_jaccard"]
+                )
+                parse_stats["diver_n_gated_in"] += int(diag["n_gated_in"])
+                parse_stats["diver_n_gated_out"] += int(diag["n_gated_out"])
 
         step_counter[0] += 1
         return rewards
@@ -1271,6 +1485,15 @@ def main() -> None:
             params.get("red_mod_count_weight", DEFAULT_RED_MOD_COUNT_WEIGHT)
         )
 
+        # v17 DIVER — Jaccard diversity bonus + Blue-conditional gating.
+        # Defaults preserve v16 behaviour: weight 0.0 means DIVER is skipped
+        # entirely in the reward closure. The v17 yaml sets weight=0.5.
+        red_diver_weight: float = float(params.get("red_diver_weight", 0.0))
+        red_diver_clip: float = float(params.get("red_diver_clip", 1.0))
+        red_diver_gate_threshold: float = float(
+            params.get("red_diver_gate_threshold", 0.5)
+        )
+
         (
             reward_fn,
             parse_stats,
@@ -1287,10 +1510,21 @@ def main() -> None:
             attacks_output_dir=attacks_output_dir,
             epoch=epoch_for_attacks,
             mod_count_weight=red_mod_count_weight,
+            diver_weight=red_diver_weight,
+            diver_clip=red_diver_clip,
+            diver_gate_threshold=red_diver_gate_threshold,
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
         )
+        if red_diver_weight > 0.0:
+            print(
+                f"v17 DIVER: weight={red_diver_weight:.3f}, "
+                f"clip={red_diver_clip:.3f}, "
+                f"gate_threshold={red_diver_gate_threshold:.3f}"
+            )
+        else:
+            print("v17 DIVER: disabled (red_diver_weight=0.0, v16 compat)")
         mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
         real_blue_active = use_real_blue and bool(blue_server_url)
         blue_mode_str = "real Blue HTTP" if real_blue_active else "keyword heuristic"
@@ -1482,6 +1716,25 @@ def main() -> None:
             red_mod_count_empty=int(parse_stats.get("mod_count_empty", 0)),
             red_mod_count_single=int(parse_stats.get("mod_count_single", 0)),
             red_mod_count_multi=int(parse_stats.get("mod_count_multi", 0)),
+            # v17 DIVER diagnostics — aggregated across all DIVER-enabled
+            # group invocations within this finetune call. When weight=0.0
+            # (disabled / v16 compat) all of these stay at the safe zero
+            # defaults (the closure never increments the counters).
+            red_diver_weight=float(red_diver_weight),
+            red_diver_bonus_mean=(
+                float(parse_stats.get("diver_bonus_sum", 0.0))
+                / max(1, int(parse_stats.get("diver_n_steps_with_bonus", 0)))
+                if int(parse_stats.get("diver_n_steps_with_bonus", 0)) > 0
+                else 0.0
+            ),
+            red_diver_pairwise_jaccard_mean=(
+                float(parse_stats.get("diver_pairwise_jaccard_sum", 0.0))
+                / max(1, int(parse_stats.get("diver_n_steps_with_bonus", 0)))
+                if int(parse_stats.get("diver_n_steps_with_bonus", 0)) > 0
+                else 0.0
+            ),
+            red_diver_n_gated_in=int(parse_stats.get("diver_n_gated_in", 0)),
+            red_diver_n_gated_out=int(parse_stats.get("diver_n_gated_out", 0)),
         )
 
     except Exception as e:
