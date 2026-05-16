@@ -347,6 +347,60 @@ def init_grpo_trainer(
 
 
 # ---------------------------------------------------------------------------
+# v18.1 NGRPO + RAE diagnostics extractor
+# ---------------------------------------------------------------------------
+
+
+def extract_v18_diagnostics(trainer: Any, *, role: str) -> Dict[str, Any]:
+    """Pull NGRPOTrainer.get_v18_diagnostics() into the schema field shape.
+
+    Returns a kwargs dict ready to splat into ``GRPOWorkerResult(...)``.
+    When ``trainer`` is a vanilla GRPOTrainer (no ``get_v18_diagnostics``
+    method) returns an empty dict — schema defaults stand.
+
+    Args:
+        trainer: trainer instance returned by init_grpo_trainer or
+            init_ngrpo_trainer.
+        role: "red" | "blue".  Used to set rae_role_id when RAE was active.
+
+    Returns:
+        Dict with v18 schema field keys, or {} for vanilla trainers.
+    """
+    getter = getattr(trainer, "get_v18_diagnostics", None)
+    if getter is None or not callable(getter):
+        return {}
+    try:
+        diag = getter()
+    except Exception:
+        return {}
+    # Strict dict check — guards against test mocks (e.g. MagicMock) that
+    # auto-vivify attributes and return non-dict sentinels.  Without this
+    # the worker would write MagicMock objects into result.json and crash
+    # at json.dump.
+    if not isinstance(diag, dict):
+        return {}
+    return {
+        "use_ngrpo": bool(diag.get("use_ngrpo", False)),
+        "use_spiral_rae": bool(diag.get("use_spiral_rae", False)),
+        "ngrpo_r_max": float(diag.get("ngrpo_r_max", 1.0)),
+        "rae_alpha": float(diag.get("rae_alpha", 0.9)),
+        "rae_role_id": role if diag.get("use_spiral_rae") else None,
+        "rae_baseline_initial": float(diag.get("rae_baseline_initial", 0.0)),
+        "rae_baseline_final": float(diag.get("rae_baseline_final", 0.0)),
+        "rae_n_updates": int(diag.get("rae_n_updates", 0)),
+        "ngrpo_n_advantage_recomputes": int(
+            diag.get("n_advantage_recomputes", 0)
+        ),
+        "ngrpo_advantage_sum_negative_groups": int(
+            diag.get("advantage_sum_negative_groups", 0)
+        ),
+        "ngrpo_last_advantage_mode": diag.get("last_mode"),
+        "ngrpo_last_advantage_sum": diag.get("last_advantage_sum"),
+        "ngrpo_last_advantage_std": diag.get("last_advantage_std"),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Output / metrics
 # ---------------------------------------------------------------------------
 

@@ -352,6 +352,33 @@ class TrainerConfig:
     red_diver_clip: float = 1.0
     red_diver_gate_threshold: float = 0.5
 
+    # ---- v18.1 NGRPO + SPIRAL RAE advantage-arithmetic fixes ----
+    # Targets the v17 Blue binary-policy collapse (deep-dive memo
+    # project_exp17_diver_deep_dive.md).  Defaults DISABLED so existing
+    # v15/v16/v17 yamls preserve their vanilla GRPO behaviour bit-exactly.
+    #
+    # NGRPO (arXiv:2509.18851) — virtual r_max sample augments the group
+    # mean/std so homogeneous-zero groups still produce non-zero gradient;
+    # ΣA<0 negative bias pushes policy entropy up (exploration).
+    #
+    # SPIRAL RAE (arXiv:2506.24119, ICLR 2026) — per-role EMA baseline
+    # replaces group-mean normalization with a cross-batch baseline that
+    # tracks role-specific reward distribution.  When opponent (Red) shifts
+    # under DIVER, Blue's baseline does NOT get dragged along.
+    #
+    # Both flags can be enabled together; combined dispatcher in
+    # ngrpo_advantage.compute_combined_advantages stacks NGRPO then RAE.
+    #
+    # When use_spiral_rae=True, the baseline JSON file lives at
+    # ``{output.base_dir}/rae_baselines.json`` (auto-derived if rae_baseline_path
+    # left as empty string).  Both Red and Blue workers share this single file
+    # with separate "red" / "blue" keys.
+    use_ngrpo: bool = False
+    ngrpo_r_max: float = 1.0
+    use_spiral_rae: bool = False
+    rae_alpha: float = 0.9
+    rae_baseline_path: str = ""  # "" → auto-derived from output_dir
+
     # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
     curriculum_use_fixed_mix: bool = False
     fixed_mix_l1: float = 0.30
@@ -3485,6 +3512,14 @@ class AdversarialTrainer:
             "red_diver_gate_threshold": float(
                 self.config.red_diver_gate_threshold
             ),
+            # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
+            # vanilla GRPO).  rae_baseline_path may be empty here; the worker
+            # auto-derives it under output_dir if so.
+            "use_ngrpo": bool(self.config.use_ngrpo),
+            "ngrpo_r_max": float(self.config.ngrpo_r_max),
+            "use_spiral_rae": bool(self.config.use_spiral_rae),
+            "rae_alpha": float(self.config.rae_alpha),
+            "rae_baseline_path": str(self.config.rae_baseline_path or ""),
         }
 
     def _build_blue_grpo_config(self) -> Dict[str, Any]:
@@ -3523,6 +3558,15 @@ class AdversarialTrainer:
             ),
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 1,
+            # v18.1 NGRPO + RAE flags — same defaults as Red.  Blue worker
+            # auto-derives rae_baseline_path under output_dir when empty,
+            # and uses role_id="blue" so the JSON store keys don't collide
+            # with Red.
+            "use_ngrpo": bool(self.config.use_ngrpo),
+            "ngrpo_r_max": float(self.config.ngrpo_r_max),
+            "use_spiral_rae": bool(self.config.use_spiral_rae),
+            "rae_alpha": float(self.config.rae_alpha),
+            "rae_baseline_path": str(self.config.rae_baseline_path or ""),
         }
 
     def _build_blue_training_data(

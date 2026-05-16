@@ -131,6 +131,26 @@ class GRPOWorkerResult:
     red_diver_n_gated_in: int = 0
     red_diver_n_gated_out: int = 0
 
+    # --- v18.1 NGRPO + SPIRAL RAE diagnostics ---
+    # Surfaced from ``NGRPOTrainer.get_v18_diagnostics()`` so the trainer
+    # aggregator can audit advantage-arithmetic mode per epoch.  Default
+    # values (use_ngrpo=False, use_spiral_rae=False) mean the trainer was
+    # vanilla GRPOTrainer for that run.  Both Red and Blue workers may
+    # populate these (one per role).
+    use_ngrpo: bool = False
+    use_spiral_rae: bool = False
+    ngrpo_r_max: float = 1.0
+    rae_alpha: float = 0.9
+    rae_role_id: Optional[str] = None  # "red" | "blue" | None (disabled)
+    rae_baseline_initial: float = 0.0
+    rae_baseline_final: float = 0.0
+    rae_n_updates: int = 0
+    ngrpo_n_advantage_recomputes: int = 0
+    ngrpo_advantage_sum_negative_groups: int = 0
+    ngrpo_last_advantage_mode: Optional[str] = None
+    ngrpo_last_advantage_sum: Optional[float] = None
+    ngrpo_last_advantage_std: Optional[float] = None
+
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "GRPOWorkerResult":
         """Construct from a plain dict.

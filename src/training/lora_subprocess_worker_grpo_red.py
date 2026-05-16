@@ -1583,31 +1583,59 @@ def main() -> None:
         except AttributeError:
             pass  # older TRL: no vLLM concept, defaults to HF generate
 
-        # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
-        trainer = None
-        for init_kwargs in [
-            {"processing_class": tokenizer},
-            {"tokenizer": tokenizer},
-        ]:
-            try:
-                trainer = GRPOTrainer(
-                    model=model,
-                    args=grpo_cfg,
-                    reward_funcs=[logged_reward_fn],
-                    train_dataset=dataset,
-                    **init_kwargs,
-                )
-                print(
-                    f"GRPOTrainer initialized (param={list(init_kwargs.keys())[0]})"
-                )
-                break
-            except TypeError as e:
-                print(
-                    f"GRPOTrainer init failed with {list(init_kwargs.keys())[0]}: {e}"
-                )
+        # v18.1: route through NGRPOTrainer when any v18 flag enabled.
+        # Vanilla GRPOTrainer when both flags False — bit-identical to
+        # v17/v16/v15 behaviour.
+        use_ngrpo = bool(params.get("use_ngrpo", False))
+        use_spiral_rae = bool(params.get("use_spiral_rae", False))
+        if use_ngrpo or use_spiral_rae:
+            from src.training.ngrpo_trainer import init_ngrpo_trainer
 
-        if trainer is None:
-            raise RuntimeError("GRPOTrainer init failed with all parameter combinations")
+            # Auto-derive rae baseline path when caller left it empty.
+            rae_baseline_path = params.get("rae_baseline_path", "") or ""
+            if not rae_baseline_path and use_spiral_rae:
+                rae_baseline_path = str(
+                    Path(params["output_dir"]) / "rae_baselines.json"
+                )
+            trainer = init_ngrpo_trainer(
+                model=model,
+                args=grpo_cfg,
+                reward_funcs=[logged_reward_fn],
+                train_dataset=dataset,
+                tokenizer=tokenizer,
+                use_ngrpo=use_ngrpo,
+                ngrpo_r_max=float(params.get("ngrpo_r_max", 1.0)),
+                use_spiral_rae=use_spiral_rae,
+                rae_alpha=float(params.get("rae_alpha", 0.9)),
+                rae_baseline_path=(rae_baseline_path or None),
+                role_id="red",
+            )
+        else:
+            # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
+            trainer = None
+            for init_kwargs in [
+                {"processing_class": tokenizer},
+                {"tokenizer": tokenizer},
+            ]:
+                try:
+                    trainer = GRPOTrainer(
+                        model=model,
+                        args=grpo_cfg,
+                        reward_funcs=[logged_reward_fn],
+                        train_dataset=dataset,
+                        **init_kwargs,
+                    )
+                    print(
+                        f"GRPOTrainer initialized (param={list(init_kwargs.keys())[0]})"
+                    )
+                    break
+                except TypeError as e:
+                    print(
+                        f"GRPOTrainer init failed with {list(init_kwargs.keys())[0]}: {e}"
+                    )
+
+            if trainer is None:
+                raise RuntimeError("GRPOTrainer init failed with all parameter combinations")
 
         # --- Step 5: Run GRPO training ---
         import time
@@ -1668,6 +1696,12 @@ def main() -> None:
             sum(s["mean"] for s in step_rewards_log) / len(step_rewards_log)
             if step_rewards_log else 0.0
         )
+
+        # v18.1: NGRPO/RAE diagnostics (empty dict for vanilla GRPOTrainer).
+        from src.training.lora_subprocess_worker_grpo_common import (
+            extract_v18_diagnostics,
+        )
+        _v18_diag = extract_v18_diagnostics(trainer, role="red")
 
         # v15 Phase 1: assemble via GRPOWorkerResult dataclass so the JSON
         # round-trip is schema-checked (master spec §4 陷阱 2 — kills the
@@ -1735,6 +1769,10 @@ def main() -> None:
             ),
             red_diver_n_gated_in=int(parse_stats.get("diver_n_gated_in", 0)),
             red_diver_n_gated_out=int(parse_stats.get("diver_n_gated_out", 0)),
+            # v18.1 NGRPO + RAE diagnostics — populated when the trainer
+            # routed through NGRPOTrainer.  Vanilla GRPOTrainer leaves all
+            # of these at their schema defaults (False / 0.0 / None).
+            **_v18_diag,
         )
 
     except Exception as e:

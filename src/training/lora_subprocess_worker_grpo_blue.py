@@ -482,13 +482,42 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         seed=int(params.get("seed", 42)),
     )
 
-    trainer = init_grpo_trainer(
-        model=model,
-        args=grpo_cfg,
-        reward_funcs=[reward_fn],
-        train_dataset=dataset,
-        tokenizer=tokenizer,
-    )
+    # v18.1: route through NGRPOTrainer when any v18 flag enabled.
+    # Vanilla GRPOTrainer when both flags False — bit-identical to
+    # v17/v16/v15 behaviour.
+    use_ngrpo = bool(params.get("use_ngrpo", False))
+    use_spiral_rae = bool(params.get("use_spiral_rae", False))
+    if use_ngrpo or use_spiral_rae:
+        from src.training.ngrpo_trainer import init_ngrpo_trainer
+
+        rae_baseline_path = params.get("rae_baseline_path", "") or ""
+        if not rae_baseline_path and use_spiral_rae:
+            # Two directories up from the per-run output_dir: that's the
+            # experiment root, shared with the Red worker via the same file.
+            rae_baseline_path = str(
+                Path(output_dir).parent.parent / "rae_baselines.json"
+            )
+        trainer = init_ngrpo_trainer(
+            model=model,
+            args=grpo_cfg,
+            reward_funcs=[reward_fn],
+            train_dataset=dataset,
+            tokenizer=tokenizer,
+            use_ngrpo=use_ngrpo,
+            ngrpo_r_max=float(params.get("ngrpo_r_max", 1.3)),  # v16 Blue ceiling
+            use_spiral_rae=use_spiral_rae,
+            rae_alpha=float(params.get("rae_alpha", 0.9)),
+            rae_baseline_path=(rae_baseline_path or None),
+            role_id="blue",
+        )
+    else:
+        trainer = init_grpo_trainer(
+            model=model,
+            args=grpo_cfg,
+            reward_funcs=[reward_fn],
+            train_dataset=dataset,
+            tokenizer=tokenizer,
+        )
 
     # --- Step 5: Train ---
     print(
@@ -533,6 +562,12 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     else:
         reward_std = 0.0
 
+    # v18.1: NGRPO/RAE diagnostics (empty dict for vanilla GRPOTrainer).
+    from src.training.lora_subprocess_worker_grpo_common import (
+        extract_v18_diagnostics,
+    )
+    _v18_diag = extract_v18_diagnostics(trainer, role="blue")
+
     result = GRPOWorkerResult(
         success=True,
         adapter_path=adapter_path,
@@ -554,6 +589,8 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         per_completion_predictions=state["predictions_log"],
         per_completion_brier_scores=state["brier_log"],
         per_completion_classifications=state["classification_log"],
+        # v18.1 — splat with safe defaults when trainer was vanilla GRPO.
+        **_v18_diag,
     )
 
     # VRAM budget audit (master spec §3.3 — 32 GB peak budget).
