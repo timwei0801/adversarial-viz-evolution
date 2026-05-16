@@ -3166,6 +3166,14 @@ class AdversarialTrainer:
             server.adapter_path = adapter_path  # type: ignore[attr-defined]
             return server
 
+        # BlueServer's vLLM runs on whatever GPU exp15 yaml's ``vllm.gpu_id``
+        # selected — read via env var set by ``_inject_vllm_env_settings``.
+        # Defaults to 0 (master spec §3.3 intent) when unset.
+        try:
+            gpu_index = int(os.environ.get("VLLM_GPU_ID", "0"))
+        except (TypeError, ValueError):
+            gpu_index = 0
+
         self.adapter_swap_manager = AdapterSwapManager(
             server_factory=_factory,
             max_retries=int(self.config.adapter_swap_max_retries),
@@ -3176,10 +3184,12 @@ class AdversarialTrainer:
                 # ``health`` keeps the AdapterSwapManager default (30s);
                 # Phase 0 sized it for the BlueServer / health probe SLA.
             },
+            gpu_index=gpu_index,
         )
         logger.info(
             "[v15] AdapterSwapManager initialised "
-            f"(max_retries={self.config.adapter_swap_max_retries}, "
+            f"(gpu_index={gpu_index}, "
+            f"max_retries={self.config.adapter_swap_max_retries}, "
             f"shutdown_timeout={self.config.adapter_swap_shutdown_timeout}s)"
         )
         return self.adapter_swap_manager
