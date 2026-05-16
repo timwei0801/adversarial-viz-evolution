@@ -1,0 +1,108 @@
+{
+  "source_file": "outputs/exp15_dual_grpo/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v20_epoch20/grpo_result.json",
+  "epoch": 20,
+  "schema_version": "v15.0",
+  "success": true,
+  "reward_mean": 0.5,
+  "reward_std": 0.0,
+  "parse_success_rate": 1.0,
+  "training_loss": 0.11558964103460312,
+  "lora_delta": 4.926295196639146e-05,
+  "vram_peak_gb": 27.80599296,
+  "per_completion_predictions": [
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a standard bar chart layout with appropriate scaling and no truncation or inversion issues."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart does not have any evident issues such as truncated axes, 3D distortion, or missing baselines."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a clear y-axis ranging from 0 to 100, and there is no evidence of truncation, inversion, or other misleading design elements."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart does not have any visual or statistical design issues that could be misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart does not appear to have any issues that would make it misleading."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart is a standard bar chart with no visible issues such as truncated axes, 3D distortion, cherry-picked data, misleading color schemes, or aspect-ratio manipulation. The counts are clearly presented, and the baseline is well-defined."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart uses a standard bar chart format with clear labels, appropriate spacing, and no visible distortions or truncations."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart is a simple bar chart with appropriate scaling and no apparent issues with truncation, inversion, or other misleading elements."
+    }
+  ],
+  "per_completion_brier_scores": [
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0
+  ],
+  "per_completion_classifications": [
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    true,
+    false
+  ],
+  "per_completion_attacks": [],
+  "reward_component_distribution": {
+    "alpha_brier_calibration": 0.6,
+    "beta_binary_anchor": 0.4,
+    "n_completions": 8,
+    "brier": {
+      "mean": 0.5,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "r_calibration": {
+      "mean": 0.5,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "r_classification": {
+      "mean": 0.5,
+      "count_correct": 4
+    },
+    "r_total_recomputed": {
+      "mean": 0.5,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "r_total_from_worker": 0.5
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "test_run": "v15 Phase 7a stress test (killed at 50/100 by 30-min timeout, partial result)",
+  "log_file": "outputs/v15_phase7_stress_test.log",
+  "total_swaps_recorded": 58,
+  "successes": 58,
+  "failures": 0,
+  "elapsed_sec_mean": 30.538,
+  "elapsed_sec_max": 31.463,
+  "elapsed_sec_p95": 31.458,
+  "vram_peak_gb_max": 47.86,
+  "note": "Stress test was killed at iter ~50 by my own --timeout 1800 wrapper (autonomous-mode mistake). Each swap exercised the retry-fallback path because foreign processes on GPU 0 (~47 GB) prevented the manager from observing the BlueServer memory drop the manager was watching (manager checked GPU 0; foreign load held it constant). Every recorded swap was via attempt 2 (fallback path), succeeded in ~31 s total. After the run, commit 28a05e0 fixed the manager to read VLLM_GPU_ID \u2014 in the actual 30-epoch run, swaps averaged 0.3 s (60/60 success)."
+}
