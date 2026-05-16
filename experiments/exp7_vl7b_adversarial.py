@@ -422,6 +422,22 @@ def create_trainer_config(
         ),
         blue_grpo_reward_alpha=float(reward.get("blue_grpo_reward_alpha", 0.6)),
         blue_grpo_reward_beta=float(reward.get("blue_grpo_reward_beta", 0.4)),
+        # ---- v16 reward redesign (master spec §2.2 / §2.4) ----
+        # Blue 4-component asymmetric + auxiliary reward weights. Defaults
+        # LOCKED per master spec — yaml without these keys gets the v16
+        # defaults (i.e. v15 yamls subtly switch to v16 behaviour, by design).
+        blue_reward_w_cal=float(reward.get("blue_reward_w_cal", 0.30)),
+        blue_reward_w_bin=float(reward.get("blue_reward_w_bin", 0.30)),
+        blue_reward_w_asym=float(reward.get("blue_reward_w_asym", 0.25)),
+        blue_reward_w_aux=float(reward.get("blue_reward_w_aux", 0.15)),
+        blue_reward_class_weight_misleading=float(
+            reward.get("blue_reward_class_weight_misleading", 2.0)
+        ),
+        blue_reward_class_weight_valid=float(
+            reward.get("blue_reward_class_weight_valid", 1.0)
+        ),
+        # Red anti-empty modification-count weight (6th reward dim).
+        red_mod_count_weight=float(reward.get("red_mod_count_weight", 0.15)),
         # Fixed curriculum mix (v15 replaces dynamic threshold)
         curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
         fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),

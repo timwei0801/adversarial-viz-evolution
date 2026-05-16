@@ -323,8 +323,23 @@ class TrainerConfig:
     blue_grpo_temperature: float = 0.7      # lower than Red (Blue conservative)
     blue_grpo_beta: float = 0.10            # higher than Red (avoid collapse)
     blue_grpo_max_completion_length: int = 512
-    blue_grpo_reward_alpha: float = 0.6     # Brier weight
-    blue_grpo_reward_beta: float = 0.4      # Binary weight
+    blue_grpo_reward_alpha: float = 0.6     # Brier weight (legacy v15 path)
+    blue_grpo_reward_beta: float = 0.4      # Binary weight (legacy v15 path)
+
+    # ---- v16 reward redesign (master spec §2.2 / §2.4) ----
+    # Blue 4-component asymmetric + auxiliary reward. Weights LOCKED per
+    # master spec; do NOT tune. See src/training/blue_reward.py.
+    blue_reward_w_cal: float = 0.30
+    blue_reward_w_bin: float = 0.30
+    blue_reward_w_asym: float = 0.25
+    blue_reward_w_aux: float = 0.15
+    blue_reward_class_weight_misleading: float = 2.0
+    blue_reward_class_weight_valid: float = 1.0
+
+    # Red anti-empty: r_modification_count 6th reward dim (v16.2). When
+    # Red emits modifications=[], this term subtracts ~0.15 from the
+    # 6-dim reward, breaking the v15 empty-mods reward hack.
+    red_mod_count_weight: float = 0.15
 
     # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
     curriculum_use_fixed_mix: bool = False
@@ -3445,6 +3460,10 @@ class AdversarialTrainer:
             ),
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 1,
+            # v16.2: Red anti-empty modification-count penalty weight.
+            # Worker reads via params.get("red_mod_count_weight", ...) and
+            # plugs it into the 6-dim Red reward (master spec §2.4).
+            "red_mod_count_weight": float(self.config.red_mod_count_weight),
         }
 
     def _build_blue_grpo_config(self) -> Dict[str, Any]:
@@ -3462,8 +3481,25 @@ class AdversarialTrainer:
             ),
             "blue_grpo_temperature": float(self.config.blue_grpo_temperature),
             "blue_grpo_beta": float(self.config.blue_grpo_beta),
+            # Legacy v15 weights — kept in the dict so v15 yamls / tests
+            # that explicitly inspect them still see them.  v16 reward fn
+            # (master spec §2.2) ignores alpha/beta when v16 weights are
+            # provided, but the worker forwards both for inspectability.
             "blue_grpo_reward_alpha": float(self.config.blue_grpo_reward_alpha),
             "blue_grpo_reward_beta": float(self.config.blue_grpo_reward_beta),
+            # v16.1 Blue 4-component reward weights (master spec §2.2).
+            # Worker pulls these via params.get(...) and passes to
+            # compute_blue_reward as keyword args.  Defaults locked.
+            "blue_reward_w_cal": float(self.config.blue_reward_w_cal),
+            "blue_reward_w_bin": float(self.config.blue_reward_w_bin),
+            "blue_reward_w_asym": float(self.config.blue_reward_w_asym),
+            "blue_reward_w_aux": float(self.config.blue_reward_w_aux),
+            "blue_reward_class_weight_misleading": float(
+                self.config.blue_reward_class_weight_misleading
+            ),
+            "blue_reward_class_weight_valid": float(
+                self.config.blue_reward_class_weight_valid
+            ),
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 1,
         }

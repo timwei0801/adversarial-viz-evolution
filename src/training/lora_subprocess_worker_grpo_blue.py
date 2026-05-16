@@ -205,8 +205,21 @@ def build_blue_chat_prompt(processor: Any) -> str:
 def make_blue_reward_fn(
     prompts_with_metadata: List[Dict[str, Any]],
     *,
-    alpha: float,
-    beta: float,
+    # v15 legacy weights — keep accepting them for backward compat with
+    # tests and any v15 yaml caller.  If provided, they trigger the legacy
+    # 2-component path in compute_blue_reward.
+    alpha: Optional[float] = None,
+    beta: Optional[float] = None,
+    # v16.1 4-component weights (master spec §2.2).  When alpha/beta are
+    # None, these drive the v16 reward.  Defaults match
+    # ``src.training.blue_reward.DEFAULT_*`` so omitting them is identical
+    # to the master-spec defaults.
+    w_cal: float = 0.30,
+    w_bin: float = 0.30,
+    w_asym: float = 0.25,
+    w_aux: float = 0.15,
+    class_weight_misleading: float = 2.0,
+    class_weight_valid: float = 1.0,
 ) -> Tuple[Any, Dict[str, Any]]:
     """Build a GRPOTrainer-compatible reward function for Blue.
 
@@ -214,6 +227,13 @@ def make_blue_reward_fn(
     truth.  GRPOTrainer repeats each prompt ``num_generations`` times and
     flattens; we use ``completion_idx % len(metadata)`` as a safe matcher
     (same scheme as the Red worker).
+
+    Reward dispatch (master spec §2.2 + backward-compat note):
+        * If ``alpha`` or ``beta`` is non-None → call
+          ``compute_blue_reward(alpha=, beta=)`` (legacy v15 path).
+        * Otherwise → call ``compute_blue_reward(w_cal=, w_bin=, ...)``
+          (v16 4-component path).  Default kwargs reproduce master-spec
+          locked values 0.30 / 0.30 / 0.25 / 0.15 / 2.0 / 1.0.
 
     Returns:
         (reward_fn, state) where state is a mutable dict tracking:
@@ -224,6 +244,8 @@ def make_blue_reward_fn(
             * step_rewards: list[dict]      — per-step mean / count
     """
     from src.training.blue_reward import compute_blue_reward
+
+    legacy_path = (alpha is not None) or (beta is not None)
 
     n_prompts = len(prompts_with_metadata)
     state: Dict[str, Any] = {
@@ -255,12 +277,24 @@ def make_blue_reward_fn(
             else:
                 state["parse_stats"]["failures"] += 1
 
-            reward, components = compute_blue_reward(
-                prediction=prediction,
-                ground_truth=meta,
-                alpha=alpha,
-                beta=beta,
-            )
+            if legacy_path:
+                reward, components = compute_blue_reward(
+                    prediction=prediction,
+                    ground_truth=meta,
+                    alpha=alpha,
+                    beta=beta,
+                )
+            else:
+                reward, components = compute_blue_reward(
+                    prediction=prediction,
+                    ground_truth=meta,
+                    w_cal=w_cal,
+                    w_bin=w_bin,
+                    w_asym=w_asym,
+                    w_aux=w_aux,
+                    class_weight_misleading=class_weight_misleading,
+                    class_weight_valid=class_weight_valid,
+                )
 
             rewards.append(reward)
             state["predictions_log"].append(prediction)
@@ -388,16 +422,36 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     print(f"Dataset built: {len(dataset)} records")
 
     # --- Step 3: Reward function ---
-    alpha = float(params.get("blue_grpo_reward_alpha", 0.6))
-    beta = float(params.get("blue_grpo_reward_beta", 0.4))
+    # v16.4 wiring: prefer the 4-component v16 weights when the trainer
+    # passes them (yaml → TrainerConfig → _build_blue_grpo_config → grpo_cfg
+    # → train_grpo_blue verbatim merge → params).  Defaults match master-
+    # spec §2.2 LOCKED values so a v15 yaml without v16 keys still gets the
+    # v16 reward.  Legacy alpha/beta kwargs are NOT forwarded to
+    # make_blue_reward_fn here — v16 yaml carries both for inspection but
+    # the worker treats v16 as canonical.  Tests that need the legacy
+    # 2-component path call make_blue_reward_fn(alpha=, beta=) directly.
+    w_cal = float(params.get("blue_reward_w_cal", 0.30))
+    w_bin = float(params.get("blue_reward_w_bin", 0.30))
+    w_asym = float(params.get("blue_reward_w_asym", 0.25))
+    w_aux = float(params.get("blue_reward_w_aux", 0.15))
+    cw_misleading = float(
+        params.get("blue_reward_class_weight_misleading", 2.0)
+    )
+    cw_valid = float(params.get("blue_reward_class_weight_valid", 1.0))
     reward_fn, state = make_blue_reward_fn(
         prompts_with_metadata=prompts_with_metadata,
-        alpha=alpha,
-        beta=beta,
+        w_cal=w_cal,
+        w_bin=w_bin,
+        w_asym=w_asym,
+        w_aux=w_aux,
+        class_weight_misleading=cw_misleading,
+        class_weight_valid=cw_valid,
     )
     print(
-        f"Blue reward fn: Brier+Binary "
-        f"(alpha={alpha}, beta={beta}, n_metadata={len(prompts_with_metadata)})"
+        "Blue reward fn: v16 4-component "
+        f"(w_cal={w_cal}, w_bin={w_bin}, w_asym={w_asym}, w_aux={w_aux}, "
+        f"cw_misleading={cw_misleading}, cw_valid={cw_valid}, "
+        f"n_metadata={len(prompts_with_metadata)})"
     )
 
     # --- Step 4: GRPOConfig + GRPOTrainer ---
