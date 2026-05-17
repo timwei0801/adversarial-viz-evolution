@@ -1,0 +1,247 @@
+{
+  "experiment": "exp9c_fixed_baseline_pilot",
+  "seed": 42,
+  "dry_run": false,
+  "start_time": "2026-05-11T14:49:29.707273",
+  "duration_seconds": 5152.957030296326,
+  "duration_hours": 1.4313769528600904,
+  "config": {
+    "phase1_epochs": 5,
+    "episodes_per_epoch": 60,
+    "epo_entropy_coef": 0.0,
+    "epo_apply_to": "red",
+    "negative_sample_ratio": 0.2,
+    "patience": 30,
+    "enable_blue_lora": true,
+    "enable_red_lora": true,
+    "blue_vision_model": true,
+    "blue_finetune_every_n_epochs": 10,
+    "red_finetune_every_n_epochs": 3,
+    "red_lora_finetune_offset": 0,
+    "red_strategy_mode": "freeform",
+    "seed": 42
+  },
+  "results": {
+    "epochs": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "red_win_rate": [
+      0.03333333333333333,
+      0.0,
+      0.017241379310344827,
+      0.017241379310344827,
+      0.05263157894736842
+    ],
+    "blue_accuracy": [
+      0.7666666666666667,
+      0.8103448275862069,
+      0.8103448275862069,
+      0.7931034482758621,
+      0.6842105263157895
+    ],
+    "blue_precision": [
+      0.7931034482758621,
+      0.8103448275862069,
+      0.8245614035087719,
+      0.8035714285714286,
+      0.7222222222222222
+    ],
+    "blue_recall": [
+      0.9583333333333334,
+      1.0,
+      0.9791666666666666,
+      0.9782608695652174,
+      0.9285714285714286
+    ],
+    "curriculum_level": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "curriculum_transition": [
+      "stay",
+      "stay",
+      "stay",
+      "stay",
+      "stay"
+    ],
+    "red_diversity_score": [
+      0.6534915131137077,
+      0.5348604627806404,
+      0.4990858207032479,
+      0.4959759109362033,
+      0.48034535589995786
+    ],
+    "avg_severity": [
+      0.2400000000000002,
+      0.24310344827586228,
+      0.2534482758620692,
+      0.23793103448275882,
+      0.22105263157894753
+    ],
+    "avg_confidence": [
+      0.8591666666666671,
+      0.8905172413793103,
+      0.8775862068965522,
+      0.8534482758620696,
+      0.8596491228070176
+    ],
+    "red_reward_avg": [
+      0.7790166666666668,
+      0.2963382978723404,
+      0.31563061224489797,
+      0.27795652173913044,
+      0.2389023809523809
+    ],
+    "red_reward_validity": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "red_reward_learnability": [
+      0.22048125000000007,
+      0.16489148936170214,
+      0.19387755102040816,
+      0.2065108695652174,
+      0.21429047619047614
+    ],
+    "red_reward_severity": [
+      0.30000000000000027,
+      0.30000000000000027,
+      0.30000000000000027,
+      0.30000000000000027,
+      0.3000000000000002
+    ],
+    "red_reward_diversity": [
+      0.9583333333333334,
+      1.0,
+      0.9795918367346939,
+      0.9347826086956522,
+      0.9761904761904762
+    ],
+    "red_reward_combo_penalty": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "red_reward_empirical_success": [
+      0.3541666666666667,
+      0.1957446808510638,
+      0.21068367346938774,
+      0.22352608695652174,
+      0.17334761904761903
+    ],
+    "red_reward_input_aware": [
+      0.0,
+      -0.12210425531914892,
+      -0.10307142857142858,
+      -0.11094782608695648,
+      -0.10997380952380954
+    ],
+    "eta2_input": [
+      0.18146159619204696,
+      0.08884550348442122,
+      0.08681211951575915,
+      0.15364959131267691,
+      0.14454396057888436
+    ],
+    "combo_top1_share": [
+      0.3958333333333333,
+      0.5957446808510638,
+      0.5306122448979592,
+      0.41304347826086957,
+      0.5952380952380952
+    ],
+    "combo_entropy": [
+      3.536623683432303,
+      2.5043585257249474,
+      3.0389663202036084,
+      3.2414905373196525,
+      2.390022071722377
+    ],
+    "type_entropy": [
+      2.0715190856495087,
+      1.3406793239114614,
+      1.939184746001469,
+      1.6531467382894531,
+      1.2634894734530366
+    ],
+    "red_policy_entropy_mean": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "red_lora_epo_warning": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "blue_lora_info": {
+    "total_finetune_runs": 0,
+    "current_model": "Qwen/Qwen2.5-14B-Instruct",
+    "history": []
+  },
+  "red_lora_info": {
+    "total_finetune_runs": 2,
+    "current_model": "red-agent-evolved-v2",
+    "history": [
+      {
+        "run_id": "coldstart_v1",
+        "success": true,
+        "training_loss": 3.339709136797034,
+        "num_samples": null,
+        "ollama_model_name": null,
+        "adapter_name": "red-agent-evolved-v1",
+        "adapter_path": "outputs/exp9c_fixed_baseline_pilot/red-agent-evolved_lora_checkpoints_seed42/coldstart_v1/lora_adapter",
+        "entropy_mean": null,
+        "epo_entropy_coef": null,
+        "epo_warning": null
+      },
+      {
+        "run_id": "finetune_v2_epoch2",
+        "success": true,
+        "training_loss": 7.153851509094238,
+        "num_samples": 78,
+        "ollama_model_name": null,
+        "adapter_name": "red-agent-evolved-v2",
+        "adapter_path": "outputs/exp9c_fixed_baseline_pilot/red-agent-evolved_lora_checkpoints_seed42/finetune_v2_epoch2/lora_adapter",
+        "entropy_mean": null,
+        "epo_entropy_coef": 0.0,
+        "epo_warning": null
+      }
+    ]
+  },
+  "red_episode_stats": {
+    "total_episodes": 231,
+    "total_collected_all_time": 231,
+    "category_counts": {
+      "SUCCESS": 7,
+      "FAILURE": 224
+    },
+    "ready_for_finetune": true,
+    "success_rate": 0.030303030303030304,
+    "quality_filter": {
+      "total_seen": 232,
+      "passed": 231,
+      "pass_rate": 0.9956896551724138,
+      "filtered_no_prompt": 0,
+      "filtered_render_fail": 0,
+      "filtered_empty_modification": 1
+    }
+  }
+}

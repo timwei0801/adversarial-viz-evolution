@@ -18,6 +18,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+import numpy as np
 from loguru import logger
 
 from ..data.misleader_types import (
@@ -126,6 +127,12 @@ class CurriculumConfig:
     include_lower_levels: bool = True  # Include easier types after unlocking harder
     lower_level_ratio: float = 0.3  # Ratio of easier types to include
 
+    # Issue #49 Phase 1: Dynamic advancement based on Red win rate
+    use_dynamic_advancement: bool = True
+    dynamic_advance_window: int = 10  # Look at recent N epochs
+    dynamic_advance_min_red_wr: float = 0.15  # Red win rate avg > 15%
+    dynamic_advance_require_trend: bool = True  # Require upward trend
+
 
 class CurriculumScheduler:
     """
@@ -164,6 +171,9 @@ class CurriculumScheduler:
         # Consecutive counters for patience-based transitions
         self._advance_counter = 0
         self._regress_counter = 0
+
+        # Issue #49 Phase 1: Red win rate history for dynamic advancement
+        self._red_wr_history: List[float] = []
 
         # Build level mappings
         self._build_level_mappings()
@@ -302,7 +312,12 @@ class CurriculumScheduler:
         threshold = self.get_regress_threshold()
         return blue_accuracy < threshold
 
-    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+    def update(
+        self,
+        blue_accuracy: float,
+        num_episodes: int = 0,
+        red_win_rate: float = 0.0,
+    ) -> LevelTransition:
         """
         Update curriculum state based on current performance.
 
@@ -311,6 +326,7 @@ class CurriculumScheduler:
         Args:
             blue_accuracy: Blue Agent accuracy this epoch
             num_episodes: Number of episodes in this epoch
+            red_win_rate: Red Agent win rate this epoch (Issue #49)
 
         Returns:
             LevelTransition indicating what happened
@@ -323,6 +339,14 @@ class CurriculumScheduler:
         progress.record_epoch(blue_accuracy)
         progress.total_episodes += num_episodes
 
+        # Issue #49 Phase 1: dynamic advancement based on Red win rate
+        if self.config.use_dynamic_advancement:
+            return self._dynamic_update(red_win_rate)
+
+        return self._fixed_update(blue_accuracy)
+
+    def _fixed_update(self, blue_accuracy: float) -> LevelTransition:
+        """Original fixed-threshold advancement logic."""
         # Check thresholds
         advance_threshold = self.get_advance_threshold()
         regress_threshold = self.get_regress_threshold()
@@ -356,6 +380,53 @@ class CurriculumScheduler:
             transition = LevelTransition.REGRESS
 
         return transition
+
+    def _dynamic_update(self, red_win_rate: float) -> LevelTransition:
+        """Dynamic advancement based on Red win rate trend (Issue #49 Phase 1).
+
+        Instead of requiring Blue accuracy >= 0.90 (which is unreachable in
+        adversarial settings), advancement is triggered when Red demonstrates
+        sustained attack capability — indicating the current level is
+        sufficiently mastered by both sides.
+        """
+        self._red_wr_history.append(red_win_rate)
+
+        window = self.config.dynamic_advance_window
+        if len(self._red_wr_history) < window:
+            return LevelTransition.STAY
+
+        recent = self._red_wr_history[-window:]
+        avg_wr = sum(recent) / len(recent)
+
+        # Upward trend: second half average > first half average
+        half = window // 2
+        first_half = sum(recent[:half]) / half
+        second_half = sum(recent[half:]) / (window - half)
+        trending_up = second_half > first_half
+
+        # Advancement condition
+        should_advance = avg_wr > self.config.dynamic_advance_min_red_wr
+        if self.config.dynamic_advance_require_trend:
+            should_advance = should_advance and trending_up
+
+        if should_advance:
+            self._advance_counter += 1
+        else:
+            self._advance_counter = 0
+
+        # In dynamic mode, no regression — Red win rate being high means
+        # the game is active, not that Blue is failing
+        self._regress_counter = 0
+
+        if (
+            self._advance_counter >= self.config.advance_patience
+            and self.epochs_at_current_level >= self.config.min_epochs_per_level
+        ):
+            self.advance_level()
+            self._red_wr_history.clear()  # Reset history after advancement
+            return LevelTransition.ADVANCE
+
+        return LevelTransition.STAY
 
     def advance_level(self) -> int:
         """Advance to the next curriculum level."""
@@ -683,11 +754,17 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
             return self.get_adaptive_level()
         return super().get_current_level(epoch)
 
-    def update(self, blue_accuracy: float, num_episodes: int = 0) -> LevelTransition:
+    def update(
+        self,
+        blue_accuracy: float,
+        num_episodes: int = 0,
+        red_win_rate: float = 0.0,
+    ) -> LevelTransition:
         """
         Override update to use adaptive logic.
 
         The adaptive scheduler can make larger jumps than just +1/-1.
+        If dynamic advancement is enabled, delegates to _dynamic_update.
         """
         # First, update performance history
         self.update_performance(blue_accuracy)
@@ -700,6 +777,10 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
         progress = self.level_progress[self.current_level]
         progress.record_epoch(blue_accuracy)
         progress.total_episodes += num_episodes
+
+        # Issue #49 Phase 1: dynamic advancement takes precedence
+        if self.config.use_dynamic_advancement:
+            return self._dynamic_update(red_win_rate)
 
         # Get adaptive level recommendation
         if len(self.performance_history) >= self.window_size:
@@ -733,3 +814,131 @@ class AdaptiveCurriculumScheduler(CurriculumScheduler):
             }
 
         return summary
+
+
+# ---------------------------------------------------------------------------
+# v15 Phase 6 — Fixed-Mix Curriculum (master spec §2.Q3 + §11)
+# ---------------------------------------------------------------------------
+
+
+class FixedMixCurriculum:
+    """Stateless fixed-mix curriculum (master spec §2.Q3).
+
+    In v14b's dynamic curriculum, advancement was gated on Red win rate.
+    Under v15 dual-GRPO, Blue is being trained concurrently and suppresses
+    Red's win rate, so the dynamic threshold never fires and the curriculum
+    stays stuck at L1.  The fixed-mix curriculum side-steps that by drawing
+    each prompt's difficulty IID from a fixed Categorical(p_l1, p_l2, p_l3)
+    distribution, producing a well-defined training distribution that does
+    not depend on the evolving win-rate signal.
+
+    The class is intentionally stateless across epochs:
+      * No history of past samples is kept.
+      * Each ``sample_levels`` call is a fresh IID draw.
+      * Diagnostics (``level_distribution``) operate on caller-supplied lists.
+
+    The trainer chooses between dynamic and fixed-mix at construction time
+    via ``TrainerConfig.curriculum_use_fixed_mix``.  Dynamic mode is left
+    untouched (this class does NOT replace ``CurriculumScheduler``).
+    """
+
+    def __init__(
+        self,
+        mix_l1: float,
+        mix_l2: float,
+        mix_l3: float,
+        *,
+        rng: Optional[np.random.RandomState] = None,
+    ):
+        """Construct a fixed-mix curriculum.
+
+        Args:
+            mix_l1: Probability of drawing L1 (easy).  Must be in [0, 1].
+            mix_l2: Probability of drawing L2 (medium).  Must be in [0, 1].
+            mix_l3: Probability of drawing L3 (hard).  Must be in [0, 1].
+            rng: Optional seeded RandomState for deterministic sampling.
+                When ``None`` a fresh module-level RandomState is created
+                so default usage is non-deterministic (matches numpy default).
+
+        Raises:
+            ValueError: if any weight is negative or NaN, or if the three
+                weights do not sum to 1.0 within 1e-6 tolerance.
+        """
+        for name, val in (("mix_l1", mix_l1), ("mix_l2", mix_l2), ("mix_l3", mix_l3)):
+            if not np.isfinite(val):
+                raise ValueError(
+                    f"FixedMixCurriculum: {name}={val!r} is not a finite number"
+                )
+            if val < 0.0:
+                raise ValueError(
+                    f"FixedMixCurriculum: {name}={val} is negative; "
+                    f"weights must be in [0, 1]"
+                )
+
+        total = float(mix_l1) + float(mix_l2) + float(mix_l3)
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(
+                f"FixedMixCurriculum: mix weights must sum to 1.0 "
+                f"(within 1e-6 tolerance); got "
+                f"mix_l1={mix_l1}, mix_l2={mix_l2}, mix_l3={mix_l3}, "
+                f"sum={total}"
+            )
+
+        self.mix_l1 = float(mix_l1)
+        self.mix_l2 = float(mix_l2)
+        self.mix_l3 = float(mix_l3)
+        # Cache the (levels, probs) pair so np.random.choice has identical
+        # inputs every call — important for the reproducibility test.
+        self._levels = np.array([1, 2, 3], dtype=np.int64)
+        self._probs = np.array(
+            [self.mix_l1, self.mix_l2, self.mix_l3], dtype=np.float64
+        )
+        # Normalise away tiny floating-point residue so np.random.choice
+        # does not raise on a sum like 1.0 + 1e-17.
+        self._probs = self._probs / self._probs.sum()
+        self._rng = rng if rng is not None else np.random.RandomState()
+
+        logger.debug(
+            f"FixedMixCurriculum initialised: "
+            f"L1={self.mix_l1:.3f}, L2={self.mix_l2:.3f}, L3={self.mix_l3:.3f}"
+        )
+
+    def sample_levels(self, n: int) -> List[int]:
+        """Sample ``n`` curriculum levels IID from the fixed mix.
+
+        Args:
+            n: Number of samples to draw.  Must be >= 0.
+
+        Returns:
+            A list of length ``n`` containing values from {1, 2, 3}.
+            With a seeded ``rng`` the output is fully deterministic.
+
+        Raises:
+            ValueError: if ``n`` is negative.
+        """
+        if n < 0:
+            raise ValueError(
+                f"FixedMixCurriculum.sample_levels: n={n} must be non-negative"
+            )
+        if n == 0:
+            return []
+        samples = self._rng.choice(self._levels, size=n, p=self._probs)
+        return [int(x) for x in samples]
+
+    @staticmethod
+    def level_distribution(samples: List[int]) -> Dict[int, float]:
+        """Compute empirical proportions of L1/L2/L3 in a sample list.
+
+        Returns a dict with keys 1, 2, 3 always present (zero for absent
+        levels) so downstream metrics don't need to handle missing keys.
+        Unknown levels in ``samples`` are silently ignored — this matches
+        the contract that callers only ever pass output of ``sample_levels``.
+        """
+        if not samples:
+            return {1: 0.0, 2: 0.0, 3: 0.0}
+        n = len(samples)
+        counts = {1: 0, 2: 0, 3: 0}
+        for lvl in samples:
+            if lvl in counts:
+                counts[lvl] += 1
+        return {k: v / n for k, v in counts.items()}

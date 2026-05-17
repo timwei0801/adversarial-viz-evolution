@@ -62,7 +62,6 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     # Axis manipulation signatures
     "y_axis.min_value": [
         MisleaderType.TRUNCATED_AXIS,
-        MisleaderType.BASELINE_MANIPULATION,
     ],
     "y_axis.max_value": [MisleaderType.TRUNCATED_AXIS],
     "x_axis.min_value": [MisleaderType.CHERRY_PICKING],
@@ -108,6 +107,55 @@ _FIELD_TYPE_SIGNATURES: Dict[str, List[MisleaderType]] = {
     # Layout
     "width": [MisleaderType.ASPECT_RATIO_DISTORTION],
     "height": [MisleaderType.ASPECT_RATIO_DISTORTION],
+    # exp6sysopt-followup: data-layer freeform fields (修7). Without these,
+    # data.* modifications get tagged MISREPRESENTATION (the unmatched fallback)
+    # which makes them invisible in misleader_type metrics. Adding them here
+    # closes the observability gap that hid 418 LLM proposals in seed 42.
+    "data.cherry_pick_keep_ratio": [MisleaderType.CHERRY_PICKING],
+    "data.outlier_iqr_multiplier": [MisleaderType.OUTLIER_HIDING],
+    "data.baseline_shift_ratio": [MisleaderType.BASELINE_MANIPULATION],
+    # v10 taxonomy gap fix (v11): The 6 ALLOWED_FIELDS added in changeset A+B
+    # (exp10) were never added here, leaving 429/1407 eps (≈30%) invisible in
+    # strategy_combo / combo_top1_share metrics — Red's new actions appeared
+    # as unmatched → novelty_score inflated, but type distribution was blind
+    # to the actual misleader category.  Adding these 6 mappings closes the
+    # observability gap discovered post-exp10 full run.
+    "chart_type": [MisleaderType.CHART_TYPE_MISMATCH],
+    "data.dual_axis_scale_ratio": [MisleaderType.DUAL_AXIS_MANIPULATION],
+    "data.area_scale_exponent": [MisleaderType.AREA_SIZE_MANIPULATION],
+    "data.bubble_scale_exponent": [MisleaderType.BUBBLE_SIZE_SCALING],
+    "data.binning_bin_count": [MisleaderType.BINNING_MANIPULATION],
+    "data.aggregation_method": [MisleaderType.AGGREGATION_DECEPTION],
+    # v14b coverage expansion phase A (2026-05-15): close the 6-field gap
+    # between freeform_manipulator.ConfigFieldMapper.ALLOWED_FIELDS and this
+    # signature table. Before this fix, Red could legally emit these fields
+    # via the whitelist, but the classifier mapped them to nothing — pushing
+    # them into the unmatched bucket and inflating the apparent novelty
+    # score / suppressing combo-distribution metrics.
+    "x_axis.show_grid": [MisleaderType.MISSING_AXIS_LABELS],
+    "y_axis.show_grid": [MisleaderType.MISSING_AXIS_LABELS],
+    "x_axis.tick_format": [MisleaderType.INCONSISTENT_INTERVALS],
+    "y_axis.tick_format": [MisleaderType.INCONSISTENT_INTERVALS],
+    "x_axis.title": [MisleaderType.MISSING_AXIS_LABELS],
+    "y_axis.title": [MisleaderType.MISSING_AXIS_LABELS],
+    # v14b coverage expansion phase B (2026-05-15): harvested from
+    # exp14_v14b_harvest 3-epoch field dump (Bug N). Qwen2.5-VL-3B
+    # post-SFT emits two consistent variants the SFT exemplars never
+    # use, so the previous classifier missed them entirely.
+    #   - underscore-separated `data_X` paths: probable LLM convention
+    #     leak from non-SFT pretraining text where `.` is often replaced
+    #     by `_` (e.g. table column names). Mapped to the same
+    #     MisleaderType as the canonical dot-path version.
+    #   - `*_axis.range` paths: model conflates min+max into a single
+    #     "range" field. y_axis.range → TRUNCATED_AXIS (the v11 SFT
+    #     attractor signature); x_axis.range → CHERRY_PICKING (data
+    #     cropping). Mapping mirrors the existing min/max signatures.
+    "data_cherry_pick": [MisleaderType.CHERRY_PICKING],
+    "data_cherry_pick_keep_ratio": [MisleaderType.CHERRY_PICKING],
+    "data_outlier_iqr_multiplier": [MisleaderType.OUTLIER_HIDING],
+    "data_baseline_shift_ratio": [MisleaderType.BASELINE_MANIPULATION],
+    "x_axis.range": [MisleaderType.CHERRY_PICKING],
+    "y_axis.range": [MisleaderType.TRUNCATED_AXIS],
 }
 
 

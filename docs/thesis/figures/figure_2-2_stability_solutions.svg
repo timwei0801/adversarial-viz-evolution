@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="centerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4A5568;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#2D3748;stop-opacity:1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="440" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">圖 2-2　對抗訓練穩定性問題的解決方案分類</text>
+
+  <!-- Center node -->
+  <rect x="315" y="225" width="250" height="60" rx="30" fill="url(#centerGrad)"/>
+  <text x="440" y="252" text-anchor="middle" font-size="13" font-weight="bold" fill="white">對抗訓練穩定性方案</text>
+  <text x="440" y="272" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.8)">解決 Red/Blue 能力不平衡問題</text>
+
+  <!-- ========== Branch 1: 獎勵設計 (Top-Left) ========== -->
+  <line x1="325" y1="233" x2="300" y2="205" stroke="#667EEA" stroke-width="2.5"/>
+  <rect x="30" y="55" width="280" height="150" rx="12" fill="#667EEA" opacity="0.08" stroke="#667EEA" stroke-width="1.5"/>
+  <rect x="30" y="55" width="280" height="35" rx="12" fill="#667EEA"/>
+  <rect x="30" y="78" width="280" height="12" fill="#667EEA"/>
+  <text x="170" y="78" text-anchor="middle" font-size="13" font-weight="bold" fill="white">1. 獎勵設計</text>
+
+  <!-- Learnability Reward -->
+  <rect x="45" y="102" width="120" height="42" rx="6" fill="#EBF4FF" stroke="#667EEA" stroke-width="1"/>
+  <text x="105" y="119" text-anchor="middle" font-size="10" font-weight="bold" fill="#4C51BF">Learnability</text>
+  <text x="105" y="133" text-anchor="middle" font-size="10" font-weight="bold" fill="#4C51BF">Reward</text>
+  <text x="105" y="156" text-anchor="middle" font-size="9" fill="#718096">AZR, R-Zero</text>
+  <text x="105" y="169" text-anchor="middle" font-size="8" fill="#A0AEC0">偵測率 40-60% 最高獎勵</text>
+
+  <!-- Dynamic Weights -->
+  <rect x="178" y="102" width="120" height="42" rx="6" fill="#EBF4FF" stroke="#667EEA" stroke-width="1"/>
+  <text x="238" y="119" text-anchor="middle" font-size="10" font-weight="bold" fill="#4C51BF">Dynamic</text>
+  <text x="238" y="133" text-anchor="middle" font-size="10" font-weight="bold" fill="#4C51BF">Reward Weights</text>
+  <text x="238" y="156" text-anchor="middle" font-size="9" fill="#718096">MAE, AZR</text>
+  <text x="238" y="169" text-anchor="middle" font-size="8" fill="#A0AEC0">初期→有效性 後期→欺騙性</text>
+
+  <!-- ========== Branch 2: 對手選擇 (Top-Right) ========== -->
+  <line x1="554" y1="233" x2="573" y2="200" stroke="#F5A623" stroke-width="2.5"/>
+  <rect x="570" y="55" width="280" height="150" rx="12" fill="#F5A623" opacity="0.08" stroke="#F5A623" stroke-width="1.5"/>
+  <rect x="570" y="55" width="280" height="35" rx="12" fill="#F5A623"/>
+  <rect x="570" y="78" width="280" height="12" fill="#F5A623"/>
+  <text x="710" y="78" text-anchor="middle" font-size="13" font-weight="bold" fill="white">2. 對手選擇</text>
+
+  <!-- PFSP -->
+  <rect x="585" y="102" width="120" height="42" rx="6" fill="#FFFBEB" stroke="#F5A623" stroke-width="1"/>
+  <text x="645" y="119" text-anchor="middle" font-size="10" font-weight="bold" fill="#C05621">PFSP</text>
+  <text x="645" y="133" text-anchor="middle" font-size="10" font-weight="bold" fill="#C05621">歷史對手庫</text>
+  <text x="645" y="156" text-anchor="middle" font-size="9" fill="#718096">AlphaStar</text>
+  <text x="645" y="169" text-anchor="middle" font-size="8" fill="#A0AEC0">混合對抗多版本對手</text>
+
+  <!-- Elo -->
+  <rect x="718" y="102" width="120" height="42" rx="6" fill="#FFFBEB" stroke="#F5A623" stroke-width="1"/>
+  <text x="778" y="119" text-anchor="middle" font-size="10" font-weight="bold" fill="#C05621">Elo-based</text>
+  <text x="778" y="133" text-anchor="middle" font-size="10" font-weight="bold" fill="#C05621">動態匹配</text>
+  <text x="778" y="156" text-anchor="middle" font-size="9" fill="#718096">SPIRAL</text>
+  <text x="778" y="169" text-anchor="middle" font-size="8" fill="#A0AEC0">取代固定門檻 0.90</text>
+
+  <!-- ========== Branch 3: 資料品質 (Bottom-Left) ========== -->
+  <line x1="325" y1="277" x2="310" y2="320" stroke="#48BB78" stroke-width="2.5"/>
+  <rect x="10" y="320" width="320" height="180" rx="12" fill="#48BB78" opacity="0.08" stroke="#48BB78" stroke-width="1.5"/>
+  <rect x="10" y="320" width="320" height="35" rx="12" fill="#48BB78"/>
+  <rect x="10" y="343" width="320" height="12" fill="#48BB78"/>
+  <text x="170" y="343" text-anchor="middle" font-size="13" font-weight="bold" fill="white">3. 資料品質</text>
+
+  <!-- Quality Filtering -->
+  <rect x="22" y="368" width="92" height="42" rx="6" fill="#F0FFF4" stroke="#48BB78" stroke-width="1"/>
+  <text x="68" y="385" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">Quality</text>
+  <text x="68" y="399" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">Filtering</text>
+  <text x="68" y="420" text-anchor="middle" font-size="8" fill="#718096">MAE, SeRL</text>
+  <text x="68" y="433" text-anchor="middle" font-size="7" fill="#A0AEC0">過濾無效生成</text>
+
+  <!-- AgentHER -->
+  <rect x="124" y="368" width="92" height="42" rx="6" fill="#F0FFF4" stroke="#48BB78" stroke-width="1"/>
+  <text x="170" y="385" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">AgentHER</text>
+  <text x="170" y="399" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">失敗重標記</text>
+  <text x="170" y="420" text-anchor="middle" font-size="8" fill="#718096">AgentHER 2026</text>
+  <text x="170" y="433" text-anchor="middle" font-size="7" fill="#A0AEC0">從失敗提取信號</text>
+
+  <!-- Reference Pool -->
+  <rect x="226" y="368" width="92" height="42" rx="6" fill="#F0FFF4" stroke="#48BB78" stroke-width="1"/>
+  <text x="272" y="385" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">Reference</text>
+  <text x="272" y="399" text-anchor="middle" font-size="9" font-weight="bold" fill="#276749">Pool</text>
+  <text x="272" y="420" text-anchor="middle" font-size="8" fill="#718096">MAE</text>
+  <text x="272" y="433" text-anchor="middle" font-size="7" fill="#A0AEC0">成功經驗回饋</text>
+
+  <text x="170" y="475" text-anchor="middle" font-size="8" fill="#718096">解決「無成功案例 = 無訓練資料」困境</text>
+  <text x="170" y="490" text-anchor="middle" font-size="8" fill="#718096">AgentHER 提升 +7.1~11.7%，2x 資料效率</text>
+
+  <!-- ========== Branch 4: 梯度穩定化 (Bottom-Right) ========== -->
+  <line x1="554" y1="277" x2="573" y2="320" stroke="#E53E3E" stroke-width="2.5"/>
+  <rect x="560" y="320" width="290" height="180" rx="12" fill="#E53E3E" opacity="0.08" stroke="#E53E3E" stroke-width="1.5"/>
+  <rect x="560" y="320" width="290" height="35" rx="12" fill="#E53E3E"/>
+  <rect x="560" y="343" width="290" height="12" fill="#E53E3E"/>
+  <text x="705" y="343" text-anchor="middle" font-size="13" font-weight="bold" fill="white">4. 梯度穩定化</text>
+
+  <!-- RAE -->
+  <rect x="575" y="368" width="125" height="42" rx="6" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1"/>
+  <text x="637" y="385" text-anchor="middle" font-size="10" font-weight="bold" fill="#C53030">RAE</text>
+  <text x="637" y="399" text-anchor="middle" font-size="9" font-weight="bold" fill="#C53030">角色條件化優勢估計</text>
+  <text x="637" y="420" text-anchor="middle" font-size="9" fill="#718096">SPIRAL</text>
+  <text x="637" y="433" text-anchor="middle" font-size="8" fill="#A0AEC0">分離 Red/Blue 基線</text>
+
+  <!-- Conservative Tuning -->
+  <rect x="712" y="368" width="125" height="42" rx="6" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1"/>
+  <text x="774" y="385" text-anchor="middle" font-size="10" font-weight="bold" fill="#C53030">保守微調</text>
+  <text x="774" y="399" text-anchor="middle" font-size="9" font-weight="bold" fill="#C53030">退化檢測</text>
+  <text x="774" y="420" text-anchor="middle" font-size="9" fill="#718096">R-Zero 經驗</text>
+  <text x="774" y="433" text-anchor="middle" font-size="8" fill="#A0AEC0">低學習率 + 間隔拉大</text>
+
+  <text x="705" y="475" text-anchor="middle" font-size="8" fill="#718096">防止「思考崩潰」（Thinking Collapse）</text>
+  <text x="705" y="490" text-anchor="middle" font-size="8" fill="#718096">使用 RAE 後梯度範數穩定 ~0.1，勝率 50-52%</text>
+</svg>

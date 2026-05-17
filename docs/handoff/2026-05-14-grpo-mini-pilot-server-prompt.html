@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v13 GRPO Mini-Pilot — Server Execution Guide (2026-05-14)</title>
+<style>
+  :root {
+    --fg:#1a1a1a; --muted:#666; --accent:#0b5fff;
+    --ok:#137333; --warn:#b06000; --bad:#c5221f;
+    --code-bg:#f4f4f6; --border:#ddd;
+  }
+  * { box-sizing:border-box; }
+  body {
+    font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--fg); line-height:1.65;
+    max-width:920px; margin:0 auto; padding:2.5rem 1.5rem 5rem;
+  }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.25rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout.ok { border-color:var(--ok); background:#f0faf3; }
+  .callout p:first-child { margin-top:0; } .callout p:last-child { margin-bottom:0; }
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok { background:var(--ok); } .tag.warn { background:var(--warn); } .tag.bad { background:var(--bad); } .tag.neu { background:#5b6770; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+  .step-num { display:inline-block; background:var(--accent); color:#fff; border-radius:50%; width:1.7em; height:1.7em; line-height:1.7em; text-align:center; font-weight:700; font-size:.85rem; margin-right:.5rem; }
+  .decision-table td:first-child { font-weight:600; white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<h1>v13 GRPO Mini-Pilot — Server Execution Guide</h1>
+<div class="meta">
+  <span><strong>日期</strong>: 2026-05-14</span>
+  <span><strong>腳本</strong>: <code>experiments/exp13_grpo_mini_pilot.py</code></span>
+  <span><strong>分支</strong>: <code>feature/vl7b-adversarial</code></span>
+  <span><strong>預計時長</strong>: 5–15 分鐘 (5 steps, group_size=8)</span>
+</div>
+
+<div class="callout">
+  <p><strong>目的</strong>: 在動 <code>trainer.py</code> 大改（~8-10 天工時）之前，驗證 Smoke 測試尚未覆蓋的最後四個整合風險：</p>
+  <ol>
+    <li><strong>Vision prompt 格式</strong>: TRL GRPOTrainer 能否接受 Qwen2.5-VL 的 image+text message？</li>
+    <li><strong>JSON parse rate</strong>: 未訓練的模型輸出有多少是可解析為 Red Agent action 的合法 JSON？</li>
+    <li><strong>Policy update 驗證</strong>: 5 steps 後 LoRA params 真的有改變（≠ 0）？</li>
+    <li><strong>VRAM at group_size=8</strong>: production 設定下有無 OOM？</li>
+  </ol>
+  <p class="small">Smoke 測試已驗過: S1 model load PASS, S2 GRPOTrainer init PASS, S3 HF generate 1-step PASS (14 GB, 61.9s), S4 vLLM FAIL → 確認走 HF generate。</p>
+</div>
+
+<hr>
+
+<h2><span class="step-num">0</span>Step 0: git pull（必做，不可略過）</h2>
+
+<div class="callout warn">
+  <p><strong>Branch: <code>feature/vl7b-adversarial</code></strong> — mini-pilot 腳本 commit 在這個 branch。不是 <code>feature/backend</code>（那是 backend-agent 開發分支，已 merge）。</p>
+</div>
+
+<pre><code>cd ~/adversarial-viz-evolution
+
+# 確認在正確 branch
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+
+# 確認腳本存在
+ls experiments/exp13_grpo_mini_pilot.py   # 應該存在
+git log --oneline -5                       # 應該看到 feat: v13 GRPO mini end-to-end pilot</code></pre>
+
+<hr>
+
+<h2><span class="step-num">1</span>Step 1: 確認環境套件</h2>
+
+<p>Server 用 <code>adviz</code> 環境（smoke 測試已驗過 trl 0.24.0 / unsloth 2026.3.4 / peft 0.18.1 都夠用，不用建新 env）。</p>
+
+<pre><code>conda activate adviz
+
+# 快速確認版本
+python -c "import trl; print('trl', trl.__version__)"
+python -c "import unsloth; print('unsloth', unsloth.__version__)"
+python -c "import peft; print('peft', peft.__version__)"
+python -c "import datasets; print('datasets', datasets.__version__)"</code></pre>
+
+<p>預期版本（煙霧測試記錄）：</p>
+<table>
+  <tr><th>套件</th><th>已知可用版本</th><th>最低需求</th></tr>
+  <tr><td>trl</td><td>0.24.0</td><td>&ge; 0.16</td></tr>
+  <tr><td>unsloth</td><td>2026.3.4</td><td>&ge; 2024.12</td></tr>
+  <tr><td>peft</td><td>0.18.1</td><td>&ge; 0.10</td></tr>
+  <tr><td>datasets</td><td>任何新版</td><td>&ge; 2.0</td></tr>
+</table>
+
+<p>若缺套件（通常不需要）：</p>
+<pre><code>pip install datasets matplotlib  # 只補缺的</code></pre>
+
+<hr>
+
+<h2><span class="step-num">2</span>Step 2: 處理 v12 vLLM（VRAM 管理）</h2>
+
+<div class="callout warn">
+  <p><strong>VRAM 估算</strong>: group_size=8, HF generate, max_completion_length=128 預估需 ~28–30 GB。如果 v12 vLLM 正在跑（佔 ~25 GB），加起來會超過 48 GB 邊界。</p>
+  <p><strong>建議</strong>: 先 kill v12 vLLM，再跑 mini-pilot。</p>
+</div>
+
+<pre><code># 檢查是否有 vLLM 在跑
+nvidia-smi
+ps aux | grep vllm
+
+# Kill v12 vLLM（如果在跑）
+# 找 PID 後:
+kill &lt;vllm_pid&gt;
+# 或直接 pkill:
+pkill -f "vllm.entrypoints"
+
+# 確認 VRAM 釋放
+nvidia-smi  # 應該看到顯存大幅下降</code></pre>
+
+<p>Mini-pilot 結束後可以重啟 v12 vLLM（如果需要）。</p>
+
+<hr>
+
+<h2><span class="step-num">3</span>Step 3: 先跑 dry-run（本機已驗，Server 再驗一次）</h2>
+
+<p>Dry-run 不需要 GPU，確認套件 import 正常 + reward function 計算合理：</p>
+
+<pre><code>conda activate adviz
+python experiments/exp13_grpo_mini_pilot.py --dry-run</code></pre>
+
+<p>預期輸出（重點）：</p>
+<pre><code>DRY-RUN MODE: import check + reward fn validation (no GPU)
+...
+Library imports:
+  [OK]   torch
+  [OK]   transformers
+  [OK]   trl              0.24.0
+  [OK]   unsloth          2026.3.4
+  [OK]   peft             0.18.1
+  [OK]   datasets
+  [OK]   accelerate
+...
+Reward function self-test:
+  Case 1: reward=0.800  | valid JSON with config_modifications
+  Case 2: reward=0.800  | valid JSON with color keyword
+  Case 3: reward=0.450  | plain text (no JSON — partial keyword credit)
+  Case 4: reward=0.150  | JSON missing config_modifications key
+  Case 5: reward=1.000  | multi-keyword valid JSON
+  [OK]   all reward assertions passed
+...
+DRY-RUN COMPLETE
+Result: core libs available — ready for GPU run</code></pre>
+
+<div class="callout warn">
+  <p>若 dry-run 的 TRL API check 印出 <code>[WARN] GRPOTrainer.__init__.processing_class NOT FOUND</code>，不影響真實跑，腳本會自動 fallback 到 <code>tokenizer</code> 參數。</p>
+</div>
+
+<hr>
+
+<h2><span class="step-num">4</span>Step 4: 跑 mini-pilot（5 steps, group_size=8）</h2>
+
+<pre><code>conda activate adviz
+python experiments/exp13_grpo_mini_pilot.py --steps=5 --group-size=8</code></pre>
+
+<p>預計輸出流程：</p>
+<pre><code>[Step 1] Generating dummy chart image...   # matplotlib 畫一個 bar chart
+[Step 2] Loading model...                   # ~2-4 min (Qwen2.5-VL-3B bf16)
+[Step 3] Building prompts + dataset...      # 選 vision strategy A/B/C
+[Step 4] Building simplified real reward function...
+[Step 5] Snapshotting LoRA params before training...
+[Step 6] Initializing GRPOTrainer...
+[Step 7] Running 5 GRPO steps (group_size=8)...
+  Step 1/5: rewards=[...] mean=X.XXX std=X.XXX | VRAM=XX.XGB | time=XXs
+  Step 1/5: Completion[0] preview: '...'
+  ...
+  Step 5/5: ...
+[Step 8] Snapshotting LoRA params after training...
+  LoRA mean abs delta: X.XXXXXX
+
+====== MINI-PILOT SUMMARY ======
+Steps run:    5
+Group size:   8
+Dataset strategy: A-dict-messages  (or B or C)
+VRAM peak:    XX.X GB
+Total train time: XXXs
+Avg step time: XXs
+Reward distribution: mean X.XXX, std X.XXX, range [X.XX, X.XX]
+Parse failures: X / 40 completions (X.X%)
+LoRA param delta: mean abs change X.XXXXXX (non-zero = update OK)
+================================================================
+Decision: PASS — proceed with trainer.py refactor (~8-10 days).</code></pre>
+
+<hr>
+
+<h2>Step 4 FALLBACK: OOM 時降 group_size</h2>
+
+<p>若出現 <code>CUDA out of memory</code>：</p>
+
+<pre><code>python experiments/exp13_grpo_mini_pilot.py --steps=5 --group-size=4</code></pre>
+
+<p>若 group_size=4 也 OOM（不預期）：</p>
+<pre><code>python experiments/exp13_grpo_mini_pilot.py --steps=3 --group-size=4 --max-completion-length=64</code></pre>
+
+<hr>
+
+<h2><span class="step-num">5</span>Step 5: 解讀結果</h2>
+
+<table class="decision-table">
+  <tr>
+    <th>現象</th>
+    <th>Decision</th>
+    <th>Next Action</th>
+  </tr>
+  <tr>
+    <td>Decision: PASS</td>
+    <td class="tag ok">PASS</td>
+    <td>進 trainer.py refactor (~8-10 days)。記下 Dataset strategy（A/B/C），refactor 時用同一格式。</td>
+  </tr>
+  <tr>
+    <td>Vision prompt：Strategy A/B 都 fail，最終走 C（text-only）</td>
+    <td class="tag warn">WARN</td>
+    <td>PASS 仍可成立。記錄 text-only 為 production 格式。Red Agent freeform 本來就是文字 JSON 輸出，不需要讀圖，text-only 合理。</td>
+  </tr>
+  <tr>
+    <td>OOM at group_size=8，group_size=4 OK</td>
+    <td class="tag warn">WARN</td>
+    <td>Trainer.py refactor 用 group_size=4，並在摘要記錄 VRAM 峰值。若後續 Blue 3B 改 3B 可能有空間再拉回 8。</td>
+  </tr>
+  <tr>
+    <td>LoRA delta ~ 0（policy not updated）</td>
+    <td class="tag bad">FAIL</td>
+    <td>Investigate gradient flow。可能：(a) GRPOTrainer 與 Unsloth PEFT 的 gradient 斷層，(b) reward variance 太低（全正或全零）。試 reward 故意加大 variance 看 delta 是否非零。</td>
+  </tr>
+  <tr>
+    <td>reward function 未被呼叫（all_rewards 空）</td>
+    <td class="tag bad">FAIL</td>
+    <td>TRL reward_funcs 介面問題。查 TRL 0.24 的 GRPOTrainer API，確認 reward_funcs 參數名稱。</td>
+  </tr>
+  <tr>
+    <td>Parse failure > 80%</td>
+    <td class="tag warn">WARN</td>
+    <td>未訓練模型不會輸出 JSON 是正常的（parse failure 高是預期）。只要 LoRA delta > 0 且 reward 有值，仍 PASS。若 parse failure 100% + all rewards identical (e.g., all 0.45)，要確認 reward fn 確實有在評估個別 completion。</td>
+  </tr>
+  <tr>
+    <td>Steps 未跑完（crash 在中途）</td>
+    <td class="tag bad">FAIL</td>
+    <td>看 traceback。最常見: (a) RuntimeError vision token → 改用 --group-size=4 + 確認 Strategy C; (b) OOM → 降 group_size; (c) TRL 版本 API mismatch → 查 changelog。</td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>預期 VRAM 預算</h2>
+<table>
+  <tr><th>元件</th><th>估算 VRAM</th></tr>
+  <tr><td>Qwen2.5-VL-3B bf16 weights (frozen)</td><td>~7 GB</td></tr>
+  <tr><td>LoRA trainable params (r=16)</td><td>~0.5 GB</td></tr>
+  <tr><td>GRPO group rollout (group_size=8, 128 tokens)</td><td>~12–16 GB</td></tr>
+  <tr><td>Optimizer state (bf16 AdamW)</td><td>~3–5 GB</td></tr>
+  <tr><td><strong>Total estimate</strong></td><td><strong>~22–28 GB</strong></td></tr>
+  <tr><td>GPU total (server)</td><td>48 GB</td></tr>
+  <tr><td>Headroom (without v12 vLLM)</td><td>~20 GB buffer</td></tr>
+</table>
+
+<div class="callout ok">
+  <p>若 v12 vLLM 已 kill，VRAM 充足。若仍 OOM，降 group_size=4（~14–18 GB 總計）。</p>
+</div>
+
+<hr>
+
+<h2>回傳結果給本機</h2>
+
+<p>執行完後，把 summary block 貼回 local terminal（或截圖），重點欄位：</p>
+<ul>
+  <li><code>Dataset strategy</code>: A / B / C</li>
+  <li><code>VRAM peak</code></li>
+  <li><code>Avg step time</code></li>
+  <li><code>Parse failures</code>: X / 40</li>
+  <li><code>LoRA param delta</code></li>
+  <li><code>Decision</code>: PASS / FAIL + 原因</li>
+</ul>
+
+<hr>
+
+<div class="small">
+  <strong>腳本位置</strong>: <code>experiments/exp13_grpo_mini_pilot.py</code> (~450 行) |
+  <strong>Branch</strong>: <code>feature/vl7b-adversarial</code> |
+  <strong>不改任何 production 檔案</strong> — standalone, src/training/ 完全不動。
+</div>
+
+</body>
+</html>

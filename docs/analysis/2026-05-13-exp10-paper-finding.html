@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v10 結果 → 論文段落 / Finding 17 update（2026-05-13）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; --row-alt:#fafafa; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.7; max-width:980px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.6rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.08rem; margin-top:1.8rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  table { border-collapse:collapse; width:100%; margin:1.2rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:var(--row-alt); }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.flavor { border-color:#7c3aed; background:#f7f3ff; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.todo{background:#7c3aed;}
+  .draft { background:#fffbe6; border:1px dashed #d4b106; padding:1rem 1.2rem; border-radius:6px; margin:1.2rem 0; }
+  .draft h4 { margin-top:0; color:#874d00; }
+  ul,ol { padding-left:1.4rem; } li { margin:.3rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.5rem 0; }
+  blockquote { border-left:3px solid #ccc; margin:1rem 0; padding-left:1rem; color:#444; font-style:italic; }
+</style>
+</head>
+<body>
+
+<h1>v10 結果 → 論文段落 / Finding 17 update</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-13</span>
+  <span><strong>對象</strong>：exp10 30-epoch full（PASS）</span>
+  <span><strong>狀態</strong>：草稿（待 combo identity dump 補完 §3 的 flavor 判定）</span>
+</div>
+
+<div class="callout flavor">
+<p><span class="tag todo">待補</span> 本文有兩處標 <span class="tag todo">FLAVOR</span> 的地方 —— 取決於 server 端 ep23-29 combo dump 的結果（<code>docs/handoff/2026-05-13-exp10-combo-dump-server-prompt.html</code>）：<strong>PASS-flavor</strong>（top-1 combo 還是舊 attractor，只是被稀釋）或 <strong>NEUTRAL-flavor</strong>（top-1 combo 身分變了、含新 action）。dump 回來後把對應段落定稿。其餘部分（數字、機制、Finding 17 update 的骨架）是 flavor-independent，已可定稿。</p>
+</div>
+
+<h2>1. 數字摘要（全部 N=1，seed 42，從 result JSON 實測）</h2>
+<table>
+<thead><tr><th>指標</th><th>v10（action vocab +6）</th><th>v9c（前最佳，input-aware+fixed baseline）</th><th>v8d</th><th>備註</th></tr></thead>
+<tbody>
+<tr><td>ep29 combo top-1 share</td><td><strong>0.364</strong></td><td>0.500</td><td>0.533</td><td>有史以來最低（所有 ≥30-epoch run）</td></tr>
+<tr><td>ep23-29 mean top-1 share</td><td><strong>0.432</strong></td><td>0.459</td><td>0.488</td><td>有史以來最低；差 STRONG 門檻（0.42）僅 0.012</td></tr>
+<tr><td>ep23-29 mean η²(input)</td><td>0.122</td><td>0.108</td><td>—</td><td>input-aware 機制持續分化行為</td></tr>
+<tr><td>IA_adv ep3-29 符號分布</td><td>0 pos / 27 neg / 0 zero（mean −0.104）</td><td>0 / 27 / 0（mean −0.087）</td><td>—</td><td>單向負偏（constant-shift 退化）— v9c 的 limitation v10 沒解</td></tr>
+<tr><td>ep15 safety gate（ep10-15 mean red_reward）</td><td>0.166（gate 0.15）</td><td>—</td><td>—</td><td>PASS（勉強）</td></tr>
+<tr><td>red_reward ep29 / ep3-29 最低</td><td>0.182 / 0.141</td><td>0.265 / —</td><td>—</td><td>偏低，但全程沒崩</td></tr>
+<tr><td>blue accuracy ep29</td><td>0.800</td><td>0.772</td><td>—</td><td>critic 更強</td></tr>
+<tr><td>Red attack success rate</td><td>18.8%</td><td>19.2%</td><td>—</td><td>持平</td></tr>
+<tr><td>curriculum</td><td>L1→L2 @ ep19，之後卡 L2</td><td>L1→L2 @ ep18，卡 L2</td><td>—</td><td>跟 v5/v6e/v9c 一樣到 L2 為止</td></tr>
+<tr><td>combo_entropy（全程）</td><td>2.6 – 3.5</td><td>—</td><td>—</td><td>沒像 v8c 後期崩到 1.9</td></tr>
+<tr><td>新 action 使用（1407 attack eps）</td><td colspan="3">~30% prevalence — dual_axis_scale_ratio 221（最熱門）、binning_bin_count 94、chart_type 39、area_scale_exponent 31、aggregation_method 23、bubble_scale_exponent 21；12 reject（全格式錯，無結構破壞）</td><td></td></tr>
+<tr><td>健康</td><td colspan="3">20 render fail / ~1800 eps（1.1%，renderer 全攔，0 進 SFT）；quality_pass_rate 0.997；Red SFT pool 140→599（10 LoRA runs）；Blue 進化到 v3 vision LoRA；無 crash；duration 13.82h</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>2. 機制解讀</h2>
+<p>過去 10+ 個 ≥30-epoch run（exp5b/c/d/d2/e、v5、v6e、v7、v8a/b/c/d、v9a-fix、v9c）系統性地動了 attractor 的「policy collapse」那一半 —— reward magnitude（exp5c、v6e）、penalty shape（exp5d/d2/e）、token-level entropy（v7 EPO）、frequency penalty（v8a，反效果 +13.5pp）、count-based curiosity（v8b，U 型天花板）、trajectory-level SNR filtering（v8c，pilot 0.447→full 0.682）、SNR+curiosity（v8d 0.533）、input-aware advantage（v9a-fix 0.541、v9c 0.459）。<strong>沒有一個把 attractor 的集中度壓到 ep29 ≤ 0.50 以下。</strong></p>
+<p>v10 是第一個動「action vocabulary ceiling」那一半的介入：把 freeform manipulator 的 <code>ALLOWED_FIELDS</code> whitelist 擴大 6 個 action（changeset A：<code>chart_type</code>、<code>dual_axis_scale_ratio</code>、<code>area_scale_exponent</code>、<code>bubble_scale_exponent</code>；changeset B：<code>binning_bin_count</code>、<code>aggregation_method</code>），讓 Red 的可達 misleader type 從 ~15 / 28 擴到 ~21 / 28。reward 機制完全沒動（與 v9c 完全相同）。</p>
+<p>結果：<strong>ep29 top-1 從 0.50（v9c）掉到 0.364，ep23-29 mean 從 0.459 掉到 0.432</strong> —— 兩者都是歷史最低。Red 確實探索了新策略空間（~30% 的攻擊用到新 action，dual_axis 用了 221 次），而且這個探索<strong>持續整個 30-epoch run</strong>（不是 5-epoch pilot 那種短暫效果，combo_entropy 全程維持 2.6-3.5 沒崩）。</p>
+
+<p>同時，兩件事 <strong>沒有</strong> 改變：</p>
+<ol>
+<li><strong>IA_adv 仍是單向負偏（27/27）。</strong> input-aware advantage 還是退化成「對所有對抗 input 一律往同方向減某個量」的 constant shift，跟 v9c 一模一樣。擴 action vocab 跟「修好 input-aware 機制」是兩個獨立的問題，v10 只動了前者。</li>
+<li><strong>curriculum 還是卡 L2。</strong> Red WR（ep3-29 mean 0.072）太低，10-epoch rolling avg 過不了 L2→L3 的門檻。跟 v5/v6e/v9c 相同。</li>
+</ol>
+
+<h2>3. PASS-flavor vs NEUTRAL-flavor <span class="tag todo">FLAVOR — 待 combo dump</span></h2>
+<p>verdict = PASS（ep29 ≤ 0.50 且 ep23-29 mean ≤ 0.46，但 ep23-29 mean 0.432 差 STRONG 門檻 0.42 僅 0.012）。但「為什麼 top-1 share 下降」有兩種可能，result JSON 沒記 top-1 combo 的成分所以無法分辨：</p>
+
+<div class="draft">
+<h4>若 PASS-flavor（top-1 combo 仍是 baseline+color+truncated）</h4>
+<blockquote>擴充 action vocabulary 使 attractor combo 的集中度從 50% 降至 36%（ep29），但 attractor 的「身分」未改變 —— 新 action 吸走了部分原本投向 attractor 的權重，attractor 仍是策略空間中最深的盆地，只是被稀釋。這顯示 mode collapse 的「目標」對 action space 不敏感，但 collapse 的「程度」可被 action space 的容量稀釋。</blockquote>
+</div>
+
+<div class="draft">
+<h4>若 NEUTRAL-flavor（top-1 combo 身分變了、含新 action）</h4>
+<blockquote>擴充 action vocabulary 改變了 attractor 的「身分」—— ep23-29 的 top-1 combo 不再是 baseline+color+truncated，而是含 [新 action] 的組合。這證明 attractor 的身分是 action space 的函數（給 Red 新工具，它會塌縮到由新工具構成的新盆地），但塌縮現象本身（top-1 share ~0.43，仍遠高於均勻分布）持續存在。換言之：mode collapse 不是「Red 找到了某個特定的好招就不放」，而是「Red 在任何給定的 action space 裡都會塌縮到那個空間的某個盆地」—— 這是比「attractor 對 reward shaping robust」更深的結構性結論。</blockquote>
+</div>
+<p class="small">兩種 flavor 對 Finding 17 update 的措辭不同（見 §4），但 v10「是目前最好的結果」「擴 action vocab 有實質效果」「IA_adv 單向 limitation 持續」這三點 flavor-independent，已可定稿。</p>
+
+<h2>4. Finding 17 update（建議定稿版）</h2>
+<div class="callout">
+<p><strong>原 Finding 17</strong>（exp5 系列累積）：「attractor combo（baseline+color+truncated）對 6+ 種跨 5 個機制軸的系統性介入 robust（reward magnitude / linear penalty / superlinear penalty / action-vocab-at-data-layer / SFT scale / empirical-success reward），所有 run 都收斂到同一個 combo。這是 Red 策略 / Blue 偵測 landscape 在 SFT-based co-evolution 下的全域均衡，不是任何 hyperparameter 的 artifact。」</p>
+</div>
+
+<h3>更新版（合併 v8 / v9 / v10）</h3>
+<p>建議改寫成兩層結論：</p>
+
+<p><strong>4.1 對 reward-level / token-level / trajectory-level 介入：robust（10+ run 確認）。</strong></p>
+<table>
+<thead><tr><th>介入軸</th><th>代表 run</th><th>ep29 top-1（30-epoch）</th></tr></thead>
+<tbody>
+<tr><td>reward magnitude</td><td>exp5c / v6e（empirical-success）</td><td>0.52 / 0.65</td></tr>
+<tr><td>linear / superlinear penalty</td><td>exp5d2 / exp5e</td><td>~0.57 / ~0.57</td></tr>
+<tr><td>SFT scale 12×</td><td>v5</td><td>0.56</td></tr>
+<tr><td>token-level entropy（EPO）</td><td>v7</td><td>~0（entropy +35.6% 無效）</td></tr>
+<tr><td>frequency penalty（GAPO）</td><td>v8a</td><td>+13.5pp 反效果（pilot）</td></tr>
+<tr><td>count-based curiosity</td><td>v8b</td><td>−4.5pp（U 型天花板，pilot）</td></tr>
+<tr><td>trajectory-level SNR filtering</td><td>v8c</td><td>0.68（pilot 0.45 沒 sustain）</td></tr>
+<tr><td>SNR + curiosity</td><td>v8d</td><td>0.53</td></tr>
+<tr><td>input-aware advantage（rolling baseline）</td><td>v9a-fix</td><td>0.41（但 ep23-29 mean 0.54，後段惡化）</td></tr>
+<tr><td>input-aware advantage（fixed baseline）</td><td>v9c</td><td><strong>0.50</strong>（ep23-29 mean 0.46，前 v10 最佳）</td></tr>
+</tbody>
+</table>
+<p>—— 沒有一個把 ep29 top-1 壓到 ≤ 0.50 以下（v9c 剛好踩線）。</p>
+
+<p><strong>4.2 對 action-space 擴充：有反應。</strong> v10 把可達 misleader type 從 ~15 擴到 ~21（6 個新 action），ep29 top-1 降到 <strong>0.364</strong>（歷史最低，過 STRONG 門檻），ep23-29 mean 降到 0.432。<span class="tag todo">FLAVOR</span> <em>[PASS-flavor：「但 attractor combo 的身分不變，新 action 只是稀釋了它的權重」 / NEUTRAL-flavor：「且 attractor combo 的身分隨之改變，塌縮的目標是 action-vocabulary-dependent 的」]</em>。</p>
+
+<p><strong>4.3 合併後的核心 claim：</strong></p>
+<blockquote>SFT-based adversarial co-evolution 下的 mode collapse 是<strong>結構性的</strong>，但不是<strong>不可動的</strong>：它對 reward landscape 的形狀（magnitude / penalty shape / entropy regularization / curiosity / trajectory filtering / input-conditional advantage）全程 robust（10+ run 確認），但對<strong>策略空間本身的容量</strong>有反應 —— 擴充 action vocabulary 把塌縮的集中度從 ~0.50 壓到 ~0.36。<span class="tag todo">FLAVOR</span> <em>[NEUTRAL-flavor 補一句：但這不是「消除了塌縮」，而是「把塌縮的目標換到新空間的盆地」—— Red 在任何給定的 action space 裡都會塌縮，塌縮是 SFT-based co-evolution 的不變性質，盆地的身分則由 action space 決定。]</em> 這指向兩個正交的未來方向：(a) 進一步擴 action vocabulary（剩 ~11 個 unreachable type）以測試塌縮目標是否繼續隨之移動；(b) 換訓練範式（GFlowNet amortized sampling / online RL）以攻擊塌縮現象本身而非其目標。</blockquote>
+
+<h2>5. 仍要寫進論文的 limitations</h2>
+<ul>
+<li><strong>IA_adv 單向負偏</strong>（v9c + v10 都 27/27）—— input-aware advantage 退化成 constant shift，不是真正的 input-conditional 策略。η²(input) 顯示 input 確實在分化行為，但分化的<em>方向</em>是退化的。</li>
+<li><strong>N=1（seed 42）</strong>—— v10 跟 v9c 一樣只跑一個 seed。Finding 17 的 N≥2 確認在 future work（時程考量）。</li>
+<li><strong>curriculum 卡 L2</strong>—— Red WR 太低過不了 L2→L3 門檻，所有 freeform-mode run 都這樣。</li>
+<li><strong>reward 偏低</strong>（v10 ep29 0.182）—— 跑得健康沒崩，但 reward 一直在 0.14-0.19，可能因為新 action 也被 blue 抓得不錯（blue_acc 0.8）。</li>
+<li><strong>action-vocab 仍未全展開</strong>—— v10 後可達 ~21/28，剩 ~11 個（concealed_uncertainty / missing_normalization / cumulative_misuse / correlation_causation / comparison_distortion / context_omission 等）需要更深的語意改動，列 future work。</li>
+<li><strong>render robustness</strong>—— 20/1800 render fail（1.1%），全被 renderer 攔住沒進 SFT，但 30-epoch 放大後若繼續成長要 clamp area/bubble scale exponent 或修 renderer。</li>
+</ul>
+
+<h2>6. 建議的論文章節歸位</h2>
+<ul>
+<li><strong>§5 結果</strong>：v9c → v10 的 ladder（input-aware advantage 把 ep23-29 mean 壓到 0.46，再擴 action vocab 壓到 0.43 + ep29 0.36）。v10 是 main 的「正向」結果。</li>
+<li><strong>§5.X / §6 討論</strong>：Finding 17 update（§4 的兩層結論）+ <span class="tag todo">FLAVOR</span> 的 attractor identity 分析 + per-combo success-rate table（cherry+color 33% vs attractor 5%，這個 table 仍是「為什麼 reward shaping 不夠」的最具體論據）。</li>
+<li><strong>§6 limitations</strong>：§5 的清單。</li>
+<li><strong>§7 future work</strong>：(a) changeset C / 全展開 action vocab；(b) GFlowNet（arXiv:2405.18540）/ online RL；(c) Path B（Qwen2.5-VL-3B + GRPO，reminder 條件已達成但工程風險中-高）；(d) N≥2 cross-seed 確認；(e) IA_adv 單向退化的根因（可能要 anti-monopoly 或別的 advantage 設計）。</li>
+</ul>
+
+<hr>
+<p class="small">數據來源：<code>experiments/results/exp10_action_vocab_full_seed42_20260513_115649.json</code>（commit 749299c）。相關：<code>docs/decisions/2026-05-12-issue-v10-action-vocab-expansion.html</code>（v10 設計）、<code>docs/handoff/2026-05-13-exp10-combo-dump-server-prompt.html</code>（combo identity dump，待 server 執行）、memory <code>project_v9c_v10.md</code> / <code>project_thesis_findings.md</code>。</p>
+
+</body>
+</html>

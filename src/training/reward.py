@@ -2,11 +2,17 @@
 Multi-Dimensional Reward Calculator
 
 Implements reward calculation for Generator training (Phase 2).
+
+Also contains standalone helpers for exp8 pilot interventions:
+  - combo_frequency_penalty()  — GAPO-style frequency penalty (Pilot A)
+  - count_based_curiosity_bonus() — Count-based intrinsic reward (Pilot B)
 """
 
+from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, Optional
+from math import sqrt
+from typing import Any, Deque, Dict, Optional, Tuple
 
 import pandas as pd
 
@@ -391,3 +397,254 @@ class RewardCalculator:
             "accessibility": "Accessible to users with visual impairments",
         }
         return descriptions.get(dimension, "Unknown dimension")
+
+
+# ===========================================================================
+# exp8 Pilot A: GAPO-style Combo Frequency Penalty
+# ===========================================================================
+
+
+def combo_frequency_penalty(
+    combo_key: Tuple[str, ...],
+    history: Deque[Tuple[str, ...]],
+    weight: float,
+    window_size: int,
+    threshold: float,
+) -> float:
+    """
+    Compute a frequency-based penalty for a combo that is over-represented in
+    recent history.  Implements the GAPO (arXiv:2511.12596) frequency-aware
+    reward shaping principle adapted to our attack-combo tracking.
+
+    Formula:
+        freq = count(combo_key in history) / max(len(history), 1)
+        penalty = -weight * max(0, freq - threshold)
+
+    Args:
+        combo_key:   Sorted tuple of strategy names for the current episode.
+        history:     A deque (length <= window_size) of recent combo_keys.
+        weight:      Penalty magnitude.  0.0 → disabled, returns 0.0 always.
+        window_size: Max capacity of the sliding window (used for proportion calc).
+        threshold:   Freq fraction above which penalty kicks in (e.g. 0.4 = 40 %).
+
+    Returns:
+        A non-positive float (0.0 when disabled or freq <= threshold,
+        negative when combo is over-represented).
+
+    Examples:
+        >>> from collections import deque
+        >>> h = deque(["a"] * 60 + ["b"] * 40, maxlen=100)
+        >>> combo_frequency_penalty(("a",), h, weight=0.5, window_size=100, threshold=0.4)
+        -0.1  # freq=0.60 → excess=0.20 → penalty=-0.5*0.20=-0.10
+        >>> combo_frequency_penalty(("b",), h, weight=0.5, window_size=100, threshold=0.4)
+        0.0   # freq=0.40 → excess=0.0 → no penalty
+    """
+    if weight == 0.0:
+        return 0.0
+
+    n = len(history)
+    if n == 0:
+        return 0.0
+
+    count = sum(1 for h in history if h == combo_key)
+    freq = count / n
+    excess = max(0.0, freq - threshold)
+    return -weight * excess
+
+
+# ===========================================================================
+# exp8 Pilot B: Count-based Curiosity Intrinsic Reward
+# ===========================================================================
+
+
+def count_based_curiosity_bonus(
+    combo_key: Tuple[str, ...],
+    global_counts: Dict[Tuple[str, ...], int],
+    coef: float,
+) -> float:
+    """
+    Compute a curiosity bonus inversely proportional to the cumulative count
+    of `combo_key` seen so far in training.  Implements the simplified
+    count-based exploration bonus from MERCI (arXiv:2510.16614).
+
+    Formula:
+        bonus = coef / sqrt(global_counts.get(combo_key, 0) + 1)
+
+    A brand-new combo (count=0) receives the maximum bonus `coef`.
+    As the combo is repeated, the bonus decays toward zero.
+
+    Args:
+        combo_key:     Sorted tuple of strategy names for the current episode.
+        global_counts: Dict mapping combo_key → cumulative occurrence count
+                       across the whole training run (mutable, updated externally
+                       AFTER this function is called so this episode's count is
+                       not included in its own reward — same ordering contract
+                       as _compute_combo_penalty in trainer.py).
+        coef:          Scaling factor (beta).  0.0 → disabled, returns 0.0 always.
+
+    Returns:
+        A non-negative float representing the intrinsic bonus.
+
+    Examples:
+        >>> count_based_curiosity_bonus(("a",), {}, coef=0.3)
+        0.3   # count=0 → bonus=0.3/sqrt(1)=0.3
+        >>> count_based_curiosity_bonus(("a",), {("a",): 3}, coef=0.3)
+        0.15  # count=3 → bonus=0.3/sqrt(4)=0.15
+    """
+    if coef == 0.0:
+        return 0.0
+
+    count = global_counts.get(combo_key, 0)
+    return coef / sqrt(count + 1)
+
+
+# ===========================================================================
+# exp8 Pilot C: RAGEN-2 SNR-Aware Filtering — full implementation
+# ===========================================================================
+
+
+def snr_filter_episodes(
+    episodes: list,
+    keep_quantile: float = 0.5,
+    group_by: str = "input_chart_type",
+) -> list:
+    """
+    RAGEN-2 SNR-Aware Filtering: keep only episodes from prompts with
+    high reward variance (high signal-to-noise ratio).
+
+    Groups episodes by ``group_by`` field (default: ``input_chart_type``),
+    computes the per-group reward standard deviation, and returns the subset
+    of episodes whose group std is at or above the ``keep_quantile``-th
+    percentile of all group stds.
+
+    Design rationale (RAGEN-2, arXiv:2604.06268):
+    - Low reward variance across rollouts for the same prompt means the
+      policy assigns nearly identical rewards regardless of its output —
+      a classic sign of template collapse (input-agnostic policy).
+    - Feeding these low-SNR episodes into LoRA fine-tuning reinforces the
+      attractor rather than breaking it.
+    - Only high-variance groups contain genuine learning signal.
+
+    Edge cases:
+    - Empty input  → return [].
+    - keep_quantile == 1.0 → return all episodes unchanged.
+    - keep_quantile == 0.0 → return [] (filter everything).
+    - Group with a single episode → std == 0 → treated as zero signal →
+      filtered out (consistent with RAGEN-2: single rollout cannot estimate
+      variance, so no gradient should be applied).
+    - Only one distinct group → return all episodes in that group unchanged
+      (no comparison baseline available; keep all).
+    - ``group_by`` field absent on an episode → KeyError is NOT silently
+      swallowed; a ValueError with a clear message is raised so the caller
+      knows the schema is mismatched.
+
+    Args:
+        episodes: List of objects with attributes ``red_reward`` (float) and
+            the ``group_by`` field (str).  Typically ``List[EpisodeResult]``
+            from trainer.py.
+        keep_quantile: Fraction in [0.0, 1.0].  Groups whose std is at or
+            above the ``keep_quantile``-th percentile are kept.  Default 0.5
+            keeps the top half by reward variance.
+        group_by: Attribute name used to group episodes.  Default is
+            ``input_chart_type`` (set by the RAGEN-2 schema patch).
+
+    Returns:
+        Filtered list of episodes (same type as input, same order within
+        each kept group).
+
+    Raises:
+        ValueError: If ``keep_quantile`` is outside [0.0, 1.0], or if any
+            episode is missing the ``group_by`` attribute.
+    """
+    from math import isfinite
+    import statistics
+
+    from loguru import logger
+
+    if not (0.0 <= keep_quantile <= 1.0):
+        raise ValueError(
+            f"keep_quantile must be in [0.0, 1.0], got {keep_quantile}"
+        )
+
+    # --- fast-path edge cases -------------------------------------------
+    if not episodes:
+        return []
+
+    if keep_quantile == 1.0:
+        logger.debug(f"[SNR] keep_quantile=1.0 — returning all {len(episodes)} episodes")
+        return list(episodes)
+
+    if keep_quantile == 0.0:
+        logger.debug("[SNR] keep_quantile=0.0 — filtering all episodes")
+        return []
+
+    # --- validate that the group_by attribute exists --------------------
+    first = episodes[0]
+    if not hasattr(first, group_by):
+        raise ValueError(
+            f"[SNR] Episodes do not have the '{group_by}' attribute. "
+            f"Ensure the EpisodeResult schema patch has been applied and "
+            f"input identifiers are populated before calling snr_filter_episodes(). "
+            f"Available attributes: {[a for a in dir(first) if not a.startswith('_')]}"
+        )
+
+    # --- group episodes -------------------------------------------------
+    groups: dict = {}
+    for ep in episodes:
+        key = getattr(ep, group_by, "")
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(ep)
+
+    # --- compute per-group reward std -----------------------------------
+    # Groups with only 1 episode have std=0 → no learning signal → drop.
+    group_stds: dict = {}
+    for key, group_eps in groups.items():
+        rewards = [getattr(ep, "red_reward", 0.0) for ep in group_eps]
+        if len(rewards) <= 1:
+            # Single sample: cannot estimate variance; treat as zero signal.
+            group_stds[key] = 0.0
+        else:
+            try:
+                std = statistics.stdev(rewards)
+                group_stds[key] = std if isfinite(std) else 0.0
+            except statistics.StatisticsError:
+                group_stds[key] = 0.0
+
+    # --- single-group fast-path (no comparison baseline) ----------------
+    if len(group_stds) == 1:
+        only_key = next(iter(group_stds))
+        logger.debug(
+            f"[SNR] Only 1 group ('{only_key}') — returning all {len(episodes)} episodes"
+        )
+        return list(episodes)
+
+    # --- determine keep threshold using quantile ------------------------
+    std_values = sorted(group_stds.values())
+    n = len(std_values)
+    # Index of the keep_quantile-th percentile (lower-bound style):
+    # quantile=0.5 on [0.0, 0.1, 0.5, 0.8] → threshold = std_values[2] = 0.5
+    threshold_idx = int(keep_quantile * n)
+    # Clamp to valid range
+    threshold_idx = max(0, min(threshold_idx, n - 1))
+    threshold = std_values[threshold_idx]
+
+    # Collect groups at or above threshold
+    kept_keys = {k for k, s in group_stds.items() if s >= threshold}
+
+    # --- build filtered episode list ------------------------------------
+    filtered = [ep for ep in episodes if getattr(ep, group_by, "") in kept_keys]
+
+    logger.info(
+        f"[SNR] Filter: {len(episodes)} → {len(filtered)} episodes | "
+        f"groups {len(groups)} → {len(kept_keys)} kept "
+        f"(std threshold={threshold:.4f}, keep_quantile={keep_quantile:.2f})"
+    )
+
+    if not filtered:
+        logger.warning(
+            f"[SNR] All episodes filtered out (all groups have std < {threshold:.4f}). "
+            "This may indicate full attractor collapse. LoRA finetune will be skipped."
+        )
+
+    return filtered

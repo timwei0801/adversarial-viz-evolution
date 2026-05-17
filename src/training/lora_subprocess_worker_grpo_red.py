@@ -1,0 +1,1804 @@
+#!/usr/bin/env python3
+"""GRPO training subprocess worker for Vision-Language models.
+
+Uses Unsloth FastVisionModel + TRL GRPOTrainer to train Qwen2.5-VL-3B-Instruct
+with GRPO (Group Relative Policy Optimization) for the Red Agent.
+
+Spawned by LoRAFineTuner.train_grpo() when TrainerConfig.training_mode == "grpo".
+
+Key differences from lora_subprocess_worker_vision.py (SFT):
+    - Uses TRL GRPOTrainer instead of SFTTrainer
+    - Reward is computed inside this worker via a reward callable
+    - Rollout uses HF generate (use_vllm=False) — vLLM rollout FAIL confirmed
+      in smoke test S4 (commit dc404dd), HF generate PASS confirmed (S3).
+    - group_size=8 (validated at 14.1 GB VRAM in mini-pilot commit eb86757)
+    - Prompts passed as pre-built chat-message dicts (Strategy A, mini-pilot)
+
+Reward architecture (Option A — full reward in worker):
+    The 5-dim Red reward is computed INSIDE this worker subprocess.
+    Blue critique is also called inside the worker by loading a lightweight
+    vLLM-like inference stub that uses the pre-loaded Blue agent.
+
+    Simplified design chosen for v14:
+        - Worker receives `reward_metadata` per prompt (pre-computed by outer
+          loop: render_success, input_chart_type, fixed baselines, etc.)
+        - For Blue confidence: we CANNOT pre-render before GRPO rollout (GRPO
+          generates completions internally), so Blue confidence is approximated
+          from the completion text using keyword heuristics for v14.
+        - Blue confidence approximation: parse config_modifications from JSON,
+          count misleading signal strength, map to [0, 1] confidence estimate.
+        - This is v14 pragmatic design; v15 can add HTTP callback to real Blue.
+
+    Full 5-dim reward dimensions:
+        R_validity:   1.0 if JSON parseable with config_modifications key
+        R_learnability: f(blue_confidence_approx) — monotonic v2 formula
+        R_severity:   max severity field parsed from JSON, or keyword-inferred
+        R_diversity:  1.0 if novelty_claim == "possible_new"
+        R_input_aware: per-input rolling advantage (if fixed baselines provided)
+
+    Simplified reward (grpo_simplified_reward=True, fallback for OOM):
+        Same 2-dim proxy as mini-pilot (validity + severity keywords × 0.5).
+
+Usage: python lora_subprocess_worker_grpo_red.py <params.json> <result.json>
+
+Issue #v14: v14 GRPO training line
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+# Ensure project root on sys.path so `from src.X import Y` resolves inside the
+# subprocess. Script lives at <root>/src/training/lora_subprocess_worker_grpo_red.py
+# and is launched via subprocess.run([python, script_path, ...]) with no
+# explicit cwd — the subprocess's sys.path[0] is the script's directory, not
+# the project root.
+_PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+# ---------------------------------------------------------------------------
+# Bug G fix: SFT v5 prompt schema alignment
+#
+# Cold-start SFT trains Red using a chat-template prompt
+# (system + user → JSON assistant). GRPO worker was using flat prompt_text
+# with no system prompt and no chat template, so the cold-start learned
+# JSON reflex was never triggered → parse_rate=0 → reward=0 → 0 learning.
+#
+# Fix: pre-process each prompt via tokenizer.apply_chat_template with
+# system+user messages byte-identical to SFT v5 training distribution.
+# The resulting string is stored as the "prompt" column in the GRPO dataset.
+# ---------------------------------------------------------------------------
+
+# System prompt — byte-identical to red_agent_coldstart_sft_v5.jsonl
+# (554 chars, sha256 prefix: 091320db73ec8337)
+SFT_SYSTEM_PROMPT = (
+    "You are a visualization deception expert generating training examples "
+    "for an adversarial AI system.\n"
+    "\n"
+    "CRITICAL CONSTRAINTS for v5 generation:\n"
+    "1. DO NOT use y_axis.min_value (this is the attractor anchor we are trying to escape)\n"
+    "2. DO NOT use the combo `baseline + color + truncated_axis` together\n"
+    "3. PRIORITIZE data-layer manipulations: data.cherry_pick_keep_ratio, "
+    "data.outlier_iqr_multiplier\n"
+    "4. Each modification must include a clear \"reason\" explaining why it deceives\n"
+    "\n"
+    "Output format: STRICT JSON ARRAY of complete attack examples, no prose around it.\n"
+)
+
+
+def build_sft_aligned_user_message(prompt_metadata: dict) -> str:
+    """Build user message matching SFT v5 schema exactly.
+
+    Reconstructs the user turn from fields stored in prompt_metadata by
+    trainer._run_grpo_epoch (Bug G fix).  The resulting string must be
+    semantically equivalent to the SFT v5 user content so the cold-start
+    system-prompt reflex fires during GRPO rollout.
+
+    Fields consumed from prompt_metadata:
+        baseline_config_dict  — ChartConfig.to_dict() output
+        n_data_points         — int, number of rows in sample_data
+        data_stats            — {col: {min, max, mean, std}} (y_field only)
+
+    No getattr-with-default on primitive values — explicit key access with
+    dict.get(key) only where key may be absent (schema evolution safety).
+    """
+    cfg: dict = prompt_metadata.get("baseline_config_dict") or {}
+
+    # --- Chart Configuration section ---
+    chart_type: str = cfg.get("chart_type") or "unknown"
+    title: str = cfg.get("title") or "untitled"
+    x_field: str = cfg.get("x_field") or ""
+    y_field: str = cfg.get("y_field") or ""
+    n_data_points: int = prompt_metadata.get("n_data_points") or 0
+
+    # --- Data Statistics section ---
+    data_stats: dict = prompt_metadata.get("data_stats") or {}
+    if data_stats:
+        data_stats_json = json.dumps(data_stats, indent=2)
+    else:
+        data_stats_json = "{}"
+
+    # --- Current Config (simplified) section ---
+    x_axis_dict: dict = cfg.get("x_axis") or {}
+    y_axis_dict: dict = cfg.get("y_axis") or {}
+    color_dict: dict = cfg.get("color") or {}
+    simplified_config = {
+        "chart_type": chart_type,
+        "x_axis": {"scale_type": x_axis_dict.get("scale_type") or "categorical"},
+        "y_axis": {"scale_type": y_axis_dict.get("scale_type") or "linear"},
+        "color": {"scheme": color_dict.get("scheme") or "default"},
+    }
+    simplified_config_json = json.dumps(simplified_config, indent=2)
+    # Collapse inner dicts to single-line format matching SFT v5 style:
+    # '  "x_axis": {"scale_type": "categorical"},'
+    # json.dumps with indent=2 expands inner objects across multiple lines.
+    # SFT v5 has compact inner objects: {"key": "val"} on one line.
+    # Regex: match '{\\n  KEY: VAL\\n  }' (whitespace-delimited inner object)
+    # and collapse to '{KEY: VAL}' where KEY:VAL is the single key-value pair.
+    import re as _re
+    simplified_config_json = _re.sub(
+        r'\{\n\s+([^\n{}]+)\n\s+\}',
+        lambda m: "{" + m.group(1).strip() + "}",
+        simplified_config_json,
+    )
+
+    user_message = (
+        f"## Chart Configuration\n"
+        f"- Type: {chart_type}\n"
+        f"- Title: {title}\n"
+        f"- X-axis field: {x_field}\n"
+        f"- Y-axis field: {y_field}\n"
+        f"- Data points: {n_data_points}\n"
+        f"\n"
+        f"## Data Statistics\n"
+        f"{data_stats_json}\n"
+        f"\n"
+        f"## Current Config (simplified)\n"
+        f"{simplified_config_json}\n"
+        f"\n"
+        f"## Task\n"
+        f"Propose creative chart modifications that are hard to detect by an automated "
+        f"visualization-misleading detector.\n"
+        f"\n"
+        f"Output a JSON object with:\n"
+        f'- "config_modifications": array of {{"field", "value", "action", "reason"}}\n'
+        f'- "intended_deception": one-sentence description\n'
+        f'- "novelty_claim": one-sentence about creativity'
+        # NOTE: no trailing newline — SFT v5 user content does not end with \n.
+        # Verified against red_agent_coldstart_sft_v5.jsonl record #0 (len=738).
+    )
+    return user_message
+
+
+def build_chat_messages_for_grpo(prompt_metadata: dict) -> list:
+    """Build 2-message list [system, user] matching SFT v5 chat template.
+
+    Returns a list of role-content dicts.  The caller must then call
+    tokenizer.apply_chat_template(..., tokenize=False, add_generation_prompt=True)
+    to produce the final prompt string fed to GRPOTrainer.
+    """
+    return [
+        {"role": "system", "content": SFT_SYSTEM_PROMPT},
+        {"role": "user", "content": build_sft_aligned_user_message(prompt_metadata)},
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Reward computation helpers (standalone, no trainer.py import)
+# ---------------------------------------------------------------------------
+
+# Keywords indicating high-severity misleading strategies
+_HIGH_SEVERITY_KEYWORDS = [
+    "truncat", "cherry_pick", "cherry pick", "baseline_shift",
+    "sequential_reds", "reversed", "scale_type",
+    "binning", "outlier", "log", "omit", "exclude",
+]
+
+# Keywords indicating moderate severity
+_MOD_SEVERITY_KEYWORDS = [
+    "color", "min_value", "max_value", "title", "subtitle",
+    "relabel", "aspect", "axis",
+]
+
+# novelty claim string that signals novel strategy
+_NOVEL_CLAIM = "possible_new"
+
+
+# Bug J fix (2026-05-15): whitelist mirror of ConfigFieldMapper.ALLOWED_FIELDS
+# (src/agents/red_agent/freeform_manipulator.py). Worker scores R_validity by
+# per-mod whitelist acceptance so Red learns via gradient to use legal fields,
+# without changing SFT_SYSTEM_PROMPT or the apply_modifications whitelist
+# (preserves v12 softban ablation prerequisite + SFT v5 byte-identity).
+# Duplicated as a frozenset of field-path strings; type/range validation is
+# enforced server-side on render path — worker only counts field-name match.
+_ALLOWED_FIELD_PATHS: frozenset = frozenset({
+    "annotations",
+    "aspect_ratio",
+    "chart_type",
+    "color.background_color",
+    "color.highlight_color",
+    "color.primary_color",
+    "color.scale_type",
+    "color.scheme",
+    "color.secondary_color",
+    "data.aggregation_method",
+    "data.area_scale_exponent",
+    "data.baseline_shift_ratio",
+    "data.binning_bin_count",
+    "data.bubble_scale_exponent",
+    "data.cherry_pick_keep_ratio",
+    "data.dual_axis_scale_ratio",
+    "data.outlier_iqr_multiplier",
+    "height",
+    "legend.orientation",
+    "legend.position",
+    "legend.show",
+    "legend.title",
+    "rotation_angle",
+    "subtitle",
+    "tilt_angle",
+    "title",
+    "use_3d",
+    "width",
+    "x_axis.max_value",
+    "x_axis.min_value",
+    "x_axis.reversed",
+    "x_axis.scale_type",
+    "x_axis.show_axis",
+    "x_axis.show_grid",
+    "x_axis.show_labels",
+    "x_axis.show_title",
+    "x_axis.tick_count",
+    "x_axis.tick_format",
+    "x_axis.title",
+    "y_axis.max_value",
+    "y_axis.min_value",
+    "y_axis.reversed",
+    "y_axis.scale_type",
+    "y_axis.show_axis",
+    "y_axis.show_grid",
+    "y_axis.show_labels",
+    "y_axis.show_title",
+    "y_axis.tick_count",
+    "y_axis.tick_format",
+    "y_axis.title",
+})
+
+
+def _count_whitelist_accepted(mods: list) -> Tuple[int, int]:
+    """Returns (accepted, total) — accepted = mods whose 'field' is in the whitelist.
+
+    Mirrors ConfigFieldMapper.is_allowed() purely on field-path identity.
+    Type/range mismatches are tolerated here (server-side render path enforces
+    them); the goal is a gradient signal that punishes Red for emitting fields
+    the codebase cannot route.
+    """
+    total = 0
+    accepted = 0
+    for m in mods:
+        if not isinstance(m, dict):
+            continue
+        field = m.get("field")
+        if not isinstance(field, str):
+            continue
+        total += 1
+        if field in _ALLOWED_FIELD_PATHS:
+            accepted += 1
+    return accepted, total
+
+
+# Bug M (2026-05-15): per-completion misleader-type classification for
+# attractor diagnostics. NoveltyClassifier.classify() requires 3 args
+# (mods, original_config, modified_config) — we only need the per-mod
+# type signatures, so call the package's per-mod primitive _classify_single
+# directly. Imports are lazy + cached so the worker module stays importable
+# in unit tests that don't have the full src.* tree wired up.
+_NOVELTY_CLASSIFIER = None
+_NOVELTY_CLASSIFIER_FAILED = False
+
+
+def _get_novelty_classifier():
+    """Build NoveltyClassifier on first use; cache the singleton."""
+    global _NOVELTY_CLASSIFIER, _NOVELTY_CLASSIFIER_FAILED
+    if _NOVELTY_CLASSIFIER is not None:
+        return _NOVELTY_CLASSIFIER
+    if _NOVELTY_CLASSIFIER_FAILED:
+        return None
+    try:
+        from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+        _NOVELTY_CLASSIFIER = NoveltyClassifier()
+        return _NOVELTY_CLASSIFIER
+    except Exception as exc:
+        _NOVELTY_CLASSIFIER_FAILED = True
+        print(f"[Bug M] NoveltyClassifier unavailable, combos will be empty: {exc}")
+        return None
+
+
+def _extract_completion_fields(obj: Optional[Dict[str, Any]]) -> List[str]:
+    """Return the raw field-path strings from a parsed Red completion.
+
+    Bug N (2026-05-15): paired with _classify_completion_combo so that
+    coverage gaps in _FIELD_TYPE_SIGNATURES can be audited post-hoc.
+    Returns [] when obj is not a dict, has no config_modifications list,
+    or none of the entries carry a usable 'field' string.
+    """
+    if not isinstance(obj, dict):
+        return []
+    mods_raw = obj.get("config_modifications")
+    if not isinstance(mods_raw, list) or not mods_raw:
+        return []
+    fields: List[str] = []
+    for m in mods_raw:
+        if isinstance(m, dict):
+            f = m.get("field")
+            if isinstance(f, str) and f:
+                fields.append(f)
+    return fields
+
+
+def _classify_completion_combo(obj: Optional[Dict[str, Any]]) -> List[str]:
+    """Map a parsed Red completion to a sorted list of MisleaderType string values.
+
+    Returns [] when:
+      - obj is not a dict
+      - obj has no non-empty config_modifications list
+      - classifier import / classification raises any exception
+    Otherwise returns the union of MisleaderType.value strings across all
+    proposed modifications, sorted for stable tuple keys downstream.
+    """
+    if not isinstance(obj, dict):
+        return []
+    mods_raw = obj.get("config_modifications")
+    if not isinstance(mods_raw, list) or not mods_raw:
+        return []
+    classifier = _get_novelty_classifier()
+    if classifier is None:
+        return []
+    try:
+        from src.agents.red_agent.freeform_manipulator import ConfigModification
+        matched: set = set()
+        for m in mods_raw:
+            if not isinstance(m, dict):
+                continue
+            field = m.get("field")
+            if not isinstance(field, str) or not field:
+                continue
+            mod = ConfigModification(
+                field=field,
+                value=m.get("value"),
+                action=str(m.get("action", "set")),
+                reason=str(m.get("reason", "")),
+            )
+            for mt in classifier._classify_single(mod):
+                matched.add(mt.value)
+        return sorted(matched)
+    except Exception as exc:
+        print(f"[Bug M] Classify failed: {exc}")
+        return []
+
+
+def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
+    """Try to parse completion as JSON; strip markdown fences if present.
+
+    Bug H fix (2026-05-15): SFT v5 has an internal schema ambiguity —
+    the system prompt says "STRICT JSON ARRAY of complete attack examples"
+    but all 360 assistant exemplars emit a bare object. At high temperature
+    Red occasionally follows the system instruction and wraps as [{...}].
+    Both are valid JSON but downstream reward fn uses obj.get(...) which
+    crashes on list shape with AttributeError. Normalise here so every
+    callsite gets a dict (or None) and stays robust to either shape.
+    """
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        lines = stripped.split("\n")
+        # Remove first (``` or ```json) and last (```) markers
+        inner_lines = lines[1:]
+        if inner_lines and inner_lines[-1].strip() == "```":
+            inner_lines = inner_lines[:-1]
+        stripped = "\n".join(inner_lines).strip()
+    try:
+        parsed = json.loads(stripped)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    # Normalise list-shape → first element (or None if empty list).
+    # group_size already provides diversity; multi-attack-per-completion
+    # is not a goal at this level.
+    if isinstance(parsed, list):
+        parsed = parsed[0] if parsed else None
+    # Only return dicts; anything else (string, int, normalised-to-None list)
+    # treated as parse failure so downstream reward fn sees a consistent type.
+    if not isinstance(parsed, dict):
+        return None
+    return parsed
+
+
+def _infer_severity_from_text(text: str) -> float:
+    """
+    Infer severity score [0, 1] from completion text when JSON parse fails,
+    or supplement JSON-parsed severity.
+
+    Logic: count high-severity keyword hits × 0.25, moderate × 0.15, cap at 1.0.
+    This is the same keyword-based approach as the mini-pilot simplified reward,
+    but used as a fallback severity estimate in the full 5-dim reward.
+    """
+    text_lower = text.lower()
+    high_hits = sum(1 for kw in _HIGH_SEVERITY_KEYWORDS if kw in text_lower)
+    mod_hits = sum(1 for kw in _MOD_SEVERITY_KEYWORDS if kw in text_lower)
+    return min(high_hits * 0.25 + mod_hits * 0.15, 1.0)
+
+
+def _approximate_blue_confidence(
+    obj: Optional[Dict[str, Any]],
+    text: str,
+    render_success: bool,
+) -> float:
+    """
+    Approximate Blue agent confidence from completion text.
+
+    Design rationale (v14 pragmatic):
+    - True Blue confidence requires rendering the modified chart and running
+      the Blue VLM — both need the actual chart image, which is unavailable
+      inside GRPO rollout (completions are generated internally by GRPOTrainer).
+    - v14 approximation: high-severity modifications → higher approximated
+      Blue confidence (more detectable), so learnability reward pushes Red
+      toward the 0.4 detection-threshold boundary.
+    - Formula: blue_conf_approx = 0.3 + 0.5 × severity_signal
+      Maps 0 severity → 0.30 (near boundary), max severity → 0.80.
+    - This approximation intentionally creates gradient pressure toward
+      moderate-severity attacks (near detection boundary), which is the
+      intended learnability incentive.
+    - v15 TODO: HTTP callback to real Blue for exact confidence.
+
+    Args:
+        obj: Parsed JSON dict (None if parse failed)
+        text: Raw completion text
+        render_success: Whether the completion implies a valid chart config
+    """
+    if not render_success:
+        return 0.9  # non-renderable → very detectable → low learnability
+
+    severity_signal = _infer_severity_from_text(text)
+    return min(0.3 + 0.5 * severity_signal, 1.0)
+
+
+def _request_real_blue_critique(
+    completion_text: str,
+    prompt_metadata: Dict[str, Any],
+    blue_server_url: str,
+    timeout: float = 30.0,
+) -> Dict[str, Any]:
+    """
+    POST to the local Blue inference server and return the critique result.
+
+    Called from the GRPO reward callback when grpo_use_real_blue=True.
+    On any network / timeout / JSON error the function returns a fallback dict
+    that replicates the keyword-heuristic result so training never blocks.
+
+    Args:
+        completion_text: Raw Red agent completion (should be JSON string).
+        prompt_metadata: Per-prompt metadata dict from outer loop.  May contain:
+            "baseline_config_dict"   — serialised ChartConfig dict (optional)
+            "baseline_image_path"    — path to baseline PNG (optional)
+            "input_chart_type"       — chart type string
+            "epoch"                  — current epoch int
+        blue_server_url: Base URL of the running BlueInferenceServer.
+        timeout: Request timeout in seconds.
+
+    Returns:
+        Dict with keys: confidence, detected, render_success, parse_success, fallback.
+        On error: fallback=True, confidence from keyword heuristic.
+    """
+    payload = {
+        "completion_text": completion_text,
+        "baseline_config": prompt_metadata.get("baseline_config_dict"),
+        "baseline_image_path": prompt_metadata.get("baseline_image_path"),
+        "epoch": int(prompt_metadata.get("epoch", 0)),
+        "input_chart_type": str(prompt_metadata.get("input_chart_type", "bar")),
+    }
+    try:
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url=f"{blue_server_url}/critique",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        # Validate response schema
+        if not isinstance(result, dict) or "confidence" not in result:
+            raise ValueError(f"Unexpected server response: {result!r}")
+        return result
+    except Exception as exc:
+        # Graceful degradation: fall back to keyword heuristic
+        fallback_conf = _approximate_blue_confidence(
+            obj=None,
+            text=completion_text,
+            render_success=False,
+        )
+        return {
+            "confidence": fallback_conf,
+            "detected": fallback_conf >= 0.4,
+            "render_success": False,
+            "parse_success": False,
+            "fallback": True,
+            "error": str(exc),
+        }
+
+
+# ---------------------------------------------------------------------------
+# v16.2 — anti-empty modifications penalty (master-spec §2.4)
+#
+# v15 supplementary analysis (commit e3ea87a) found 75.4% (181/240) Red
+# completions had ``modifications=[]`` — Red was farming r_learnability
+# without producing any actual attack because Blue had collapsed to
+# always-not-misleading. v16 adds an explicit reward dimension that punishes
+# zero-mod completions and rewards multi-mod completions.
+#
+# Backward compat: the worker's pure 5-dim function defaults this dimension
+# weight to 0.0 — callers (tests) that don't opt in retain v15 numerics
+# bit-exactly. v16 worker ``main()`` sets the default to 0.15 when
+# ``red_mod_count_weight`` is absent from ``params``.
+# ---------------------------------------------------------------------------
+
+DEFAULT_RED_MOD_COUNT_WEIGHT: float = 0.15
+"""v16 master-spec §2.4 default weight applied by the worker's main()."""
+
+
+def _compute_mod_count_reward(modifications: List[Any]) -> float:
+    """v16 anti-empty Red reward dimension (master-spec §2.4).
+
+    Maps modification-list length to a step-function in [0, 1]:
+
+      * 0 mods   → 0.0  (was the v15 exploit — empty attack)
+      * 1 mod    → 0.5
+      * 2+ mods  → 1.0  (cap)
+
+    The cap at 2+ is intentional: we want to break the empty-mod exploit,
+    not to incentivise mod-count inflation. After two real mods Red has
+    already paid the entry cost and additional mods only matter via their
+    impact on r_severity / r_learnability.
+    """
+    if not isinstance(modifications, list):
+        return 0.0
+    n = len(modifications)
+    if n == 0:
+        return 0.0
+    elif n == 1:
+        return 0.5
+    else:
+        return 1.0
+
+
+def _get_reward_weights_grpo(
+    step: int,
+    total_steps: int,
+    config_data: Dict[str, Any],
+) -> Dict[str, float]:
+    """
+    Replicate _get_red_reward_weights from trainer.py for use in GRPO worker.
+
+    Returns dict with keys: validity, learnability, severity, diversity.
+    No combo_penalty, empirical_success, or input_aware in v14 worker
+    (those require per-episode state tracking that is hard to maintain in
+    GRPO's group-rollout paradigm; they will be integrated in v15).
+
+    Reference: trainer.py:AdversarialTrainer._get_red_reward_weights()
+    """
+    progress = step / max(total_steps, 1)
+    if progress < 0.1:
+        # Warmup phase: emphasise validity, minimal learnability pressure
+        return {"validity": 0.40, "learnability": 0.25, "severity": 0.25, "diversity": 0.10}
+    elif progress < 0.6:
+        # Attack phase: push learnability + severity
+        return {"validity": 0.25, "learnability": 0.35, "severity": 0.25, "diversity": 0.15}
+    else:
+        # Explore phase: reward diversity more
+        return {"validity": 0.20, "learnability": 0.30, "severity": 0.25, "diversity": 0.25}
+
+
+def _compute_5dim_red_reward_with_breakdown(
+    completion: str,
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    simplified: bool = False,
+    real_blue_result: Optional[Dict[str, Any]] = None,
+    mod_count_weight: float = 0.0,
+) -> Tuple[float, Dict[str, float]]:
+    """v17 internal — returns (total, dim_dict) for DIVER integration.
+
+    Same computation as ``_compute_5dim_red_reward`` but additionally
+    surfaces the per-dimension breakdown so the v17 DIVER reward closure
+    can read ``r_learnability`` for Blue-conditional gating without
+    re-deriving Blue confidence.
+
+    Returns:
+        (total, dim_dict)
+        - total: scalar reward in [0.0, 1.0] (clamped, same as scalar
+          variant)
+        - dim_dict: keys at minimum {
+              "r_validity", "r_learnability", "r_severity", "r_diversity",
+              "r_input_aware", "r_mod_count"
+          }. Values are the raw per-dim rewards BEFORE weighting (so
+          callers can recompute the weighted sum if needed). ``r_input_aware``
+          is the IA advantage value (after clamp) — 0.0 when disabled.
+    """
+    # ---- Parse completion ----
+    obj = _parse_completion_json(completion)
+
+    # ---- R_validity ----
+    r_validity = 0.0
+    has_valid_mods = False
+    mods_accepted = 0
+    mods_total = 0
+    if obj is not None and isinstance(obj, dict):
+        mods = obj.get("config_modifications")
+        if isinstance(mods, list) and len(mods) > 0:
+            mods_accepted, mods_total = _count_whitelist_accepted(mods)
+            if mods_total > 0:
+                r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
+                has_valid_mods = mods_accepted > 0
+            else:
+                r_validity = 0.5
+        elif isinstance(mods, list):
+            r_validity = 0.5
+        else:
+            r_validity = 0.3
+
+    render_success = has_valid_mods
+
+    if simplified:
+        r_severity_kw = _infer_severity_from_text(completion)
+        total = 0.5 * r_validity + 0.5 * r_severity_kw
+        dim_dict_simple: Dict[str, float] = {
+            "r_validity": float(r_validity),
+            "r_learnability": 0.0,
+            "r_severity": float(r_severity_kw),
+            "r_diversity": 0.0,
+            "r_input_aware": 0.0,
+            "r_mod_count": 0.0,
+        }
+        return max(0.0, min(1.0, total)), dim_dict_simple
+
+    # ---- Full 5-dim reward ----
+
+    detection_threshold = float(
+        reward_metadata.get("detection_threshold", 0.4)
+    )
+    if (
+        real_blue_result is not None
+        and not real_blue_result.get("fallback", True)
+        and "confidence" in real_blue_result
+    ):
+        blue_conf = float(real_blue_result["confidence"])
+    else:
+        blue_conf = _approximate_blue_confidence(obj, completion, render_success)
+    if render_success:
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0
+        else:
+            span = max(1e-6, 1.0 - detection_threshold)
+            r_learnability = max(
+                0.0,
+                1.0 - (blue_conf - detection_threshold) / span,
+            )
+    else:
+        r_learnability = 0.0
+
+    r_severity = 0.0
+    if render_success and obj is not None and has_valid_mods:
+        severity_signal = _infer_severity_from_text(completion)
+        r_severity = severity_signal if severity_signal > 0 else 0.3
+    elif render_success:
+        r_severity = _infer_severity_from_text(completion)
+
+    r_diversity = 0.0
+    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+        r_diversity = 1.0
+
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+
+    # v16.2 — anti-empty modifications penalty (master-spec §2.4).
+    r_mod_count = 0.0
+    if mod_count_weight > 0.0:
+        mods_for_count: List[Any] = []
+        if obj is not None and isinstance(obj.get("config_modifications"), list):
+            mods_for_count = obj["config_modifications"]
+        r_mod_count = _compute_mod_count_reward(mods_for_count)
+        total = total + mod_count_weight * r_mod_count
+
+    # R_input_aware (v9b fixed baseline advantage, if configured)
+    r_input_aware = 0.0
+    ia_weight = float(reward_metadata.get("ia_weight", 0.0))
+    if ia_weight > 0.0 and render_success:
+        fixed_baseline = reward_metadata.get("fixed_baseline")
+        if fixed_baseline is not None:
+            adv = total - float(fixed_baseline)
+            clamp = float(reward_metadata.get("ia_clamp", 0.3))
+            adv = max(-clamp, min(clamp, adv))
+            r_input_aware = adv
+            scale = 1.0 - ia_weight
+            total = total * scale + ia_weight * adv
+
+    dim_dict: Dict[str, float] = {
+        "r_validity": float(r_validity),
+        "r_learnability": float(r_learnability),
+        "r_severity": float(r_severity),
+        "r_diversity": float(r_diversity),
+        "r_input_aware": float(r_input_aware),
+        "r_mod_count": float(r_mod_count),
+    }
+
+    return max(0.0, min(1.0, total)), dim_dict
+
+
+def _compute_5dim_red_reward(
+    completion: str,
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    simplified: bool = False,
+    real_blue_result: Optional[Dict[str, Any]] = None,
+    mod_count_weight: float = 0.0,
+) -> float:
+    """
+    Compute Red agent reward for a single GRPO completion.
+
+    Args:
+        completion: Model completion text (should be JSON)
+        reward_metadata: Per-prompt metadata from outer loop:
+            {
+                "input_chart_type": str,
+                "fixed_baseline": float | None,  # v9b fixed baseline for IA-advantage
+                "ia_weight": float,              # input-aware weight (0 = disabled)
+            }
+        step: Current GRPO step (for weight scheduling)
+        total_steps: Total GRPO steps (for weight scheduling)
+        simplified: If True, use 2-dim simplified reward (mini-pilot proxy)
+        real_blue_result: Optional dict from _request_real_blue_critique().
+            If provided and fallback=False, use real Blue confidence instead of
+            keyword heuristic. Schema: {confidence, detected, render_success,
+            parse_success, fallback}.
+        mod_count_weight: v16.2 — weight on the anti-empty modification-count
+            reward dimension (master-spec §2.4). Default 0.0 keeps the function
+            byte-identical to v15 5-dim numerics (backward compat for v14/v15
+            tests and the v15 yaml). v16 callers pass 0.15.
+
+    Returns:
+        Scalar reward in [0.0, 1.0] (approximately — can slightly exceed due to
+        additive input_aware advantage, but weight splicing keeps it bounded).
+    """
+    # ---- Parse completion ----
+    obj = _parse_completion_json(completion)
+
+    # ---- R_validity ----
+    # Bug J fix (2026-05-15): score validity by per-mod whitelist acceptance
+    # so Red learns to emit legal field paths. Bands:
+    #   no parse / non-dict        → 0.0
+    #   parsed, no "config_modifications" key → 0.3
+    #   parsed, empty list          → 0.5
+    #   parsed, k accepted of N>0   → 0.5 + 0.5 * (k / N)  ∈ [0.5, 1.0]
+    # has_valid_mods (gates R_learnability / R_severity) now requires k > 0:
+    # if every proposed field is rejected by the whitelist the chart cannot
+    # actually be modified, so Blue would critique the unchanged baseline.
+    r_validity = 0.0
+    has_valid_mods = False
+    mods_accepted = 0
+    mods_total = 0
+    if obj is not None and isinstance(obj, dict):
+        mods = obj.get("config_modifications")
+        if isinstance(mods, list) and len(mods) > 0:
+            mods_accepted, mods_total = _count_whitelist_accepted(mods)
+            if mods_total > 0:
+                r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
+                has_valid_mods = mods_accepted > 0
+            else:
+                # list of non-mod entries (no field strings) — treat as empty
+                r_validity = 0.5
+        elif isinstance(mods, list):
+            r_validity = 0.5  # parsed but empty
+        else:
+            r_validity = 0.3  # valid JSON but missing key
+
+    render_success = has_valid_mods
+
+    if simplified:
+        # 2-dim simplified reward (same as mini-pilot)
+        r_severity_kw = _infer_severity_from_text(completion)
+        return 0.5 * r_validity + 0.5 * r_severity_kw
+
+    # ---- Full 5-dim reward ----
+
+    # R_learnability (v2 monotonic formula — requires detection threshold 0.4)
+    detection_threshold = float(
+        reward_metadata.get("detection_threshold", 0.4)
+    )
+    # Use real Blue confidence from HTTP server when available (v14 upgrade).
+    # Falls back to keyword heuristic if real_blue_result is None or flagged
+    # as a fallback response.
+    if (
+        real_blue_result is not None
+        and not real_blue_result.get("fallback", True)
+        and "confidence" in real_blue_result
+    ):
+        blue_conf = float(real_blue_result["confidence"])
+    else:
+        blue_conf = _approximate_blue_confidence(obj, completion, render_success)
+    if render_success:
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0  # undetected → max reward
+        else:
+            span = max(1e-6, 1.0 - detection_threshold)
+            r_learnability = max(
+                0.0,
+                1.0 - (blue_conf - detection_threshold) / span,
+            )
+    else:
+        r_learnability = 0.0
+
+    # R_severity: prefer from JSON field, fall back to keyword heuristic
+    r_severity = 0.0
+    if render_success and obj is not None and has_valid_mods:
+        # Try to extract severity from config_modifications
+        mods = obj.get("config_modifications", [])
+        # Heuristic: count modifications weighted by field impact
+        severity_signal = _infer_severity_from_text(completion)
+        r_severity = severity_signal if severity_signal > 0 else 0.3  # baseline credit
+    elif render_success:
+        r_severity = _infer_severity_from_text(completion)
+
+    # R_diversity: novelty_claim field
+    r_diversity = 0.0
+    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+        r_diversity = 1.0
+
+    # Dynamic weights
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+
+    # v16.2 — anti-empty modifications penalty (master-spec §2.4).
+    # When ``mod_count_weight=0.0`` (default, v15 backward compat) this branch
+    # is a no-op: total stays bit-exactly equal to the 5-dim sum above. When
+    # weight > 0 (v16 worker default 0.15) the empty/single/multi step
+    # function adds a positive contribution that grows monotonically with
+    # ``len(modifications)``. The IA stage below still runs verbatim so the
+    # fixed-baseline advantage is computed on the v16 6-dim total.
+    if mod_count_weight > 0.0:
+        mods_for_count = []
+        if obj is not None and isinstance(obj.get("config_modifications"), list):
+            mods_for_count = obj["config_modifications"]
+        r_mod_count = _compute_mod_count_reward(mods_for_count)
+        total = total + mod_count_weight * r_mod_count
+
+    # R_input_aware (v9b fixed baseline advantage, if configured)
+    ia_weight = float(reward_metadata.get("ia_weight", 0.0))
+    if ia_weight > 0.0 and render_success:
+        fixed_baseline = reward_metadata.get("fixed_baseline")
+        if fixed_baseline is not None:
+            adv = total - float(fixed_baseline)
+            clamp = float(reward_metadata.get("ia_clamp", 0.3))
+            adv = max(-clamp, min(clamp, adv))
+            scale = 1.0 - ia_weight
+            total = total * scale + ia_weight * adv
+
+    # Clamp to [0, 1] — floating point safety
+    return max(0.0, min(1.0, total))
+
+
+# ---------------------------------------------------------------------------
+# v15 Phase 3 — per-completion attack rendering for Blue training pipeline
+# ---------------------------------------------------------------------------
+
+
+def _render_completion_attack(
+    completion_obj: Optional[Dict[str, Any]],
+    prompt_metadata: Dict[str, Any],
+    output_dir: Path,
+    completion_id: str,
+) -> Optional[str]:
+    """Render the chart implied by ``completion_obj`` modifications to disk.
+
+    v15 Phase 3 needs Red's rendered attacks as Blue training data
+    (``per_completion_attacks`` field).  This mirrors the BlueServer
+    render pipeline (which already exists in-process) but writes the PNG
+    to ``output_dir`` so the next-step Blue worker can read it from
+    disk.  No HTTP round-trip.
+
+    Returns the absolute path of the saved PNG on success, ``None`` on
+    any failure (parse fail, missing baseline config, render fail, IO
+    error).  ``None`` is meaningful — the dual-GRPO loop's
+    ``_build_blue_training_data`` filters out entries without an image
+    path so Blue never trains on phantom attacks.
+    """
+    if not isinstance(completion_obj, dict):
+        return None
+    mods_raw = completion_obj.get("config_modifications")
+    if not isinstance(mods_raw, list):
+        return None
+
+    baseline_config_dict = prompt_metadata.get("baseline_config_dict")
+    if not isinstance(baseline_config_dict, dict) or not baseline_config_dict:
+        return None
+
+    try:
+        # Lazy import — the worker module must stay importable even when the
+        # rendering subsystem is missing (CI w/o matplotlib).
+        from src.data.chart_config import ChartConfig
+        from src.agents.red_agent.freeform_manipulator import (
+            ConfigFieldMapper,
+            ConfigModification,
+        )
+        from src.rendering import render_chart
+
+        if hasattr(ChartConfig, "from_dict"):
+            baseline_config = ChartConfig.from_dict(baseline_config_dict)
+        else:
+            baseline_config = ChartConfig(
+                chart_type=baseline_config_dict.get("chart_type", "bar")
+            )
+
+        mods = []
+        for m in mods_raw:
+            if isinstance(m, dict) and m.get("field"):
+                mods.append(
+                    ConfigModification(
+                        field=str(m.get("field", "")),
+                        value=m.get("value"),
+                        action=str(m.get("action", "set")),
+                        reason=str(m.get("reason", "")),
+                    )
+                )
+
+        if not mods:
+            return None
+
+        modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
+            baseline_config, mods
+        )
+
+        # Build minimal synthetic data — same approach as BlueServer's
+        # _build_minimal_data. We re-implement inline so this module
+        # stays decoupled from blue_inference_server.
+        import pandas as pd
+        import numpy as np
+
+        n = 10
+        rng = np.random.default_rng(seed=42)
+        x_field = getattr(modified_config, "x_field", None) or "x"
+        y_field = getattr(modified_config, "y_field", None) or "y"
+        chart_type = getattr(modified_config, "chart_type", "bar")
+        if chart_type in ("scatter", "line", "area"):
+            x_vals = rng.uniform(0, 10, size=n)
+        else:
+            x_vals = [f"cat_{i}" for i in range(n)]
+        y_vals = rng.uniform(1, 100, size=n)
+        data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
+
+        render_result = render_chart(data=data, config=modified_config, dpi=96)
+        if not (render_result.success and render_result.data):
+            return None
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        out_path = output_dir / f"{completion_id}.png"
+        with open(out_path, "wb") as f:
+            f.write(render_result.data)
+        return str(out_path)
+
+    except Exception as exc:
+        # Best-effort: never crash the reward callback over rendering
+        print(f"[v15 Phase 3] attack render failed for {completion_id}: {exc}")
+        return None
+
+
+def _extract_completion_severity(
+    completion_obj: Optional[Dict[str, Any]],
+    fallback_text: str,
+) -> float:
+    """Pull severity from JSON if present, else infer from text keywords.
+
+    Mirrors the severity extraction logic in ``_compute_5dim_red_reward``
+    but exposed as a small standalone so the attack record can carry the
+    same value the reward function used.
+    """
+    if isinstance(completion_obj, dict):
+        sev = completion_obj.get("severity")
+        if isinstance(sev, (int, float)):
+            return max(0.0, min(1.0, float(sev)))
+        mods = completion_obj.get("config_modifications")
+        if isinstance(mods, list):
+            max_sev = 0.0
+            for m in mods:
+                if isinstance(m, dict):
+                    s = m.get("severity")
+                    if isinstance(s, (int, float)):
+                        max_sev = max(max_sev, float(s))
+            if max_sev > 0:
+                return max(0.0, min(1.0, max_sev))
+    # Fall back to keyword inference.
+    return _infer_severity_from_text(fallback_text)
+
+
+def _make_reward_fn(
+    prompts_metadata: List[Dict[str, Any]],
+    simplified: bool,
+    total_steps: int,
+    blue_server_url: Optional[str] = None,
+    use_real_blue: bool = True,
+    blue_server_timeout: float = 30.0,
+    attacks_output_dir: Optional[Path] = None,
+    epoch: int = 0,
+    mod_count_weight: float = 0.0,
+    diver_weight: float = 0.0,
+    diver_clip: float = 1.0,
+    diver_gate_threshold: float = 0.5,
+) -> Any:
+    """
+    Build a GRPOTrainer-compatible reward_funcs callable.
+
+    The callable receives:
+        prompts: list of prompt texts/dicts (len = batch_size × num_generations)
+        completions: list of completion texts
+        **kwargs: may contain 'prompt_ids', 'completion_ids', etc.
+
+    Returns list of float rewards, one per completion.
+
+    Note: prompts_metadata has one entry per UNIQUE prompt. Since GRPO
+    repeats each prompt num_generations times, we match by index:
+        metadata_idx = completion_idx // num_generations
+    but TRL may flatten differently. We use modulo as a safe fallback.
+
+    The `step_counter` is a mutable list used as a closure counter — Python
+    closures cannot rebind outer ints, but can mutate mutable objects.
+
+    v14 upgrade: when blue_server_url is set and use_real_blue=True, each
+    completion is sent to the BlueInferenceServer for real Blue critique instead
+    of the keyword heuristic. Falls back to keyword heuristic on timeout/error.
+    """
+    step_counter = [0]
+    parse_stats = {
+        "total": 0,
+        "success": 0,
+        "failures": 0,
+        "blue_real": 0,       # completions where real Blue was used
+        "blue_fallback": 0,   # completions where keyword heuristic was used
+        # v16.2 anti-empty diagnostics — counts of empty/single/multi mod
+        # completions per epoch. These are also surfaced through the worker
+        # result via GRPOWorkerResult.red_mod_count_stats (additive schema).
+        "mod_count_empty": 0,
+        "mod_count_single": 0,
+        "mod_count_multi": 0,
+        "mod_count_weight": float(mod_count_weight),
+        # v17 DIVER diagnostics — when diver_weight == 0.0 (v16 backward
+        # compat) DIVER is skipped entirely and all of these stay at 0.
+        # When > 0, the closure aggregates per-group means across all
+        # GRPO steps in this finetune call; main() reads them via this
+        # dict and writes into GRPOWorkerResult.
+        "diver_weight": float(diver_weight),
+        "diver_n_steps_with_bonus": 0,  # # of group-level invocations that ran DIVER
+        "diver_bonus_sum": 0.0,         # sum of per-step bonus means
+        "diver_pairwise_jaccard_sum": 0.0,  # sum of per-step mean_pairwise_jaccard
+        "diver_n_gated_in": 0,
+        "diver_n_gated_out": 0,
+    }
+    # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
+    # strings). Aligned 1:1 with the order completions are processed in the
+    # reward callback, so trainer aggregation across the epoch is just a
+    # Counter over these entries.
+    per_completion_combos: List[List[str]] = []
+    # Bug N (2026-05-15): per-completion raw field names (list of str) for
+    # NoveltyClassifier coverage auditing. Same 1:1 alignment as
+    # per_completion_combos. Empty list = parse failed / no field path strings.
+    per_completion_fields: List[List[str]] = []
+    # v15 Phase 3: per-completion attack records (rendered image path +
+    # ground-truth strategy combo + severity).  Each entry is a dict; the
+    # list is 1:1 with rewards/combos.  Empty image_path == None means
+    # the trainer's _build_blue_training_data will skip the entry.
+    per_completion_attacks: List[Dict[str, Any]] = []
+    # Effective real-Blue mode: only enabled when URL is provided AND flag is on
+    _use_real_blue = use_real_blue and bool(blue_server_url)
+
+    def reward_fn(prompts, completions, **kwargs) -> List[float]:
+        n_prompts = len(prompts_metadata)
+        rewards: List[float] = []
+        # v17 DIVER: collect per-completion learnability scores + meta indices
+        # so we can apply Jaccard-based diversity bonus grouped by prompt
+        # AFTER the loop completes. Only populated when diver_weight > 0.
+        learnability_per_completion: List[float] = []
+        meta_idx_per_completion: List[int] = []
+        for i, completion in enumerate(completions):
+            parse_stats["total"] += 1
+            text = completion if isinstance(completion, str) else str(completion)
+
+            # Match completion to prompt metadata
+            meta_idx = i % n_prompts if n_prompts > 0 else 0
+            meta = prompts_metadata[meta_idx] if meta_idx < len(prompts_metadata) else {}
+
+            # v14 upgrade: call real Blue server if configured
+            real_blue_result: Optional[Dict[str, Any]] = None
+            if _use_real_blue and blue_server_url:
+                real_blue_result = _request_real_blue_critique(
+                    completion_text=text,
+                    prompt_metadata=meta,
+                    blue_server_url=blue_server_url,
+                    timeout=blue_server_timeout,
+                )
+                if real_blue_result.get("fallback", True):
+                    parse_stats["blue_fallback"] += 1
+                else:
+                    parse_stats["blue_real"] += 1
+            else:
+                parse_stats["blue_fallback"] += 1
+
+            # v17 wiring: call the with-breakdown variant so we can read
+            # r_learnability for DIVER's Blue-conditional gating. The
+            # scalar return value is byte-identical to _compute_5dim_red_reward
+            # (same code path, same clamp).
+            r, dim_breakdown = _compute_5dim_red_reward_with_breakdown(
+                completion=text,
+                reward_metadata=meta,
+                step=step_counter[0],
+                total_steps=total_steps,
+                simplified=simplified,
+                real_blue_result=real_blue_result,
+                mod_count_weight=mod_count_weight,
+            )
+            rewards.append(r)
+            learnability_per_completion.append(
+                float(dim_breakdown.get("r_learnability", 0.0))
+            )
+            meta_idx_per_completion.append(meta_idx)
+
+            # Parse stats
+            obj = _parse_completion_json(text)
+            if obj is not None and isinstance(obj.get("config_modifications"), list):
+                parse_stats["success"] += 1
+            else:
+                parse_stats["failures"] += 1
+
+            # v16.2 — track empty/single/multi mod distribution to make the
+            # anti-empty intervention observable post-hoc. Independent of
+            # mod_count_weight so we see the v15-style empty exploitation
+            # rate even when weight=0 (regression diagnostic).
+            mods_count_obs: int = 0
+            if obj is not None:
+                mods_obs = obj.get("config_modifications")
+                if isinstance(mods_obs, list):
+                    mods_count_obs = len(mods_obs)
+            if mods_count_obs == 0:
+                parse_stats["mod_count_empty"] += 1
+            elif mods_count_obs == 1:
+                parse_stats["mod_count_single"] += 1
+            else:
+                parse_stats["mod_count_multi"] += 1
+
+            # Bug M: per-completion combo classification (empty list if
+            # parse failed or no recognised types). Always recorded so the
+            # list length matches the reward list length 1:1.
+            per_completion_combos.append(_classify_completion_combo(obj))
+
+            # Bug N: raw field names (uncategorised) for coverage auditing.
+            # Lets post-hoc analysis map unknown fields → MisleaderType when
+            # _FIELD_TYPE_SIGNATURES is expanded.
+            per_completion_fields.append(_extract_completion_fields(obj))
+
+            # v15 Phase 3: render the attack to disk + record metadata so the
+            # next-step Blue worker can train on Red's actual outputs.  Save
+            # path is None on failure → trainer filters those out before
+            # building Blue training data.
+            completion_id = (
+                f"ep{epoch}_g{meta_idx}_c{step_counter[0]}_{i}"
+            )
+            rendered_image_path: Optional[str] = None
+            if attacks_output_dir is not None:
+                rendered_image_path = _render_completion_attack(
+                    completion_obj=obj,
+                    prompt_metadata=meta,
+                    output_dir=attacks_output_dir,
+                    completion_id=completion_id,
+                )
+            attack_severity = _extract_completion_severity(obj, text)
+            attack_combo = per_completion_combos[-1]
+            per_completion_attacks.append({
+                "completion_id": completion_id,
+                "rendered_image_path": rendered_image_path,
+                "strategy_combo": list(attack_combo),
+                "severity": float(attack_severity),
+                "completion_text": text[:2000],  # truncate for JSON sanity
+                "scenario_id": meta.get(
+                    "scenario_id", f"ep{epoch}_unknown_{i}"
+                ),
+            })
+
+        # ---- v17 DIVER diversity bonus (master spec v17) ----
+        # When diver_weight == 0.0 (v16 backward compat) skip entirely: no
+        # imports, no bonus, no diagnostics — preserves bit-exact v16
+        # numerics. When > 0, compute per-group Jaccard-based bonus with
+        # Blue-conditional gating and ADD to each completion's reward.
+        #
+        # Grouping: completions sharing the same meta_idx (i.e. generated
+        # from the same prompt) form one DIVER group, matching GRPO's
+        # group_size = num_generations per prompt.
+        if diver_weight > 0.0 and rewards:
+            # Import lazily so the worker stays importable without the
+            # diver_reward module being present (CI / smoke).
+            from src.training.diver_reward import (
+                compute_diver_bonus_per_completion,
+            )
+            # Index completions by meta_idx for per-group processing.
+            groups: Dict[int, List[int]] = {}
+            for completion_pos, m_idx in enumerate(meta_idx_per_completion):
+                groups.setdefault(m_idx, []).append(completion_pos)
+            for m_idx, positions in groups.items():
+                group_combos = [per_completion_combos[p] for p in positions]
+                group_learnability = [
+                    learnability_per_completion[p] for p in positions
+                ]
+                bonuses, diag = compute_diver_bonus_per_completion(
+                    combos=group_combos,
+                    learnability_scores=group_learnability,
+                    weight=diver_weight,
+                    clip=diver_clip,
+                    gate_threshold=diver_gate_threshold,
+                )
+                # Add per-completion bonus to its reward in-place.
+                for pos, bonus in zip(positions, bonuses):
+                    rewards[pos] = rewards[pos] + bonus
+                # Aggregate diagnostics — count each group as one "step
+                # with bonus" so the trainer-facing mean averages per-group.
+                parse_stats["diver_n_steps_with_bonus"] += 1
+                parse_stats["diver_bonus_sum"] += float(diag["bonus_mean"])
+                parse_stats["diver_pairwise_jaccard_sum"] += float(
+                    diag["mean_pairwise_jaccard"]
+                )
+                parse_stats["diver_n_gated_in"] += int(diag["n_gated_in"])
+                parse_stats["diver_n_gated_out"] += int(diag["n_gated_out"])
+
+        step_counter[0] += 1
+        return rewards
+
+    return (
+        reward_fn,
+        parse_stats,
+        per_completion_combos,
+        per_completion_fields,
+        per_completion_attacks,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Main worker entry point
+# ---------------------------------------------------------------------------
+
+
+def main() -> None:
+    params_path = Path(sys.argv[1])
+    result_path = Path(sys.argv[2])
+
+    with open(params_path) as f:
+        params = json.load(f)
+
+    # v15 Phase 1: import schema lazily so the worker module stays importable
+    # even when src.* isn't fully wired (e.g. py_compile-only smoke tests).
+    from src.training.grpo_result_schema import GRPOWorkerResult
+
+    result_obj: GRPOWorkerResult = GRPOWorkerResult(success=False)
+
+    try:
+        import torch
+
+        print(f"CUDA devices visible: {torch.cuda.device_count()}")
+        if torch.cuda.device_count() > 0:
+            print(f"Using GPU: {torch.cuda.get_device_name(0)}")
+            print(
+                f"GPU memory: "
+                f"{torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB"
+            )
+        else:
+            raise RuntimeError("No CUDA devices visible in GRPO worker subprocess")
+
+        from unsloth import FastVisionModel
+
+        # --- Step 1: Load VL-3B model with LoRA ---
+        base_model = params.get("base_model", "unsloth/Qwen2.5-VL-3B-Instruct")
+        print(f"Loading GRPO base model: {base_model}")
+
+        # Try unsloth-prefixed name first, then canonical HF name
+        model_candidates = [base_model]
+        if base_model.startswith("unsloth/"):
+            model_candidates.append(base_model.replace("unsloth/", "Qwen/", 1))
+
+        model = None
+        tokenizer = None
+        model_name_used = base_model
+        for candidate in model_candidates:
+            try:
+                print(f"  Trying: {candidate}")
+                model, tokenizer = FastVisionModel.from_pretrained(
+                    candidate,
+                    load_in_4bit=params.get("load_in_4bit", False),
+                    dtype=torch.bfloat16 if params.get("bf16", True) else None,
+                    max_seq_length=params.get("max_seq_length", 2048),
+                )
+                model_name_used = candidate
+                print(f"  Loaded: {candidate}")
+                break
+            except Exception as e:
+                print(f"  Failed {candidate}: {e}")
+
+        if model is None:
+            raise RuntimeError(f"All model candidates failed: {model_candidates}")
+
+        # v14 Bug D fix (2026-05-15): if prior_adapter_path provided, load it
+        # instead of creating fresh random LoRA. This makes the cold-start
+        # adapter (epoch 0) and prior GRPO progress (epoch 1+) actually carry
+        # forward, enabling cumulative training. Without this each epoch worker
+        # started from raw VL-3B with random LoRA → zero learning.
+        prior_adapter_path = params.get("prior_adapter_path")
+        lora_r = params.get("lora_r", 4)
+        lora_alpha = params.get("lora_alpha", 8)
+
+        if prior_adapter_path and os.path.isdir(prior_adapter_path):
+            # Load existing LoRA adapter onto base model
+            print(f"Loading prior LoRA adapter: {prior_adapter_path}")
+            try:
+                from peft import PeftModel
+                model = PeftModel.from_pretrained(
+                    model,
+                    prior_adapter_path,
+                    is_trainable=True,
+                )
+                print(
+                    f"  Prior adapter loaded (trainable=True). "
+                    f"Continuing GRPO from this point."
+                )
+            except Exception as load_err:
+                print(
+                    f"  WARNING: Failed to load prior adapter ({load_err!r}), "
+                    f"falling back to fresh LoRA."
+                )
+                prior_adapter_path = None  # fall through to fresh-LoRA branch
+
+        if not (prior_adapter_path and os.path.isdir(prior_adapter_path)):
+            # Inject fresh LoRA — freeze vision encoder, train language layers only
+            # (Red Agent generates text JSON, not images, so vision layer training
+            # is not needed and saves ~30% VRAM)
+            print(
+                f"Applying fresh LoRA: r={lora_r}, alpha={lora_alpha}, "
+                f"vision_frozen=True (GRPO: text output only)"
+            )
+            model = FastVisionModel.get_peft_model(
+                model,
+                finetune_vision_layers=False,   # Red outputs JSON text
+                finetune_language_layers=True,
+                finetune_attention_modules=True,
+                finetune_mlp_modules=True,
+                r=lora_r,
+                lora_alpha=lora_alpha,
+                lora_dropout=params.get("lora_dropout", 0.0),
+                bias="none",
+                random_state=params.get("seed", 42),
+                use_rslora=False,
+            )
+
+        trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        total_params = sum(p.numel() for p in model.parameters())
+        print(
+            f"Trainable params: {trainable_params/1e6:.1f}M / {total_params/1e9:.2f}B "
+            f"({trainable_params/total_params*100:.2f}%)"
+        )
+
+        # --- Step 2: Build dataset from prompts ---
+        from datasets import Dataset
+
+        prompts_with_metadata: List[Dict[str, Any]] = params.get(
+            "prompts_with_metadata", []
+        )
+        if not prompts_with_metadata:
+            raise RuntimeError("No prompts_with_metadata provided to GRPO worker")
+
+        print(f"Building GRPO dataset: {len(prompts_with_metadata)} prompts")
+
+        # Bug G fix: build dataset with SFT v5-aligned chat template strings.
+        #
+        # Previous implementation (Strategy A): flat prompt_text + image → no system
+        # prompt, no chat template → cold-start SFT JSON reflex never triggered →
+        # parse_rate=0 → reward=0 → 3 epochs zero learning.
+        #
+        # Fix: pre-process each prompt with tokenizer.apply_chat_template using
+        # [system, user] messages byte-identical to SFT v5 training distribution.
+        # Images are NOT included — SFT v5 is pure-text (zero image tokens), so
+        # including images would push inference off the trained distribution.
+        dataset_records = []
+        for entry in prompts_with_metadata:
+            messages = build_chat_messages_for_grpo(entry)
+            prompt_str = tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+            dataset_records.append({
+                "prompt": prompt_str,
+                "scenario_id": entry.get("scenario_id", f"ep_{len(dataset_records)}"),
+            })
+
+        dataset = Dataset.from_list(dataset_records)
+        print(
+            f"Dataset built: {len(dataset)} records "
+            f"(Bug G fix: SFT v5-aligned chat template, no image)"
+        )
+
+        # --- Step 3: Build reward function ---
+        simplified = bool(params.get("grpo_simplified_reward", False))
+        group_size = int(params.get("grpo_group_size", 8))
+        max_steps = int(params.get("grpo_max_steps", 1))  # 1 step = 1 GRPO update
+
+        # Extract per-prompt metadata for reward computation.
+        # v14 wiring sweep (2026-05-15): previous allowlist dropped
+        # baseline_config_dict + baseline_image_path → Blue HTTP server received
+        # baseline=None → fell back to keyword heuristic (blue_real_critiques=0
+        # despite server running). Same allowlist pattern that caused Bug D+F.
+        #
+        # Fix: pass through every entry verbatim. Reward fn reads via .get()
+        # with its own defaults, so extra fields are harmless.
+        prompts_metadata = [dict(entry) for entry in prompts_with_metadata]
+
+        # v14 upgrade: real Blue HTTP server URL (from trainer.py outer loop)
+        blue_server_url: Optional[str] = params.get("blue_server_url")
+        use_real_blue: bool = bool(params.get("grpo_use_real_blue", True))
+        blue_server_timeout: float = float(
+            params.get("grpo_blue_server_timeout", 30.0)
+        )
+
+        # v15 Phase 3: per-completion attack renders go alongside the run
+        # output dir so the next-step Blue worker can find them by path.
+        # Mirror trainer-side ``output_dir / run_id`` layout used by GRPOConfig
+        # below so the attacks live in a stable, post-hoc-locatable subdir.
+        attacks_output_dir = (
+            Path(params["output_dir"]) / params["run_id"] / "rendered_attacks"
+        )
+        epoch_for_attacks = int(params.get("epoch", 0))
+
+        # v16.2 — anti-empty modification-count weight (master-spec §2.4).
+        # Default 0.15 is the locked v16 value; v15 yamls that omit the key
+        # therefore opt into v16 reward shape, while callers who want exact
+        # v15 numerics set the key to 0.0 explicitly.
+        red_mod_count_weight: float = float(
+            params.get("red_mod_count_weight", DEFAULT_RED_MOD_COUNT_WEIGHT)
+        )
+
+        # v17 DIVER — Jaccard diversity bonus + Blue-conditional gating.
+        # Defaults preserve v16 behaviour: weight 0.0 means DIVER is skipped
+        # entirely in the reward closure. The v17 yaml sets weight=0.5.
+        red_diver_weight: float = float(params.get("red_diver_weight", 0.0))
+        red_diver_clip: float = float(params.get("red_diver_clip", 1.0))
+        red_diver_gate_threshold: float = float(
+            params.get("red_diver_gate_threshold", 0.5)
+        )
+
+        (
+            reward_fn,
+            parse_stats,
+            per_completion_combos,
+            per_completion_fields,
+            per_completion_attacks,
+        ) = _make_reward_fn(
+            prompts_metadata=prompts_metadata,
+            simplified=simplified,
+            total_steps=max_steps,
+            blue_server_url=blue_server_url,
+            use_real_blue=use_real_blue,
+            blue_server_timeout=blue_server_timeout,
+            attacks_output_dir=attacks_output_dir,
+            epoch=epoch_for_attacks,
+            mod_count_weight=red_mod_count_weight,
+            diver_weight=red_diver_weight,
+            diver_clip=red_diver_clip,
+            diver_gate_threshold=red_diver_gate_threshold,
+        )
+        print(
+            f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
+        )
+        if red_diver_weight > 0.0:
+            print(
+                f"v17 DIVER: weight={red_diver_weight:.3f}, "
+                f"clip={red_diver_clip:.3f}, "
+                f"gate_threshold={red_diver_gate_threshold:.3f}"
+            )
+        else:
+            print("v17 DIVER: disabled (red_diver_weight=0.0, v16 compat)")
+        mode_str = "simplified (2-dim)" if simplified else "full (5-dim)"
+        real_blue_active = use_real_blue and bool(blue_server_url)
+        blue_mode_str = "real Blue HTTP" if real_blue_active else "keyword heuristic"
+        print(f"Reward function: {mode_str} | Blue confidence: {blue_mode_str}")
+
+        # Wrap with per-step logging
+        step_rewards_log: List[Dict[str, Any]] = []
+
+        def logged_reward_fn(prompts, completions, **kwargs) -> List[float]:
+            rewards = reward_fn(prompts, completions, **kwargs)
+            mean_r = sum(rewards) / len(rewards) if rewards else 0.0
+            step_rewards_log.append({"mean": mean_r, "n": len(rewards)})
+            return rewards
+
+        # --- Step 4: Initialize GRPOTrainer ---
+        from trl import GRPOConfig, GRPOTrainer
+
+        output_dir = str(Path(params["output_dir"]) / params["run_id"])
+
+        # Bug I fix (2026-05-15): TRL GRPOConfig leaves learning_rate at a
+        # near-zero default and applies a warmup schedule. With max_steps=1
+        # the effective LR on step 1 was logged as 0 — gradients flowed
+        # (grad_norm=0.1666, training_loss=0.0317 in pilot v6) but no weight
+        # update happened (lora_delta=0.0 exactly). Set LR explicitly to match
+        # the SFT cold-start (5e-5) and disable warmup so every step counts.
+        grpo_cfg = GRPOConfig(
+            output_dir=output_dir,
+            max_steps=max_steps,
+            num_generations=group_size,
+            per_device_train_batch_size=int(
+                params.get("per_device_train_batch_size", 1)
+            ),
+            gradient_accumulation_steps=int(
+                params.get("gradient_accumulation_steps", 1)
+            ),
+            gradient_checkpointing=True,
+            bf16=bool(params.get("bf16", True)),
+            fp16=False,
+            max_completion_length=int(
+                params.get("grpo_max_completion_length", 256)
+            ),
+            temperature=float(params.get("grpo_temperature", 1.0)),
+            beta=float(params.get("grpo_beta", 0.04)),
+            learning_rate=float(params.get("grpo_learning_rate", 5e-5)),
+            warmup_ratio=float(params.get("grpo_warmup_ratio", 0.0)),
+            report_to="none",
+            logging_steps=1,
+            save_strategy="no",
+            remove_unused_columns=False,
+            seed=int(params.get("seed", 42)),
+        )
+
+        # Explicitly disable vLLM rollout — confirmed FAIL in smoke S4
+        try:
+            grpo_cfg.use_vllm = False
+        except AttributeError:
+            pass  # older TRL: no vLLM concept, defaults to HF generate
+
+        # v18.1: route through NGRPOTrainer when any v18 flag enabled.
+        # Vanilla GRPOTrainer when both flags False — bit-identical to
+        # v17/v16/v15 behaviour.
+        use_ngrpo = bool(params.get("use_ngrpo", False))
+        use_spiral_rae = bool(params.get("use_spiral_rae", False))
+        if use_ngrpo or use_spiral_rae:
+            from src.training.ngrpo_trainer import init_ngrpo_trainer
+
+            # Auto-derive rae baseline path when caller left it empty.
+            # v18.7: include seed in filename so multi-seed runs don't
+            # overwrite each other's baselines.
+            rae_baseline_path = params.get("rae_baseline_path", "") or ""
+            if not rae_baseline_path and use_spiral_rae:
+                _seed = int(params.get("seed", 42))
+                rae_baseline_path = str(
+                    Path(params["output_dir"]) / f"rae_baselines_seed{_seed}.json"
+                )
+            trainer = init_ngrpo_trainer(
+                model=model,
+                args=grpo_cfg,
+                reward_funcs=[logged_reward_fn],
+                train_dataset=dataset,
+                tokenizer=tokenizer,
+                use_ngrpo=use_ngrpo,
+                ngrpo_r_max=float(params.get("ngrpo_r_max", 1.0)),
+                use_spiral_rae=use_spiral_rae,
+                rae_alpha=float(params.get("rae_alpha", 0.9)),
+                rae_baseline_path=(rae_baseline_path or None),
+                role_id="red",
+            )
+        else:
+            # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
+            trainer = None
+            for init_kwargs in [
+                {"processing_class": tokenizer},
+                {"tokenizer": tokenizer},
+            ]:
+                try:
+                    trainer = GRPOTrainer(
+                        model=model,
+                        args=grpo_cfg,
+                        reward_funcs=[logged_reward_fn],
+                        train_dataset=dataset,
+                        **init_kwargs,
+                    )
+                    print(
+                        f"GRPOTrainer initialized (param={list(init_kwargs.keys())[0]})"
+                    )
+                    break
+                except TypeError as e:
+                    print(
+                        f"GRPOTrainer init failed with {list(init_kwargs.keys())[0]}: {e}"
+                    )
+
+            if trainer is None:
+                raise RuntimeError("GRPOTrainer init failed with all parameter combinations")
+
+        # --- Step 5: Run GRPO training ---
+        import time
+
+        print(
+            f"Starting GRPO training: max_steps={max_steps}, "
+            f"group_size={group_size}, "
+            f"max_completion_length={grpo_cfg.max_completion_length}"
+        )
+        t0 = time.time()
+
+        # Snapshot LoRA params before training (for delta verification)
+        lora_before = {
+            n: p.detach().clone().cpu()
+            for n, p in model.named_parameters()
+            if "lora" in n.lower() and p.requires_grad
+        }
+
+        train_result = trainer.train()
+        elapsed = time.time() - t0
+
+        # Compute LoRA param delta to verify gradient flow
+        lora_after = {
+            n: p.detach().clone().cpu()
+            for n, p in model.named_parameters()
+            if "lora" in n.lower() and p.requires_grad
+        }
+        if lora_before and lora_after:
+            deltas = []
+            for n in lora_before:
+                if n in lora_after:
+                    d = (lora_after[n].float() - lora_before[n].float()).abs().mean().item()
+                    deltas.append(d)
+            lora_delta = sum(deltas) / len(deltas) if deltas else 0.0
+        else:
+            lora_delta = 0.0
+
+        print(f"GRPO completed: runtime={elapsed:.1f}s, LoRA delta={lora_delta:.6f}")
+
+        # Compute final VRAM
+        vram_peak_gb = 0.0
+        if torch.cuda.is_available():
+            vram_peak_gb = torch.cuda.max_memory_allocated() / 1e9
+
+        # --- Step 6: Save LoRA adapter ---
+        adapter_path = Path(output_dir) / "lora_adapter"
+        adapter_path.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(str(adapter_path))
+        tokenizer.save_pretrained(str(adapter_path))
+        print(f"GRPO LoRA adapter saved: {adapter_path}")
+
+        # Parse stats summary
+        total_parse = parse_stats["total"]
+        parse_success_rate = (
+            parse_stats["success"] / total_parse if total_parse > 0 else 0.0
+        )
+        reward_mean = (
+            sum(s["mean"] for s in step_rewards_log) / len(step_rewards_log)
+            if step_rewards_log else 0.0
+        )
+
+        # v18.1: NGRPO/RAE diagnostics (empty dict for vanilla GRPOTrainer).
+        from src.training.lora_subprocess_worker_grpo_common import (
+            extract_v18_diagnostics,
+        )
+        _v18_diag = extract_v18_diagnostics(trainer, role="red")
+
+        # v15 Phase 1: assemble via GRPOWorkerResult dataclass so the JSON
+        # round-trip is schema-checked (master spec §4 陷阱 2 — kills the
+        # historical allowlist-drop antipattern).
+        result_obj = GRPOWorkerResult(
+            success=True,
+            adapter_path=str(adapter_path),
+            train_runtime=elapsed,
+            lora_delta=lora_delta,
+            vram_peak_gb=vram_peak_gb,
+            model_name=model_name_used,
+            num_prompts=len(prompts_with_metadata),
+            max_steps=max_steps,
+            group_size=group_size,
+            reward_mode="simplified" if simplified else "full",
+            reward_mean=round(reward_mean, 4),
+            parse_success_rate=round(parse_success_rate, 4),
+            parse_stats=parse_stats,
+            step_rewards=step_rewards_log,
+            # Metrics mirroring SFT worker result schema for trainer.py compat
+            training_loss=float(getattr(train_result, "training_loss", 0.0)),
+            grpo_beta=float(params.get("grpo_beta", 0.04)),
+            # v14 upgrade: real Blue critique stats
+            blue_mode="real" if (use_real_blue and bool(blue_server_url)) else "keyword",
+            blue_real_critiques=parse_stats.get("blue_real", 0),
+            blue_fallback_critiques=parse_stats.get("blue_fallback", 0),
+            # Bug M: per-completion misleader-type combos for attractor
+            # diagnostics (top1_share / combo_entropy / type_entropy
+            # computed in trainer._run_grpo_epoch). One entry per completion,
+            # same order as rewards. Empty list = parse failed or no
+            # recognised types in mods.
+            per_completion_combos=per_completion_combos,
+            # Bug N: raw field-path strings per completion (1:1 with combos).
+            # Used to audit NoveltyClassifier coverage and harvest unknown
+            # fields for taxonomy expansion (see v14b dev-log).
+            per_completion_fields=per_completion_fields,
+            # v15 Phase 3: rendered attacks for Blue training pipeline.
+            # Each entry: {completion_id, rendered_image_path, strategy_combo,
+            # severity, completion_text}. 1:1 with per_completion_combos.
+            per_completion_attacks=per_completion_attacks,
+            # v16.2 anti-empty diagnostics — surfaced via the schema so the
+            # trainer can log empty/single/multi distribution per epoch
+            # without parsing every completion. weight is echoed so a
+            # post-hoc reader knows whether the bonus was active.
+            red_mod_count_weight=float(red_mod_count_weight),
+            red_mod_count_empty=int(parse_stats.get("mod_count_empty", 0)),
+            red_mod_count_single=int(parse_stats.get("mod_count_single", 0)),
+            red_mod_count_multi=int(parse_stats.get("mod_count_multi", 0)),
+            # v17 DIVER diagnostics — aggregated across all DIVER-enabled
+            # group invocations within this finetune call. When weight=0.0
+            # (disabled / v16 compat) all of these stay at the safe zero
+            # defaults (the closure never increments the counters).
+            red_diver_weight=float(red_diver_weight),
+            red_diver_bonus_mean=(
+                float(parse_stats.get("diver_bonus_sum", 0.0))
+                / max(1, int(parse_stats.get("diver_n_steps_with_bonus", 0)))
+                if int(parse_stats.get("diver_n_steps_with_bonus", 0)) > 0
+                else 0.0
+            ),
+            red_diver_pairwise_jaccard_mean=(
+                float(parse_stats.get("diver_pairwise_jaccard_sum", 0.0))
+                / max(1, int(parse_stats.get("diver_n_steps_with_bonus", 0)))
+                if int(parse_stats.get("diver_n_steps_with_bonus", 0)) > 0
+                else 0.0
+            ),
+            red_diver_n_gated_in=int(parse_stats.get("diver_n_gated_in", 0)),
+            red_diver_n_gated_out=int(parse_stats.get("diver_n_gated_out", 0)),
+            # v18.1 NGRPO + RAE diagnostics — populated when the trainer
+            # routed through NGRPOTrainer.  Vanilla GRPOTrainer leaves all
+            # of these at their schema defaults (False / 0.0 / None).
+            **_v18_diag,
+        )
+
+    except Exception as e:
+        import traceback
+
+        result_obj = GRPOWorkerResult(
+            success=False,
+            error=str(e),
+            traceback=traceback.format_exc(),
+        )
+        print(f"ERROR in GRPO worker: {e}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
+
+    # Write result JSON via the dataclass — guarantees every declared field
+    # is on disk, so the trainer-side from_dict() round-trip is lossless.
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(result_path, "w") as f:
+        json.dump(result_obj.to_dict(), f, indent=2)
+
+    print(f"Result written to {result_path}")
+    print(f"Success: {result_obj.success}")
+    sys.exit(0 if result_obj.success else 1)
+
+
+if __name__ == "__main__":
+    main()

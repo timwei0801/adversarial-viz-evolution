@@ -1,0 +1,232 @@
+# Experiment 4: Dual Agent LoRA Fine-tuning (Red + Blue co-evolution)
+# 目標: 驗證雙 Agent LoRA 微調的對抗共進化效果
+# Issue #49: Red Agent LoRA 微調學習機制（含 6 個文獻設計）
+# 對比: exp3（僅 Blue LoRA）vs exp4（雙 Agent LoRA）
+#
+# 設計 1: Learnability Reward（三維度 reward）
+# 設計 2: Quality Filtering（三道品質門檻）
+# 設計 3: Attack Reference Pool（half reference）
+# 設計 4: Hidden CoT（私下推理對手弱點）
+# 設計 5: 動態 Reward 排程（三階段權重切換）
+# 設計 6: 穩定性控制（保守參數 + 退化檢測）
+
+experiment:
+  name: "exp4_dual_lora_finetune"
+  description: "Dual agent LoRA co-evolution with 6 literature-based designs"
+  version: "2.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+# Training settings
+training:
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  # Checkpointing
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  # Early stopping (Issue #49: raised from 25 to give more time)
+  patience: 30
+  min_delta: 0.001
+
+  # Blue Agent LoRA fine-tuning (Issue #46)
+  enable_lora_finetune: true
+
+  # Red Agent LoRA fine-tuning (Issue #49)
+  enable_red_lora_finetune: true
+
+  # Issue #49 Phase 1: Red Agent cold-start SFT data
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft.jsonl"
+
+# Blue Agent LoRA configuration (Design 6: conservative params)
+blue_lora:
+  backend: "vllm"          # "vllm" skips merge/GGUF/Ollama; "ollama" for legacy
+  base_model: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
+  lora_r: 8               # Design 6: reduced from 16
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001    # Design 6: reduced from 2e-4
+  num_train_epochs: 2      # Design 6: reduced from 3
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  gguf_quantization: "q4_k_m"  # Ignored when backend="vllm"
+  ollama_model_name: "blue-agent-evolved"
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+# Red Agent LoRA configuration (ultra-conservative to prevent JSON format forgetting)
+red_lora:
+  backend: "vllm"          # "vllm" skips merge/GGUF/Ollama; "ollama" for legacy
+  base_model: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
+  lora_r: 4               # 8→4: minimize interference with base model's JSON capability
+  lora_alpha: 8            # Keep alpha = 2*r
+  lora_dropout: 0.0
+  learning_rate: 0.00005   # 1e-4→5e-5: gentler updates
+  num_train_epochs: 1      # 2→1: single pass to minimize catastrophic forgetting
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  gguf_quantization: "q4_k_m"  # Ignored when backend="vllm"
+  ollama_model_name: "red-agent-evolved"
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 50   # Design 2: uses VALID count, not SUCCESS
+
+# Design 6: Staggered LoRA scheduling for stability
+# Blue triggers at epoch 9, 19, 29... Red at epoch 14, 24, 34...
+# (offset=5 ensures 5-epoch gap, avoiding dual SFT in same epoch)
+red_lora_finetune_offset: 5
+
+# Blue Agent episode collector
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+# Red Agent episode collector (Design 2: Quality Filtering)
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50   # Uses VALID count (not SUCCESS) to break chicken-and-egg
+  max_per_category: 500
+
+# Design 3: Attack Reference Pool
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5      # Half reference mode
+
+# Curriculum settings (Issue #49 Phase 1: dynamic advancement)
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  # Dynamic advancement: use Red win rate instead of fixed Blue acc thresholds
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.15
+  dynamic_advance_require_trend: true
+  advance_patience: 3               # 5→3: faster advancement in dynamic mode
+  regress_patience: 2
+  min_epochs_per_level: 5
+  # Kept as fallback (use_dynamic_advancement=false)
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+# Reward settings
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# LLM backend: "vllm" (recommended) or "ollama" (legacy)
+llm_backend: "vllm"
+
+# Agent settings
+agents:
+  red_agent:
+    strategy_mode: "freeform"       # Freeform for LoRA co-evolution
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
+    vision_model: "Qwen/Qwen2.5-14B-Instruct"  # vLLM uses same model for vision
+    detection_threshold: 0.5
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-14B-Instruct"
+    max_iterations: 3
+
+# vLLM settings (used when llm_backend="vllm")
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-14B-Instruct"
+  timeout: 120
+
+# Ollama settings (used when llm_backend="ollama", legacy)
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging settings
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp4_dual_lora_finetune"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp4_dual_lora_finetune"
+  checkpoint_dir: "checkpoints/exp4_dual_lora_finetune"
+  log_dir: "logs/exp4_dual_lora_finetune"
+
+# Metrics to track (Issue #49 wandb 指標清單)
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    # Blue metrics
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    # Red metrics
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    # Reward metrics (Design 1+5)
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - reward_weight_validity
+    - reward_weight_learnability
+    - reward_weight_diversity
+    # Quality Filtering (Design 2)
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    # Reference Pool (Design 3)
+    - attack_pool_size
+    - ref_used_ratio
+    # LoRA metrics
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    # Stability (Design 6)
+    - finetune_rolled_back
+    - pre_finetune_acc

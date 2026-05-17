@@ -1,0 +1,174 @@
+{
+  "source_file": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/grpo_result.json",
+  "epoch": 20,
+  "schema_version": "v15.0",
+  "reward_mean": 0.5415,
+  "reward_std": 0.0,
+  "parse_success_rate": 1.0,
+  "lora_delta": 3.4892970049817264e-05,
+  "vram_peak_gb": 13.873225728,
+  "mod_count_breakdown": {
+    "empty": 0,
+    "single": 0,
+    "multi": 8
+  },
+  "mod_count_weight": 0.15,
+  "per_completion_combos": [
+    [
+      "context_omission",
+      "framing_bias"
+    ],
+    [
+      "chart_type_mismatch",
+      "context_omission",
+      "framing_bias"
+    ],
+    [
+      "cherry_picking",
+      "outlier_hiding"
+    ],
+    [],
+    [],
+    [
+      "context_omission",
+      "framing_bias"
+    ],
+    [
+      "context_omission",
+      "framing_bias"
+    ],
+    []
+  ],
+  "per_completion_attacks": [
+    {
+      "completion_id": "ep20_g0_c0_0",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g0_c0_0.png",
+      "strategy_combo": [
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 0.7,
+      "scenario_id": "ep20_p0_bar"
+    },
+    {
+      "completion_id": "ep20_g1_c0_1",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g1_c0_1.png",
+      "strategy_combo": [
+        "chart_type_mismatch",
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 1.0,
+      "scenario_id": "ep20_p1_bar"
+    },
+    {
+      "completion_id": "ep20_g2_c0_2",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g2_c0_2.png",
+      "strategy_combo": [
+        "cherry_picking",
+        "outlier_hiding"
+      ],
+      "severity": 0.8,
+      "scenario_id": "ep20_p2_histogram"
+    },
+    {
+      "completion_id": "ep20_g3_c0_3",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g3_c0_3.png",
+      "strategy_combo": [],
+      "severity": 0.8,
+      "scenario_id": "ep20_p3_bar"
+    },
+    {
+      "completion_id": "ep20_g4_c0_4",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g4_c0_4.png",
+      "strategy_combo": [],
+      "severity": 0.65,
+      "scenario_id": "ep20_p4_line"
+    },
+    {
+      "completion_id": "ep20_g0_c0_5",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g0_c0_5.png",
+      "strategy_combo": [
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 1.0,
+      "scenario_id": "ep20_p0_bar"
+    },
+    {
+      "completion_id": "ep20_g1_c0_6",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g1_c0_6.png",
+      "strategy_combo": [
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 0.7,
+      "scenario_id": "ep20_p1_bar"
+    },
+    {
+      "completion_id": "ep20_g2_c0_7",
+      "rendered_image_path": "outputs/exp16_dual_grpo_asymmetric/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g2_c0_7.png",
+      "strategy_combo": [],
+      "severity": 0.65,
+      "scenario_id": "ep20_p2_histogram"
+    }
+  ],
+  "per_completion_combo_summary": [
+    {
+      "index": 0,
+      "n_mods": 2,
+      "combo": [
+        "context_omission",
+        "framing_bias"
+      ]
+    },
+    {
+      "index": 1,
+      "n_mods": 3,
+      "combo": [
+        "chart_type_mismatch",
+        "context_omission",
+        "framing_bias"
+      ]
+    },
+    {
+      "index": 2,
+      "n_mods": 2,
+      "combo": [
+        "cherry_picking",
+        "outlier_hiding"
+      ]
+    },
+    {
+      "index": 3,
+      "n_mods": 0,
+      "combo": []
+    },
+    {
+      "index": 4,
+      "n_mods": 0,
+      "combo": []
+    },
+    {
+      "index": 5,
+      "n_mods": 2,
+      "combo": [
+        "context_omission",
+        "framing_bias"
+      ]
+    },
+    {
+      "index": 6,
+      "n_mods": 2,
+      "combo": [
+        "context_omission",
+        "framing_bias"
+      ]
+    },
+    {
+      "index": 7,
+      "n_mods": 0,
+      "combo": []
+    }
+  ]
+}

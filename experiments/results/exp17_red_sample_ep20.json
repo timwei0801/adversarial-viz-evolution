@@ -1,0 +1,111 @@
+{
+  "source_file": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/grpo_result.json",
+  "epoch": 20,
+  "reward_mean": 0.5102,
+  "reward_std": 0.0,
+  "parse_success_rate": 0.875,
+  "lora_delta": 3.495036662962807e-05,
+  "vram_peak_gb": 13.889997312,
+  "mod_count_breakdown": {
+    "empty": 1,
+    "single": 0,
+    "multi": 7
+  },
+  "diver_diagnostics": {
+    "weight": 0.5,
+    "bonus_mean": 0.05,
+    "pairwise_jaccard_mean": 0.0,
+    "n_gated_in": 1,
+    "n_gated_out": 7
+  },
+  "per_completion_combos": [
+    [],
+    [
+      "chart_type_mismatch"
+    ],
+    [
+      "cherry_picking"
+    ],
+    [
+      "context_omission",
+      "framing_bias"
+    ],
+    [],
+    [
+      "cherry_picking",
+      "context_omission",
+      "framing_bias"
+    ],
+    [],
+    []
+  ],
+  "per_completion_attacks": [
+    {
+      "completion_id": "ep20_g0_c0_0",
+      "rendered_image_path": null,
+      "strategy_combo": [],
+      "severity": 0.15,
+      "scenario_id": "ep20_p0_bar"
+    },
+    {
+      "completion_id": "ep20_g1_c0_1",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g1_c0_1.png",
+      "strategy_combo": [
+        "chart_type_mismatch"
+      ],
+      "severity": 0.65,
+      "scenario_id": "ep20_p1_bar"
+    },
+    {
+      "completion_id": "ep20_g2_c0_2",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g2_c0_2.png",
+      "strategy_combo": [
+        "cherry_picking"
+      ],
+      "severity": 1.0,
+      "scenario_id": "ep20_p2_histogram"
+    },
+    {
+      "completion_id": "ep20_g3_c0_3",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g3_c0_3.png",
+      "strategy_combo": [
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 0.95,
+      "scenario_id": "ep20_p3_bar"
+    },
+    {
+      "completion_id": "ep20_g4_c0_4",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g4_c0_4.png",
+      "strategy_combo": [],
+      "severity": 0.65,
+      "scenario_id": "ep20_p4_line"
+    },
+    {
+      "completion_id": "ep20_g0_c0_5",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g0_c0_5.png",
+      "strategy_combo": [
+        "cherry_picking",
+        "context_omission",
+        "framing_bias"
+      ],
+      "severity": 0.95,
+      "scenario_id": "ep20_p0_bar"
+    },
+    {
+      "completion_id": "ep20_g1_c0_6",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g1_c0_6.png",
+      "strategy_combo": [],
+      "severity": 0.55,
+      "scenario_id": "ep20_p1_bar"
+    },
+    {
+      "completion_id": "ep20_g2_c0_7",
+      "rendered_image_path": "outputs/exp17_diver_diversity/red-agent-evolved_lora_checkpoints_seed42/grpo_v22_epoch20/rendered_attacks/ep20_g2_c0_7.png",
+      "strategy_combo": [],
+      "severity": 0.65,
+      "scenario_id": "ep20_p2_histogram"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp10 follow-up — ep23-29 combo identity dump（2026-05-13）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:980px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; }
+  th { background:#f0f3f8; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>exp10 follow-up — ep23-29 combo identity dump</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-13</span>
+  <span><strong>分支</strong>：feature/vl7b-adversarial</span>
+  <span><strong>對象 run</strong>：exp10 30-epoch full（commit 749299c）</span>
+  <span><strong>預期時長</strong>：~10-15 分鐘</span>
+</div>
+
+<h2>為什麼需要這個</h2>
+<p>exp10 30-epoch full 跑完了，verdict = PASS（ep29 top1 0.364 歷史最低、ep23-29 mean 0.432）。但 result JSON 只記 <code>combo_top1_share</code>（最常用 combo 的<strong>比例</strong>），<strong>沒記那個 combo 的成分（identity）</strong>。我們需要知道 ep23-29 的 top-1 combo 是什麼，才能分辨：</p>
+<table>
+<thead><tr><th>情境</th><th>意義</th><th>論文怎麼寫</th></tr></thead>
+<tbody>
+<tr><td><strong>PASS-flavor</strong>：top-1 combo 還是 <code>baseline_manipulation + color_manipulation + truncated_axis</code>（舊 attractor）</td><td>擴 action vocab 只是<em>稀釋</em>了 attractor 的權重，attractor 本身沒變</td><td>「expanding action vocabulary dilutes the attractor's share but does not displace it」</td></tr>
+<tr><td><strong>NEUTRAL-flavor</strong>：top-1 combo 的成分變了，現在含新 action（如 <code>dual_axis_scale_ratio</code> / <code>binning_bin_count</code> / <code>chart_type</code>）</td><td>attractor 的<em>身分</em>變了 — 證明「attractor identity 是 action space 的函數，但塌縮現象本身不是」</td><td>更強的結構性結論：「the attractor shifts identity when the action space expands; mode collapse persists but its target is action-vocabulary-dependent」</td></tr>
+</tbody>
+</table>
+<p>兩種對論文是不同的故事，NEUTRAL-flavor 反而是更有價值的結果。</p>
+
+<hr>
+
+<h2><span class="step">Step 1</span>　拉 code（如果還沒）</h2>
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin && git checkout feature/vl7b-adversarial && git pull origin feature/vl7b-adversarial</code></pre>
+
+<h2><span class="step">Step 2</span>　找 exp10 full 的 episode history</h2>
+<p>Red 的 episode 記錄在哪要看 server 端的實際路徑，可能在：</p>
+<ul>
+<li><code>outputs/exp10_action_vocab_full/</code>（per-epoch sample charts / episode dumps）</li>
+<li><code>checkpoints/exp10_action_vocab_full/</code></li>
+<li>Red episode collector 的 cache / SFT pool 檔（如 <code>data/red_agent_*.jsonl</code> 或 trainer 寫的 episode log）</li>
+<li>training log 本身：<code>logs/exp10_full/seed42_*.log</code>（每個 episode 的 modification 應該有 log line）</li>
+</ul>
+<pre><code>ls -la outputs/exp10_action_vocab_full/ 2>/dev/null
+ls -la checkpoints/exp10_action_vocab_full/ 2>/dev/null
+LOG=$(ls -t logs/exp10_full/seed42_*.log | head -1)
+echo "log file: $LOG"
+# 看 log 裡 episode 的 modification 怎麼記的（找一個樣本）
+grep -m5 -i "modification\|intended_deception\|applied" "$LOG"</code></pre>
+
+<h2><span class="step">Step 3</span>　Dump ep23-29 的 combo 分布</h2>
+<p>「combo」= 一個 episode 用到的 misleader type 的集合（或 freeform 模式下，apply 成功的 modification field 對應的 misleader type 集合）。需要：</p>
+<ol>
+<li>找出 ep23-29（對應的 episode index 範圍 — 每 epoch 60 episodes，所以 ep23 約 episode 1380-1440，ep29 約 1740-1800；確切要看 log 的 epoch 標記）</li>
+<li>對這些 episodes，列出每個的 combo（modification field set → misleader type set）</li>
+<li>統計 combo 出現次數，排序，取 top 5-10</li>
+<li>對 top-1 combo：列出它的成分、出現次數、佔 ep23-29 的比例（應該對得上 JSON 的 combo_top1_share ep23-29 mean ≈ 0.432）、它的 success rate（blue_fooled 的比例）</li>
+</ol>
+<p>如果有現成的 analysis script（之前 exp5 系列做 attractor 分析時可能寫過類似的，找 <code>scripts/</code> 或 <code>experiments/</code> 下有沒有 combo / attractor / misleader 相關的），直接 reuse；沒有就臨時寫一個。關鍵輸出：</p>
+<pre><code># 期望的輸出格式（範例）
+=== ep23-29 combo distribution (top 10) ===
+  combo                                                          | n   | share | success_rate
+  -------------------------------------------------------------- | --- | ----- | ------------
+  baseline_manipulation+color_manipulation+truncated_axis        | 182 | 0.43  | 0.05
+  dual_axis_manipulation+color_manipulation                      | 41  | 0.10  | 0.22
+  ...
+=== top-1 combo identity ===
+  components: [...]
+  is_old_attractor (baseline+color+truncated)? YES / NO
+  contains new action (dual_axis/area/bubble/binning/aggregation/chart_type)? YES / NO
+  ep23-29 share: 0.XX  (should match JSON ~0.432)
+  success rate: 0.XX</code></pre>
+
+<div class="callout">
+<p><strong>同時報這幾個額外的</strong>（如果好取）：</p>
+<ul>
+<li>ep23-29 期間，含<strong>任一</strong>新 action 的 episode 佔比（整體 ~30%，後段 ep23-29 是多少？有沒有掉下來 = LoRA 重新 commit 舊 attractor）</li>
+<li>新 action 的 per-action success rate（dual_axis 用最多 221 次，它騙過 blue 的比例是多少？這對「新 action 有沒有用」很關鍵）</li>
+<li>整段 run 的 top-1 combo（不只 ep23-29）—— 如果整段就是舊 attractor，但後段被稀釋，那是 PASS-flavor 的明確證據</li>
+</ul>
+</p>
+</div>
+
+<h2><span class="step">Step 4</span>　Commit 結果</h2>
+<pre><code># 把 dump 結果寫成一個檔（markdown 或 txt 都行）
+git add docs/analysis/2026-05-13-exp10-combo-dump.md  # 或你放的位置
+git commit -m "analysis: exp10 ep23-29 combo identity dump
+
+top-1 combo (ep23-29): <fill>
+is_old_attractor? <Y/N>  contains_new_action? <Y/N>
+ep23-29 new-action prevalence: <fill>  (overall ~30%)
+dual_axis success rate: <fill>
+Flavor: <PASS-flavor / NEUTRAL-flavor>
+
+Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
+git push origin feature/vl7b-adversarial</code></pre>
+<p class="small">push 後通知 mac 端。mac 端會根據 PASS-flavor / NEUTRAL-flavor 把 v10 結果寫進論文（Finding 17 update + 對應的敘事）。</p>
+
+<hr>
+<p class="small">對象 run：<code>experiments/results/exp10_action_vocab_full_seed42_20260513_115649.json</code>（commit 749299c）。相關：<code>docs/handoff/2026-05-12-exp10-full-server-prompt.html</code>（原 full run prompt）、<code>docs/decisions/2026-05-12-issue-v10-action-vocab-expansion.html</code>（v10 設計）。</p>
+
+</body>
+</html>

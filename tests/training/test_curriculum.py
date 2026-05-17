@@ -100,12 +100,13 @@ class TestCurriculumScheduler:
 
     @pytest.fixture
     def scheduler(self):
-        """Create a basic scheduler."""
+        """Create a basic scheduler (fixed-threshold mode)."""
         config = CurriculumConfig(
             num_levels=5,
             min_epochs_per_level=3,
             advance_patience=2,
             regress_patience=2,
+            use_dynamic_advancement=False,
         )
         return CurriculumScheduler(config)
 
@@ -385,6 +386,7 @@ class TestCurriculumIntegration:
             min_epochs_per_level=2,
             advance_patience=2,
             regress_patience=2,
+            use_dynamic_advancement=False,
         )
         scheduler = CurriculumScheduler(config)
 
@@ -415,6 +417,7 @@ class TestCurriculumIntegration:
             min_epochs_per_level=2,
             advance_patience=2,
             regress_patience=2,
+            use_dynamic_advancement=False,
         )
         scheduler = CurriculumScheduler(config)
 
@@ -442,6 +445,7 @@ class TestCurriculumIntegration:
             num_levels=5,
             min_epochs_per_level=1,
             advance_patience=1,
+            use_dynamic_advancement=False,
         )
         scheduler = CurriculumScheduler(config)
 

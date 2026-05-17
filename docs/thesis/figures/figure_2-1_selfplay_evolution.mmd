@@ -1,0 +1,30 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#4A90D9', 'primaryTextColor': '#fff', 'primaryBorderColor': '#2E6CB8', 'lineColor': '#333', 'secondaryColor': '#F5A623', 'tertiaryColor': '#7ED321'}}}%%
+
+timeline
+    title Figure 2-1  自我對弈訓練範式的演進
+
+    section 第一階段：單一對手自我對弈
+        2017 AlphaZero (Silver et al.)
+            : 棋類遊戲（圍棋、西洋棋、將棋）
+            : 純自我對弈，不依賴人類棋譜
+            : 數小時達到超人類水準
+            : 關鍵創新：MCTS + Self-play
+
+    section 第二階段：多對手 League Training
+        2019 AlphaStar (Vinyals et al.)
+            : 即時策略遊戲 StarCraft II
+            : League Training + PFSP 多對手庫
+            : Main Agent / Exploiter / League Exploiter
+            : 關鍵創新：歷史版本庫 + 優先對手選擇
+
+    section 第三階段：LLM 語言模型對抗
+        2025 Self-RedTeam / AZR / SPIRAL / MAE
+            : 數學推理、程式碼、LLM 安全性
+            : Proposer-Solver / Attacker-Defender
+            : LoRA 微調 + 可驗證環境
+            : 關鍵創新：Hidden CoT / RAE / Quality Filtering
+        2026 本研究
+            : 視覺化誤導偵測（首創）
+            : Red Agent vs Blue Agent
+            : 多模態 VLM + Vision Encoder LoRA
+            : 關鍵創新：多模態融合 + 上下文感知

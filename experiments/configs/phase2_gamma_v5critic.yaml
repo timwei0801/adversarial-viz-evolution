@@ -1,0 +1,29 @@
+# Phase 2 Gamma Track — v5 Blue Critic config
+# Corresponds to ADR: docs/decisions/2026-05-02-phase2-implementation.md (附錄 B)
+
+# --- Phase2Config base fields ---
+blue_checkpoint_path: "outputs/exp6sysopt_v5_vl7b_adversarial/blue-agent-evolved_lora_checkpoints_seed42/finetune_v3_epoch29/lora_adapter"
+blue_adapter_name: "blue-v5"
+test_dataset_path: "src/data/phase2_test_datasets.jsonl"
+max_refinement_iterations: 3
+output_dir: "outputs/phase2/gamma_v5critic"
+smoke_test: false
+
+# --- GammaConfig fields ---
+n_epochs: 30
+best_of_n: 4
+finetune_every_n_epochs: 5
+
+# --- LoRAConfig overrides (γ 使用 VL-7B) ---
+lora:
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-bnb-4bit"
+  use_vision_model: true
+  backend: "vllm"
+  lora_r: 8
+  lora_alpha: 16
+  training_device: "1"
+  min_episodes_for_finetune: 20
+
+# --- Wandb ---
+wandb_project: "adversarial-viz-evolution"
+wandb_run_name: "phase2-gamma-v5critic"

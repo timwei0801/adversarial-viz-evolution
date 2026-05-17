@@ -100,6 +100,10 @@ outputs/reports/*.html
 !outputs/datasets/.gitkeep
 !outputs/reports/.gitkeep
 
+# Phase 2 local smoke-test outputs (server runs are tracked via dedicated commits)
+outputs/phase2/smoke_*/
+outputs/phase2/_diag/
+
 # Large files
 *.nosync/
 *.nosync
@@ -143,6 +147,8 @@ temp/
 docs/development/
 !docs/development/.gitkeep
 
-# Thesis documents (managed separately)
-docs/thesis/
+# Thesis documents — source MD tracked, large binaries ignored
+docs/thesis/*.docx
+docs/thesis/*.pdf
+docs/thesis/figures/*.pdf
 docs/slides/

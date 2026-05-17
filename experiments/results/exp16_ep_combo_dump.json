@@ -1,0 +1,938 @@
+{
+  "experiment": "exp16_dual_grpo_asymmetric",
+  "seed": 42,
+  "n_epochs": 30,
+  "summary": {
+    "verdict_metrics": {
+      "red_true_empty_rate": {
+        "ep0_9": 0.3375,
+        "ep10_19": 0.1,
+        "ep20_29": 0.15,
+        "spec_target_strong": "< 0.20",
+        "v15_baseline": 0.688
+      },
+      "blue_is_misleading_true_rate": {
+        "ep0_9": 0.3875,
+        "ep10_19": 0.4625,
+        "ep20_29": 0.325,
+        "spec_target_strong": "0.40 - 0.60",
+        "v15_baseline": 0.0
+      },
+      "red_unique_non_empty_combos_per_band": {
+        "ep0_9": 5,
+        "ep10_19": 11,
+        "ep20_29": 7
+      },
+      "sft_attractor_color_truncated_occurrences": 0
+    }
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "n_completions": 8,
+      "red_mod_count_empty": 5,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 3,
+      "true_empty_rate": 0.625,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.2322,
+      "red_parse_success_rate": 0.375,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5723,
+      "blue_lora_delta": 4.9387278681167396e-05
+    },
+    {
+      "epoch": 1,
+      "n_completions": 8,
+      "red_mod_count_empty": 6,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 2,
+      "true_empty_rate": 0.75,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.0875,
+      "red_parse_success_rate": 0.25,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.7496,
+      "blue_lora_delta": 4.812208528951641e-05
+    },
+    {
+      "epoch": 2,
+      "n_completions": 8,
+      "red_mod_count_empty": 4,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 4,
+      "true_empty_rate": 0.5,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.2364,
+      "red_parse_success_rate": 0.5,
+      "blue_is_misleading_true": 7,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.875,
+      "blue_reward_mean": 0.5757,
+      "blue_lora_delta": 4.86359477062241e-05
+    },
+    {
+      "epoch": 3,
+      "n_completions": 8,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 2
+        }
+      ],
+      "red_reward_mean": 0.3448,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.9996,
+      "blue_lora_delta": 4.826466677135858e-05
+    },
+    {
+      "epoch": 4,
+      "n_completions": 8,
+      "red_mod_count_empty": 4,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 4,
+      "true_empty_rate": 0.5,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.175,
+      "red_parse_success_rate": 0.5,
+      "blue_is_misleading_true": 4,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.5,
+      "blue_reward_mean": 0.6649,
+      "blue_lora_delta": 4.922729998357232e-05
+    },
+    {
+      "epoch": 5,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.052,
+      "blue_lora_delta": 4.919353546284491e-05
+    },
+    {
+      "epoch": 6,
+      "n_completions": 8,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.2654,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.5206,
+      "blue_lora_delta": 4.902550798750566e-05
+    },
+    {
+      "epoch": 7,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3651,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "blue_lora_delta": 4.8834987773149265e-05
+    },
+    {
+      "epoch": 8,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4122,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5729,
+      "blue_lora_delta": 4.898313410051466e-05
+    },
+    {
+      "epoch": 9,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4531,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "blue_lora_delta": 4.891335496916766e-05
+    },
+    {
+      "epoch": 10,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3094,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 3,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.375,
+      "blue_reward_mean": 0.6527,
+      "blue_lora_delta": 4.8894586769349414e-05
+    },
+    {
+      "epoch": 11,
+      "n_completions": 8,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.2338,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.7029,
+      "blue_lora_delta": 4.916646856840129e-05
+    },
+    {
+      "epoch": 12,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4125,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 1,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.125,
+      "blue_reward_mean": 0.2635,
+      "blue_lora_delta": 4.9173944152438237e-05
+    },
+    {
+      "epoch": 13,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 3
+        },
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "non_linear_scale"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.598,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 3,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.375,
+      "blue_reward_mean": 0.6603,
+      "blue_lora_delta": 4.938646026111906e-05
+    },
+    {
+      "epoch": 14,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 4,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 3
+        },
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.593,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5508,
+      "blue_lora_delta": 4.9057284677269565e-05
+    },
+    {
+      "epoch": 15,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "cherry_picking",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "color_manipulation",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4628,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5748,
+      "blue_lora_delta": 4.914437007745404e-05
+    },
+    {
+      "epoch": 16,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 2
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5514,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.307,
+      "blue_lora_delta": 4.921611384764965e-05
+    },
+    {
+      "epoch": 17,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "non_linear_scale"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.448,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "blue_lora_delta": 4.942812015133824e-05
+    },
+    {
+      "epoch": 18,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4089,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.4547,
+      "blue_lora_delta": 2.4861301638482066e-05
+    },
+    {
+      "epoch": 19,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "color_manipulation",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4772,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.5,
+      "blue_lora_delta": 4.929957042017878e-05
+    },
+    {
+      "epoch": 20,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 3
+        },
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5415,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 4,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.5,
+      "blue_reward_mean": 0.4187,
+      "blue_lora_delta": 4.9508531140346665e-05
+    },
+    {
+      "epoch": 21,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.409,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5535,
+      "blue_lora_delta": 4.92768325595657e-05
+    },
+    {
+      "epoch": 22,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 2
+        },
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4037,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5674,
+      "blue_lora_delta": 4.932660638413826e-05
+    },
+    {
+      "epoch": 23,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3843,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "blue_lora_delta": 4.9205348593174035e-05
+    },
+    {
+      "epoch": 24,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 3
+        },
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4951,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.5256,
+      "blue_lora_delta": 4.935044024973598e-05
+    },
+    {
+      "epoch": 25,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 2
+        },
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4957,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.4423,
+      "blue_lora_delta": 4.925245544716214e-05
+    },
+    {
+      "epoch": 26,
+      "n_completions": 8,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4021,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "blue_lora_delta": 4.9290148451056275e-05
+    },
+    {
+      "epoch": 27,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3089,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.875,
+      "blue_lora_delta": 4.9125444787973666e-05
+    },
+    {
+      "epoch": 28,
+      "n_completions": 8,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 4,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "color_manipulation",
+            "non_linear_scale"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4992,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.7706,
+      "blue_lora_delta": 4.850128912652651e-05
+    },
+    {
+      "epoch": 29,
+      "n_completions": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3648,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "blue_lora_delta": 4.9365700806958376e-05
+    }
+  ]
+}

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v15 Server Execution Prompt — Autonomous Mode</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1080px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.9rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; }
+  h2 { font-size:1.35rem; margin-top:2.4rem; border-left:5px solid var(--accent); padding-left:.7rem; }
+  h3 { font-size:1.05rem; margin-top:1.5rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef1f0; }
+  .callout.ok { border-color:var(--ok); background:#f1fbf3; }
+  .phase { background:#0b5fff; color:#fff; border-radius:5px; padding:.18rem .7rem; font-weight:700; font-size:.95rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.28rem 0; }
+  .ping { background:#fff5f5; border:2px solid #c5221f; padding:.6rem .9rem; border-radius:6px; margin:.6rem 0; font-size:.92rem; }
+  .ping::before { content:"🛑 STOP & PING USER: "; font-weight:700; color:#c5221f; }
+</style>
+</head>
+<body>
+
+<h1>v15 Server Execution Prompt — Autonomous Mode</h1>
+
+<div class="callout ok">
+<p><strong>📖 給 server 端 Claude Code 的指令:</strong></p>
+<p>你被授權**自主執行整個 v15 dual-GRPO 開發 + 訓練**,Phase 0 → Phase 7,中途不需要回報主 agent。例外:觸發「強制 ping 條件」之一時停下回報使用者(見最後一節)。</p>
+<p>預期工作量:**~2 週開發 + 3-4 小時訓練**。</p>
+</div>
+
+<h2>必讀文件</h2>
+<ol>
+<li><code>docs/handoff/2026-05-16-v15-master-spec.html</code> — 完整設計文件(1054 行,涵蓋 Phase 0-7 完整規格)</li>
+<li><code>memory/feedback_backend_agent_callsite_sync.md</code>(若在 server 上找不到,看 `.claude/projects/-Users-weiqihong-Projects--------adversarial-viz-evolution/memory/` 對應檔)— v14 wiring 教訓,所有 Phase 都必須遵守</li>
+<li><code>memory/project_v14b_full_result.md</code> — v15 起點數據,理解為何需要 dual-GRPO</li>
+</ol>
+
+<h2>整體工作流</h2>
+<p>請依序執行 Phase 0 → Phase 7。每個 Phase 完成後,做以下事情:</p>
+<ol>
+<li>Commit(訊息按 master spec 規定)</li>
+<li>Run full test suite(<code>pytest -x --timeout=120</code>),確認 pass 數符合該 Phase Definition of Done</li>
+<li>Run wiring verification script(每個 Phase 都有)</li>
+<li>**如沒觸發強制 ping 條件,自動進入下一 Phase**</li>
+<li>所有 Phase 完成後一起 push</li>
+</ol>
+
+<div class="callout warn">
+<p><strong>建議使用 Task tool 派 subagent 做每個 Phase</strong>:每個 Phase 派一個獨立 subagent(乾淨 context),避免主 server agent context 累積降智。Subagent 完成後 commit + 回主 agent,主 agent 驗證後派下一 Phase。</p>
+</div>
+
+<h2><span class="phase">Phase 0</span> AdapterSwapManager + Stress Test</h2>
+
+<h3>Read</h3>
+<p>master-spec section 5 (line ~342+), section 3 (3 大陷阱預防)</p>
+
+<h3>Task</h3>
+<p>Build robust BlueInferenceServer adapter hot-swap subsystem. Sequential dual-GRPO 30 epoch 需要 60 次 swap,v14 Bug E 已證明此 path 容易 4-min hang。**這 Phase 必須先過 stress test 才能進 Phase 1+**。</p>
+
+<h3>Deliverables</h3>
+<ul>
+<li>新檔 <code>src/training/adapter_swap_manager.py</code>(class + methods per master-spec 5.2)</li>
+<li>新檔 <code>tests/test_adapter_swap_stress.py</code>(mock-based unit tests)</li>
+<li>新檔 <code>experiments/run_adapter_swap_stress.py</code>(server-side real test,100 iterations)</li>
+</ul>
+
+<h3>Definition of Done</h3>
+<ul>
+<li>py_compile clean</li>
+<li>Mock unit tests pass</li>
+<li>Server stress test:100/100 success, mean swap &lt; 60s, max VRAM peak &lt; 30GB</li>
+<li>Commit:<code>feat: v15 Phase 0 — AdapterSwapManager + 100-iter stress test PASS</code></li>
+</ul>
+
+<div class="ping">
+<strong>Phase 0 強制 ping 條件</strong>:
+<ul>
+<li>Stress test 失敗(non-zero failures, 或 mean swap &gt; 90s, 或 VRAM peak &gt; 35GB)</li>
+<li>Discover BlueInferenceServer 設計需要重大改動才能支援 hot-swap</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 1</span> Bug Prevention + GRPOResultSchema</h2>
+
+<h3>Read</h3>
+<p>master-spec section 4 (3 大陷阱), section 6 (Phase 1 規格)</p>
+
+<h3>Task</h3>
+<p>實作 3 大陷阱預防機制 + GRPOResultSchema dataclass。這 Phase 只加 scaffolding,沒有 Blue 訓練邏輯(那是 Phase 2)。</p>
+
+<h3>Key deliverables</h3>
+<ul>
+<li><code>src/training/grpo_result_schema.py</code> — <code>GRPOWorkerResult</code> dataclass + <code>from_dict()</code> + unknown-key warning</li>
+<li><code>trainer.py:_resolve_prior_adapter(agent)</code> helper(Red/Blue 共用,single source of truth)</li>
+<li><code>trainer.py:_switch_blue_agent_model</code> 加 GRPO short-circuit(預防 Bug E 重演)</li>
+<li><code>TrainerConfig</code> 加 v15 欄位(<code>blue_grpo_*</code>, <code>curriculum_use_fixed_mix</code>, etc.)</li>
+<li><code>exp7_vl7b_adversarial.py:create_trainer_config</code> 讀新 yaml 欄位</li>
+<li>Red worker 改用 <code>GRPOWorkerResult.to_dict</code> 輸出</li>
+<li><code>tests/test_v15_phase1.py</code>(8+ tests)</li>
+</ul>
+
+<h3>Critical constraints</h3>
+<ul>
+<li>**NO `getattr(obj, 'field', default)` for production paths** — 用直接 access,讓 AttributeError 在 dev time 爆</li>
+<li>**NO path-by-convention reconstruction** — 用 instance attributes</li>
+<li>**NO hardcoded allowlist that drops dict fields** — 用 dataclass 或 verbatim merge</li>
+<li>每個改動必須**驗 yaml → config → callsite 端到端**,不只跑 unit test</li>
+</ul>
+
+<h3>Definition of Done</h3>
+<ul>
+<li>8+ phase 1 tests pass</li>
+<li>Full suite pass count = v14b baseline + 8+</li>
+<li>v14b yaml 還能正常載入(backward compat)</li>
+<li>Wiring verification script pass(見 spec)</li>
+<li>Commit:<code>feat: v15 Phase 1 — bug-prevention scaffolding + GRPOResultSchema</code></li>
+</ul>
+
+<div class="ping">
+<strong>Phase 1 強制 ping 條件</strong>:
+<ul>
+<li>Wiring verification 失敗(yaml→config 沒接通)</li>
+<li>v14b regression(舊測試 fail)</li>
+<li>連續修同一 wiring bug 超過 3 次</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 2</span> Blue GRPO Worker + Brier+Binary Reward</h2>
+
+<h3>Read</h3>
+<p>master-spec section 2 (Q2 reward 設計), section 7 (Phase 2 規格)</p>
+
+<h3>Task</h3>
+<ol>
+<li>Split Red worker → common + Red-specific files</li>
+<li>新寫 Blue GRPO worker(mirror Red,但 Blue-specific reward + prompt)</li>
+<li>實作 Brier+Binary hybrid reward(<code>blue_reward.py</code> 獨立檔案)</li>
+<li>Wire Blue worker 進 <code>lora_finetuner.py</code></li>
+</ol>
+
+<h3>Key deliverables</h3>
+<ul>
+<li>Rename <code>lora_subprocess_worker_grpo.py</code> → <code>lora_subprocess_worker_grpo_red.py</code></li>
+<li>新檔 <code>lora_subprocess_worker_grpo_common.py</code>(共用 utilities)</li>
+<li>新檔 <code>lora_subprocess_worker_grpo_blue.py</code>(~500-600 行)</li>
+<li>新檔 <code>blue_reward.py</code>(Brier+Binary 公式per master-spec 7.2)</li>
+<li><code>lora_finetuner.py</code> 加 <code>train_grpo_blue()</code></li>
+<li><code>tests/test_v15_phase2.py</code>(15+ tests)</li>
+</ul>
+
+<h3>Brier+Binary reward 公式(verbatim from master-spec 2)</h3>
+<pre><code>def compute_blue_reward(prediction, ground_truth, alpha=0.6, beta=0.4):
+    pred_label = 1.0 if prediction.get("is_misleading") else 0.0
+    pred_conf = max(0.0, min(1.0, float(prediction.get("confidence", 0.5))))
+    gt_label = 1.0 if ground_truth.get("ground_truth_label") == "misleading" else 0.0
+
+    brier = (pred_conf - gt_label) ** 2
+    r_calibration = 1.0 - brier
+    r_classification = 1.0 if pred_label == gt_label else 0.0
+
+    return alpha * r_calibration + beta * r_classification, {...components...}
+</code></pre>
+
+<h3>Definition of Done</h3>
+<ul>
+<li>15+ Phase 2 tests pass</li>
+<li>v14 GRPO tests 仍 pass(Red worker 行為跟 v14b 等價)</li>
+<li>Dry-run 5 個 reward edge case 全正確</li>
+<li>Commit:<code>feat: v15 Phase 2 — Blue GRPO worker + Brier+Binary reward</code></li>
+</ul>
+
+<div class="ping">
+<strong>Phase 2 強制 ping 條件</strong>:
+<ul>
+<li>找不到 Blue agent 現有 system prompt template(<code>src/agents/blue_agent/</code>)</li>
+<li>**Brier+Binary reward 公式或權重需要調整**(α/β 從 0.6/0.4 改動)</li>
+<li>Blue worker VRAM 預估超過 32GB(VL-7B + LoRA + activations)</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 3</span> Sequential Dual-GRPO Outer Loop</h2>
+
+<h3>Read</h3>
+<p>master-spec section 3.2 (pseudo-code), section 8 (Phase 3 規格)</p>
+
+<h3>Task</h3>
+<p>實作 <code>_run_dual_grpo_epoch()</code>,wire Phase 0 (AdapterSwapManager) + Phase 1 (helpers) + Phase 2 (Blue worker)。Sequential 5-step 流程 per master-spec 3.2。</p>
+
+<h3>Key deliverables</h3>
+<ul>
+<li><code>trainer.py:_run_dual_grpo_epoch()</code> 完整實作</li>
+<li><code>trainer.py:_build_blue_training_data(red_attacks, epoch)</code> helper</li>
+<li><code>trainer.py:_train_phase1</code> dispatch <code>training_mode == "dual_grpo"</code></li>
+<li>Red worker 加輸出 <code>per_completion_attacks</code>(含 image_path + ground_truth)</li>
+<li><code>tests/test_v15_phase3.py</code>(8+ integration tests with mock workers)</li>
+</ul>
+
+<h3>Critical constraints</h3>
+<ul>
+<li><code>_run_dual_grpo_epoch</code> **必須是新函式**,不要加 200 行到 <code>_run_grpo_epoch</code>(master-spec Finding 1)</li>
+<li>BlueServer lifecycle 由 <code>AdapterSwapManager</code> 擁有,不要手動 start/stop</li>
+<li>try-finally 確保 epoch fail 也 BlueServer 健康</li>
+<li>所有 metadata propagation 用 verbatim(NOT allowlist)— 引用 Phase 1 教訓</li>
+</ul>
+
+<div class="ping">
+<strong>Phase 3 強制 ping 條件</strong>:
+<ul>
+<li>BlueServer reload 在 mock test 中 hang 或 fail</li>
+<li>Discover dual-GRPO 邏輯需要破壞 Red v14b 行為才能整合</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 4</span> Failure Recovery + State Checkpoint</h2>
+
+<h3>Read</h3>
+<p>master-spec section 9</p>
+
+<h3>Task</h3>
+<p>讓 v15 訓練在中途 fail 不會整輪掛掉。Sequential update 60 次 swap trigger 不可避免有偶發失敗,要 graceful recovery。</p>
+
+<h3>Key deliverables</h3>
+<ul>
+<li><code>trainer.py:_checkpoint_dual_grpo_state(epoch)</code></li>
+<li><code>trainer.py:_resume_dual_grpo_from_checkpoint()</code></li>
+<li>Per-epoch checkpoint JSON 寫 disk</li>
+<li>3 種 failure mode 處理(Red crash / Blue crash / Swap fail)</li>
+<li>連續 N=3 失敗自動 abort</li>
+<li><code>tests/test_v15_phase4.py</code>(fail injection tests)</li>
+</ul>
+
+<div class="ping">
+<strong>Phase 4 強制 ping 條件</strong>:
+<ul>
+<li>Discover need to change checkpoint schema mid-development</li>
+<li>Resume from checkpoint 不能 restore to identical state(需要 design decision)</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 5</span> TDD Acceptance Tests</h2>
+
+<h3>Read</h3>
+<p>master-spec section 10</p>
+
+<h3>Task</h3>
+<p>整合 Phase 0-4 的 tests + 補洞 + 跑全套件驗證。</p>
+
+<h3>必須涵蓋的 scenarios</h3>
+<ul>
+<li>Adapter chaining for both agents(red + blue 都驗)</li>
+<li>Blue switch short-circuit in dual_grpo mode</li>
+<li>GRPOResultSchema unknown key warning</li>
+<li>Brier+Binary reward edge cases</li>
+<li>Dual epoch full mock(verify Step 1-5 全跑)</li>
+<li>Failure recovery(inject crash)</li>
+<li>v14b regression(舊 GRPO yaml 還能跑)</li>
+</ul>
+
+<h3>Definition of Done</h3>
+<ul>
+<li>Full suite pass = v14b baseline + 60+ tests</li>
+<li>failed/errors 不變</li>
+<li>Commit:<code>test: v15 Phase 5 — acceptance test suite for dual-GRPO</code></li>
+</ul>
+
+<div class="ping">
+<strong>Phase 5 強制 ping 條件</strong>:
+<ul>
+<li>v14b regression failure(任何舊測試 fail)</li>
+<li>失敗 test 數量 net positive(failed/errors 增加)</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 6</span> Curriculum Disable + exp15 yaml</h2>
+
+<h3>Read</h3>
+<p>master-spec section 2 (Q3 curriculum decision), section 11</p>
+
+<h3>Task</h3>
+<p>寫 exp15 yaml 用 fixed L2 mix(30/50/20 L1/L2/L3),disable dynamic curriculum。</p>
+
+<h3>Key deliverables</h3>
+<ul>
+<li><code>experiments/configs/exp15_dual_grpo.yaml</code>(基於 v14b 改寫)</li>
+<li><code>curriculum.py</code> 加 <code>FixedMixCurriculum</code> class</li>
+<li><code>trainer.py</code> 訓練 loop 看 <code>curriculum_use_fixed_mix</code> 切換</li>
+<li><code>tests/test_v15_phase6.py</code>(yaml load + mix sampling tests)</li>
+</ul>
+
+<h3>exp15 yaml 必要欄位</h3>
+<pre><code>training_mode: dual_grpo
+phase1_epochs: 30
+seeds: [42]
+
+reward:
+  red_grpo_group_size: 8
+  red_grpo_temperature: 1.0
+  red_grpo_beta: 0.04
+  red_grpo_use_real_blue: true
+  red_grpo_max_completion_length: 512
+
+  blue_grpo_group_size: 8
+  blue_grpo_temperature: 0.7
+  blue_grpo_beta: 0.10
+  blue_grpo_max_completion_length: 512
+  blue_grpo_reward_alpha: 0.6
+  blue_grpo_reward_beta: 0.4
+
+curriculum:
+  use_dynamic: false
+  use_fixed_mix: true
+  fixed_mix_l1: 0.30
+  fixed_mix_l2: 0.50
+  fixed_mix_l3: 0.20
+
+training:
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+
+adapter_swap:
+  max_retries: 2
+  shutdown_timeout_sec: 60
+  startup_timeout_sec: 120
+  gpu_release_timeout_sec: 30
+</code></pre>
+
+<div class="ping">
+<strong>Phase 6 強制 ping 條件</strong>:
+<ul>
+<li>FixedMixCurriculum 跟現有 curriculum 邏輯有不相容 conflict</li>
+</ul>
+</div>
+
+<h2><span class="phase">Phase 7</span> Integration + 30-epoch Run</h2>
+
+<h3>Read</h3>
+<p>master-spec section 12</p>
+
+<h3>Pre-flight steps</h3>
+
+<pre><code>cd ~/adversarial-viz-evolution
+git fetch origin && git pull origin feature/vl7b-adversarial
+git log --oneline -15   # 確認 Phase 0-6 全部 commits
+
+# 全套件
+PY=/path/to/python
+$PY -m pytest tests/ -x --timeout=120
+# 應該:v14b baseline + 60+ tests pass
+
+# Sanity wiring
+$PY -c "
+import yaml; from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp15_dual_grpo.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+assert tc.training_mode == 'dual_grpo'
+assert tc.blue_grpo_group_size == 8
+assert tc.curriculum_use_fixed_mix is True
+print('OK')
+"
+
+# 1-epoch dry run
+$PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp15_dual_grpo.yaml \
+    --seed 42 \
+    --dry-run-1-epoch
+</code></pre>
+
+<h3>Epoch 0 sanity checklist(dry-run)</h3>
+<ul>
+<li>Red phase log:<code>reward_mean &gt; 0</code>(目標 &gt; 0.05),<code>lora_delta &gt; 1e-6</code>,<code>parse_rate &gt; 0.2</code></li>
+<li><code>[AdapterSwap] elapsed_sec=XX, vram_peak=XX.X GB</code>(stop → swap → restart 全程 &lt; 90s)</li>
+<li>Blue phase log:<code>reward_mean &gt; 0</code>(目標 0.3-0.5),<code>brier_mean &lt; 0.4</code>,<code>accuracy &gt; 0.5</code>,<code>lora_delta &gt; 1e-6</code></li>
+<li>VRAM peak GPU 1 &lt; 32GB</li>
+<li>Epoch 1 開始時 BlueServer 已運行新 Blue adapter</li>
+</ul>
+
+<h3>30-epoch full</h3>
+<pre><code>$PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp15_dual_grpo.yaml \
+    --seed 42
+# 預估 ~3-4 小時
+</code></pre>
+
+<h3>Commit pattern after run</h3>
+<pre><code>git add experiments/results/exp15_dual_grpo_seed42_*.json
+git add outputs/exp15_dual_grpo/...
+git commit -m "data: exp15 dual-GRPO 30-epoch full (seed 42)
+
+Co-evolution dynamics summary:
+- Red reward trajectory: X.XXX → X.XXX
+- Blue reward trajectory: X.XXX → X.XXX
+- AdapterSwap success rate: XX/30 epochs
+- Final attractor (Red): <combo identity>
+- Final accuracy (Blue): X.XXX
+
+[fill in actual numbers]
+"
+
+# 終於 push 全部 Phase 0-7
+git push origin feature/vl7b-adversarial
+</code></pre>
+
+<div class="ping">
+<strong>Phase 7 強制 ping 條件(epoch 0 sanity)</strong>:
+<ul>
+<li>Red OR Blue 任一 reward_mean = 0 或 lora_delta = 0</li>
+<li>AdapterSwap mean elapsed &gt; 90s 或 失敗率 &gt; 5%</li>
+<li>VRAM peak &gt; 40GB</li>
+<li>Pre-flight wiring sanity 失敗</li>
+<li>任何 Phase 0-6 的 stress test 在 epoch 0 期間突然 fail</li>
+</ul>
+</div>
+
+<div class="ping">
+<strong>Phase 7 強制 ping 條件(30-epoch 訓練中)</strong>:
+<ul>
+<li>連續 3 epoch 都觸發 failure recovery</li>
+<li>Red/Blue reward 任一 epoch &gt; 5 epoch 持續下降</li>
+<li>BlueServer 完全死掉無法 reload(AdapterSwap retry 用完)</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>強制 Ping 條件總清單(必須停下回報使用者)</h2>
+
+<div class="callout bad">
+<p><strong>下列情況 server 必須停下,push 當前進度,並 ping 使用者等指示:</strong></p>
+<ol>
+<li><strong>任何 Phase</strong>:連續修同類 bug 超過 3 次</li>
+<li><strong>任何 Phase</strong>:VRAM 預估超過 35GB(訓練前)或實測超過 40GB(訓練中)</li>
+<li><strong>任何 Phase</strong>:任何「動到 Red SFT path / v9c-v12 baseline 可比性」的改動需要</li>
+<li><strong>任何 Phase</strong>:任何「Brier+Binary reward 公式或 α/β 權重」調整需要</li>
+<li><strong>Phase 0</strong>:Stress test 失敗(non-zero failures)</li>
+<li><strong>Phase 1</strong>:Wiring verification 失敗 / v14b regression</li>
+<li><strong>Phase 2</strong>:找不到 Blue agent 現有 system prompt 需自行決定 schema</li>
+<li><strong>Phase 7</strong>:Epoch 0 sanity 任一指標異常(lora_delta=0, reward=0, AdapterSwap fail, VRAM 爆)</li>
+<li><strong>Phase 7</strong>:30-epoch 訓練中連續 3 epoch failure recovery 觸發</li>
+<li><strong>任何時候</strong>:Subagent 跟你(server 主 agent)同意這個改動需要使用者拍板(architectural-level decision)</li>
+</ol>
+</div>
+
+<h3>Ping 格式</h3>
+
+<pre><code>🛑 v15 STOP — Phase X ping condition triggered
+
+**Condition**: [哪一條強制 ping 條件]
+**Current state**:
+  - Phase 完成度:Phase X / 7
+  - 最新 commit:<hash>
+  - 觸發位置:<file:line>
+
+**Specific issue**:
+[詳細描述,含 log snippet / error message]
+
+**Options considered**:
+1. <option A>
+2. <option B>
+
+**Recommend**: [agent 建議]
+
+Waiting for user direction.</code></pre>
+
+<hr>
+
+<h2>正常結束流程(無 ping)</h2>
+
+<p>所有 Phase 0-7 成功完成,30-epoch run 結束後,做:</p>
+
+<ol>
+<li>Push 全部 commits 到 origin</li>
+<li>產生 final report:</li>
+</ol>
+
+<pre><code>v15 Complete — Phase 0-7 + 30-epoch run
+
+**Phase 完成 commits**:
+- Phase 0 (AdapterSwap): <hash>
+- Phase 1 (scaffolding): <hash>
+- Phase 2 (Blue worker): <hash>
+- Phase 3 (dual epoch): <hash>
+- Phase 4 (recovery): <hash>
+- Phase 5 (tests): <hash>
+- Phase 6 (curriculum): <hash>
+- Phase 7 (run): <hash>
+
+**Test suite final**: X passed, Y failed (vs v14b baseline +60+)
+
+**30-epoch result**: experiments/results/exp15_dual_grpo_seed42_*.json
+- Duration: X.X hours
+- Red reward ep0-9 / ep10-19 / ep20-29: X.XXX / X.XXX / X.XXX
+- Blue reward ep0-9 / ep10-19 / ep20-29: X.XXX / X.XXX / X.XXX
+- Red attractor identity (ep20-29 top): <combo>
+- Red combo_top1_share ep20-29: X.XXX
+- Blue accuracy ep20-29: X.XXX
+- AdapterSwap successes: XX/30
+
+**Co-evolution dynamics**:
+- Red wins (red_win_rate spikes) at epochs: [list]
+- Blue recovery (accuracy bounces) at epochs: [list]
+- Both reward curves trend: [up / plateau / oscillate]
+
+Ready for main agent verdict.</code></pre>
+
+<hr>
+
+<p style="font-size:.85rem;color:#666">產生時間:2026-05-16 · 對應起點 commit:65c0dc6(v15 master spec)· 預估完工時間:~2 週開發 + 3-4h 訓練</p>
+
+</body>
+</html>

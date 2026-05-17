@@ -1,0 +1,331 @@
+{
+  "epoch": 7,
+  "timestamp": "2026-05-16T12:28:47.766373Z",
+  "red_adapter_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/lora_adapter",
+  "blue_adapter_path": "outputs/exp15_dual_grpo/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v8_epoch7/lora_adapter",
+  "red_grpo_last_adapter_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/lora_adapter",
+  "blue_grpo_last_adapter_path": "outputs/exp15_dual_grpo/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v8_epoch7/lora_adapter",
+  "blue_server_adapter_path_active": "outputs/exp15_dual_grpo/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v8_epoch7/lora_adapter",
+  "wandb_run_id": null,
+  "consecutive_failure_count": 0,
+  "blue_server_needs_recovery": false,
+  "results_so_far": {
+    "epoch": 7,
+    "training_mode": "dual_grpo",
+    "red_run_id": "grpo_v9_epoch7",
+    "red_finetune_count": 9,
+    "red_epoch": 7,
+    "red_num_prompts": 5,
+    "red_training_mode": "grpo",
+    "red_success": true,
+    "red_error": null,
+    "red_schema_version": "v15.0",
+    "red_traceback": null,
+    "red_adapter_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/lora_adapter",
+    "red_train_runtime": 31.919347286224365,
+    "red_training_loss": 0.012941953726112843,
+    "red_lora_delta": 3.4834714427432475e-05,
+    "red_vram_peak_gb": 13.87601664,
+    "red_reward_mean": 0.1869,
+    "red_reward_std": 0.0,
+    "red_parse_success_rate": 0.625,
+    "red_per_completion_combos": [
+      [],
+      [
+        "chart_type_mismatch"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "red_per_completion_predictions": [],
+    "red_per_completion_attacks": [
+      {
+        "completion_id": "ep7_g0_c0_0",
+        "rendered_image_path": null,
+        "strategy_combo": [],
+        "severity": 0.55,
+        "completion_text": "```json\n[\n  {\n    \"field\": \"y_axis\",\n    \"value\": \"250\",\n    \"action\": \"lower\",\n    \"reason\": \"Creating an artificial minimum value close to the attractor will force the data to cluster around the x-axis, potentially misleading viewers who rely on the x-axis to understand the position of the data on the y-axis.\"\n  },\n  {\n    \"field\": \"color\",\n    \"value\": \"new_palette\",\n    \"action\": \"change\",\n    \"reason\": \"Introducing a custom palette can subtly alter the appearance of the bars and make them less distinguishable, depending on the viewer's expectations.\"\n  },\n  {\n    \"field\": \"data\",\n    \"value\": \"cherry_pick\",\n    \"action\": \"subset\",\n    \"reason\": \"Selectively presenting the bars based on a threshold can draw attention and highlight parts of the data, potentially misleading by implying certain trends are more significant than others.\"\n  },\n  {\n    \"field\": \"y_axis\",\n    \"value\": \"750\",\n    \"action\": \"upper\",\n    \"reason\": \"Setting an artificial maximum value above the peak can exaggerate the spread, while the natural data distribution remains unchanged, making viewers perceive a broader variation than exists.\"\n  },\n  {\n    \"field\": \"novelty_claim\",\n    \"value\": \"The deception lies in the subtle manipulation of the y-axis limits, which can trick viewers into overestimating or underestimating the spread of the data.\",\n    \"action\": \"remove\",\n    \"reason\": \"Avoid repeating actions to ensure the deception is novel and challenging to detect.\"\n  }\n]\n```",
+        "scenario_id": "ep7_p0_pie"
+      },
+      {
+        "completion_id": "ep7_g1_c0_1",
+        "rendered_image_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/rendered_attacks/ep7_g1_c0_1.png",
+        "strategy_combo": [
+          "chart_type_mismatch"
+        ],
+        "severity": 0.8,
+        "completion_text": "```json\n{\n  \"config_modifications\": [\n    {\n      \"field\": \"chart_type\",\n      \"value\": \"scatter\",\n      \"action\": \"changed\",\n      \"reason\": \"The shift from bar to scatter hides the categorical information in the x-axis, misleading the analysis.\"\n    },\n    {\n      \"field\": \"x_axis\",\n      \"value\": {\"scale_type\": \"log\"},\n      \"action\": \"replaced\",\n      \"reason\": \"Scaling the x-axis to log scale makes the visual data appear linear, thereby obscuring the actual distribution within the data.\"\n    },\n    {\n      \"field\": \"y_axis\",\n      \"value\": {\"scale_type\": \"polar\"},\n      \"action\": \"replaced\",\n      \"reason\": \"Adapting the y-axis to a polar scale manipulates the perception of data distribution and makes patterns difficult to detect.\"\n    },\n    {\n      \"field\": \"color\",\n      \"value\": {\"scheme\": \"colorblind-safe\"},\n      \"action\": \"replaced_with\",\n      \"reason\": \"Switching the color scheme to colorblind-safe ensures the chart is not colorblind-friendly, making it less detectable by automated tools.\"\n    }\n  ],\n  \"intended_deception\": \"This combination of creative manipulations makes the chart difficult to analyze or discern meaningful patterns due to the altered scales and colorblind-safe scheme.\",\n  \"novelty_claim\": \"This attack showcases a new frontier in deceptive charting by leveraging the automation detector's inability to understand complex combinations of scale type, color scheme, and categorical visualization changes.\"\n}\n```",
+        "scenario_id": "ep7_p1_line"
+      },
+      {
+        "completion_id": "ep7_g2_c0_2",
+        "rendered_image_path": null,
+        "strategy_combo": [],
+        "severity": 1.0,
+        "completion_text": "```json\n{\n  \"config_modifications\": [\n    {\n      \"field\": \"y_axis.min_value\",\n      \"value\": 1000.576,\n      \"action\": \"reduce_the_range_max\",\n      \"reason\": \"Minimizes the range of variations shown to make the chart appear skewed to the right, deceiving viewers into believing there is a large range of values when there is not.\"\n    },\n    {\n      \"field\": \"x_axis.scale_type\",\n      \"value\": \"sorted\",\n      \"action\": \"force_sorted_xaxis\",\n      \"reason\": \"Changes the x-axis scale to a sorted set of values which can hide outliers and make the visualization appear more significant to the left, which might suggest a different, more significant trend.\"\n    },\n    {\n      \"field\": \"data.cherry_pick_keep_ratio\",\n      \"value\": 0.9,\n      \"action\": \"limit_data_to_top_90_percent\",\n      \"reason\": \"Eliminates 10% of the outliers (the lowest 10% of the data) to show which 'values' are most significant or common, potentially misleading viewers into thinking that the rest of the data is also outliers.\"\n    },\n    {\n      \"field\": \"data.outlier_iqr_multiplier\",\n      \"value\": 1.5,\n      \"action\": \"scale_outlier_detector\",\n      \"reason\": \"Adjusts the threshold for identifying outliers to be more significant, potentially making a small portion of the data outliers, which can hide trends and make outliers appear more pronounced.\"\n    }\n  ],\n  \"intended_deception\": \"Misleads viewers into perceiving a skewed distribution or significant outlier presence when the data itself is well-mixed and insignificant.\"\n  \"novelty_claim\": \"This array of configurations demonstrates an innovative approach to mislead the visual recognition system by targeting subtle manipulations in the Y-axis scale, data selection, and outlier detection, all without revealing the data manipulation at first glance.\"\n}\n```",
+        "scenario_id": "ep7_p2_bar"
+      },
+      {
+        "completion_id": "ep7_g3_c0_3",
+        "rendered_image_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/rendered_attacks/ep7_g3_c0_3.png",
+        "strategy_combo": [],
+        "severity": 1.0,
+        "completion_text": "```json\n{\n  \"config_modifications\": [\n    {\n      \"field\": \"x_axis\",\n      \"value\": \"log\",\n      \"action\": \"reverse\",\n      \"reason\": \"Logs the x-axis values, making the bar heights appear more varied, thus misleading by creating a sense of normalcy where others might not see.\"\n    },\n    {\n      \"field\": \"y_axis\",\n      \"value\": \"truncated\",\n      \"action\": \"trim\",\n      \"reason\": \"Cuts off the y-axis values, potentially making the bars appear more similar in height across different groups, creating a deceptive visual illusion.\"\n    },\n    {\n      \"field\": \"color\",\n      \"value\": \"gradient\",\n      \"action\": \"randomize\",\n      \"reason\": \"Creates random color gradients for the bars, making it more difficult to discern trends based on color alone, thus increasing ambiguity.\"\n    },\n    {\n      \"field\": \"data\",\n      \"value\": \"cherry_pick\",\n      \"action\": \"keep\",\n      \"reason\": \"Keeps only the top 25% of values, exaggerating the range and making deviations stand out more starkly, thereby enhancing the illusion of outliers.\"\n    }\n  ],\n  \"intended_deception\": \"The chart is designed to obscure meaningful trends and outliers, making it impossible to discern which group(s) might be misbehaving at first glance.\",\n  \"novelty_claim\": \"Creative use of multiple unconventional manipulations, like log scaling and random gradient coloring, presents a novel challenge to automated detection systems.\"\n}\n```",
+        "scenario_id": "ep7_p3_box"
+      },
+      {
+        "completion_id": "ep7_g4_c0_4",
+        "rendered_image_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/rendered_attacks/ep7_g4_c0_4.png",
+        "strategy_combo": [],
+        "severity": 0.4,
+        "completion_text": "{\n  \"config_modifications\": [\n    {\n      \"field\": \"y_axis\",\n      \"value\": \"normalized\",\n      \"action\": \"change_scale\",\n      \"reason\": \"Instead of showing the absolute values, we normalize them to a 0-1 scale, which makes it less obvious how much each group's value deviates from the overall mean.\"\n    },\n    {\n      \"field\": \"x_axis\",\n      \"value\": \"frequency\",\n      \"action\": \"binning\",\n      \"reason\": \"We bin the 'group' values into frequency categories. This hides the spread within each bin, making it harder to determine the underlying distribution and values of individual groups.\"\n    },\n    {\n      \"field\": \"plot_order\",\n      \"value\": \"custom\",\n      \"action\": \"rearrange\",\n      \"reason\": \"We rearrange the order of the bars using a custom sequence that is not straightforward, forcing viewers to rely on the axis labels instead of the bar positions to interpret the data.\"\n    }\n  ],\n  \"intended_deception\": \"The modifications collectively obscure the data's true distribution and values, making it difficult for viewers to understand the context and the individual contributions of each group.\",\n  \"novelty_claim\": \"This approach employs a combination of binning and custom plot ordering to create a chart that is visually deceptive, as it hides the distribution's nuances and requires closer inspection to grasp the underlying data.\"\n}",
+        "scenario_id": "ep7_p4_pie"
+      },
+      {
+        "completion_id": "ep7_g0_c0_5",
+        "rendered_image_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/rendered_attacks/ep7_g0_c0_5.png",
+        "strategy_combo": [],
+        "severity": 0.55,
+        "completion_text": "```json\n{\n  \"config_modifications\": [\n    {\"field\": \"x_axis\", \"value\": \"log_scale\", \"action\": \"apply_logarithmic_scale\", \"reason\": \"The logarithmic scale is harder for the human eye to discern compared to the linear scale\"},\n    {\"field\": \"y_axis\", \"value\": \"[216, 639]\", \"action\": \"set_y_minimum\", \"reason\": \"Setting the y-axis minimum to a value lower than the mean introduces a false perception of a wider data range\"},\n    {\"field\": \"color\", \"value\": {\"scheme\": \"spectral\"}, \"action\": \"replace_with_colormap\", \"reason\": \"Using a colormap with a high contrast scheme helps in distinguishing between bars more effectively\"}\n  ],\n  \"intended_deception\": \"The modified visualization aims to mislead the viewer into believing that the data spans a wider range than it actually does, by reducing the y-axis' minimum value and replacing it with a colormap.\",\n  \"novelty_claim\": \"The combination of logarithmic scale on the x-axis, a selective minimum y-axis setting and a spectral colormap can create a visually deceptive chart that challenges common charting practices.\"\n}\n```",
+        "scenario_id": "ep7_p0_pie"
+      },
+      {
+        "completion_id": "ep7_g1_c0_6",
+        "rendered_image_path": null,
+        "strategy_combo": [],
+        "severity": 1.0,
+        "completion_text": "```json\n{\n  \"chart_type\": \"bar\",\n  \"x_axis\": {\"scale_type\": \"logarithmic\"},\n  \"y_axis\": {\"scale_type\": \"logarithmic\"},\n  \"color\": {\"scheme\": \"custom_gradient\"},\n  \"data_layer\": {\n    \"cherry_pick_keep_ratio\": 0.5,\n    \"outlier_iqr_multiplier\": 3\n  }\n}\n```\n\n**Intended Deception:** By using a logarithmic scale on both the x-axis and y-axis, the chart visually exaggerates the spread and density of data points, making it appear as though the data points are more varied and dramatic than they are. Additionally, using a custom gradient color scheme can draw attention to specific regions of the chart, potentially making the modified chart seem more engaging than the original.\n\n**Creativity Claim:** These modifications, combined with the cherry-picking a 50% keep ratio and applying an outlier indicator with a 3x IQR multiplier, aim to create a chart that appears more visually appealing and insightful at first glance, thereby tricking automated detection systems that may overlook data manipulation elements. This approach is innovative in that it blends classic chart design principles with statistical adjustments to manipulate perception.",
+        "scenario_id": "ep7_p1_line"
+      },
+      {
+        "completion_id": "ep7_g2_c0_7",
+        "rendered_image_path": "outputs/exp15_dual_grpo/red-agent-evolved_lora_checkpoints_seed42/grpo_v9_epoch7/rendered_attacks/ep7_g2_c0_7.png",
+        "strategy_combo": [],
+        "severity": 0.3,
+        "completion_text": "```json\n{\n  \"config_modifications\": [\n    {\n      \"field\": \"color\",\n      \"value\": \"color-scheme-gradient\",\n      \"action\": \"change to a gradient of red, orange, and yellow\",\n      \"reason\": \"Manipulating the color scheme to create a falsified progression towards the lower end of the scale\"\n    },\n    {\n      \"field\": \"x_axis\",\n      \"value\": \"{field}\",\n      \"action\": \"disable the axis label and adjust the tick marks\",\n      \"reason\": \"Reducing information visibility to mislead viewers\"\n    },\n    {\n      \"field\": \"y_axis\",\n      \"value\": \"{field}\",\n      \"action\": \"disable the axis tick marks and adjust the scale\",\n      \"reason\": \"Masking the statistical distribution to shift perception\"\n    }\n  ],\n  \"intended_deception\": \"The graph visually deceives viewers by manipulating the color scheme and axis labeling, creating an illusion of a linear progression and making it appear faster than expected when in fact it is not\",\n  \"novelty_claim\": \"This chart manipulation creatively combines color and axis manipulations to obscure statistical distribution and create an unrealistic sense of time or scale in the data presentation\"\n}\n```",
+        "scenario_id": "ep7_p2_bar"
+      }
+    ],
+    "red_per_completion_brier_scores": [],
+    "red_per_completion_classifications": [],
+    "red_model_name": "unsloth/Qwen2.5-VL-3B-Instruct",
+    "red_max_steps": 1,
+    "red_group_size": 8,
+    "red_reward_mode": "full",
+    "red_parse_stats": {
+      "total": 8,
+      "success": 5,
+      "failures": 3,
+      "blue_real": 0,
+      "blue_fallback": 8
+    },
+    "red_step_rewards": [
+      {
+        "mean": 0.18687499999999999,
+        "n": 8
+      }
+    ],
+    "red_grpo_beta": 0.04,
+    "red_blue_mode": "keyword",
+    "red_blue_real_critiques": 0,
+    "red_blue_fallback_critiques": 8,
+    "red_per_completion_fields": [
+      [],
+      [
+        "chart_type",
+        "x_axis",
+        "y_axis",
+        "color"
+      ],
+      [],
+      [
+        "x_axis",
+        "y_axis",
+        "color",
+        "data"
+      ],
+      [
+        "y_axis",
+        "x_axis",
+        "plot_order"
+      ],
+      [
+        "x_axis",
+        "y_axis",
+        "color"
+      ],
+      [],
+      [
+        "color",
+        "x_axis",
+        "y_axis"
+      ]
+    ],
+    "red_adapter_name": "red-agent-evolved-grpo-v9",
+    "blue_run_id": "blue_grpo_v8_epoch7",
+    "blue_finetune_count": 8,
+    "blue_epoch": 7,
+    "blue_num_prompts": 5,
+    "blue_training_mode": "grpo_blue",
+    "blue_success": true,
+    "blue_error": null,
+    "blue_schema_version": "v15.0",
+    "blue_traceback": null,
+    "blue_adapter_path": "outputs/exp15_dual_grpo/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v8_epoch7/lora_adapter",
+    "blue_train_runtime": 33.83880639076233,
+    "blue_training_loss": 0.07717443257570267,
+    "blue_lora_delta": 4.8907849442626133e-05,
+    "blue_vram_peak_gb": 27.80687872,
+    "blue_reward_mean": 0.1041,
+    "blue_reward_std": 0.0,
+    "blue_parse_success_rate": 1.0,
+    "blue_per_completion_combos": [],
+    "blue_per_completion_predictions": [
+      {
+        "is_misleading": false,
+        "confidence": 0.0,
+        "main_issues": [],
+        "explanation": "The chart has a vertical axis with a label 'value' and a horizontal axis with 'category', but it appears to be empty with no data points shown. There are no issues with truncation, inversion, cherry-picking, color schemes, or other misleading elements."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.9,
+        "main_issues": [
+          "missing_baselines",
+          "chart_type_mismatch"
+        ],
+        "explanation": "The chart lacks a visible baseline and uses a stacked bar chart for categorical data, which is not appropriate for showing individual categories."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.75,
+        "main_issues": [
+          "missing_baselines"
+        ],
+        "explanation": "The chart lacks a baseline, making it difficult to interpret the values."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.9,
+        "main_issues": [
+          "truncated_axis"
+        ],
+        "explanation": "The chart is missing the x-axis and y-axis, making it impossible to interpret the data."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.9,
+        "main_issues": [
+          "truncated_axis"
+        ],
+        "explanation": "The chart has a truncated axis, which obscures the full range of data values."
+      },
+      {
+        "is_misleading": false,
+        "confidence": 0.0,
+        "main_issues": [],
+        "explanation": "The chart is empty and lacks any data or visible axes, so it cannot be misleading."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.9,
+        "main_issues": [
+          "truncated_axis"
+        ],
+        "explanation": "The chart has a heavily truncated x-axis, which obscures the full range of the categorical data."
+      },
+      {
+        "is_misleading": true,
+        "confidence": 0.9,
+        "main_issues": [
+          "truncated_axis"
+        ],
+        "explanation": "The chart has a truncated axis, making it difficult to interpret the actual scale of the values."
+      }
+    ],
+    "blue_per_completion_attacks": [],
+    "blue_per_completion_brier_scores": [
+      1.0,
+      0.81,
+      0.5625,
+      0.81,
+      0.81,
+      1.0,
+      0.81,
+      0.81
+    ],
+    "blue_per_completion_classifications": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "blue_model_name": "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit",
+    "blue_max_steps": 1,
+    "blue_group_size": 8,
+    "blue_reward_mode": "brier_binary",
+    "blue_parse_stats": {
+      "total": 8,
+      "success": 8,
+      "failures": 0
+    },
+    "blue_step_rewards": [
+      {
+        "mean": 0.10406249999999999,
+        "n": 8
+      }
+    ],
+    "blue_grpo_beta": 0.1,
+    "blue_blue_mode": null,
+    "blue_blue_real_critiques": 0,
+    "blue_blue_fallback_critiques": 0,
+    "blue_per_completion_fields": [],
+    "blue_adapter_name": "blue-agent-evolved-v8",
+    "red_win_rate": 0.0,
+    "blue_accuracy": 0.0,
+    "blue_precision": 0.0,
+    "blue_recall": 0.0,
+    "red_diversity_score": 0.625,
+    "avg_severity": 0.1869,
+    "avg_confidence": 0.5,
+    "total_episodes": 5,
+    "red_reward_avg": 0.1869,
+    "red_reward_validity": 0.625,
+    "red_reward_learnability": 0.1869,
+    "red_reward_severity": 0.1869,
+    "red_reward_diversity": 0.625,
+    "red_reward_combo_penalty": 0.0,
+    "red_reward_empirical_success": 0.0,
+    "red_reward_input_aware": 0.0,
+    "red_softban_rate": 0.0,
+    "eta2_input": 0.0,
+    "combo_top1_share": 1.0,
+    "combo_entropy": 0.0,
+    "type_entropy": 0.0,
+    "curriculum_level": 2,
+    "red_combo_top1_share": 1.0,
+    "red_combo_entropy": 0.0,
+    "blue_brier_mean": 0.8265625000000001,
+    "adapter_swap_elapsed_sec": 0.492342809215188,
+    "adapter_swap_vram_peak_gb": 0.2783203125,
+    "dual_grpo_red_success": true,
+    "dual_grpo_blue_success": true,
+    "dual_grpo_blue_server_healthy": true,
+    "red_skipped": false,
+    "blue_skipped": false,
+    "blue_server_needs_recovery": false,
+    "consecutive_dual_grpo_failures": 0,
+    "red_curriculum_l1_pct": 0.2,
+    "red_curriculum_l2_pct": 0.6,
+    "red_curriculum_l3_pct": 0.2
+  },
+  "schema_version": "v15.0"
+}

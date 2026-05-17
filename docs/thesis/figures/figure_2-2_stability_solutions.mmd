@@ -1,0 +1,37 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8F4FD', 'primaryTextColor': '#333', 'primaryBorderColor': '#4A90D9'}}}%%
+
+mindmap
+  root((對抗訓練<br/>穩定性方案))
+    **獎勵設計**
+      Learnability Reward
+        AZR, R-Zero
+        獎勵位於能力邊界的攻擊
+        Blue 偵測率 40-60% 最佳
+      Dynamic Reward Weights
+        MAE, AZR
+        初期重有效性 → 後期重欺騙性
+    **對手選擇**
+      PFSP 歷史對手庫
+        AlphaStar
+        混合對抗歷史版本
+      Elo-based 動態匹配
+        SPIRAL
+        取代固定門檻
+    **資料品質**
+      Quality Filtering
+        MAE, SeRL
+        過濾無效生成
+      AgentHER
+        AgentHER 2026
+        從失敗中提取訓練信號
+      Reference Pool
+        MAE
+        成功經驗回饋生成
+    **梯度穩定化**
+      RAE
+        SPIRAL
+        角色條件化優勢估計
+        分離 Red/Blue 基線
+      保守微調參數
+        R-Zero 經驗
+        低學習率 + 退化檢測

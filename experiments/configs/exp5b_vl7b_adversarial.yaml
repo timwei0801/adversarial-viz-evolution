@@ -1,0 +1,252 @@
+# Experiment 5b: VL-7B Adversarial — Red Agent Degradation Mitigation
+# Base: exp5_vl7b_adversarial.yaml
+#
+# Motivation (from exp5 seed 42/123/456 observations):
+#   - Curriculum stuck at Level 1 across all seeds (Red WR 0.08-0.13, can't
+#     sustain > 0.15 for 10 epochs as required by current advancement rule).
+#   - Red severity collapse: avg_severity stuck at 0.20-0.26 (always SUBTLE).
+#   - Red learnability regression: 0.308 -> 0.195 after LoRA training.
+#   - Red mode collapse: diversity 0.73 -> 0.52.
+#
+# Three targeted changes vs exp5:
+#   1. Curriculum threshold 0.15 -> 0.10, and disable trend requirement.
+#      Rationale: Red WR is oscillating/regressing in the 0.08-0.13 range.
+#      The trend requirement (second_half > first_half) is incompatible with
+#      observed regression. Lowering the bar lets Level 1 advance when Red
+#      demonstrates 10% attack capability, which matches the empirical range.
+#
+#   2. FAILURE episode ideal response: "strategy pivot" instead of "subtler".
+#      Rationale: the original _construct_subtler_version reinforces severity
+#      collapse by always producing 0.7x-softened versions of failed attacks.
+#      New logic marks FAILURE episodes with [FAILED_ATTEMPT] and DIVERSIFY
+#      hints so LoRA associates failure with "change strategy", not "reduce
+#      severity". See src/training/red_episode_collector.py.
+#
+#   3. SFT sample balancing: cap FAILURE:SUCCESS at 1:1.
+#      Rationale: exp5 had FAILURE:SUCCESS ~500:308, so Red learned failure
+#      patterns by imbalance. Capping at 1:1 equalizes positive/negative
+#      gradient signal. Implementation: to_chatml_messages in episode
+#      collector (src/training/red_episode_collector.py).
+#
+# Expected outcome:
+#   - Change 1 alone: 80-90% chance curriculum advances to Level 2+.
+#   - Changes 2+3: 40-70% chance of reducing severity collapse and
+#     learnability regression (heuristic mitigations, not theoretically
+#     guaranteed).
+#   - Mode collapse (diversity) likely NOT solved by these changes —
+#     deferred to exp5c (diversity bonus in reward).
+
+experiment:
+  name: "exp5b_vl7b_adversarial"
+  description: "VL-7B adversarial co-evolution with Red degradation mitigations"
+  version: "1.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+# Training settings (same as exp5)
+training:
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft.jsonl"
+
+# Blue Agent LoRA (same as exp5)
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+# Red Agent LoRA (same as exp5)
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 50
+
+# Staggered LoRA scheduling (same as exp5)
+red_lora_finetune_offset: 5
+
+# Episode collectors (same as exp5)
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+# Attack Reference Pool (same as exp5)
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+# Curriculum — CHANGE 1: lower threshold + disable trend requirement
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.10          # CHANGE 1a: was 0.15
+  dynamic_advance_require_trend: false      # CHANGE 1b: was true
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+# Reward (same as exp5)
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+
+# LLM backend
+llm_backend: "vllm"
+
+# Agent settings (same as exp5)
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.5
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+# vLLM settings (same as exp5)
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.45
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+# Ollama (legacy)
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp5b_vl7b_adversarial"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp5b_vl7b_adversarial"
+  checkpoint_dir: "checkpoints/exp5b_vl7b_adversarial"
+  log_dir: "logs/exp5b_vl7b_adversarial"
+
+# Metrics (same as exp5)
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - reward_weight_validity
+    - reward_weight_learnability
+    - reward_weight_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc

@@ -16,6 +16,7 @@ class LLMProvider(str, Enum):
 
     OLLAMA = "ollama"
     ANTHROPIC = "anthropic"
+    VLLM = "vllm"
 
 
 class LLMSettings(BaseSettings):
@@ -43,6 +44,52 @@ class LLMSettings(BaseSettings):
     ollama_timeout: int = Field(
         default=120,
         description="Ollama 請求超時（秒）",
+    )
+
+    # vLLM 設定
+    vllm_base_url: str = Field(
+        default="http://localhost:8001",
+        description="vLLM OpenAI-compatible API 基礎 URL",
+    )
+    vllm_model: str = Field(
+        default="Qwen/Qwen2.5-14B-Instruct",
+        description="vLLM 基礎模型名稱",
+    )
+    vllm_timeout: int = Field(
+        default=120,
+        description="vLLM 請求超時（秒）",
+    )
+
+    # vLLM server 啟動設定（用於 VLLMClient._restart_vllm_with_adapters）
+    vllm_gpu_id: str = Field(
+        default="0",
+        description="CUDA_VISIBLE_DEVICES for vLLM server process",
+    )
+    vllm_gpu_memory_utilization: float = Field(
+        default=0.85,
+        ge=0.1,
+        le=0.95,
+        description="vLLM --gpu-memory-utilization",
+    )
+    vllm_max_model_len: Optional[int] = Field(
+        default=None,
+        description="vLLM --max-model-len (None = model default)",
+    )
+    vllm_min_gpu_free_mb: int = Field(
+        default=50000,
+        description="Minimum free GPU memory (MiB) before starting vLLM",
+    )
+    vllm_compat_patch_dir: Optional[str] = Field(
+        default=None,
+        description="Path to sitecustomize.py patch dir (injected via PYTHONPATH)",
+    )
+    vllm_mm_limit_per_prompt: Optional[str] = Field(
+        default=None,
+        description='vLLM --limit-mm-per-prompt JSON, e.g. {"image": 1}',
+    )
+    vllm_enable_tower_connector_lora: bool = Field(
+        default=False,
+        description="Enable vision encoder LoRA (vLLM PR #26674)",
     )
 
     # Anthropic 設定

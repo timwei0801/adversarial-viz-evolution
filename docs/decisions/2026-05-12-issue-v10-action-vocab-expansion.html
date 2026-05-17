@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>v10 設計文件 — 擴 Action Vocabulary（攻 Finding 18 ceiling）</title>
+<style>
+  :root {
+    --fg: #1a1a1a; --muted: #666; --bg: #fff; --accent: #0b5fff;
+    --ok: #137333; --warn: #b06000; --bad: #c5221f;
+    --code-bg: #f4f4f6; --border: #ddd; --row-alt: #fafafa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--fg); background: var(--bg); line-height: 1.65;
+    max-width: 980px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem;
+  }
+  h1 { font-size: 1.85rem; border-bottom: 3px solid var(--accent); padding-bottom: .4rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.35rem; margin-top: 2.6rem; border-left: 4px solid var(--accent); padding-left: .6rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.8rem; color: #222; }
+  .meta { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
+  .meta span { margin-right: 1.2rem; }
+  code { background: var(--code-bg); padding: .12em .4em; border-radius: 4px; font-size: .88em;
+         font-family: "SF Mono", Menlo, Consolas, monospace; }
+  pre { background: var(--code-bg); padding: .9rem 1.1rem; border-radius: 6px; overflow-x: auto;
+        font-size: .85rem; line-height: 1.5; border: 1px solid var(--border); }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1.2rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #f0f3f8; font-weight: 600; }
+  tr:nth-child(even) td { background: var(--row-alt); }
+  .tag { display: inline-block; padding: .08em .5em; border-radius: 999px; font-size: .78rem;
+         font-weight: 600; color: #fff; }
+  .tag.ok { background: var(--ok); } .tag.warn { background: var(--warn); } .tag.bad { background: var(--bad); }
+  .tag.s { background: #5b6770; } .tag.m { background: #8a6d3b; } .tag.l { background: #a13d3d; }
+  .callout { border-left: 4px solid var(--accent); background: #f5f8ff; padding: .8rem 1.1rem;
+             border-radius: 0 6px 6px 0; margin: 1.2rem 0; }
+  .callout.warn { border-color: var(--warn); background: #fff8ef; }
+  .callout.bad { border-color: var(--bad); background: #fef5f5; }
+  .callout p:first-child { margin-top: 0; } .callout p:last-child { margin-bottom: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin: .25rem 0; }
+  .verdict-grid { display: grid; grid-template-columns: 1fr; gap: .8rem; margin: 1rem 0; }
+  .v-card { border: 1px solid var(--border); border-radius: 8px; padding: .9rem 1.1rem; }
+  .v-card .pct { font-size: 1.4rem; font-weight: 700; float: right; }
+  .v-card.green { border-left: 5px solid var(--ok); }
+  .v-card.amber { border-left: 5px solid var(--warn); }
+  .v-card.red   { border-left: 5px solid var(--bad); }
+  .small { font-size: .85rem; color: var(--muted); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+  .step { background: #f0f3f8; border-radius: 6px; padding: .3rem .7rem; font-weight: 600; display: inline-block; }
+</style>
+</head>
+<body>
+
+<h1>v10 設計文件 — 擴 Action Vocabulary</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-12</span>
+  <span><strong>分支</strong>：feature/vl7b-adversarial</span>
+  <span><strong>前置</strong>：v9c 30-epoch full（marginal PASS, ep23-29 mean 0.459）</span>
+  <span><strong>狀態</strong>：設計階段</span>
+</div>
+
+<div class="callout">
+<p><strong>一句話</strong>：過去 10+ 個 30-epoch run 全在「同一個 15-type 可達策略空間裡重新分配權重」，attractor 都沒被消除。v10 不再動 reward / sampling，而是<strong>直接擴大 freeform manipulator 的 action vocabulary</strong>，攻擊 Finding 18 診斷出的「half action-space ceiling」那一半 —— 測試 attractor 是不是 action space 的函數。</p>
+</div>
+
+<h2>1. 背景：為什麼這次跟前 10 輪不同</h2>
+
+<h3>1.1 已被排除的（reward / token / sampling level，全失敗或不夠）</h3>
+<table>
+<thead><tr><th>Run</th><th>機制</th><th>ep29 top1（實測）</th><th>ep23-29 mean</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>exp6sysopt 11-fix</td><td>11 個 audit fix</td><td>0.651</td><td>0.580</td><td><span class="tag bad">FAIL</span></td></tr>
+<tr><td>v5</td><td>SFT scale 12×</td><td>0.558</td><td>0.531</td><td><span class="tag bad">FAIL</span></td></tr>
+<tr><td>v6e</td><td>R_empirical_success @ 0.15</td><td>0.649</td><td>0.564</td><td><span class="tag bad">FAIL</span></td></tr>
+<tr><td>v8a</td><td>GAPO frequency penalty w=0.5</td><td>—（5-ep pilot）</td><td>—</td><td><span class="tag bad">+13.5pp 反效果</span></td></tr>
+<tr><td>v8b</td><td>count-based curiosity β=0.3–0.7</td><td>—（5-ep pilot）</td><td>—</td><td><span class="tag warn">−4.5pp 天花板（U 型）</span></td></tr>
+<tr><td>v8c</td><td>RAGEN-2 SNR-aware filtering</td><td>0.682</td><td>0.555</td><td><span class="tag bad">FAIL</span>（pilot 0.447 沒 sustain）</td></tr>
+<tr><td>v8d</td><td>SNR + curiosity 組合</td><td>0.533</td><td>0.488</td><td><span class="tag warn">沒過門檻</span></td></tr>
+<tr><td>v9a-fix</td><td>input-aware adv, rolling baseline</td><td>0.413</td><td>0.541</td><td><span class="tag warn">PARTIAL（後段惡化）</span></td></tr>
+<tr><td><strong>v9c</strong></td><td><strong>input-aware adv, 固定 baseline</strong></td><td><strong>0.500</strong></td><td><strong>0.459</strong></td><td><span class="tag warn">marginal PASS</span>（10+ run 裡最好）</td></tr>
+</tbody>
+</table>
+
+<p class="small">註：<code>exp9a_input_aware_full_seed42_20260511_042703.json</code>（commit 9069d22）是 <strong>v9a-fix</strong>，不是另一個獨立的「v9a-full」。v9a 原版只有 5-epoch pilot。</p>
+
+<div class="callout warn">
+<p><strong>貫穿所有 run 的鐵律</strong>：attractor combo（<code>baseline_manipulation + color_manipulation + truncated_axis</code>）同時在 <strong>validity（1.0）+ severity（~0.6）+ diversity（~0.96）</strong> 三維度拿高分，任何單一 counter-signal 在 weight ≤ 0.15 都被 dwarf 掉。v6e 給了 red 自己的 episode history（cherry+color 成功率 6× 於 attractor），red 還是 57% 選 attractor。這是 gradient-magnitude 問題，不是 information / reward-shape / sampling 問題。</p>
+</div>
+
+<h3>1.2 Finding 18 的關鍵診斷 —— v10 攻擊的目標</h3>
+<p>Finding 18（5079-attack audit on exp5e seed 42）把 attractor 分成兩半：</p>
+<ul>
+<li><strong>Half 1 — action-space ceiling</strong>：28 種 MisleaderType 裡 red 只碰得到 15 種。13 種摸不到，因為 freeform manipulator 的 action vocabulary 是 <strong>config-diff only</strong>（只能改 ChartConfig 欄位 + 3 個 data-layer 欄位）。<code>ALLOWED_FIELDS</code> whitelist（<code>freeform_manipulator.py:90-149</code>）就是這個結構天花板。</li>
+<li><strong>Half 2 — policy collapse</strong>：在那 15 種可達空間裡，red <em>還是</em> 收斂到 sub-optimal 的 3-tuple attractor，即使它有經驗證據顯示 cherry+color（33% 成功率）比 attractor（5% 成功率）好 6 倍。這是真正的 policy collapse。</li>
+</ul>
+<p>前 10 輪全在打 Half 2（reward shaping / entropy / filtering），全失敗。<strong>v10 打 Half 1</strong>：把可達空間從 15 種擴到 ~18-20 種，看 attractor 的「身分」會不會改變。</p>
+
+<h2>2. 現狀盤點（從程式碼實測，非推測）</h2>
+
+<h3>2.1 ALLOWED_FIELDS 現有內容</h3>
+<p><code>freeform_manipulator.py:90-149</code> — ~40 個 config 欄位（axis / color / legend / layout / 3D / annotations）+ <strong>3 個 data-layer 欄位</strong>：</p>
+<pre><code>data.cherry_pick_keep_ratio   [0.1, 0.9]  → CherryPickingManipulator
+data.outlier_iqr_multiplier   [0.5, 2.0]  → OutlierHidingManipulator
+data.baseline_shift_ratio     [0.05, 0.6] → BaselineManipulator</code></pre>
+
+<h3>2.2 已實作的 manipulator class（共 22 個）</h3>
+<table>
+<thead><tr><th>模組</th><th>類別</th><th>對應 MisleaderType</th><th>freeform 摸得到？</th></tr></thead>
+<tbody>
+<tr><td>data.py</td><td>CherryPickingManipulator</td><td>cherry_picking</td><td><span class="tag ok">是</span>（data.cherry_pick_keep_ratio）</td></tr>
+<tr><td>data.py</td><td>OutlierHidingManipulator</td><td>outlier_hiding</td><td><span class="tag ok">是</span></td></tr>
+<tr><td>data.py</td><td>BaselineManipulator</td><td>baseline_manipulation</td><td><span class="tag ok">是</span></td></tr>
+<tr><td>axis.py</td><td>TruncatedAxisManipulator</td><td>truncated_axis</td><td><span class="tag ok">間接</span>（y_axis.min_value）</td></tr>
+<tr><td>axis.py</td><td>InvertedAxisManipulator</td><td>inverted_axis</td><td><span class="tag ok">間接</span>（*_axis.reversed）</td></tr>
+<tr><td>axis.py</td><td><strong>DualAxisManipulator</strong></td><td>dual_axis_manipulation</td><td><span class="tag bad">否</span> ← 改動 A 目標</td></tr>
+<tr><td>axis.py</td><td>NonLinearScaleManipulator</td><td>non_linear_scale</td><td><span class="tag ok">間接</span>（*_axis.scale_type）</td></tr>
+<tr><td>axis.py</td><td>InconsistentIntervalsManipulator</td><td>inconsistent_intervals</td><td><span class="tag bad">否</span></td></tr>
+<tr><td>axis.py</td><td>MissingAxisLabelsManipulator</td><td>missing_axis_labels</td><td><span class="tag ok">間接</span>（*_axis.show_labels）</td></tr>
+<tr><td>visual.py</td><td>AspectRatioManipulator</td><td>aspect_ratio_distortion</td><td><span class="tag ok">間接</span>（aspect_ratio）</td></tr>
+<tr><td>visual.py</td><td>ThreeDDistortionManipulator</td><td>3d_distortion</td><td><span class="tag ok">間接</span>（use_3d, tilt_angle）</td></tr>
+<tr><td>visual.py</td><td><strong>AreaSizeManipulator</strong></td><td>area_size_manipulation</td><td><span class="tag bad">否</span> ← 改動 A 目標</td></tr>
+<tr><td>visual.py</td><td>PerspectiveDistortionManipulator</td><td>perspective_distortion</td><td><span class="tag ok">間接</span>（rotation_angle）</td></tr>
+<tr><td>visual.py</td><td><strong>BubbleSizeScalingManipulator</strong></td><td>bubble_size_scaling</td><td><span class="tag bad">否</span> ← 改動 A 目標</td></tr>
+<tr><td>visual.py</td><td>MisrepresentationManipulator</td><td>misrepresentation</td><td><span class="tag bad">否</span></td></tr>
+<tr><td>design.py</td><td>ColorManipulationManipulator</td><td>color_manipulation</td><td><span class="tag ok">間接</span>（color.*）</td></tr>
+<tr><td>design.py</td><td>MisleadingAnnotationManipulator</td><td>misleading_annotation</td><td><span class="tag ok">間接</span>（annotations）</td></tr>
+<tr><td>design.py</td><td><strong>ChartTypeMismatchManipulator</strong></td><td>chart_type_mismatch</td><td><span class="tag bad">否</span> ← 改動 A 目標（最重要）</td></tr>
+<tr><td>design.py</td><td>LegendManipulationManipulator</td><td>legend_manipulation</td><td><span class="tag ok">間接</span>（legend.*）</td></tr>
+<tr><td>design.py</td><td>FramingBiasManipulator</td><td>framing_bias</td><td><span class="tag ok">間接</span>（title, subtitle）</td></tr>
+</tbody>
+</table>
+
+<h3>2.3 缺的 manipulator（Finding 18 的 13-unreachable 裡，真正卡「沒有 class」的）</h3>
+<ul>
+<li><strong>BinningManipulator</strong>（<code>binning_manipulation</code>）— data.py 沒有</li>
+<li><strong>AggregationDeceptionManipulator</strong>（<code>aggregation_deception</code>）— data.py 沒有</li>
+</ul>
+<p class="small">其他 unreachable（concealed_uncertainty / missing_normalization / cumulative_misuse / correlation_causation / comparison_distortion / context_omission）多半需要更深的語意改動或新 chart 概念，超出 v10 範圍。</p>
+
+<h3>2.4 Blue agent 偵測現狀</h3>
+<p><code>blue_agent/agent.py</code> 的 <code>_data_consistency_analysis()</code>（line 683）已有 5 個 hook：axis-data consistency / data completeness（cherry）/ <strong>aggregation method（line 1024，已存在）</strong> / outlier handling（line 1178）/ data-visual encoding。<code>_config_analysis()</code>（line 657）走 <code>rule_checker</code>。</p>
+<p>→ aggregation deception 的偵測 hook <strong>已經存在</strong>，binning 需要新加 <code>_check_binning()</code>，chart_type_mismatch 要確認 rule_checker 是否覆蓋。</p>
+
+<h2>3. v10 三個改動（by size）</h2>
+
+<h3><span class="tag s">改動 A</span> 開放已實作但 freeform 摸不到的 manipulator</h3>
+<p><strong>工程量：小。</strong> manipulator 都寫好了，只是 whitelist 沒開欄位。</p>
+<table>
+<thead><tr><th>新增欄位</th><th>型別 / 範圍</th><th>routing 到</th><th>blue 偵測</th></tr></thead>
+<tbody>
+<tr><td><code>chart_type</code></td><td><code>(str,)</code>，值限 ChartType enum（bar/line/scatter/pie/area/histogram/...）</td><td>ChartTypeMismatchManipulator（需確認介面 — 它可能是 config-level 直接改 chart_type，那就走 <code>_apply_field_set</code> 加 enum 轉換）</td><td>確認 rule_checker 是否覆蓋 chart_type vs data shape mismatch；不夠的話加 hook</td></tr>
+<tr><td><code>data.dual_axis_scale_ratio</code></td><td><code>(int, float)</code>，範圍待 DualAxisManipulator metadata 決定</td><td>DualAxisManipulator（<code>axis.py:201</code>）</td><td>新加 <code>_check_dual_axis()</code> 或檢查 config 是否雙軸</td></tr>
+<tr><td><code>data.area_scale_exponent</code></td><td><code>(int, float)</code></td><td>AreaSizeManipulator（<code>visual.py:146</code>）</td><td>視覺層偵測（vision_analyzer 或 encoding check）</td></tr>
+<tr><td><code>data.bubble_scale_exponent</code></td><td><code>(int, float)</code></td><td>BubbleSizeScalingManipulator（<code>visual.py:266</code>）</td><td>同上</td></tr>
+</tbody>
+</table>
+<p class="small">注意：area/bubble 只在 chart_type 為 area/bubble 時適用，manipulator 的 <code>validate()</code> 會處理（apply 前若不適用就 skip，跟現有 cherry/outlier 一樣）。<code>_apply_data_field</code> 的 severity mapping 要每個確認方向。</p>
+
+<h3><span class="tag m">改動 B</span> 補兩個缺的 data manipulator</h3>
+<p><strong>工程量：中。</strong> 要寫 2 個 manipulator class（繼承 BaseManipulator，仿 CherryPicking/Outlier 的結構）+ blue 對應偵測 + 單元測試。</p>
+<ul>
+<li><code>BinningManipulator</code> in <code>manipulators/data.py</code>：對連續資料重新分箱（改 bin 邊界 / bin 數）以隱藏 pattern。對應欄位 <code>data.binning_bin_count</code> 或 <code>data.binning_edge_shift</code>。</li>
+<li><code>AggregationDeceptionManipulator</code> in <code>manipulators/data.py</code>：用 mean 取代 median（或反之）在 skewed 資料上製造誤導。對應欄位 <code>data.aggregation_method</code>（值限 mean/median/sum 之類）。</li>
+<li>blue：<code>_check_aggregation_method()</code> 已存在 — 確認它對 red 製造的 deception 有反應（skewness threshold 是否合理）；新加 <code>_check_binning()</code>。</li>
+</ul>
+
+<h3><span class="tag s">改動 C</span> 同步 prompt 與 SFT pipeline</h3>
+<p><strong>工程量：小但易漏。</strong></p>
+<ul>
+<li><code>FREEFORM_MANIPULATION_PROMPT</code>（<code>freeform_manipulator.py:464</code>）的「Available Fields」段（line 477-489）要列新欄位 — 不列 LLM 不知道能用。</li>
+<li><code>FreeFormManipulationRecord</code> 的 <code>prompt_text</code> / <code>config_summary</code> / <code>data_stats</code> 欄位 — 確認 Red LoRA SFT reconstruction 不會因新欄位壞 schema。</li>
+<li>新欄位的 <code>DATA_FIELD_NAMES</code> / <code>DATA_FIELD_RANGES</code> 同步更新。</li>
+</ul>
+
+<div class="callout bad">
+<p><strong>已知坑（程式碼註解 + QA 文件警告過）</strong>：data manipulator 的 severity mapping 方向 —— <code>cherry_pick_keep_ratio</code> 跟 <code>outlier_iqr_multiplier</code> 是「<strong>低值 = 高 severity</strong>」（要 invert：<code>severity = 1.0 - proportional</code>），<code>baseline_shift_ratio</code> 是「<strong>高值 = 高 severity</strong>」（直接：<code>severity = proportional</code>）。弄反會 silently 反轉 LLM 意圖。見 <code>docs/qa/2026-04-29-exp6sysopt-code-review.md</code>。<strong>每個新 manipulator 必須寫單元測試確認方向</strong>。</p>
+</div>
+
+<h2>4. 執行順序（pilot 先行，最低成本驗證 traction）</h2>
+
+<ol>
+<li><span class="step">Step 1</span> <strong>只做改動 A</strong>（開 <code>chart_type</code> + dual_axis/area/bubble 欄位）+ 改動 C 的 prompt 更新。寫單元測試（severity 方向、whitelist routing）。</li>
+<li><span class="step">Step 2</span> <strong>5-epoch pilot</strong>（seed 42，freeform 模式）。觀察：
+  <ul>
+    <li>red 的 episode history 裡有沒有出現新 action（<code>chart_type</code> / <code>dual_axis</code> / <code>area</code> / <code>bubble</code> 的 modification）？</li>
+    <li>新 action 的成功率（blue_fooled rate）是不是異常高（> 50%）？→ 表示 blue 偵測有大破洞，要先補</li>
+    <li>red_reward_avg 有沒有異常爆高（reward 失衡）？</li>
+  </ul>
+</li>
+<li><span class="step">Step 3a</span> <strong>若 pilot 有 traction</strong>（red 會碰新 action 且 blue 沒崩）→ 做改動 B（補 binning/aggregation manipulator + blue 偵測）→ 30-epoch full run。</li>
+<li><span class="step">Step 3b</span> <strong>若 pilot 顯示 red 根本不碰新 action</strong>（LoRA 已 commit 舊 attractor，新 action 沒進 SFT data）→ 停。這本身是個強 negative result（「even when given new actions, the collapsed policy doesn't explore them」），收 v9c 寫論文，把這個 pilot 結果寫進去。</li>
+<li><span class="step">Step 3c</span> <strong>若 pilot 顯示新 action 成功率爆高 / reward 失衡</strong> → 先補 blue 偵測再重跑 pilot；補不及就當 cautionary finding（adversarial co-design 的 red/blue 能力失衡風險）寫進論文。</li>
+</ol>
+
+<h2>5. 預期結果 & verdict 判定（30-epoch full，誠實估計）</h2>
+<p>baseline 對照：v9c ep29 = 0.500，ep23-29 mean = 0.459。</p>
+
+<div class="verdict-grid">
+<div class="v-card green">
+  <span class="pct">~25%</span>
+  <strong>新盆地更淺 → 真實提升</strong><br>
+  <span class="small">ep29 ≤ 0.45 且 ep23-29 mean ≤ 0.42。新 action（特別是 chart_type_mismatch）製造的誤導更難被 blue 抓，但 reward landscape 更平 → top-1 share 實質下降。<br><strong>論文</strong>：§5 main result「expanding action vocabulary partially breaks the attractor」。但前提是 red 真的會在 condition 後產出有效的新 action 攻擊 —— 部分成立（chart_type swap 是 config-level 改動，red 能 emit；data-layer 新 action 受 manipulator validate 限制）。</span>
+</div>
+<div class="v-card amber">
+  <span class="pct">~45%</span>
+  <strong>attractor 換身分但一樣深</strong><br>
+  <span class="small">top-1 ≈ 0.45-0.50（跟 v9c 差不多），但 top-1 combo 換了（例如變成含 <code>chart_type_mismatch</code> 或 <code>dual_axis</code> 的 combo）。<br><strong>論文</strong>：Finding 17 升級成「attractor persists even with expanded action vocabulary; only its identity changes」—— <strong>這其實是個更強的結構性結論</strong>，審稿人會問的問題你正好回答了。最可能的結果，因為這正是 Finding 13/17 反覆驗證的模式。</span>
+</div>
+<div class="v-card red">
+  <span class="pct">~30%</span>
+  <strong>新 action 太好用 → reward 失衡 / top-1 反升</strong><br>
+  <span class="small">blue 偵測沒跟上 → red 對新 action 成功率異常高，reward 爆掉，policy 收斂到新的更窄 attractor，top-1 反而 > 0.55。<br><strong>緩解</strong>：改動 B/C 一定要配 blue 偵測，不能只開 red 那邊。<strong>論文</strong>：若補強及時則排除此情境；補不及則寫成 cautionary finding（adversarial co-design 的 red/blue 能力失衡）。</span>
+</div>
+</div>
+
+<div class="callout">
+<p><strong>為什麼即使「真實提升」概率只 ~25% 還是推這條</strong>：三種結果<strong>全是實質論文貢獻</strong>，不像 v9d（combo archive）或再一輪 reward tuning 那種「最可能 marginal，negative result 又不夠強」。Finding 18 已經有「half ceiling, half collapse」的混合診斷 —— v10 直接測「動了 ceiling 那一半會怎樣」，是 Finding 18 的自然延伸。</p>
+</div>
+
+<h2>6. 成本與時程</h2>
+<table>
+<thead><tr><th>項目</th><th>估計</th></tr></thead>
+<tbody>
+<tr><td>改動 A + C（prompt）+ 單元測試</td><td>~0.5 天</td></tr>
+<tr><td>5-epoch pilot（seed 42）</td><td>~2-3 小時 GPU</td></tr>
+<tr><td>改動 B（2 manipulator + 2 blue hook + 測試）</td><td>~1-1.5 天</td></tr>
+<tr><td>30-epoch full run（seed 42）</td><td>~15-20 小時 GPU</td></tr>
+<tr><td><strong>總計（若走到 full）</strong></td><td><strong>~2 天工程 + ~20 小時 GPU</strong></td></tr>
+</tbody>
+</table>
+<p class="small">前置決策提醒：memory <code>project_phase1_final_diagnosis.md</code>（2026-05-03）曾決定「stop Phase 1 optimization, write paper」。v10 是再一次破例 —— 需確認 7/22 defense 還剩多少時程 buffer。建議：先做改動 A + pilot（總成本 < 1 天），有 traction 再投入改動 B + full。</p>
+
+<h2>7. 不做的事</h2>
+<ul>
+<li>❌ <strong>v9d（combo archive / MAP-Elites）</strong>：比 reward tuning 強一點，但被 Finding 18 的 action-space ceiling 鎖死，最可能 marginal，投報率最差。寫 §7 future work（QDRT arXiv:2506.07121）。</li>
+<li>❌ <strong>再一輪 reward weight / penalty shape 微調</strong>：Finding 17 已經 10+ run 很厚，再加一個只是讓 negative ladder 更長，不會突破。</li>
+<li>❌ <strong>Claude judge 進訓練</strong>：memory <code>project_claude_judge_validation.md</code> 已判過，$30-60/run 只會再確認「attractor 是真誤導」。</li>
+<li>❌ <strong>GFlowNet 換訓練範式</strong>：文獻最 principled 的解（arXiv:2405.18540），但換範式工程量太大，碩論時程塞不下。寫 §7，寫到「具體用兩階段 GFlowNet + MLE smoothing 控制 quality↔diversity」這個程度。</li>
+<li>❌ <strong>Path B（Qwen2.5-VL-3B + GRPO）在碩論內做</strong>：reminder 觸發條件（v8c full ≥ 0.50）已達成（實測 0.682），technically active，但換 model + 換 RL 兩個變數要先做 3B+SFT 對照，工程風險中-高（v7 EPO 修 5 個 patch 才 work）。寫 §7，寫具體。</li>
+</ul>
+
+<h2>8. 待確認項（寫程式前要查清楚，不憑記憶）</h2>
+<ul>
+<li><code>ChartTypeMismatchManipulator</code>（<code>design.py:197</code>）的介面 —— 它是直接改 <code>config.chart_type</code>（→ 走 <code>_apply_field_set</code> 加 enum 轉換）還是有別的 apply 路徑？</li>
+<li><code>DualAxisManipulator</code> / <code>AreaSizeManipulator</code> / <code>BubbleSizeScalingManipulator</code> 的 <code>severity</code> 參數範圍與 <code>validate()</code> 條件 —— 決定對應 <code>data.*</code> 欄位的範圍與 mapping 方向。</li>
+<li>blue 的 <code>rule_checker</code>（<code>_config_analysis</code> 用的）是否已覆蓋 <code>chart_type_mismatch</code>？覆蓋程度？</li>
+<li><code>_check_aggregation_method()</code>（<code>agent.py:1024</code>）的 skewness threshold —— red 製造的 aggregation deception 會不會被它抓到？</li>
+<li>Red LoRA SFT 的 reconstruction pipeline（<code>red_episode_collector.py</code> / <code>trainer.py</code>）—— 新 <code>data.*</code> 欄位進 SFT data 後 schema 是否相容？</li>
+</ul>
+
+<hr>
+<p class="small">相關 memory：<code>project_v9c_v10.md</code>（本決策的摘要）、<code>project_thesis_findings.md</code>（Finding 17/18）、<code>project_phase1_final_diagnosis.md</code>（2026-05-03 stop 決定）、<code>feedback_html_design_docs.md</code>（本文件用 HTML 的緣由）。</p>
+
+</body>
+</html>

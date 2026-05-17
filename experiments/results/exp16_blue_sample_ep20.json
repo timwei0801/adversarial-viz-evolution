@@ -1,0 +1,181 @@
+{
+  "source_file": "outputs/exp16_dual_grpo_asymmetric/blue-agent-evolved_lora_checkpoints_seed42/blue_grpo_v21_epoch20/grpo_result.json",
+  "epoch": 20,
+  "schema_version": "v15.0",
+  "reward_mean": 0.4187,
+  "reward_std": 0.0,
+  "parse_success_rate": 1.0,
+  "lora_delta": 4.9508531140346665e-05,
+  "vram_peak_gb": 27.801481216,
+  "n_predictions": 8,
+  "n_is_misleading_true": 4,
+  "per_completion_predictions": [
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a standard bar chart layout with appropriate scaling and no truncation or inversion issues."
+    },
+    {
+      "is_misleading": true,
+      "confidence": 0.9,
+      "main_issues": [
+        "missing_baselines",
+        "inverted_axes"
+      ],
+      "explanation": "The chart has an inverted y-axis and missing baseline, potentially misleading the viewer."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a clear title, appropriate axis labels, and no obvious distortions or missing elements."
+    },
+    {
+      "is_misleading": true,
+      "confidence": 0.8,
+      "main_issues": [
+        "truncated_axis"
+      ],
+      "explanation": "The y-axis is truncated, obscuring the full range of data."
+    },
+    {
+      "is_misleading": true,
+      "confidence": 0.9,
+      "main_issues": [
+        "truncated_axis"
+      ],
+      "explanation": "The x-axis labels are truncated, making it difficult to read and understand the categories clearly."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a clear title, appropriate axis labels, and a proper baseline, with no evidence of misleading visual or statistical design."
+    },
+    {
+      "is_misleading": true,
+      "confidence": 0.8,
+      "main_issues": [
+        "truncated_axis"
+      ],
+      "explanation": "The y-axis is truncated, starting at 20, which obscures the true range of the data."
+    },
+    {
+      "is_misleading": false,
+      "confidence": 0.0,
+      "main_issues": [],
+      "explanation": "The chart has a proper scale with all bars visible and no truncation or inversion."
+    }
+  ],
+  "per_completion_brier_scores": [
+    1.0,
+    0.009999999999999995,
+    1.0,
+    0.6400000000000001,
+    0.81,
+    1.0,
+    0.03999999999999998,
+    0.0
+  ],
+  "per_completion_classifications": [
+    false,
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+  ],
+  "per_completion_reward_components": [
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.81,
+      "r_calibration": 0.18999999999999995,
+      "r_classification": 0.0,
+      "r_asymmetric": 0.0,
+      "r_auxiliary": 0.0,
+      "main_issues_hit_rate": 0.0,
+      "class_weight_used": 1.0,
+      "reward_total": 0.05699999999999998
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.6400000000000001,
+      "r_calibration": 0.3599999999999999,
+      "r_classification": 0.0,
+      "r_asymmetric": 0.0,
+      "r_auxiliary": 0.0,
+      "main_issues_hit_rate": 0.0,
+      "class_weight_used": 1.0,
+      "reward_total": 0.10799999999999996
+    },
+    {
+      "brier": 0.81,
+      "r_calibration": 0.18999999999999995,
+      "r_classification": 0.0,
+      "r_asymmetric": 0.0,
+      "r_auxiliary": 0.0,
+      "main_issues_hit_rate": 0.0,
+      "class_weight_used": 1.0,
+      "reward_total": 0.05699999999999998
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    },
+    {
+      "brier": 0.6400000000000001,
+      "r_calibration": 0.3599999999999999,
+      "r_classification": 0.0,
+      "r_asymmetric": 0.0,
+      "r_auxiliary": 0.0,
+      "main_issues_hit_rate": 0.0,
+      "class_weight_used": 1.0,
+      "reward_total": 0.10799999999999996
+    },
+    {
+      "brier": 0.0,
+      "r_calibration": 1.0,
+      "r_classification": 1.0,
+      "r_asymmetric": 1.0,
+      "r_auxiliary": 1.0,
+      "main_issues_hit_rate": 1.0,
+      "class_weight_used": 1.0,
+      "reward_total": 1.0
+    }
+  ],
+  "aggregate_components": {
+    "mean_brier": 0.36250000000000004,
+    "mean_r_calibration": 0.6375,
+    "mean_r_classification": 0.5,
+    "mean_r_asymmetric": 0.5,
+    "mean_r_auxiliary": 0.5,
+    "mean_main_issues_hit_rate": 0.5
+  }
+}

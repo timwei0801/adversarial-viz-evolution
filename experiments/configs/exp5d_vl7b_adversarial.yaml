@@ -1,0 +1,265 @@
+# Experiment 5d: VL-7B Adversarial — explicit combo-repetition penalty (H2)
+# Base: exp5b_vl7b_adversarial.yaml (keeps all three exp5b changes)
+#
+# Single change vs exp5b:
+#   Adds R_combo_penalty (5th reward dimension) with weight 0.10, borrowed
+#   from the existing diversity weight. Rolling window of 50 recent combos.
+#
+# Motivation (from docs/analysis/exp5b_dual_seed_report.md and
+# exp5c dual-seed analysis):
+#   Four independent runs (exp5b + exp5c × seed 42 + 123) all converge to
+#   the same L2 top-1 combo: baseline_manipulation + color_manipulation +
+#   truncated_axis. Severity-magnitude tuning (exp5c MODERATE 0.60→0.45)
+#   did NOT reduce combo collapse at N=2 (mean L2 top-1 exp5b 54.3% vs
+#   exp5c 56.9%). The attractor is a strategy-space structural property,
+#   not a reward-magnitude artifact.
+#
+#   exp5d targets the attractor directly: for each attack, the
+#   combo_penalty reward equals 1 - (recent_same_combo_count / window),
+#   so repeating the same combo inside the rolling window progressively
+#   shrinks reward. Weight=0.10 is conservative to avoid forcing Red
+#   into pathological rare combos; can be increased if collapse persists.
+#
+# What this experiment CAN establish:
+#   - Whether explicit repetition penalty breaks the attractor basin.
+#   - If collapse persists at weight=0.10, either the window is too short
+#     or the penalty is too weak; follow-up sweeps would tune both.
+#
+# What this experiment CANNOT establish:
+#   - Whether combo diversity gains translate to stronger attacks. Red WR
+#     may drop (forcing unusual combos exposes weaker attack paths).
+#     Compare combo_top1_share / combo_entropy / type_entropy, NOT WR.
+#
+# Implementation: src/training/trainer.py
+#   - TrainerConfig.red_combo_penalty_weight (this yaml sets to 0.10)
+#   - TrainerConfig.red_combo_penalty_window  (this yaml sets to 50)
+#   - AdversarialTrainer._recent_combo_history deque
+#   - _compute_combo_penalty helper
+#   - _calculate_red_freeform_reward adds r_combo_penalty dimension
+#   - _get_red_reward_weights splices the new weight in, borrowing from
+#     diversity (and learnability if diversity cannot cover the borrow).
+#
+# Preserves: curriculum thresholds, severity mapping (default 0.3/0.6/0.9),
+# all three exp5b Red changes, LoRA schedules, and all other settings.
+
+experiment:
+  name: "exp5d_vl7b_adversarial"
+  description: "exp5b + explicit R_combo_penalty (H2 direct intervention)"
+  version: "1.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+# Training settings (same as exp5)
+training:
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft.jsonl"
+
+# Blue Agent LoRA (same as exp5)
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+# Red Agent LoRA (same as exp5)
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 50
+
+# Staggered LoRA scheduling (same as exp5)
+red_lora_finetune_offset: 5
+
+# Episode collectors (same as exp5)
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+# Attack Reference Pool (same as exp5)
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+# Curriculum — CHANGE 1: lower threshold + disable trend requirement
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.10          # CHANGE 1a: was 0.15
+  dynamic_advance_require_trend: false      # CHANGE 1b: was true
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+# Reward (same as exp5)
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  # exp5d: explicit combo-repetition penalty (H2).
+  # weight=0.10 borrows 0.10 from diversity in the dynamic weight schedule.
+  # window=50 ≈ half an epoch at 100 episodes/epoch, enough to penalise
+  # intra-epoch repetition without cross-epoch leakage.
+  red_combo_penalty_weight: 0.10
+  red_combo_penalty_window: 50
+
+# LLM backend
+llm_backend: "vllm"
+
+# Agent settings (same as exp5)
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.5
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+# vLLM settings (same as exp5)
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.45
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+# Ollama (legacy)
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp5d_vl7b_adversarial"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp5d_vl7b_adversarial"
+  checkpoint_dir: "checkpoints/exp5d_vl7b_adversarial"
+  log_dir: "logs/exp5d_vl7b_adversarial"
+
+# Metrics (same as exp5)
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - red_reward_combo_penalty  # exp5d
+    - reward_weight_validity
+    - reward_weight_learnability
+    - reward_weight_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc

@@ -1,0 +1,68 @@
+{
+  "experiment": "exp13_grpo_mini_pilot",
+  "seed": 42,
+  "start_time": "2026-05-14T17:09:20",
+  "duration_seconds": 144.0,
+  "config": {
+    "steps": 5,
+    "group_size": 8,
+    "max_completion_length": 128,
+    "model": "unsloth/Qwen2.5-VL-3B-Instruct",
+    "use_vllm": false,
+    "dataset_strategy": "A-dict-messages",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "finetune_vision_layers": false
+  },
+  "environment": {
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q (102 GB)",
+    "trl": "0.24.0",
+    "unsloth": "2026.3.4",
+    "transformers": "5.2.0",
+    "peft": "0.18.1",
+    "torch": "2.9.1+cu128",
+    "conda_env": "adviz"
+  },
+  "metrics": {
+    "vram_peak_gb": 14.1,
+    "model_load_time_s": 37.3,
+    "model_load_vram_gb": 7.6,
+    "trainable_params": 29933568,
+    "total_params": 3784556544,
+    "trainable_frac": 0.0079,
+    "total_train_time_s": 144.0,
+    "avg_step_time_s": 23.9,
+    "step_times_s": [76.5, 3.1, 5.4, 53.0, 4.3, 1.0],
+    "reward_mean": 0.022,
+    "reward_std": 0.054,
+    "reward_min": 0.0,
+    "reward_max": 0.15,
+    "parse_failures": 40,
+    "parse_total": 40,
+    "parse_failure_rate": 1.0,
+    "lora_param_mean_abs_delta": 0.000047,
+    "lora_update_confirmed": true,
+    "completion_mean_length": 41.27,
+    "completion_min_length": 7,
+    "completion_max_length": 118
+  },
+  "per_step": [
+    {"step": 1, "rewards": [0.000, 0.000, 0.000, 0.150, 0.000, 0.000, 0.000, 0.000], "mean": 0.019, "std": 0.050, "vram_gb": 14.0, "time_s": 76.5, "loss": -0.3053, "grad_norm": 0.8269},
+    {"step": 2, "rewards": [0.150, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.150], "mean": 0.037, "std": 0.065, "vram_gb": 14.0, "time_s": 3.1, "loss": -0.2311, "grad_norm": 1.043},
+    {"step": 3, "rewards": [0.000, 0.000, 0.150, 0.000, 0.000, 0.000, 0.000, 0.000], "mean": 0.019, "std": 0.050, "vram_gb": 14.0, "time_s": 5.4, "loss": 0.1229, "grad_norm": 0.575},
+    {"step": 4, "rewards": [0.000, 0.000, 0.150, 0.000, 0.000, 0.000, 0.000, 0.000], "mean": 0.019, "std": 0.050, "vram_gb": 14.1, "time_s": 53.0, "loss": -0.1381, "grad_norm": 0.5916},
+    {"step": 5, "rewards": [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.150, 0.000], "mean": 0.019, "std": 0.050, "vram_gb": 14.1, "time_s": 4.3, "loss": -0.3068, "grad_norm": 1.072}
+  ],
+  "decision": {
+    "status": "PASS",
+    "rationale": "GRPO integration validated. LoRA params updating (non-zero delta), reward signal flowing (0.15 hits from keyword matches), no OOM at group_size=8. 100% JSON parse failures expected for untrained model on simplified reward proxy — full 5-dim reward pending trainer.py refactor.",
+    "warnings": ["100% parse failures — completions are freeform text, not JSON. Will resolve when full Red reward wired in trainer.py."],
+    "next": "Proceed with trainer.py refactor (10-day estimate) using HF generate rollout, num_generations=8."
+  },
+  "notes": [
+    "v12 vLLM was killed before run to free GPU 0 budget (per handoff).",
+    "Vision prompt strategy A (dict-messages) accepted by TRL 0.24.0 GRPOTrainer.",
+    "Step 1 cold (76.5s) vs cached steps (3-5s) — production-relevant time = warm step (~5s × N).",
+    "Step 4 slow (53s) likely due to longer completions in that batch."
+  ]
+}

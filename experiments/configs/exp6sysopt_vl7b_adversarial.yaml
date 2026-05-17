@@ -1,0 +1,317 @@
+# Experiment 6 (sysopt): VL-7B Adversarial — comprehensive system optimization
+# Base: exp5e_vl7b_adversarial.yaml
+#
+# Motivation (from docs/audit/2026-04-28-system-audit.md):
+#   exp5/5b/5c/5d/5d2/5e (7 runs) all converged to the same attractor combo
+#   (baseline_manipulation + color_manipulation + truncated_axis), Blue stuck
+#   75-85% accuracy, Red stuck 5-15% WR. Audit found three root causes:
+#   1. Action space gap: 11/28 misleader types had no Manipulator implementation,
+#      so Red could not reach them no matter the reward.
+#   2. Bandit lock-in: UCB1 with n=0 → inf and first-success → mean=1.0 caused
+#      lock-in to whatever combo first succeeded.
+#   3. Threshold deadlock: Blue threshold 0.5 ↔ Red learnability peak at
+#      confidence 0.5 created a dead zone — Red got max reward at the same
+#      confidence Blue used to flip its decision, so the system stayed
+#      pinned to the boundary.
+#
+# What this experiment changes vs exp5e (11 fixes total):
+#
+#   Action space (Phase 3):
+#     修6: Add 3 data-layer manipulators (cherry_picking, outlier_hiding,
+#          baseline_manipulation) — previously 0% reachable
+#     修7: Freeform mode whitelists data.* field paths so the LLM can emit
+#          data manipulations
+#     修9: Severity clamped to per-type metadata range so types like
+#          MISSING_AXIS_LABELS (max 0.5) don't get over-applied
+#
+#   Bandit (Phase 4):
+#     修10: UCB pseudocount smoothing — first-success no longer locks in
+#     修11: Combo global search — combos no longer constrained to a primary arm
+#
+#   Curriculum (Phase 4):
+#     修8 : lower_level_ratio 0.30 → 0.15, more aggressive narrowing at higher
+#           levels so L4/L5 actually exercise high-difficulty types
+#
+#   Reward / threshold deadlock (Phase 2):
+#     修4 : Blue detection_threshold 0.5 → 0.4 — Blue triggers earlier
+#     修5 : Learnability v2 — undetected attacks get full reward instead
+#           of dropping at high confidence, breaking the threshold/peak
+#           dead zone
+#
+#   Bug fixes (Phase 1):
+#     修1 : NoveltyClassifier no longer double-counts y_axis.min_value
+#     修2 : Severity mapping reset per seed (multi-seed isolation)
+#     修3 : VLLMClient adapter registry no longer leaks across LoRA rounds
+#
+# Acceptance (vs exp5e seed 42):
+#   Primary (any 2/3 = success):
+#     - L2 top-1 combo identity is NOT baseline+color+truncated
+#     - L2 top-1 combo share < 35% (was 56.5%)
+#     - At least 3 of {cherry_picking, outlier_hiding, baseline_manipulation}
+#       appear in > 2% of episodes (were all 0%)
+#   Secondary (informational):
+#     - misleader types used >= 18/28 (was 15/28)
+#     - L2 combo entropy > 4.0 (was 3.02)
+#
+# Failure tolerance:
+#   - Red WR may drop (more difficulty) — acceptable down to ~3% mean
+#   - Blue accuracy may drop (lower threshold) — acceptable down to ~70%
+#   - Curriculum may stall at L3-L4 if learnability v2 destabilizes too much
+#     (mitigation: keep dynamic_advance_min_red_wr=0.07 from exp5d2/5e)
+#
+# Preserved from exp5e:
+#   - LoRA schedules, episode collectors, attack reference pool
+#   - vLLM settings (GPU 1, util 0.45, tower connector LoRA)
+#   - Severity defaults (no override; let baseline mapping apply per-seed)
+#   - Combo penalty disabled (weight=0.0) — exp5d/d2/e showed it didn't break
+#     the attractor anyway, and the new fixes target the actual root causes
+#     so the penalty is no longer needed as a band-aid
+
+experiment:
+  name: "exp6sysopt_vl7b_adversarial"
+  description: "Comprehensive system optimization (11 fixes targeting attractor + threshold deadlock)"
+  version: "1.0"
+
+# Reproducibility
+reproducibility:
+  seeds: [42, 123, 456]
+  deterministic: true
+
+# Training settings (same as exp5e)
+training:
+  phase1_epochs: 100
+  phase1_episodes_per_epoch: 100
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 10
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft.jsonl"
+
+# Blue Agent LoRA (same as exp5e)
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 100
+
+# Red Agent LoRA (same as exp5e)
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved"
+  finetune_every_n_epochs: 10
+  min_episodes_for_finetune: 50
+
+# Staggered LoRA scheduling (same as exp5e)
+red_lora_finetune_offset: 5
+
+# Episode collectors (same as exp5e)
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 50
+  max_per_category: 500
+
+# Attack Reference Pool (same as exp5e)
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+# Curriculum
+#   - dynamic_advance_min_red_wr 0.07 from exp5d2/5e (kept; combo_penalty
+#     is off so this is conservative — Red WR should be higher than 5d2/5e)
+#   - lower_level_ratio 0.15 (修8): was 0.30, more aggressive narrowing
+#     at higher levels so L4/L5 actually exercise high-difficulty types
+#     instead of regressing into already-mastered low-level types.
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.07
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15  # 修8: was 0.30
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+# Reward
+#   - combo_penalty DISABLED (weight=0.0): the attractor was caused by
+#     action-space limits and bandit lock-in, not by the absence of a
+#     repetition penalty. exp5d/d2/e proved the penalty alone could not
+#     break the attractor (~5pp dilution per level only). Removing it
+#     simplifies the reward and lets the structural fixes do the work.
+#   - learnability v2 ENABLED (修5): undetected attacks get full reward
+#     instead of dropping at high confidence. detection_threshold matches
+#     Blue's confidence_threshold (0.4 — see agents.blue_agent below).
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0           # disabled (was 0.10 in exp5d/d2/e)
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  # 修5: monotonic learnability reward
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+
+# LLM backend
+llm_backend: "vllm"
+
+# Agent settings
+#   - blue_agent.detection_threshold 0.4 (修4): was 0.5; breaks the
+#     threshold(0.5) ↔ learnability_peak(0.5) deadlock that pinned all
+#     7 prior runs to ~80% Blue accuracy.
+#
+# NOTE on bandit fixes (修10, 修11):
+#   These flags live on BanditSelectorConfig in src/agents/red_agent/bandit_selector.py
+#   and only activate when strategy_mode == "bandit". exp6sysopt uses
+#   strategy_mode == "freeform" (the LLM picks fields directly via
+#   FreeFormManipulator, bypassing UCB selection), so the bandit fixes
+#   do NOT affect this run. They are kept as opt-in future work for
+#   potential bandit-mode comparison runs. The audit's UCB/combo lock-in
+#   findings (B6, B7) describe bandit-mode pathologies; the freeform-mode
+#   attractor is addressed by Phase 1-3 fixes (novelty signature, data
+#   manipulators, severity clamp, threshold/learnability deadlock).
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4           # 修4: was 0.5
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+# vLLM settings (same as exp5e)
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-7B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.45
+  max_model_len: 8192
+  min_gpu_free_mb: 25000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+# Ollama (legacy)
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+# Logging
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp6sysopt_vl7b_adversarial"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+# Output paths
+output:
+  base_dir: "outputs/exp6sysopt_vl7b_adversarial"
+  checkpoint_dir: "checkpoints/exp6sysopt_vl7b_adversarial"
+  log_dir: "logs/exp6sysopt_vl7b_adversarial"
+
+# Metrics (same as exp5e plus a few exp6sysopt-specific)
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - reward_weight_validity
+    - reward_weight_learnability
+    - reward_weight_diversity
+    - quality_pass_rate
+    - filtered_render_fail
+    - filtered_invalid_fields
+    - attack_pool_size
+    - ref_used_ratio
+    - lora_finetune_count
+    - lora_training_loss
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - finetune_rolled_back
+    - pre_finetune_acc

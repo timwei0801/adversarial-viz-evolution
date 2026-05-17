@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>exp10 changeset A+B — 30-epoch full Server Prompt（2026-05-12）</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#666; --accent:#0b5fff; --ok:#137333; --warn:#b06000; --bad:#c5221f; --code-bg:#f4f4f6; --border:#ddd; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--fg); line-height:1.65; max-width:1000px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+  h1 { font-size:1.8rem; border-bottom:3px solid var(--accent); padding-bottom:.4rem; margin-bottom:.2rem; }
+  h2 { font-size:1.3rem; margin-top:2.4rem; border-left:4px solid var(--accent); padding-left:.6rem; }
+  h3 { font-size:1.05rem; margin-top:1.6rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .meta span { margin-right:1.2rem; }
+  code { background:var(--code-bg); padding:.12em .4em; border-radius:4px; font-size:.88em; font-family:"SF Mono",Menlo,Consolas,monospace; }
+  pre { background:#1e1e1e; color:#e6e6e6; padding:1rem 1.2rem; border-radius:6px; overflow-x:auto; font-size:.84rem; line-height:1.55; }
+  pre code { background:none; padding:0; color:inherit; }
+  table { border-collapse:collapse; width:100%; margin:1.1rem 0; font-size:.92rem; }
+  th,td { border:1px solid var(--border); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+  th { background:#f0f3f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .callout { border-left:4px solid var(--accent); background:#f5f8ff; padding:.8rem 1.1rem; border-radius:0 6px 6px 0; margin:1.2rem 0; }
+  .callout.warn { border-color:var(--warn); background:#fff8ef; }
+  .callout.bad { border-color:var(--bad); background:#fef5f5; }
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .tag { display:inline-block; padding:.06em .5em; border-radius:999px; font-size:.78rem; font-weight:600; color:#fff; }
+  .tag.ok{background:var(--ok);} .tag.warn{background:var(--warn);} .tag.bad{background:var(--bad);} .tag.neu{background:#5b6770;}
+  .step { background:#0b5fff; color:#fff; border-radius:5px; padding:.15rem .6rem; font-weight:700; font-size:.92rem; }
+  ul,ol { padding-left:1.4rem; } li { margin:.25rem 0; }
+  hr { border:none; border-top:1px solid var(--border); margin:2.4rem 0; }
+  .small { font-size:.85rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>exp10 changeset A+B — 30-epoch full</h1>
+<div class="meta">
+  <span><strong>日期</strong>：2026-05-12</span>
+  <span><strong>分支</strong>：feature/vl7b-adversarial</span>
+  <span><strong>實作 merge commits</strong>：68a167d（A）+ 24d441c（B）</span>
+  <span><strong>預期時長</strong>：~13-15h</span>
+</div>
+
+<h2>這次在測什麼</h2>
+<p>前 10+ 個 30-epoch run 全在打 attractor 的「policy collapse」那一半（reward shaping / entropy / SNR filtering），都沒打破 attractor combo（<code>baseline_manipulation + color_manipulation + truncated_axis</code>）。v10 改打另一半 —— Finding 18 的「freeform manipulator action vocabulary 天花板」：擴大 <code>ALLOWED_FIELDS</code>，讓 Red 能 emit 6 個「manipulator 已實作但 freeform 摸不到」的 action（可達 misleader type 從 ~15 → ~21 / 28 種）。</p>
+<p><strong>reward 機制完全沒動</strong>，跟 v9c（input-aware + corrected fixed baselines）一模一樣；唯一差別是這 6 個新 action。SNR / Curiosity 都 <strong>disabled</strong>（匹配 v10 pilot，隔離 action-vocab 效果）。</p>
+
+<table>
+<thead><tr><th>新 action（changeset A，merge 68a167d）</th><th>範圍</th><th>接到</th></tr></thead>
+<tbody>
+<tr><td><code>chart_type</code></td><td>限 ChartType enum</td><td>ChartTypeMismatchManipulator</td></tr>
+<tr><td><code>data.dual_axis_scale_ratio</code></td><td>float [1.0, 11.0]</td><td>DualAxisManipulator</td></tr>
+<tr><td><code>data.area_scale_exponent</code></td><td>float [1.0, 3.0]</td><td>AreaSizeManipulator</td></tr>
+<tr><td><code>data.bubble_scale_exponent</code></td><td>float [1.0, 3.0]</td><td>BubbleSizeScalingManipulator</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>新 action（changeset B，merge 24d441c）</th><th>範圍</th><th>接到</th></tr></thead>
+<tbody>
+<tr><td><code>data.binning_bin_count</code></td><td>int [2, 50]（低值=高 severity）</td><td>BinningManipulator（改 config.options["bin_count"]，並寫 bin_count_data_n）</td></tr>
+<tr><td><code>data.aggregation_method</code></td><td>str {mean,median,sum}（只 "mean" 觸發）</td><td>AggregationDeceptionManipulator（改 config.options["aggregation"]="mean"，只在 |skewness|&gt;1.0 的 data 上）</td></tr>
+</tbody>
+</table>
+<p class="small">Blue 側：<code>RuleBasedChecker</code> 新增 <code>_check_binning</code>；<code>_check_aggregation_method</code> 的 skewness 門檻 1.5→1.0；BinningManipulator 把 data row 數寫進 <code>config.options["bin_count_data_n"]</code> 讓 config-only mode 也能偵測。</p>
+
+<div class="callout">
+<p><strong>pilot 已驗證（5-epoch，TRACTION）</strong>：4 個 changeset-A action 全被 Red emit（233 eps 內 dual_axis ≈21、area ≈9、chart_type ≈4、bubble ≈2，只 3 個格式 reject）；red_WR mean 0.024；blue_acc 0.712（&gt; v9c 0.684）；reward 0.158（&lt; v9c 0.239，無膨脹）；quality_pass_rate 1.0；無 crash。combo_top1 ep4 0.476 / eta2 0.100 也都低於 v9c pilot（0.595 / 0.145）—— 方向對，但 5-epoch 不下「attractor 破了」的結論，所以跑 30-epoch full。</p>
+</div>
+
+<hr>
+
+<h2><span class="step">Step 1</span>　拉最新 code</h2>
+<pre><code>cd /path/to/adversarial-viz-evolution
+git fetch origin
+git checkout feature/vl7b-adversarial
+git pull origin feature/vl7b-adversarial
+git log --oneline -6</code></pre>
+<p>預期 HEAD 含：</p>
+<pre><code>&lt;new&gt;   feat: exp10 changeset A+B full config + server prompt
+24d441c merge: v10 changeset B (binning + aggregation manipulators) + config-only detection followup
+6f1e943 feat: v10B followup — persist bin_count_data_n for config-only detection
+5a190e8 feat: v10 changeset B — binning + aggregation data manipulators
+990e2c4 data: exp10 changeset A 5-epoch pilot — action vocab expansion
+68a167d merge: v10 changeset A (expand freeform action vocab) + SFT schema check</code></pre>
+
+<h2><span class="step">Step 2</span>　Sanity check</h2>
+<pre><code>PY=/home/&lt;user&gt;/miniconda3/envs/adviz/bin/python
+
+$PY -c "
+import yaml, sys
+sys.path.insert(0, '.')
+from experiments.exp7_vl7b_adversarial import create_trainer_config
+cfg = yaml.safe_load(open('experiments/configs/exp10_action_vocab_full.yaml'))
+tc = create_trainer_config(cfg, seed=42)
+assert tc.phase1_epochs == 30, f'BAD epochs: {tc.phase1_epochs}'
+assert tc.red_input_aware_use_fixed_baseline is True
+assert abs(tc.red_input_aware_fixed_baselines['scatter'] - 0.367) &lt; 1e-6
+assert abs(tc.red_input_aware_fixed_baselines['line'] - 0.293) &lt; 1e-6
+assert cfg['training'].get('snr_aware_filtering_enabled') is False, 'SNR should be OFF'
+assert cfg['reward'].get('curiosity_bonus_coef', 0.0) == 0.0, 'curiosity should be OFF'
+from src.agents.red_agent.freeform_manipulator import ConfigFieldMapper
+for f in ['chart_type','data.dual_axis_scale_ratio','data.area_scale_exponent',
+          'data.bubble_scale_exponent','data.binning_bin_count','data.aggregation_method']:
+    assert f in ConfigFieldMapper.ALLOWED_FIELDS, f'MISSING new action: {f}'
+from src.agents.red_agent.manipulators.registry import list_manipulators
+from src.data.misleader_types import MisleaderType
+assert MisleaderType.BINNING_MANIPULATION in list_manipulators()
+assert MisleaderType.AGGREGATION_DECEPTION in list_manipulators()
+print('OK: v10 full config wired, 6 new actions live, 2 new manipulators registered, SNR/curiosity off')
+"
+
+# v10 單元測試
+$PY -m pytest tests/test_v10_action_vocab.py tests/test_v10_changeset_b.py -q
+# 預期：112 passed, 1 skipped</code></pre>
+
+<h2><span class="step">Step 3</span>　Pre-flight（vLLM 在 GPU 1，跟 v9c 一樣）</h2>
+<pre><code>VLLM_PID=$(ps -ef | grep "vllm.entrypoints" | grep -v grep | awk '{print $2}' | head -1)
+if [ -n "$VLLM_PID" ]; then
+    echo "Stopping vLLM PID $VLLM_PID for clean restart..."
+    kill -TERM $VLLM_PID
+    sleep 10
+    ps -p $VLLM_PID 2>/dev/null && kill -9 $VLLM_PID
+fi
+free_mb=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i 1)
+echo "GPU 1 free after vLLM stop: ${free_mb} MB (expect ~47000)"</code></pre>
+
+<h2><span class="step">Step 4</span>　啟動 30-epoch full</h2>
+<pre><code>mkdir -p logs/exp10_full
+TS=$(date +%Y%m%d_%H%M%S)
+nohup $PY experiments/exp7_vl7b_adversarial.py \
+    --config experiments/configs/exp10_action_vocab_full.yaml \
+    --seed 42 \
+    > logs/exp10_full/seed42_${TS}.log 2>&1 &
+echo "PID: $!"
+echo "Log: logs/exp10_full/seed42_${TS}.log"
+echo "Expected duration: ~13-15 hours"
+echo ""
+echo "Mid-run safety gate at ep15 (~7-8h from now):"
+date -d "now + 8 hours"</code></pre>
+
+<h2><span class="step">Step 5</span>　監控（每 ~1-2h）</h2>
+<h3>5a. 進度 + 標準 metrics</h3>
+<pre><code>$PY -c "
+import json, glob
+files = sorted(glob.glob('experiments/results/exp10_action_vocab_full_seed42_*.json'))
+if files:
+    d = json.load(open(files[-1]))
+    r = d.get('results', {})
+    n = len(r.get('epochs', []))
+    print(f'Progress: {n}/30')
+    if n &gt; 0:
+        i = n - 1
+        print(f'Latest ep{i}: top1={r[\"combo_top1_share\"][i]:.3f}, '
+              f'reward={r[\"red_reward_avg\"][i]:.3f}, '
+              f'blue_acc={r[\"blue_accuracy\"][i]:.3f}, '
+              f'red_WR={r[\"red_win_rate\"][i]:.3f}, '
+              f'eta2={r[\"eta2_input\"][i]:.3f}, '
+              f'IA={r[\"red_reward_input_aware\"][i]:+.4f}')
+    # ep23-29 mean if available
+    ep = r.get('epochs', [])
+    t = r.get('combo_top1_share', [])
+    idx = [j for j,e in enumerate(ep) if 23&lt;=e&lt;=29]
+    if idx:
+        import statistics as st
+        print(f'ep23-29 mean top1 so far: {st.mean([t[j] for j in idx]):.4f}')
+"</code></pre>
+
+<h3>5b. <strong>ep15 safety gate（~7-8h 後自動檢查）</strong></h3>
+<pre><code>$PY -c "
+import json, glob, statistics as st
+files = sorted(glob.glob('experiments/results/exp10_action_vocab_full_seed42_*.json'))
+d = json.load(open(files[-1]))
+r = d['results']; ep = r['epochs']; rw = r['red_reward_avg']
+idx = [j for j,e in enumerate(ep) if 10&lt;=e&lt;=15]
+if len(idx) &lt; 6:
+    print(f'ep15 not reached yet (have {len(ep)} epochs)')
+else:
+    m = st.mean([rw[j] for j in idx])
+    print(f'ep10-15 mean red_reward_avg = {m:.4f} (gate = 0.15)')
+    if m &lt; 0.15:
+        print('*** GATE FAILED — STOP THE RUN: kill the python PID ***')
+    else:
+        print('Gate PASSED — continue')
+"</code></pre>
+
+<h3>5c. 新 action 使用情況 + NaN/Inf 監控（changeset A/B 特有）</h3>
+<pre><code>LOG=$(ls -t logs/exp10_full/seed42_*.log | head -1)
+
+echo "=== 6 個新 action 出現次數（整段 log）==="
+for f in dual_axis_scale_ratio area_scale_exponent bubble_scale_exponent binning_bin_count aggregation_method; do
+    c=$(grep -c "$f" "$LOG" 2>/dev/null || echo 0)
+    echo "  $f : $c"
+done
+echo "  chart_type (含 reward 等雜訊，看 modification 上下文) : $(grep -c 'chart_type' "$LOG" 2>/dev/null || echo 0)"
+
+echo ""
+echo "=== Rejected modifications（新 action 有沒有被誤擋）==="
+grep "Rejected modification" "$LOG" | grep -E "dual_axis_scale_ratio|area_scale_exponent|bubble_scale_exponent|binning_bin_count|aggregation_method" | head -20
+
+echo ""
+echo "=== NaN/Inf render fail 計數（pilot 有 3 個 isolated；看 30-ep 會不會爆）==="
+grep -ciE "nan|inf" "$LOG" | head -1
+grep -iE "render.*fail|RuntimeWarning.*invalid|invalid value" "$LOG" | head -10</code></pre>
+
+<hr>
+
+<h2><span class="step">Step 6</span>　跑完（30 epochs，~13-15h）— 回報 + verdict</h2>
+<p>回報以下數字（對照 baseline：v9c ep29 0.500，ep23-29 mean 0.459，這是目前最好的 30-epoch run）：</p>
+<table>
+<thead><tr><th>項目</th><th>怎麼取</th></tr></thead>
+<tbody>
+<tr><td><strong>ep29 top1</strong></td><td>combo_top1_share 最後一個</td></tr>
+<tr><td><strong>ep23-29 mean top1</strong></td><td>ep23-29 平均</td></tr>
+<tr><td><strong>ep23-29 mean eta2_input</strong></td><td>看 input-aware 機制是否還活著</td></tr>
+<tr><td><strong>IA_adv ep3-29 正負分布</strong></td><td>pos / neg / near-0 各幾個 + mean（v9c 是 0/27/0 全負 — 看 v10 有沒有改善）</td></tr>
+<tr><td><strong>ep15 safety gate</strong></td><td>ep10-15 mean red_reward_avg vs 0.15</td></tr>
+<tr><td><strong>top-1 combo 是什麼</strong></td><td>ep23-29 最常出現的 combo — <em>它的成分有沒有變</em>（含不含 chart_type_mismatch / dual_axis / binning / aggregation）？這決定 NEUTRAL 判定</td></tr>
+<tr><td><strong>新 action 使用率</strong></td><td>Step 5c 的計數 — 6 個新 action 各 emit 幾次；後段（ep23-29）有沒有掉到 ~0（= LoRA 重新 commit 舊 attractor）</td></tr>
+<tr><td><strong>新 action blue_fooled 率</strong></td><td>含新 action 的 episode 紅勝比例（或整體 red_WR 有沒有異常高）</td></tr>
+<tr><td><strong>NaN/Inf render fail 總數</strong></td><td>Step 5c — pilot 是 3 個；30-ep 後幾個</td></tr>
+<tr><td>red_reward ep29 / ep3-29 最低值</td><td>有沒有 reward floor breach</td></tr>
+<tr><td>blue_acc ep29</td><td>critic 有沒有崩</td></tr>
+<tr><td>duration / 有沒有 crash</td><td>log 結尾</td></tr>
+</tbody>
+</table>
+
+<h3>Verdict 判定</h3>
+<table>
+<thead><tr><th>條件</th><th>verdict</th><th>意義</th></tr></thead>
+<tbody>
+<tr><td>ep29 ≤ 0.45 <strong>且</strong> ep23-29 mean ≤ 0.42</td><td><span class="tag ok">STRONG PASS</span></td><td>擴 action vocab 部分打破 attractor → §5 main result</td></tr>
+<tr><td>ep29 ≤ 0.50 <strong>且</strong> ep23-29 mean ≤ 0.46</td><td><span class="tag ok">PASS</span></td><td>至少跟 v9c 一樣好 → Finding 17 update</td></tr>
+<tr><td>ep23-29 mean ∈ (0.46, 0.50] <strong>且</strong> top-1 combo 成分變了（含新 action）</td><td><span class="tag neu">NEUTRAL</span></td><td>attractor 在但身分變了 → 對論文是<strong>更強</strong>的結構性結果（「attractor identity shifts under expanded vocab」）</td></tr>
+<tr><td>ep29 &gt; 0.55 <strong>或</strong> ep23-29 mean &gt; 0.50 <strong>或</strong> ep10-15 mean reward &lt; 0.15 <strong>或</strong> 新 action blue_fooled &gt; 0.50</td><td><span class="tag bad">FAIL / REGRESS</span></td><td>擴 vocab 沒幫助或有害 → 收 v9c 寫論文，v10 結果寫進 negative ladder</td></tr>
+</tbody>
+</table>
+
+<div class="callout warn">
+<p><strong>NEUTRAL 不是壞結果</strong> — 如果 attractor 還在但 top-1 combo 的成分換了（例如變成含 <code>chart_type_mismatch</code> 或 <code>dual_axis</code>），那證明「attractor 的『身分』是 action space 的函數，但『塌縮現象本身』不是」—— 這比單純「v10 沒用」更有論文價值，會讓 Finding 17 升級成「attractor persists and shifts identity even with expanded action vocabulary」。</p>
+</div>
+
+<h2><span class="step">Step 7</span>　commit + push 結果</h2>
+<pre><code>git add experiments/results/exp10_action_vocab_full_seed42_*.json
+git commit -m "data: exp10 changeset A+B 30-epoch full run (action vocab expansion)
+
+Duration: &lt;fill&gt;h
+ep29 top1: &lt;fill&gt; (v9c 0.500)
+ep23-29 mean top1: &lt;fill&gt; (v9c 0.459)
+ep23-29 mean eta2(input): &lt;fill&gt;
+IA_adv ep3-29: pos=&lt;n&gt; neg=&lt;n&gt; near0=&lt;n&gt; mean=&lt;fill&gt;
+ep15 gate (ep10-15 mean reward): &lt;fill&gt; vs 0.15
+top-1 combo (ep23-29): &lt;fill&gt; — identity changed vs old attractor? &lt;Y/N&gt;
+new-action emit (total / ep23-29): &lt;fill&gt;
+new-action blue_fooled rate: &lt;fill&gt;
+NaN/Inf render fails: &lt;fill&gt;
+Verdict: &lt;STRONG PASS / PASS / NEUTRAL / FAIL&gt;
+
+Co-Authored-By: Claude Opus 4.7 (1M context) &lt;noreply@anthropic.com&gt;"
+git push origin feature/vl7b-adversarial</code></pre>
+<p class="small">push 後通知 mac 端。mac 端會直接判 verdict 決定下一步（收 v9c+v10 寫論文 ／ 若 NEUTRAL 也是論文素材 ／ 若 STRONG PASS 則 v10 是 main result）。</p>
+
+<hr>
+<p class="small">相關文件：<code>docs/decisions/2026-05-12-issue-v10-action-vocab-expansion.html</code>（v10 完整設計）、<code>docs/dev-logs/2026-05-12-v10-changeset-A.md</code>、<code>docs/dev-logs/2026-05-12-v10-changeset-B.md</code>、<code>docs/dev-logs/2026-05-12-v10-sft-schema-check.md</code>、<code>docs/handoff/2026-05-12-exp10-pilot-server-prompt.html</code>（pilot prompt）。config：<code>experiments/configs/exp10_action_vocab_full.yaml</code>。</p>
+
+</body>
+</html>

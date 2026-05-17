@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#E53E3E;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#C53030;stop-opacity:1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">圖 2-4　本研究在文獻中的定位</text>
+
+  <!-- Axes -->
+  <!-- X-axis -->
+  <line x1="80" y1="480" x2="680" y2="480" stroke="#333" stroke-width="2"/>
+  <polygon points="680,475 695,480 680,485" fill="#333"/>
+  <text x="80" y="510" font-size="10" fill="#718096">監督學習 / 靜態訓練</text>
+  <text x="690" y="510" font-size="10" fill="#718096" text-anchor="end">Self-play / 對抗訓練</text>
+  <text x="390" y="540" text-anchor="middle" font-size="12" font-weight="bold" fill="#4A5568">訓練範式 →</text>
+
+  <!-- Y-axis -->
+  <line x1="80" y1="480" x2="80" y2="60" stroke="#333" stroke-width="2"/>
+  <polygon points="75,60 80,45 85,60" fill="#333"/>
+  <text x="30" y="505" font-size="10" fill="#718096" text-anchor="middle" transform="rotate(-90,30,475)">文字單模態</text>
+  <text x="30" y="150" font-size="10" fill="#718096" text-anchor="middle" transform="rotate(-90,30,120)">多模態（影像+文字）</text>
+  <text x="22" y="300" font-size="12" font-weight="bold" fill="#4A5568" text-anchor="middle" transform="rotate(-90,22,280)">模態豐富度 →</text>
+
+  <!-- Quadrant backgrounds -->
+  <!-- Top-right: target zone (highlighted) -->
+  <rect x="380" y="60" width="300" height="210" rx="0" fill="#E53E3E" opacity="0.05"/>
+  <text x="530" y="82" text-anchor="middle" font-size="11" font-weight="bold" fill="#E53E3E" opacity="0.6">多模態 x Self-play</text>
+  <text x="530" y="96" text-anchor="middle" font-size="10" fill="#E53E3E" opacity="0.5">（研究缺口）</text>
+
+  <!-- Top-left: existing viz detection -->
+  <rect x="80" y="60" width="300" height="210" rx="0" fill="#4A90D9" opacity="0.04"/>
+  <text x="230" y="82" text-anchor="middle" font-size="10" fill="#4A90D9" opacity="0.5">多模態 x 監督/零樣本</text>
+
+  <!-- Bottom-right: LLM self-play -->
+  <rect x="380" y="270" width="300" height="210" rx="0" fill="#48BB78" opacity="0.04"/>
+  <text x="530" y="467" text-anchor="middle" font-size="10" fill="#48BB78" opacity="0.5">文字 x Self-play</text>
+
+  <!-- Grid lines (light) -->
+  <line x1="380" y1="60" x2="380" y2="480" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="80" y1="270" x2="680" y2="270" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4,4"/>
+
+  <!-- ===== Data Points ===== -->
+
+  <!-- Misviz (supervised, multimodal) -->
+  <circle cx="180" cy="160" r="18" fill="#4A90D9" opacity="0.8"/>
+  <text x="180" y="164" text-anchor="middle" font-size="8" font-weight="bold" fill="white">Misviz</text>
+  <text x="210" y="161" font-size="9" fill="#4A5568">(Tonglet+, 2025)</text>
+
+  <!-- Lo et al. (zero-shot, multimodal) -->
+  <circle cx="150" cy="200" r="16" fill="#4A90D9" opacity="0.7"/>
+  <text x="150" y="204" text-anchor="middle" font-size="7" font-weight="bold" fill="white">Lo+</text>
+  <text x="128" y="232" font-size="9" fill="#4A5568">(Lo+, 2024)</text>
+
+  <!-- ChartQA (supervised, multimodal) -->
+  <circle cx="230" cy="220" r="14" fill="#4A90D9" opacity="0.6"/>
+  <text x="230" y="224" text-anchor="middle" font-size="7" font-weight="bold" fill="white">CQA</text>
+  <text x="258" y="222" font-size="9" fill="#4A5568">(Chen+, 2025)</text>
+
+  <!-- Self-RedTeam (self-play, text) -->
+  <circle cx="560" cy="380" r="18" fill="#48BB78" opacity="0.8"/>
+  <text x="560" y="376" text-anchor="middle" font-size="7" font-weight="bold" fill="white">Self-</text>
+  <text x="560" y="387" text-anchor="middle" font-size="7" font-weight="bold" fill="white">RedTeam</text>
+  <text x="598" y="376" font-size="9" fill="#4A5568">(Liu+, 2025)</text>
+
+  <!-- AZR (self-play, text) -->
+  <circle cx="600" cy="420" r="16" fill="#48BB78" opacity="0.7"/>
+  <text x="600" y="424" text-anchor="middle" font-size="8" font-weight="bold" fill="white">AZR</text>
+  <text x="628" y="414" font-size="9" fill="#4A5568">(Zhao+, 2025)</text>
+
+  <!-- R-Zero (self-play, text) -->
+  <circle cx="500" cy="400" r="14" fill="#48BB78" opacity="0.6"/>
+  <text x="500" y="404" text-anchor="middle" font-size="7" font-weight="bold" fill="white">R-Zero</text>
+  <text x="466" y="427" font-size="9" fill="#4A5568">(Huang+, 2025)</text>
+
+  <!-- SPIRAL (self-play, slightly multimodal) -->
+  <circle cx="540" cy="320" r="16" fill="#48BB78" opacity="0.7"/>
+  <text x="540" y="324" text-anchor="middle" font-size="7" font-weight="bold" fill="white">SPIRAL</text>
+  <text x="568" y="322" font-size="9" fill="#4A5568">(Liu+, 2025)</text>
+
+  <!-- MAE (self-play, text) -->
+  <circle cx="470" cy="370" r="14" fill="#48BB78" opacity="0.6"/>
+  <text x="470" y="374" text-anchor="middle" font-size="8" font-weight="bold" fill="white">MAE</text>
+  <text x="442" y="350" font-size="9" fill="#4A5568">(Chen+, 2025)</text>
+
+  <!-- MALT -->
+  <circle cx="420" cy="410" r="12" fill="#48BB78" opacity="0.5"/>
+  <text x="420" y="414" text-anchor="middle" font-size="7" font-weight="bold" fill="white">MALT</text>
+
+  <!-- MatPlotAgent (supervised, slightly multimodal) -->
+  <circle cx="200" cy="290" r="12" fill="#A0AEC0" opacity="0.5"/>
+  <text x="200" y="294" text-anchor="middle" font-size="6" font-weight="bold" fill="white">MatPlot</text>
+  <text x="224" y="292" font-size="8" fill="#A0AEC0">(Yang+, 2024)</text>
+
+  <!-- ===== THIS RESEARCH (prominent) ===== -->
+  <!-- Glow effect -->
+  <circle cx="580" cy="140" r="32" fill="#E53E3E" opacity="0.1"/>
+  <circle cx="580" cy="140" r="26" fill="url(#starGrad)" opacity="0.9" stroke="white" stroke-width="2.5"/>
+  <text x="580" y="143" text-anchor="middle" font-size="9" font-weight="bold" fill="white">本研究</text>
+
+  <!-- Arrow pointing to this research -->
+  <line x1="510" y1="125" x2="558" y2="125" stroke="#E53E3E" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <rect x="395" y="110" width="120" height="32" rx="6" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1"/>
+  <text x="455" y="126" text-anchor="middle" font-size="9" font-weight="bold" fill="#E53E3E">視覺化 x Self-play</text>
+  <text x="455" y="138" text-anchor="middle" font-size="8" fill="#E53E3E">填補研究缺口</text>
+
+  <!-- Legend -->
+  <rect x="90" y="520" width="600" height="25" rx="4" fill="#F7FAFC"/>
+  <circle cx="120" cy="533" r="6" fill="#4A90D9" opacity="0.8"/>
+  <text x="132" y="537" font-size="9" fill="#4A5568">視覺化偵測（現有）</text>
+  <circle cx="280" cy="533" r="6" fill="#48BB78" opacity="0.8"/>
+  <text x="292" y="537" font-size="9" fill="#4A5568">LLM Self-play（現有）</text>
+  <circle cx="450" cy="533" r="6" fill="#E53E3E" opacity="0.9"/>
+  <text x="462" y="537" font-size="9" fill="#4A5568">本研究（首創交會點）</text>
+</svg>

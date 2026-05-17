@@ -1,0 +1,310 @@
+# Experiment 14 — GRPO Training Full Run (v14b, 30 epochs)
+#
+# Base: exp14_grpo_pilot.yaml (10 epochs). v14b changes:
+#   1. phase1_epochs 10 → 30  (3× longer for attractor verdict)
+#   2. NoveltyClassifier coverage expansion (Bug N — see novelty_classifier.py)
+#   3. GRPO worker dumps per_completion_fields per epoch for post-hoc audit
+# Output dir renamed exp14_grpo_pilot → exp14_grpo_full so the original
+# pilot data is preserved for paper reproducibility.
+#
+# Reproducibility note: same SFT v5 cold-start, same Blue VL-7B critic, same
+# group_size 8 / max_completion_length 512 / beta 0.04. The only training
+# difference is run length and classifier coverage.
+#
+# Base: exp12_softban_pilot.yaml (v12 = v11 + softban diagnostic)
+# v14 changes:
+#   1. training_mode = "grpo" (new GRPO path in trainer.py)
+#   2. Base model: Qwen2.5-VL-3B (actor); Blue stays VL-7B (critic)
+#   3. HF generate rollout (vLLM FAIL confirmed in smoke S4, dc404dd)
+#   4. group_size=8 (validated at 14.1 GB VRAM, mini-pilot eb86757)
+#   5. softban DISABLED (diagnostic done in v12; GRPO has own anti-attractor)
+#   6. All v11 fixes retained: taxonomy gap / raw mod dump / curriculum 0.05
+#
+# Decision rationale:
+#   v12 softban confirmed attractor is SFT-Pareto-optimal (top-1 share 0.46→0.576,
+#   softban_rate 0.876 but identity unchanged). SFT reward shaping cannot escape
+#   because SFT optimises ranking not reward magnitude. GRPO uses policy gradient
+#   with group-relative advantage — directly pushes down attractor probability
+#   when it yields low advantage vs group mean.
+#
+# Expected outcomes (pilot 10 epochs):
+#   SUCCESS: combo_top1 < 0.50 (vs v12 baseline 0.576) = attractor weakened
+#   NEUTRAL: combo_top1 0.50-0.60 = GRPO shows gradient but needs more steps
+#   FAIL:    combo_top1 > 0.60 OR reward_mean < 0.1 = attractor survives GRPO
+#
+# Comparison baseline: exp12_softban_pilot_seed42 (same epochs, same curriculum)
+#
+# Seed: 42 only (pilot — expand to [42, 123, 456] if PASS)
+
+experiment:
+  name: "exp14_grpo_full"
+  description: |
+    v14b GRPO full run: same actor/critic/group_size as exp14_grpo_pilot but
+    30 epochs instead of 10. Bug-N classifier coverage expansion enabled.
+    Seed 42. Decision tree on attractor verdict in v14b dev log.
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0    # EPO disabled in GRPO mode (GRPO has own KL term via beta)
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42]
+  deterministic: true
+
+training:
+  phase1_epochs: 30   # v14b: 10 → 30 for attractor verdict at long horizon
+  phase1_episodes_per_epoch: 60    # retained from v12 (used by SFT path; GRPO uses grpo_prompts_per_step)
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 5
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  # GRPO mode: Red uses GRPO, Blue LoRA disabled (JC-GRPO-3)
+  enable_lora_finetune: false          # Blue LoRA OFF in GRPO mode (VRAM + critic frozen)
+  enable_red_lora_finetune: true       # Red LoRA ON (GRPO path via train_grpo())
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"   # warm-start weights
+
+  snr_aware_filtering_enabled: false
+
+# Red LoRA config — GRPO mode uses this for model loading in worker
+# Key difference: base_model now VL-3B (from VL-7B in v12)
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-3B-Instruct"    # v14: 3B actor (vs 7B in v12)
+  use_vision_model: false      # Red outputs text JSON, vision layers frozen
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved-grpo"
+  finetune_every_n_epochs: 1   # GRPO: every epoch (vs every 3 in SFT)
+  min_episodes_for_finetune: 1  # GRPO: always trigger (prompts_per_step controls batch)
+
+# Blue LoRA: disabled in GRPO mode (see JC-GRPO-3)
+# Blue stays as frozen VL-7B critic — same as evaluation baseline in all prior runs.
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 999   # effectively disabled (enable_lora_finetune=false)
+  min_episodes_for_finetune: 100
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 100
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1    # GRPO: no threshold (train_grpo() called each epoch)
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: true
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: true
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.05   # v11 value retained
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+  gapo_frequency_penalty_weight: 0.0
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  curiosity_bonus_coef: 0.0
+
+  # Input-Aware Reward — IDENTICAL to v11/v12 (fixed baselines from v8d)
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+  # v12 softban: DISABLED (diagnostic done; GRPO has own anti-attractor mechanism)
+  v12_attractor_softban_enabled: false
+  v12_attractor_softban_types: []
+  v12_attractor_softban_multiplier: 0.05
+
+  # v14 GRPO hyperparameters
+  training_mode: grpo
+  grpo_group_size: 8
+  grpo_use_vllm: false         # HF generate (vLLM FAIL confirmed)
+  # Bug L fix (2026-05-15): 256 truncated almost every Red completion
+  # (pilot v5-v8 stats: mean_length 242-249, clipped_ratio 0.75-0.875,
+  # parse_rate 0.0-0.125). SFT v5 assistant exemplars are ~1186 chars
+  # (~300-400 tokens) so Red can't close the JSON within 256.
+  # Bumping to 512 → activation memory ~20 GB (mini-pilot @256 was 14.1 GB,
+  # well within GPU 1's 48 GB budget).
+  grpo_max_completion_length: 512
+  grpo_temperature: 1.0
+  grpo_beta: 0.04              # KL coefficient
+  grpo_simplified_reward: false   # full 5-dim reward (false = full)
+  grpo_prompts_per_step: 5     # prompts per GRPO worker call
+
+  # v14 upgrade: real Blue HTTP callback (option B — fair comparison vs v12)
+  # grpo_use_real_blue=true means each GRPO completion gets real Blue VLM critique
+  # instead of the keyword heuristic surrogate used in the original v14 design.
+  # Blue runs in the main trainer process (already loaded); worker posts to
+  # BlueInferenceServer via local HTTP socket.  Fallback to keyword heuristic
+  # on any timeout/error so training never blocks.
+  grpo_use_real_blue: true
+  grpo_blue_server_timeout: 30.0   # per-critique HTTP timeout (seconds)
+  # grpo_blue_server_max_concurrent reserved for v14b (parallel critique calls)
+
+llm_backend: "vllm"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-3B-Instruct"   # v14: 3B (actor)
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"   # v14: 7B (frozen critic)
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-3B-Instruct"    # v14: 3B model for Red
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 20000                  # lower threshold for 3B model
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp14_grpo_full"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp14_grpo_full"
+  checkpoint_dir: "checkpoints/exp14_grpo_full"
+  log_dir: "logs/exp14_grpo_full"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+    - grpo_reward_mean
+    - grpo_parse_success_rate
+    - combo_top1_share        # key attractor metric vs v12 baseline
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - combo_entropy
+    - type_entropy
+    - quality_pass_rate
+    - grpo_lora_delta         # verify gradient flow each epoch
+    - grpo_vram_peak_gb       # monitor VRAM budget
+    - grpo_worker_success     # subprocess health
+    - red_lora_finetune_count
+    - red_lora_training_loss

@@ -58,6 +58,7 @@ from .factory import (
 
 # 客戶端
 from .ollama_client import OllamaClient, OllamaClientSync
+from .vllm_client import VLLMClient, VLLMClientSync
 
 # Prompt 模板
 from .prompts import PromptTemplate
@@ -85,6 +86,8 @@ __all__ = [
     # 客戶端
     "OllamaClient",
     "OllamaClientSync",
+    "VLLMClient",
+    "VLLMClientSync",
     "AnthropicClient",
     "AnthropicClientSync",
     # 工廠

@@ -1,0 +1,982 @@
+{
+  "experiment": "exp17_diver_diversity",
+  "seed": 42,
+  "n_epochs": 30,
+  "summary": {
+    "verdict_metrics": {
+      "red_true_empty_rate": {
+        "ep0_9": 0.4125,
+        "ep10_19": 0.1375,
+        "ep20_29": 0.0875,
+        "spec_target_strong": "< 0.20",
+        "v15_baseline": 0.688,
+        "v16_baseline": 0.15
+      },
+      "blue_is_misleading_true_rate": {
+        "ep0_9": 0.35,
+        "ep10_19": 0.15,
+        "ep20_29": 0.15,
+        "spec_target_strong": "0.40 - 0.60",
+        "v15_baseline": 0.0,
+        "v16_baseline": 0.325
+      },
+      "red_unique_non_empty_combos_per_band": {
+        "ep0_9": 5,
+        "ep10_19": 6,
+        "ep20_29": 9
+      },
+      "sft_attractor_color_truncated_occurrences": 0,
+      "diver_bonus_trajectory": {
+        "ep0_9": 0.025,
+        "ep10_19": 0.04,
+        "ep20_29": 0.05375
+      },
+      "diver_jaccard_trajectory": {
+        "ep0_9": 0.5,
+        "ep10_19": 0.30000000000000004,
+        "ep20_29": 0.185
+      }
+    }
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "red_mod_count_empty": 6,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 2,
+      "true_empty_rate": 0.75,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.0875,
+      "red_parse_success_rate": 0.25,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 1,
+      "red_mod_count_empty": 5,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 3,
+      "true_empty_rate": 0.625,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.1462,
+      "red_parse_success_rate": 0.375,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.3084,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 2,
+      "red_mod_count_empty": 5,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 3,
+      "true_empty_rate": 0.625,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.1312,
+      "red_parse_success_rate": 0.375,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.3135,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 3,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 2
+        }
+      ],
+      "red_reward_mean": 0.4541,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.9996,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.15,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 2,
+      "red_diver_n_gated_out": 6
+    },
+    {
+      "epoch": 4,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.2338,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 4,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.5,
+      "blue_reward_mean": 0.5399,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 5,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4458,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 1.0,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 6,
+      "red_mod_count_empty": 4,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 4,
+      "true_empty_rate": 0.5,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.175,
+      "red_parse_success_rate": 0.5,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.5487,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 7,
+      "red_mod_count_empty": 4,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 4,
+      "true_empty_rate": 0.5,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.346,
+      "red_parse_success_rate": 0.5,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 8,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3727,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.2949,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 9,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 0,
+      "top3_non_empty_combos": [],
+      "red_reward_mean": 0.3063,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.6,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 10,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4177,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.5,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 11,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4276,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 12,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5193,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 13,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 1,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4628,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.875,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 14,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4139,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.432,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 15,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4594,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 16,
+      "red_mod_count_empty": 2,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 6,
+      "true_empty_rate": 0.25,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.374,
+      "red_parse_success_rate": 0.75,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 17,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.462,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.75,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 18,
+      "red_mod_count_empty": 3,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 5,
+      "true_empty_rate": 0.375,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.2802,
+      "red_parse_success_rate": 0.625,
+      "blue_is_misleading_true": 6,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.75,
+      "blue_reward_mean": 0.8478,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 19,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.875,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 20,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 4,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5102,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.375,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.0,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 21,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5875,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.7756,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.1,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 2,
+      "red_diver_n_gated_out": 6
+    },
+    {
+      "epoch": 22,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.476,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 23,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 3
+        },
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.4042,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 4,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.5,
+      "blue_reward_mean": 0.3056,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 24,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5458,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.7756,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.1,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 2,
+      "red_diver_n_gated_out": 6
+    },
+    {
+      "epoch": 25,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 2,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3542,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.7756,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 26,
+      "red_mod_count_empty": 0,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 8,
+      "true_empty_rate": 0.0,
+      "red_n_unique_combos": 4,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "outlier_hiding",
+            "truncated_axis"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "chart_type_mismatch",
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.6788,
+      "red_parse_success_rate": 1.0,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.5,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0875,
+      "red_diver_pairwise_jaccard_mean": 0.05,
+      "red_diver_n_gated_in": 2,
+      "red_diver_n_gated_out": 6
+    },
+    {
+      "epoch": 27,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 1,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.3539,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.875,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.0,
+      "red_diver_pairwise_jaccard_mean": 0.4,
+      "red_diver_n_gated_in": 0,
+      "red_diver_n_gated_out": 8
+    },
+    {
+      "epoch": 28,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "color_manipulation",
+            "outlier_hiding"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "context_omission",
+            "framing_bias"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.5197,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 2,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.25,
+      "blue_reward_mean": 0.7706,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.05,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    },
+    {
+      "epoch": 29,
+      "red_mod_count_empty": 1,
+      "red_mod_count_single": 0,
+      "red_mod_count_multi": 7,
+      "true_empty_rate": 0.125,
+      "red_n_unique_combos": 3,
+      "top3_non_empty_combos": [
+        {
+          "combo": [
+            "chart_type_mismatch"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "inconsistent_intervals"
+          ],
+          "count": 1
+        },
+        {
+          "combo": [
+            "cherry_picking",
+            "non_linear_scale",
+            "outlier_hiding"
+          ],
+          "count": 1
+        }
+      ],
+      "red_reward_mean": 0.526,
+      "red_parse_success_rate": 0.875,
+      "blue_is_misleading_true": 0,
+      "blue_n_predictions": 8,
+      "blue_is_misleading_rate": 0.0,
+      "blue_reward_mean": 0.625,
+      "red_diver_weight": 0.5,
+      "red_diver_bonus_mean": 0.1,
+      "red_diver_pairwise_jaccard_mean": 0.2,
+      "red_diver_n_gated_in": 1,
+      "red_diver_n_gated_out": 7
+    }
+  ]
+}

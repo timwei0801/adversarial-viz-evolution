@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 595" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+    <marker id="arrB" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2B6CB0"/>
+    </marker>
+    <marker id="arrGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#A0AEC0"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">圖 3-5　Blue Agent 多模態偵測管線</text>
+
+  <!-- ===== Input row ===== -->
+  <rect x="30" y="45" width="230" height="40" rx="8" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <text x="145" y="63" text-anchor="middle" font-size="10" font-weight="bold" fill="#C53030">圖表影像</text>
+  <text x="145" y="77" text-anchor="middle" font-size="8" fill="#718096">PNG（必要輸入）</text>
+
+  <rect x="290" y="45" width="230" height="40" rx="8" fill="#FFFFF0" stroke="#D69E2E" stroke-width="1.5"/>
+  <text x="405" y="63" text-anchor="middle" font-size="10" font-weight="bold" fill="#B7791F">圖表配置</text>
+  <text x="405" y="77" text-anchor="middle" font-size="8" fill="#718096">ChartConfig（選用）</text>
+
+  <rect x="550" y="45" width="230" height="40" rx="8" fill="#F0FFF4" stroke="#38A169" stroke-width="1.5"/>
+  <text x="665" y="63" text-anchor="middle" font-size="10" font-weight="bold" fill="#276749">原始資料</text>
+  <text x="665" y="77" text-anchor="middle" font-size="8" fill="#718096">DataFrame（選用）</text>
+
+  <!-- Detection mode (top-right corner annotation) -->
+  <rect x="800" y="45" width="90" height="40" rx="6" fill="#EBF8FF" stroke="#3182CE" stroke-width="1"/>
+  <text x="845" y="62" text-anchor="middle" font-size="7" font-weight="bold" fill="#2B6CB0">偵測模式</text>
+  <text x="845" y="73" text-anchor="middle" font-size="6" fill="#718096">VISUAL</text>
+  <text x="845" y="81" text-anchor="middle" font-size="6" fill="#718096">CONFIG / FULL</text>
+
+  <!-- Vertical arrows: inputs → layers -->
+  <line x1="145" y1="85" x2="145" y2="110" stroke="#E53E3E" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="405" y1="85" x2="405" y2="110" stroke="#D69E2E" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="665" y1="85" x2="665" y2="110" stroke="#38A169" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ===== Three parallel analysis layers ===== -->
+
+  <!-- Layer 1: Visual Analysis (black-box) -->
+  <rect x="30" y="112" width="230" height="140" rx="10" fill="#FFF5F5" stroke="#E53E3E" stroke-width="1.5"/>
+  <rect x="30" y="112" width="230" height="26" rx="10" fill="#E53E3E"/>
+  <rect x="30" y="128" width="230" height="10" fill="#E53E3E"/>
+  <text x="145" y="131" text-anchor="middle" font-size="10" font-weight="bold" fill="white">視覺分析（黑盒）</text>
+  <text x="145" y="157" text-anchor="middle" font-size="9" fill="#718096">僅使用圖表影像</text>
+
+  <rect x="42" y="167" width="206" height="19" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <text x="145" y="180" text-anchor="middle" font-size="8" fill="#C53030">VLM 視覺推理（Qwen2.5-VL）</text>
+
+  <rect x="42" y="191" width="206" height="19" rx="4" fill="white" stroke="#FC8181" stroke-width="1"/>
+  <text x="145" y="204" text-anchor="middle" font-size="8" fill="#C53030">檢查：軸/比例/3D/色彩/標註</text>
+
+  <text x="42" y="228" font-size="8" fill="#718096">輸出：VisualIssue 列表</text>
+  <text x="42" y="241" font-size="8" fill="#718096">（類型、嚴重度、信心度、位置）</text>
+
+  <!-- Layer 2: Config Analysis (gray-box) -->
+  <rect x="290" y="112" width="230" height="140" rx="10" fill="#FFFFF0" stroke="#D69E2E" stroke-width="1.5"/>
+  <rect x="290" y="112" width="230" height="26" rx="10" fill="#D69E2E"/>
+  <rect x="290" y="128" width="230" height="10" fill="#D69E2E"/>
+  <text x="405" y="131" text-anchor="middle" font-size="10" font-weight="bold" fill="white">配置分析（灰盒）</text>
+  <text x="405" y="157" text-anchor="middle" font-size="9" fill="#718096">影像 + ChartConfig</text>
+
+  <rect x="302" y="167" width="206" height="19" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <text x="405" y="180" text-anchor="middle" font-size="8" fill="#975A16">規則式檢查器（6 種檢查方法）</text>
+
+  <rect x="302" y="191" width="206" height="19" rx="4" fill="white" stroke="#ECC94B" stroke-width="1"/>
+  <text x="405" y="204" text-anchor="middle" font-size="8" fill="#975A16">檢查：軸截斷/反轉/刻度/3D/色彩/類型</text>
+
+  <text x="302" y="228" font-size="8" fill="#718096">輸出：ConfigIssue 列表</text>
+  <text x="302" y="241" font-size="8" fill="#718096">（確定性判斷、毫秒級速度）</text>
+
+  <!-- Layer 3: Data Consistency (white-box) -->
+  <rect x="550" y="112" width="230" height="140" rx="10" fill="#F0FFF4" stroke="#38A169" stroke-width="1.5"/>
+  <rect x="550" y="112" width="230" height="26" rx="10" fill="#38A169"/>
+  <rect x="550" y="128" width="230" height="10" fill="#38A169"/>
+  <text x="665" y="131" text-anchor="middle" font-size="10" font-weight="bold" fill="white">資料一致性分析（白盒）</text>
+  <text x="665" y="157" text-anchor="middle" font-size="9" fill="#718096">影像 + ChartConfig + 原始資料</text>
+
+  <rect x="562" y="167" width="206" height="19" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <text x="665" y="180" text-anchor="middle" font-size="8" fill="#276749">5 種統計檢查</text>
+
+  <rect x="562" y="191" width="206" height="19" rx="4" fill="white" stroke="#68D391" stroke-width="1"/>
+  <text x="665" y="204" text-anchor="middle" font-size="8" fill="#276749">軸-資料一致/完整性/聚合/異常值/視覺編碼</text>
+
+  <text x="562" y="228" font-size="8" fill="#718096">輸出：DataIssue 列表</text>
+  <text x="562" y="241" font-size="8" fill="#718096">（統計檢定、信賴度 0.70-0.95）</text>
+
+  <!-- ===== Unknown Pattern Detector (below config layer) ===== -->
+  <rect x="290" y="268" width="230" height="40" rx="8" fill="#FAF5FF" stroke="#805AD5" stroke-width="1.5"/>
+  <text x="405" y="286" text-anchor="middle" font-size="10" font-weight="bold" fill="#6B46C1">未知模式偵測</text>
+  <text x="405" y="300" text-anchor="middle" font-size="8" fill="#718096">ConfigDiff → 模式匹配 → 異常分數</text>
+  <!-- Arrow: Config layer → Unknown pattern -->
+  <line x1="405" y1="252" x2="405" y2="266" stroke="#805AD5" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- ===== T-merge: layers + unknown → fusion ===== -->
+  <line x1="145" y1="252" x2="145" y2="330" stroke="#555" stroke-width="1.2"/>
+  <line x1="405" y1="308" x2="405" y2="330" stroke="#555" stroke-width="1.2"/>
+  <line x1="665" y1="252" x2="665" y2="330" stroke="#555" stroke-width="1.2"/>
+  <!-- Horizontal bar -->
+  <line x1="145" y1="330" x2="665" y2="330" stroke="#555" stroke-width="1.2"/>
+  <!-- Single drop -->
+  <line x1="405" y1="330" x2="405" y2="355" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- ===== Fusion Engine ===== -->
+  <rect x="230" y="357" width="350" height="70" rx="12" fill="#EBF8FF" stroke="#3182CE" stroke-width="2"/>
+  <text x="405" y="378" text-anchor="middle" font-size="12" font-weight="bold" fill="#2B6CB0">多模態融合引擎</text>
+  <text x="405" y="396" text-anchor="middle" font-size="9" fill="#718096">權重：視覺 0.35 ｜ 配置 0.35 ｜ 資料 0.30</text>
+  <text x="405" y="412" text-anchor="middle" font-size="9" fill="#718096">衝突解決：最高信心 / 加權平均 / 保守 / 寬鬆 / 多數決</text>
+
+  <!-- Side: Conflict types -->
+  <rect x="610" y="357" width="210" height="70" rx="8" fill="#F7FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="715" y="375" text-anchor="middle" font-size="9" font-weight="bold" fill="#4A5568">衝突類型判定</text>
+  <text x="625" y="392" font-size="8" fill="#718096">NONE：全部一致</text>
+  <text x="625" y="406" font-size="8" fill="#718096">SEVERITY_MISMATCH：嚴重度分歧</text>
+  <text x="625" y="420" font-size="8" fill="#718096">CONTRADICTORY：結論矛盾</text>
+  <line x1="580" y1="392" x2="608" y2="392" stroke="#A0AEC0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrGray)"/>
+
+  <!-- ===== LLM Reasoner ===== -->
+  <line x1="405" y1="427" x2="405" y2="455" stroke="#2B6CB0" stroke-width="1.5" marker-end="url(#arrB)"/>
+
+  <rect x="255" y="457" width="300" height="50" rx="10" fill="#EBF8FF" stroke="#3182CE" stroke-width="1.8"/>
+  <text x="405" y="478" text-anchor="middle" font-size="11" font-weight="bold" fill="#2B6CB0">LLM 推理合成</text>
+  <text x="405" y="494" text-anchor="middle" font-size="9" fill="#718096">綜合三層結果 + 未知模式 → 統一判斷 + 文字解釋</text>
+
+  <!-- ===== Output ===== -->
+  <line x1="405" y1="507" x2="405" y2="535" stroke="#2B6CB0" stroke-width="1.5" marker-end="url(#arrB)"/>
+
+  <rect x="255" y="537" width="300" height="40" rx="8" fill="#BEE3F8" stroke="#2B6CB0" stroke-width="1.5"/>
+  <text x="405" y="554" text-anchor="middle" font-size="10" font-weight="bold" fill="#2A4365">輸出：DetectionResult</text>
+  <text x="405" y="569" font-size="8" fill="#718096" text-anchor="middle">is_misleading / confidence / issues / explanation</text>
+</svg>

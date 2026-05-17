@@ -50,6 +50,15 @@ def create_llm_client(
             timeout=kwargs.get("timeout", settings.ollama_timeout),
         )
 
+    elif provider == LLMProvider.VLLM:
+        from .vllm_client import VLLMClient
+
+        return VLLMClient(
+            base_url=kwargs.get("base_url", settings.vllm_base_url),
+            model=kwargs.get("model", settings.vllm_model),
+            timeout=kwargs.get("timeout", settings.vllm_timeout),
+        )
+
     elif provider == LLMProvider.ANTHROPIC:
         from .anthropic_client import AnthropicClient
 
@@ -94,6 +103,15 @@ def create_llm_client_sync(
             text_model=kwargs.get("text_model", settings.ollama_text_model),
             vision_model=kwargs.get("vision_model", settings.ollama_vision_model),
             timeout=kwargs.get("timeout", settings.ollama_timeout),
+        )
+
+    elif provider == LLMProvider.VLLM:
+        from .vllm_client import VLLMClientSync
+
+        return VLLMClientSync(
+            base_url=kwargs.get("base_url", settings.vllm_base_url),
+            model=kwargs.get("model", settings.vllm_model),
+            timeout=kwargs.get("timeout", settings.vllm_timeout),
         )
 
     elif provider == LLMProvider.ANTHROPIC:

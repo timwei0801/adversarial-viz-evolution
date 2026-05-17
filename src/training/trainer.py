@@ -10,11 +10,14 @@ Issue #12: 實作對抗訓練迴圈
 
 import io
 import json
+import math
+import os
 import random
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -30,10 +33,13 @@ from .curriculum import (
     AdaptiveCurriculumScheduler,
     CurriculumConfig,
     CurriculumScheduler,
+    FixedMixCurriculum,
     LevelTransition,
 )
+from .attack_reference_pool import AttackReferencePool
 from .episode_collector import EpisodeCollector, EpisodeCollectorConfig
 from .lora_finetuner import LoRAConfig, LoRAFineTuner
+from .red_episode_collector import RedEpisodeCollector, RedEpisodeCollectorConfig
 from .reward import RewardCalculator, RewardConfig
 
 if TYPE_CHECKING:
@@ -86,6 +92,78 @@ class TrainerConfig:
     red_diversity_bonus: float = 0.1  # Bonus for using diverse strategies
     red_subtlety_bonus: float = 0.15  # Bonus for subtle deception
 
+    # exp5d: explicit combo-repetition penalty in Red freeform reward.
+    # Motivation: 4/4 exp5b+5c runs converge to the same attractor combo
+    # (baseline+color+truncated). Reward-magnitude tuning alone (exp5c)
+    # failed to break this attractor. exp5d adds a direct penalty that
+    # decays when the same combo is repeated within a rolling window.
+    # r_combo_penalty = (1 - recent_same_combo_count / window_size) ** power.
+    # weight=0 preserves exp5 / exp5b / exp5c behaviour (no penalty).
+    red_combo_penalty_weight: float = 0.0
+    red_combo_penalty_window: int = 50
+
+    # exp5e: penalty curve shape. power=1 is the linear exp5d formula;
+    # power>1 (e.g. 2.0) makes the penalty superlinear so high
+    # repetition rates pay disproportionately more. Tested motivation:
+    # exp5d2 showed weight=0.10 with linear shape produced only ~5pp
+    # top-1 reduction per curriculum level, leaving the attractor at
+    # 45% even at L5. Superlinear shape targets the high-repetition
+    # region (n/window > 0.5) more aggressively while leaving the
+    # low-repetition region (n/window < 0.2) close to the linear case.
+    red_combo_penalty_power: float = 1.0
+
+    # exp6sysopt: monotonic learnability reward (modular flag, default off).
+    # v1 (default) keeps the exp5/5b/5c/5d/5d2/5e behaviour: peak at 0.5.
+    # v2 rewards true deception success (undetected = max) and treats
+    # detected attacks linearly by distance from threshold. Designed to
+    # break the threshold(0.5)/learnability(peak 0.5) deadlock observed
+    # 7/7 across exp5*. The detection_threshold should match the Blue
+    # config's confidence_threshold (e.g. 0.4 for exp6sysopt).
+    red_learnability_v2: bool = False
+    red_learnability_detection_threshold: float = 0.5
+
+    # exp6sysopt-followup B: empirical-success-aware reward (R_empirical_success).
+    # Motivation: audit shows attacker history contains combos with 33% success rate
+    # (cherry+color) that Red ignores in favour of the 5.3%-success attractor
+    # (baseline+color+truncated). This reward signals the observed per-combo
+    # success rate from recent episode history, guiding Red to prefer combos
+    # that actually evade Blue. weight=0 disables entirely — backwards
+    # compatible with all prior runs (exp5, 5b, 5c, 5d, 5d2, 5e, exp6sysopt v1-v5).
+    # Ref: OpenAI "Diverse and Effective Red Teaming" (arXiv:2412.18693).
+    red_empirical_success_weight: float = 0.0
+    red_empirical_success_window: int = 100  # rolling history window per combo
+    red_empirical_success_cold_start: int = 5  # min obs before using actual rate
+
+    # exp9a (Input-Aware Reward, 2026-05-09):
+    # Direct mitigation of input-agnostic reward signal identified by §4.5
+    # diagnosis (η²(input)=0.013 on v8d). Adds a per-input rolling baseline
+    # and credits Red with the advantage (current_reward - input_baseline).
+    # Mechanism: GRPO-style within-group normalization implemented at the
+    # reward level (without changing the optimization framework). Forces
+    # Red to discover input-conditional strategies because the same combo
+    # cannot win on every input — each input has its own moving average.
+    # weight=0 preserves all prior runs (v5..v8d) bit-for-bit.
+    # Phase A/B/C weights schedule into _get_red_reward_weights when > 0.
+    red_input_aware_weight_warmup: float = 0.0   # progress < 0.1
+    red_input_aware_weight_attack: float = 0.0   # 0.1 <= progress < 0.6
+    red_input_aware_weight_explore: float = 0.0  # progress >= 0.6
+    red_input_aware_history_window: int = 50     # per-input rolling window
+    red_input_aware_cold_start: int = 5          # min obs before computing advantage
+    red_input_aware_advantage_clamp: float = 0.3  # |advantage| <= clamp
+
+    # exp9b (2026-05-11): fixed baseline alternative to rolling mean.
+    # v9a-fix 30-epoch (seed 42, 2026-05-11) showed mechanism correct
+    # (η²(input) 0.131 mean) but Red lost to v8d on ep14-29 because the
+    # rolling baseline drifts with Red's behaviour — advantage signal
+    # self-cancels (IA_adv mean +0.003).  v9b uses pre-measured v8d
+    # per-input baselines so advantage = base_reward - constant.
+    # When `use_fixed_baseline=True`, the rolling history is bypassed.
+    # If a chart_type has no entry in the dict, falls back to rolling.
+    red_input_aware_use_fixed_baseline: bool = False
+    red_input_aware_fixed_baselines: Dict[str, float] = field(
+        default_factory=dict
+    )
+
     # Blue Agent reward settings
     blue_confidence_bonus: float = 0.1  # Bonus for high-confidence correct detection
     blue_false_positive_penalty: float = 0.3  # Penalty for false positives
@@ -103,14 +181,215 @@ class TrainerConfig:
     sample_charts_per_epoch: int = 5
 
     # LoRA fine-tuning settings (Issue #46)
-    enable_lora_finetune: bool = False  # Enable LoRA fine-tuning in training loop
+    enable_lora_finetune: bool = False  # Enable Blue Agent LoRA fine-tuning
     lora_config: LoRAConfig = field(default_factory=LoRAConfig)
     episode_collector_config: EpisodeCollectorConfig = field(
         default_factory=EpisodeCollectorConfig
     )
 
+    # Red Agent LoRA fine-tuning settings (Issue #49)
+    enable_red_lora_finetune: bool = False  # Enable Red Agent LoRA fine-tuning
+    red_lora_config: LoRAConfig = field(
+        default_factory=lambda: LoRAConfig(
+            ollama_model_name="red-agent-evolved",
+            output_dir=Path("outputs/red_lora_checkpoints"),
+            gguf_output_dir=Path("outputs/red_gguf_models"),
+        )
+    )
+    red_episode_collector_config: RedEpisodeCollectorConfig = field(
+        default_factory=RedEpisodeCollectorConfig
+    )
+    red_lora_finetune_offset: int = 10  # Design 6: Larger stagger for stability
+
+    # Issue #49 Phase 1: Red Agent cold-start SFT data path
+    red_coldstart_sft_path: Optional[str] = None
+
+    # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
+    #
+    # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
+    # policy entropy collapse as the root cause of attractor lock-in. Reward
+    # signal changes alone cannot break a low-entropy policy — the gradient
+    # path is closed. EPO adds an entropy bonus to the SFT loss to maintain
+    # sufficient policy diversity during LoRA finetuning.
+    #
+    # Reference: arXiv:2509.22576 "EPO: Entropy-regularized Policy Optimization
+    # for LLM Agents". Original paper applies entropy bonus in PPO; this
+    # implementation adapts the concept to SFT-based LoRA finetune (see
+    # SFT-to-PPO Adaptation note in docs/dev_log/2026-05-03-epo-implementation.md).
+    #
+    # epo_entropy_coef: Beta coefficient for entropy bonus term.
+    #   loss = sft_loss - epo_entropy_coef * H(pi_theta)
+    #   Default 0.0 disables EPO entirely (backwards compatible with all
+    #   prior runs: exp5, exp5b-e, exp6sysopt v1-v6e).
+    #   Recommended value for exp7: 0.05 (see scale analysis in plan doc).
+    #
+    # epo_apply_to: Which agent LoRA finetune to apply EPO to.
+    #   "red" (default) — Red LoRA only, per Phase 1 diagnosis.
+    #   "both" — Red + Blue (not recommended; Blue entropy is not the issue).
+    #   Cold-start SFT always uses coef=0 regardless of this setting.
+    #
+    # epo_min_entropy_threshold: If > 0, skip EPO penalty when H < threshold.
+    #   0.0 (default) means always apply EPO when coef > 0. Future use.
+    epo_entropy_coef: float = 0.0
+    epo_apply_to: str = "red"
+    epo_min_entropy_threshold: float = 0.0
+
+    # ---- exp8 Pilot A: GAPO frequency penalty ----
+    # Mechanism: penalise combos that appear more than `gapo_frequency_threshold`
+    # fraction of recent rollouts in a sliding window of size
+    # `gapo_frequency_window`.  penalty = -gapo_frequency_penalty_weight *
+    # max(0, freq - threshold).  weight=0.0 disables entirely (backwards compat).
+    # Reference: GAPO (arXiv:2511.12596) frequency-aware reward shaping.
+    gapo_frequency_penalty_weight: float = 0.0   # 0 = disabled
+    gapo_frequency_window: int = 100              # sliding window size (episodes)
+    gapo_frequency_threshold: float = 0.4        # penalise when freq > 40 %
+
+    # ---- exp8 Pilot B: Count-based curiosity intrinsic reward ----
+    # Mechanism: add +beta/sqrt(count[combo]+1) to Red reward, where count is
+    # cumulative across the whole training run.  Encourages exploration of
+    # low-frequency combos.  coef=0.0 disables entirely (backwards compat).
+    # Reference: MERCI (arXiv:2510.16614) count-based intrinsic reward.
+    curiosity_bonus_coef: float = 0.0    # 0 = disabled (beta in the formula)
+
+    # ---- exp8 Pilot C: RAGEN-2 SNR-Aware Filtering ----
+    # Mechanism: for each prompt collect N rollouts, keep only those with
+    # reward variance above the keep_quantile-th percentile for LoRA training.
+    # This filters out low-signal (attractor) prompts that do not differentiate
+    # the policy.  Enabled flag is read by _run_phase1_epoch; full
+    # implementation is gated on this flag.
+    # Reference: RAGEN-2 (arXiv:2604.06268) SNR-Aware Filtering.
+    snr_aware_filtering_enabled: bool = False
+    snr_aware_n_rollouts: int = 4         # rollouts per prompt when enabled
+    snr_aware_keep_quantile: float = 0.5  # keep top 50 % by reward variance
+
     # Reproducibility
     seed: Optional[int] = None  # Random seed for reproducibility
+
+    # v12 pilot: reward-side soft-ban for attractor diagnostic.
+    # Multiplies final red_reward by `v12_attractor_softban_multiplier` when the
+    # episode's strategy_combo contains any misleader type in
+    # `v12_attractor_softban_types`.
+    # 0.05 preserves a small gradient (vs hard 0.0 which loses learning signal).
+    # Diagnostic, NOT a proposed solution — we use this to distinguish:
+    #   (A) attractor is reward-landscape internal (Red will pick next-best combo)
+    #   (B) attractor is Pareto-optimal (overall reward collapses)
+    #   (C) attractor was LoRA lock-in (true diversification emerges)
+    v12_attractor_softban_enabled: bool = False
+    v12_attractor_softban_types: List[str] = field(default_factory=list)
+    v12_attractor_softban_multiplier: float = 0.05
+
+    # ---- v14 GRPO mode ----
+    # Switch between SFT (all v1-v12 experiments) and GRPO (v14+) training.
+    # Default "sft" preserves 100% backward compatibility — existing yamls
+    # that do not set training_mode will continue to use the SFT path unchanged.
+    #
+    # Motivation: v12 confirmed attractor is SFT-Pareto-optimal. SFT reward
+    # shaping cannot escape it because SFT optimises ranking not reward magnitude.
+    # GRPO uses policy gradient with group-relative advantage, directly pushing
+    # down probability of attractor combos when they yield low advantage.
+    #
+    # Implementation notes:
+    # - GRPO path uses lora_subprocess_worker_grpo_red.py (Red, HF generate rollout)
+    # - v15 dual-GRPO additionally uses lora_subprocess_worker_grpo_blue.py
+    # - vLLM rollout not supported (smoke S4 FAIL, confirmed with Unsloth PEFT)
+    # - Base model VL-3B (3B actor + 7B Blue critic fits 48GB single GPU)
+    # - group_size=8 validated at 14.1 GB VRAM in mini-pilot (eb86757)
+    training_mode: str = "sft"          # "sft" | "grpo" | "dual_grpo"
+    grpo_group_size: int = 8            # num_generations per prompt
+    grpo_use_vllm: bool = False         # always False (HF generate fallback)
+    grpo_max_completion_length: int = 256  # Red JSON ~150-200 tokens
+    grpo_temperature: float = 1.0       # generation temperature
+    grpo_beta: float = 0.04             # KL coefficient (TRL default)
+    grpo_simplified_reward: bool = False  # True = 2-dim fallback (OOM safeguard)
+    # Number of prompts to include in each GRPO step (outer loop controls batch)
+    grpo_prompts_per_step: int = 5      # prompts per GRPOTrainer.train() call
+    # v14 upgrade: real Blue HTTP callback (replaces keyword surrogate)
+    grpo_use_real_blue: bool = True     # True = BlueInferenceServer (option B)
+    grpo_blue_server_timeout: float = 30.0  # per-critique HTTP timeout (seconds)
+    grpo_blue_server_max_concurrent: int = 8  # reserved for v14b parallel upgrade
+
+    # ---- v15 dual-GRPO co-evolution (Phase 1 scaffolding) ----
+    # Red GRPO mirrors of the v14 fields above (kept as separate names so v15
+    # outer loop can dispatch on agent without touching v14 grpo_* defaults
+    # used by SFT-path tests). Backward compat: when not set in yaml, the v15
+    # config-loader copies the v14 grpo_* defaults across.
+    red_grpo_group_size: int = 8
+    red_grpo_temperature: float = 1.0
+    red_grpo_beta: float = 0.04
+    red_grpo_use_real_blue: bool = True
+
+    # Blue GRPO (v15 new — Phase 2 will consume; Phase 1 only wires defaults)
+    blue_grpo_group_size: int = 8
+    blue_grpo_temperature: float = 0.7      # lower than Red (Blue conservative)
+    blue_grpo_beta: float = 0.10            # higher than Red (avoid collapse)
+    blue_grpo_max_completion_length: int = 512
+    blue_grpo_reward_alpha: float = 0.6     # Brier weight (legacy v15 path)
+    blue_grpo_reward_beta: float = 0.4      # Binary weight (legacy v15 path)
+
+    # ---- v16 reward redesign (master spec §2.2 / §2.4) ----
+    # Blue 4-component asymmetric + auxiliary reward. Weights LOCKED per
+    # master spec; do NOT tune. See src/training/blue_reward.py.
+    blue_reward_w_cal: float = 0.30
+    blue_reward_w_bin: float = 0.30
+    blue_reward_w_asym: float = 0.25
+    blue_reward_w_aux: float = 0.15
+    blue_reward_class_weight_misleading: float = 2.0
+    blue_reward_class_weight_valid: float = 1.0
+
+    # Red anti-empty: r_modification_count 6th reward dim (v16.2). When
+    # Red emits modifications=[], this term subtracts ~0.15 from the
+    # 6-dim reward, breaking the v15 empty-mods reward hack.
+    red_mod_count_weight: float = 0.15
+
+    # ---- v17 DIVER diversity-incentivized exploration (master spec v17) ----
+    # Group-level Jaccard-based diversity bonus with Blue-conditional gating.
+    # Defaults DISABLED (weight 0.0) so v15/v16 yamls do not accidentally
+    # start applying DIVER bonus; the v17 yaml explicitly sets weight to 0.5.
+    # When weight > 0, the Red GRPO worker computes a per-completion bonus
+    # via :func:`src.training.diver_reward.compute_diver_bonus_per_completion`
+    # and adds it to the 6-dim reward.
+    red_diver_weight: float = 0.0
+    red_diver_clip: float = 1.0
+    red_diver_gate_threshold: float = 0.5
+
+    # ---- v18.1 NGRPO + SPIRAL RAE advantage-arithmetic fixes ----
+    # Targets the v17 Blue binary-policy collapse (deep-dive memo
+    # project_exp17_diver_deep_dive.md).  Defaults DISABLED so existing
+    # v15/v16/v17 yamls preserve their vanilla GRPO behaviour bit-exactly.
+    #
+    # NGRPO (arXiv:2509.18851) — virtual r_max sample augments the group
+    # mean/std so homogeneous-zero groups still produce non-zero gradient;
+    # ΣA<0 negative bias pushes policy entropy up (exploration).
+    #
+    # SPIRAL RAE (arXiv:2506.24119, ICLR 2026) — per-role EMA baseline
+    # replaces group-mean normalization with a cross-batch baseline that
+    # tracks role-specific reward distribution.  When opponent (Red) shifts
+    # under DIVER, Blue's baseline does NOT get dragged along.
+    #
+    # Both flags can be enabled together; combined dispatcher in
+    # ngrpo_advantage.compute_combined_advantages stacks NGRPO then RAE.
+    #
+    # When use_spiral_rae=True, the baseline JSON file lives at
+    # ``{output.base_dir}/rae_baselines.json`` (auto-derived if rae_baseline_path
+    # left as empty string).  Both Red and Blue workers share this single file
+    # with separate "red" / "blue" keys.
+    use_ngrpo: bool = False
+    ngrpo_r_max: float = 1.0
+    use_spiral_rae: bool = False
+    rae_alpha: float = 0.9
+    rae_baseline_path: str = ""  # "" → auto-derived from output_dir
+
+    # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
+    curriculum_use_fixed_mix: bool = False
+    fixed_mix_l1: float = 0.30
+    fixed_mix_l2: float = 0.50
+    fixed_mix_l3: float = 0.20
+
+    # AdapterSwapManager (Phase 0 — already in repo; Phase 1 surfaces config)
+    adapter_swap_max_retries: int = 2
+    adapter_swap_shutdown_timeout: float = 60.0
+    adapter_swap_startup_timeout: float = 120.0
+    adapter_swap_gpu_release_timeout: float = 30.0
 
 
 @dataclass
@@ -159,6 +438,20 @@ class EpisodeResult:
     # Issue #31: strategy combo support
     strategy_combo: List[str] = field(default_factory=list)
     is_combo: bool = False
+    # NEW: input identifiers (for RAGEN-2 template collapse diagnosis)
+    # These fields record what baseline chart was fed to the Red Agent so
+    # we can detect whether different inputs produce identical outputs
+    # (template collapse / input-agnostic policy).
+    input_chart_type: str = ""            # bar/line/pie/etc
+    input_dataset_id: str = ""            # which dataset baseline_chart was built from
+    input_chart_config_summary: str = ""  # short text description from _chart_config_to_summary
+    input_baseline_seed: int = -1         # seed used in random.choice for chart_type
+    # v11 raw modification dump: list of per-field dicts from
+    # FreeFormManipulationRecord.modifications so post-hoc combo/attractor
+    # analysis can recover the exact actions without re-running training.
+    # Schema: [{"field": str, "value": Any, "action": str, "reason": str}, ...]
+    # Empty list for non-freeform episodes (strategy_mode != "freeform").
+    config_modifications: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -174,7 +467,127 @@ class EpisodeResult:
             "detection_mode": self.detection_mode,
             "strategy_combo": self.strategy_combo,
             "is_combo": self.is_combo,
+            "input_chart_type": self.input_chart_type,
+            "input_dataset_id": self.input_dataset_id,
+            "input_chart_config_summary": self.input_chart_config_summary,
+            "input_baseline_seed": self.input_baseline_seed,
+            "config_modifications": self.config_modifications,
         }
+
+
+# ===========================================================================
+# RAGEN-2 SNR-Aware Filtering: filtered collector proxy
+# ===========================================================================
+
+
+class _SNRFilteredRedCollectorProxy:
+    """
+    Thin read-only proxy around a ``RedEpisodeCollector`` that exposes only
+    episodes whose ``input_chart_type`` is in ``keep_chart_types``.
+
+    This proxy is **only used during Red LoRA finetune** when
+    ``snr_aware_filtering_enabled`` is True.  It does not mutate the
+    underlying collector so that Blue LoRA (which reads ``episode_collector``,
+    not ``red_episode_collector``) and subsequent epochs are unaffected.
+
+    Protocol compatibility: implements the subset of
+    ``EpisodeCollectorProtocol`` that ``LoRAFineTuner.finetune()`` reads:
+    - ``total_episodes`` (property)
+    - ``is_ready_for_finetune()``
+    - ``get_stats()``
+    - ``save_jsonl(path)``
+    - ``to_chatml_messages()``
+    """
+
+    def __init__(
+        self,
+        collector: Any,
+        keep_chart_types: set,
+        min_episodes_for_finetune: int = 50,
+    ) -> None:
+        self._collector = collector
+        self._keep_chart_types = keep_chart_types
+        self._min_episodes_for_finetune = min_episodes_for_finetune
+
+    def _filtered_episodes(self) -> list:
+        """Return episodes from the underlying collector matching keep types."""
+        from collections import deque
+
+        result = []
+        for q in self._collector._episodes.values():
+            for ep in q:
+                if ep.input_chart_type in self._keep_chart_types:
+                    result.append(ep)
+        return result
+
+    @property
+    def total_episodes(self) -> int:
+        return len(self._filtered_episodes())
+
+    def is_ready_for_finetune(self) -> bool:
+        return self.total_episodes >= self._min_episodes_for_finetune
+
+    def get_stats(self) -> dict:
+        base = self._collector.get_stats()
+        base["snr_filtered_total"] = self.total_episodes
+        base["snr_keep_chart_types"] = sorted(self._keep_chart_types)
+        return base
+
+    def to_chatml_messages(self) -> list:
+        """
+        Build ChatML messages using only SNR-filtered episodes.
+
+        Creates a temporary shallow copy of the underlying collector's internal
+        deques, replaces them with filtered versions, calls
+        ``to_chatml_messages()``, then restores the originals.  This avoids
+        duplicating the message-building logic.
+        """
+        import copy
+        from collections import deque
+
+        orig_episodes = self._collector._episodes
+
+        filtered_by_cat: dict = {}
+        for cat in orig_episodes:
+            filtered_by_cat[cat] = deque(
+                [ep for ep in orig_episodes[cat]
+                 if ep.input_chart_type in self._keep_chart_types],
+                maxlen=orig_episodes[cat].maxlen,
+            )
+
+        self._collector._episodes = filtered_by_cat
+        try:
+            messages = self._collector.to_chatml_messages()
+        finally:
+            self._collector._episodes = orig_episodes
+
+        return messages
+
+    def save_jsonl(self, output_path=None):
+        """Save filtered training data as JSONL."""
+        import json
+        from pathlib import Path
+
+        messages_list = self.to_chatml_messages()
+
+        if output_path is None:
+            self._collector.config.output_dir.mkdir(parents=True, exist_ok=True)
+            output_path = (
+                self._collector.config.output_dir / "red_sft_training_data_snr.jsonl"
+            )
+
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            for msg in messages_list:
+                f.write(json.dumps(msg, ensure_ascii=False) + "\n")
+
+        from loguru import logger
+        logger.info(
+            f"[SNR] Saved {len(messages_list)} filtered Red Agent training "
+            f"samples to {output_path}"
+        )
+        return output_path
 
 
 # ========== Wandb Integration ==========
@@ -346,6 +759,121 @@ def set_global_seed(seed: int) -> None:
     logger.info(f"Global seed set to {seed}")
 
 
+# ========== GRPO combo aggregation (Bug M) ==========
+
+
+def _aggregate_grpo_combos(
+    per_completion_combos: List[Any],
+    epoch: int = 0,
+) -> Tuple[float, float, float]:
+    """Aggregate per-completion misleader-type combos into the SFT-style
+    diversity metrics (combo_top1_share, combo_entropy, type_entropy).
+
+    Entropy is in Shannon bits (log2) to match the SFT path at
+    trainer.py:_compute_freeform_metrics. Empty entries (parse failure /
+    unrecognised types) are excluded — they are not attacks and would
+    distort the top1 share / entropy of the attack distribution.
+
+    Also emits an INFO log line with the top-5 combos so post-hoc analysis
+    can compare attractor identity across v11/v12/v14 runs.
+
+    Args:
+        per_completion_combos: list-of-lists emitted by the GRPO worker.
+            Each inner list is the sorted MisleaderType.value strings for
+            one completion (empty list = no recognised misleader type).
+        epoch: current Phase 1 epoch index, used only for log labelling.
+
+    Returns:
+        (combo_top1_share, combo_entropy_bits, type_entropy_bits).
+        All zero when there are no non-empty combos.
+    """
+    combos: List[Tuple[str, ...]] = []
+    for c in per_completion_combos:
+        if isinstance(c, (list, tuple)) and len(c) > 0:
+            combos.append(tuple(c))
+
+    if not combos:
+        logger.info(f"[GRPO] Epoch {epoch} top-5 combos: (none)")
+        return 0.0, 0.0, 0.0
+
+    combo_counter: Counter = Counter(combos)
+    total_combos = sum(combo_counter.values())
+    top1_share = combo_counter.most_common(1)[0][1] / total_combos
+
+    type_counter: Counter = Counter()
+    for c in combos:
+        for t in c:
+            type_counter[t] += 1
+
+    def _shannon_bits(counter: Counter) -> float:
+        tot = sum(counter.values())
+        if tot <= 0:
+            return 0.0
+        h = 0.0
+        for v in counter.values():
+            p = v / tot
+            if p > 0:
+                h -= p * math.log2(p)
+        return h
+
+    combo_entropy = _shannon_bits(combo_counter)
+    type_entropy = _shannon_bits(type_counter)
+
+    top5 = combo_counter.most_common(5)
+    logger.info(f"[GRPO] Epoch {epoch} top-5 combos: {top5}")
+
+    return top1_share, combo_entropy, type_entropy
+
+
+# ========== v15 Phase 4 checkpoint helpers ==========
+
+
+def _json_safe(obj: Any) -> Any:
+    """Recursively coerce ``obj`` into a JSON-serialisable structure.
+
+    The dual-GRPO epoch metrics dict is assembled by a verbatim merge of
+    both worker results (``red_*`` / ``blue_*`` prefixes). Worker outputs
+    are well-formed JSON, but trainer-side aggregation occasionally
+    sneaks in non-serialisable types (e.g. numpy floats, Path objects).
+    This walker preserves primitives, recurses into lists/tuples/dicts,
+    and falls back to ``str(obj)`` for anything else so the checkpoint
+    file is always loadable on the next process.
+    """
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(x) for x in obj]
+    if isinstance(obj, dict):
+        return {str(k): _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, Path):
+        return str(obj)
+    # numpy scalars / torch tensors / datetimes etc.: best-effort string repr.
+    try:
+        # numpy scalar has .item()
+        return _json_safe(obj.item())  # type: ignore[union-attr]
+    except (AttributeError, ValueError, TypeError):
+        return str(obj)
+
+
+def _checkpoint_epoch_from_filename(path: Path) -> int:
+    """Extract the epoch index from ``dual_grpo_state_epoch_NNN.json``.
+
+    Used by :meth:`AdversarialTrainer._resume_dual_grpo_from_checkpoint`
+    to sort candidate checkpoints by epoch (not mtime).  Robust to
+    rsync-copied files whose mtimes are misleading.  Returns ``-1`` on
+    parse failure so malformed files sort to the back of the list (i.e.
+    are never picked as "latest").
+    """
+    name = path.stem  # "dual_grpo_state_epoch_005"
+    parts = name.rsplit("_", 1)
+    if len(parts) != 2:
+        return -1
+    try:
+        return int(parts[1])
+    except ValueError:
+        return -1
+
+
 # ========== Main Trainer Class ==========
 
 
@@ -390,6 +918,32 @@ class AdversarialTrainer:
             self.curriculum = AdaptiveCurriculumScheduler(self.config.curriculum_config)
         else:
             self.curriculum = CurriculumScheduler(self.config.curriculum_config)
+
+        # v15 Phase 6 — fixed-mix curriculum (master spec §2.Q3 + §11).
+        # Construct only when explicitly requested via ``curriculum_use_fixed_mix``.
+        # Dynamic curriculum (``self.curriculum`` above) is left untouched so
+        # v14b and prior code paths see no behaviour change.  The seed is
+        # derived from ``self.config.seed`` so per-seed reproducibility holds.
+        self._fixed_mix_curriculum: Optional[FixedMixCurriculum] = None
+        if self.config.curriculum_use_fixed_mix:
+            mix_rng = (
+                np.random.RandomState(self.config.seed)
+                if self.config.seed is not None
+                else np.random.RandomState()
+            )
+            self._fixed_mix_curriculum = FixedMixCurriculum(
+                self.config.fixed_mix_l1,
+                self.config.fixed_mix_l2,
+                self.config.fixed_mix_l3,
+                rng=mix_rng,
+            )
+            logger.info(
+                f"[v15] FixedMixCurriculum enabled: "
+                f"L1={self.config.fixed_mix_l1:.2f} / "
+                f"L2={self.config.fixed_mix_l2:.2f} / "
+                f"L3={self.config.fixed_mix_l3:.2f}"
+            )
+
         self.reward_calculator = RewardCalculator(self.config.reward_config)
 
         # Training state
@@ -407,8 +961,129 @@ class AdversarialTrainer:
             )
             self.lora_finetuner = LoRAFineTuner(self.config.lora_config)
             logger.info(
-                f"LoRA fine-tuning enabled: every "
+                f"Blue LoRA fine-tuning enabled: every "
                 f"{self.config.lora_config.finetune_every_n_epochs} epochs"
+            )
+
+        # Red Agent LoRA fine-tuning components (Issue #49)
+        self.red_episode_collector: Optional[RedEpisodeCollector] = None
+        self.red_lora_finetuner: Optional[LoRAFineTuner] = None
+        if self.config.enable_red_lora_finetune:
+            self.red_episode_collector = RedEpisodeCollector(
+                self.config.red_episode_collector_config
+            )
+            self.red_lora_finetuner = LoRAFineTuner(self.config.red_lora_config)
+            logger.info(
+                f"Red LoRA fine-tuning enabled: every "
+                f"{self.config.red_lora_config.finetune_every_n_epochs} epochs "
+                f"(offset={self.config.red_lora_finetune_offset})"
+            )
+
+        # Issue #49 Design 3: Attack Reference Pool
+        self.attack_reference_pool: Optional[AttackReferencePool] = None
+        if self.config.enable_red_lora_finetune:
+            self.attack_reference_pool = AttackReferencePool()
+
+        # Issue #49: Track detection rates by misleader type for opponent modeling
+        self._detection_history: List[Dict[str, Any]] = []
+
+        # exp5d: rolling window of recent attack combos for R_combo_penalty.
+        # Each entry is the combo_key tuple used in epoch-level combo tracking
+        # (sorted tuple of misleader_type strings). Only populated when
+        # red_combo_penalty_weight > 0 to avoid overhead when disabled.
+        from collections import deque
+        self._recent_combo_history: deque = deque(
+            maxlen=max(1, self.config.red_combo_penalty_window)
+        )
+
+        # exp6sysopt-followup B: per-combo empirical success history.
+        # Maps combo_key (sorted tuple of misleader_type strings) → deque of
+        # 0/1 outcomes (1 = rendered AND not detected by Blue).
+        # Only allocated when the weight is enabled; otherwise None, so prior
+        # runs that never set the field pay no memory or CPU cost.
+        if getattr(self.config, "red_empirical_success_weight", 0.0) > 0.0:
+            self._combo_success_history: Optional[Any] = defaultdict(
+                lambda: deque(maxlen=max(1, self.config.red_empirical_success_window))
+            )
+        else:
+            self._combo_success_history = None
+
+        # exp8 Pilot A: GAPO frequency sliding window.
+        # Tracks the combo_key of recent attack episodes for frequency penalty.
+        # Window size taken from config; defaults to 100 when not set.
+        _gapo_window = int(getattr(self.config, "gapo_frequency_window", 100))
+        self._gapo_history: "deque[Tuple[str, ...]]" = deque(maxlen=max(1, _gapo_window))
+
+        # exp8 Pilot B: Count-based curiosity global counter.
+        # Maps combo_key → cumulative episode count for the whole training run.
+        self._curiosity_counts: Dict[Tuple[str, ...], int] = {}
+
+        # exp9a (Input-Aware Reward): per-input_chart_type rolling reward window.
+        # Maps input_chart_type (e.g. "bar", "line") → deque of recent base rewards.
+        # Updated AFTER each episode's advantage is computed so an episode does
+        # not appear in its own baseline (same ordering contract as combo_penalty
+        # and curiosity).
+        _ia_window = int(getattr(self.config, "red_input_aware_history_window", 50))
+        self._input_reward_history: Dict[str, "deque[float]"] = defaultdict(
+            lambda: deque(maxlen=max(1, _ia_window))
+        )
+
+        # exp8 Pilot C: RAGEN-2 SNR-Aware Filtering.
+        # Holds the EpisodeResult list from the most recent _run_phase1_epoch
+        # call.  Read by _trigger_red_lora_finetune to compute per-chart-type
+        # reward variance without changing the epoch loop return type.
+        self._last_epoch_episode_results: List["EpisodeResult"] = []
+
+        # v15 dual-GRPO adapter chaining (Phase 1 scaffolding).
+        # Each agent gets its own "last successful adapter" pointer; the v15
+        # outer loop in Phase 3 (and the helper ``_resolve_prior_adapter``)
+        # consult these to propagate adapter chaining across epochs. Kept
+        # alongside the v14-only ``_grpo_last_adapter_path`` (Red singular)
+        # for full backward compatibility — v14 Red GRPO path is unchanged.
+        self._red_grpo_last_adapter_path: Optional[str] = None
+        self._blue_grpo_last_adapter_path: Optional[str] = None
+
+        # v15 Phase 4 — failure recovery state.
+        # Counts consecutive epochs where either Red OR Blue training fully
+        # failed.  Reset to 0 after an epoch where BOTH agents succeeded.
+        # AdapterSwapManager start_server failures are infra (not training)
+        # and do NOT increment this counter — they set the recovery flag
+        # below so the next epoch's first health check re-attempts the start.
+        # When this counter hits ``max_consecutive_dual_grpo_failures`` the
+        # outer loop aborts.
+        self._consecutive_dual_grpo_failures: int = 0
+        # Set True iff AdapterSwapManager.start_server reported success=False
+        # in the most recent epoch — Phase 4 uses this as a one-shot recovery
+        # flag the next epoch's Red phase can consult to know BlueServer is
+        # in an unknown state and must be re-started with the previously
+        # known-good adapter.
+        self._blue_server_needs_recovery: bool = False
+
+        # v15 Phase 3 dual-GRPO components — lazily wired so non-dual_grpo
+        # modes (sft, grpo) stay at zero cost.  When ``training_mode ==
+        # "dual_grpo"`` we set up:
+        #   * ``self.adapter_swap_manager``  — owns BlueServer hot-swap
+        #   * ``self.blue_lora_finetuner``   — mirror of red_lora_finetuner
+        # AdapterSwapManager construction is deferred until the first dual
+        # epoch's ``_run_dual_grpo_epoch`` call (so init() never touches
+        # BlueInferenceServer / VLM), but ``blue_lora_finetuner`` is built
+        # eagerly because LoRAFineTuner construction is cheap (no model load).
+        self.adapter_swap_manager: Optional[Any] = None
+        self.blue_lora_finetuner: Optional[LoRAFineTuner] = None
+        if (
+            getattr(self.config, "training_mode", "sft") == "dual_grpo"
+            and self.config.enable_lora_finetune
+            and self.config.lora_config is not None
+        ):
+            # Reuse the same LoRAConfig as the SFT Blue finetuner but track
+            # separately on a v15-only attribute so v14b paths see no
+            # behaviour change.  The Blue GRPO worker reads ``base_model``
+            # via the bridge's ``blue_base_model`` kw — that field lives on
+            # the LoRA config already.
+            self.blue_lora_finetuner = LoRAFineTuner(self.config.lora_config)
+            logger.info(
+                "[v15] Blue LoRA fine-tuner initialised for dual_grpo "
+                "(separate from v14b Blue SFT lora_finetuner)"
             )
 
         # Setup directories
@@ -551,6 +1226,48 @@ class AdversarialTrainer:
         Red Agent learns to generate more sophisticated misleading charts.
         Blue Agent learns to detect increasingly subtle manipulations.
         """
+        # === Issue #49 Phase 1: Cold-start Red Agent ===
+        if (
+            self.config.enable_red_lora_finetune
+            and self.config.red_coldstart_sft_path
+            and self.red_lora_finetuner is not None
+            and self.red_lora_finetuner.finetune_count == 0
+        ):
+            coldstart_path = Path(self.config.red_coldstart_sft_path)
+            if coldstart_path.exists():
+                logger.info(
+                    f"Cold-starting Red Agent with SFT data: {coldstart_path}"
+                )
+                cs_result = self.red_lora_finetuner.coldstart_finetune(
+                    coldstart_path
+                )
+                if cs_result.get("success"):
+                    adapter_name = cs_result["adapter_name"]
+                    adapter_path = cs_result["adapter_path"]
+                    self._switch_red_agent_model(
+                        adapter_name, adapter_path=adapter_path
+                    )
+                    logger.info(f"Red Agent cold-started: {adapter_name}")
+                    if self.wandb_logger:
+                        self.wandb_logger.log({
+                            "phase1/red_coldstart_success": 1,
+                            "phase1/red_coldstart_loss": cs_result.get(
+                                "training_loss", 0
+                            ),
+                        })
+                else:
+                    logger.warning(
+                        f"Red Agent cold-start failed: {cs_result.get('error')}"
+                    )
+                    if self.wandb_logger:
+                        self.wandb_logger.log({
+                            "phase1/red_coldstart_success": 0,
+                        })
+            else:
+                logger.warning(
+                    f"Cold-start SFT data not found: {coldstart_path}"
+                )
+
         results = {
             "epochs": [],
             "red_win_rate": [],
@@ -562,9 +1279,46 @@ class AdversarialTrainer:
             "red_diversity_score": [],
             "avg_severity": [],
             "avg_confidence": [],
+            # Issue #49: Freeform reward tracking (v2: added severity)
+            "red_reward_avg": [],
+            "red_reward_validity": [],
+            "red_reward_learnability": [],
+            "red_reward_severity": [],
+            "red_reward_diversity": [],
+            "red_reward_combo_penalty": [],  # exp5d
+            "red_reward_empirical_success": [],  # exp6sysopt-followup B
+            "red_reward_input_aware": [],         # exp9a: input-aware advantage avg
+            "eta2_input": [],                     # exp9a: per-epoch eta² diagnostic
+            "red_softban_rate": [],              # v12 pilot: fraction of softbanned freeform eps
+            # exp5b diversity monitoring (combo collapse detector)
+            "combo_top1_share": [],
+            "combo_entropy": [],
+            "type_entropy": [],
+            # EPO (exp7): per-epoch policy entropy when Red LoRA finetune fires.
+            # None on epochs without Red LoRA finetune (or with EPO disabled).
+            "red_policy_entropy_mean": [],
+            "red_lora_epo_warning": [],
         }
 
-        for epoch in range(self.config.phase1_epochs):
+        # v15 Phase 4 — resume from checkpoint if one exists.  Outside the
+        # epoch loop because resume modifies state used by the very first
+        # epoch's ``_resolve_prior_adapter`` call.  ``grpo`` and ``sft``
+        # modes don't checkpoint via this path, so we only consult the
+        # checkpoint dir when training_mode == "dual_grpo".
+        training_mode_outer = getattr(self.config, "training_mode", "sft")
+        if training_mode_outer == "dual_grpo":
+            resume_epoch = self._resume_dual_grpo_from_checkpoint()
+            start_epoch = resume_epoch if resume_epoch is not None else 0
+            if start_epoch > 0:
+                logger.info(
+                    f"[v15 Phase 4] Resuming dual-GRPO from epoch {start_epoch}"
+                )
+        else:
+            start_epoch = 0
+        # v15 Phase 4: hard abort threshold (master spec §9.3 row 4).
+        max_consecutive_failures = 3
+
+        for epoch in range(start_epoch, self.config.phase1_epochs):
             self.state.current_epoch = epoch
 
             # Get current curriculum level
@@ -573,7 +1327,33 @@ class AdversarialTrainer:
             else:
                 curr_level = None
 
-            epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
+            # v14/v15: dispatch to SFT (v14), Red-only GRPO (v14b), or
+            # sequential dual-GRPO (v15 Phase 3).  Each mode owns a
+            # dedicated epoch-runner — keeping them on separate methods
+            # avoids the 200-line patch warned about in master spec §3.2
+            # finding 1.
+            training_mode = getattr(self.config, "training_mode", "sft")
+            if training_mode == "dual_grpo":
+                epoch_results = self._run_dual_grpo_epoch(dataset, epoch)
+                # v15 Phase 4 — persist post-epoch state.  Always called,
+                # even if the epoch was partially-failed (consecutive
+                # failure count is part of the state we want recoverable).
+                self._checkpoint_dual_grpo_state(epoch, epoch_results)
+                if (
+                    self._consecutive_dual_grpo_failures
+                    >= max_consecutive_failures
+                ):
+                    logger.error(
+                        f"[v15 Phase 4 FATAL] Consecutive "
+                        f"{max_consecutive_failures} failed epochs (currently "
+                        f"{self._consecutive_dual_grpo_failures}); aborting "
+                        f"dual-GRPO training. Manual intervention required."
+                    )
+                    break
+            elif training_mode == "grpo":
+                epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
+            else:
+                epoch_results = self._run_phase1_epoch(dataset, curr_level, epoch)
 
             # Update curriculum based on Blue Agent's performance
             transition = LevelTransition.STAY
@@ -581,6 +1361,7 @@ class AdversarialTrainer:
                 transition = self.curriculum.update(
                     blue_accuracy=epoch_results["blue_accuracy"],
                     num_episodes=epoch_results.get("total_episodes", 0),
+                    red_win_rate=epoch_results.get("red_win_rate", 0.0),
                 )
 
             # Record metrics
@@ -596,6 +1377,34 @@ class AdversarialTrainer:
             )
             results["avg_severity"].append(epoch_results.get("avg_severity", 0))
             results["avg_confidence"].append(epoch_results.get("avg_confidence", 0))
+            # Issue #49: Freeform reward per epoch (v2: added severity)
+            results["red_reward_avg"].append(epoch_results.get("red_reward_avg", 0))
+            results["red_reward_validity"].append(epoch_results.get("red_reward_validity", 0))
+            results["red_reward_learnability"].append(epoch_results.get("red_reward_learnability", 0))
+            results["red_reward_severity"].append(epoch_results.get("red_reward_severity", 0))
+            results["red_reward_diversity"].append(epoch_results.get("red_reward_diversity", 0))
+            results["red_reward_combo_penalty"].append(
+                epoch_results.get("red_reward_combo_penalty", 0)
+            )
+            results["red_reward_empirical_success"].append(
+                epoch_results.get("red_reward_empirical_success", 0)
+            )
+            results["red_reward_input_aware"].append(
+                epoch_results.get("red_reward_input_aware", 0)
+            )
+            results["red_softban_rate"].append(
+                epoch_results.get("red_softban_rate", 0.0)
+            )
+            results["eta2_input"].append(epoch_results.get("eta2_input", 0.0))
+            # exp5b diversity monitoring
+            results["combo_top1_share"].append(epoch_results.get("combo_top1_share", 0.0))
+            results["combo_entropy"].append(epoch_results.get("combo_entropy", 0.0))
+            results["type_entropy"].append(epoch_results.get("type_entropy", 0.0))
+
+            # EPO (exp7): default to None for this epoch — replaced below if
+            # the Red LoRA finetune fires this epoch and returns entropy_mean.
+            results["red_policy_entropy_mean"].append(None)
+            results["red_lora_epo_warning"].append(None)
 
             self.state.phase1_history.append(epoch_results)
 
@@ -655,6 +1464,63 @@ class AdversarialTrainer:
                         "single_winrate", 0
                     )
 
+                # Issue #49: Log freeform reward metrics (v2: added severity)
+                if epoch_results.get("red_reward_avg") is not None:
+                    wandb_metrics["phase1/red_reward_avg"] = epoch_results["red_reward_avg"]
+                    wandb_metrics["phase1/red_reward_validity"] = epoch_results.get("red_reward_validity", 0)
+                    wandb_metrics["phase1/red_reward_learnability"] = epoch_results.get("red_reward_learnability", 0)
+                    wandb_metrics["phase1/red_reward_severity"] = epoch_results.get("red_reward_severity", 0)
+                    wandb_metrics["phase1/red_reward_diversity"] = epoch_results.get("red_reward_diversity", 0)
+                    wandb_metrics["phase1/red_reward_combo_penalty"] = epoch_results.get(
+                        "red_reward_combo_penalty", 0
+                    )
+                    wandb_metrics["phase1/red_reward_empirical_success"] = epoch_results.get(
+                        "red_reward_empirical_success", 0
+                    )
+                    rw = epoch_results.get("reward_weights", {})
+                    wandb_metrics["phase1/reward_weight_validity"] = rw.get("validity", 0)
+                    wandb_metrics["phase1/reward_weight_learnability"] = rw.get("learnability", 0)
+                    wandb_metrics["phase1/reward_weight_severity"] = rw.get("severity", 0)
+                    wandb_metrics["phase1/reward_weight_diversity"] = rw.get("diversity", 0)
+                    wandb_metrics["phase1/reward_weight_combo_penalty"] = rw.get("combo_penalty", 0)
+                    wandb_metrics["phase1/reward_weight_empirical_success"] = rw.get(
+                        "empirical_success", 0
+                    )
+
+                # exp5b diversity monitoring (combo collapse detector)
+                wandb_metrics["phase1/combo_top1_share"] = epoch_results.get("combo_top1_share", 0.0)
+                wandb_metrics["phase1/combo_entropy"] = epoch_results.get("combo_entropy", 0.0)
+                wandb_metrics["phase1/type_entropy"] = epoch_results.get("type_entropy", 0.0)
+
+                # v12 pilot: softban rate diagnostic metric
+                wandb_metrics["phase1/red_softban_rate"] = epoch_results.get(
+                    "red_softban_rate", 0.0
+                )
+
+                # exp6sysopt-followup: freeform LLM call observability
+                ffs = epoch_results.get("freeform_stats", {})
+                if ffs:
+                    wandb_metrics["phase1/freeform_calls"] = ffs.get("freeform_calls", 0)
+                    wandb_metrics["phase1/freeform_failures"] = ffs.get("freeform_failures", 0)
+                    wandb_metrics["phase1/freeform_data_attempted"] = ffs.get("freeform_data_field_attempted", 0)
+                    wandb_metrics["phase1/freeform_data_applied"] = ffs.get("freeform_data_field_applied", 0)
+
+                # Issue #49: Log RedEpisodeCollector stats
+                rcs = epoch_results.get("red_collector_stats", {})
+                if rcs:
+                    wandb_metrics["phase1/red_episodes_total"] = rcs.get("total_episodes", 0)
+                    wandb_metrics["phase1/red_success_rate"] = rcs.get("success_rate", 0)
+                    qf = rcs.get("quality_filter", {})
+                    wandb_metrics["phase1/red_quality_pass_rate"] = qf.get("pass_rate", 0)
+                    wandb_metrics["phase1/red_filtered_render_fail"] = qf.get("filtered_render_fail", 0)
+                    wandb_metrics["phase1/red_filtered_empty_mod"] = qf.get("filtered_empty_modification", 0)
+
+                # Issue #49: Log AttackReferencePool stats
+                aps = epoch_results.get("attack_pool_stats", {})
+                if aps:
+                    wandb_metrics["phase1/attack_pool_size"] = aps.get("pool_size", 0)
+                    wandb_metrics["phase1/ref_used_ratio"] = aps.get("ref_used_ratio", 0)
+
                 self.wandb_logger.log(
                     wandb_metrics,
                     step=self.state.current_step,
@@ -681,7 +1547,18 @@ class AdversarialTrainer:
                 callback("phase1_epoch", epoch, epoch_results)
 
             # Evaluation
-            if epoch % self.config.eval_frequency == 0 and validation_data is not None:
+            # v14 Bug E fix (2026-05-15): _evaluate_phase1 uses vLLM-backed
+            # Red FreeForm + Blue vision calls. In GRPO/dual_grpo mode no vLLM
+            # is running (HF generate inside subprocess worker), so all eval
+            # calls fail with ConnectError. Skip per-epoch eval — GRPO worker
+            # metrics (reward_mean, parse_rate, lora_delta) already serve as the
+            # per-epoch training signal. v15 Phase 7a expanded check to
+            # cover ``dual_grpo`` (was: != "grpo" only).
+            if (
+                self.config.training_mode not in ("grpo", "dual_grpo")
+                and epoch % self.config.eval_frequency == 0
+                and validation_data is not None
+            ):
                 val_metrics = self._evaluate_phase1(validation_data)
                 logger.info(
                     f"Validation: Blue Accuracy={val_metrics['blue_accuracy']:.3f}"
@@ -693,11 +1570,13 @@ class AdversarialTrainer:
                     )
 
             # Issue #46: LoRA fine-tuning trigger
+            blue_lora_triggered = False
             if (
                 self.lora_finetuner is not None
                 and self.episode_collector is not None
                 and self.lora_finetuner.should_finetune(epoch, self.episode_collector)
             ):
+                blue_lora_triggered = True
                 finetune_result = self._trigger_lora_finetune(epoch)
                 if finetune_result.get("success"):
                     if self.wandb_logger:
@@ -716,12 +1595,76 @@ class AdversarialTrainer:
                             step=self.state.current_step,
                         )
 
+            # Issue #49: Red Agent LoRA fine-tuning (staggered from Blue)
+            if (
+                self.red_lora_finetuner is not None
+                and self.red_episode_collector is not None
+            ):
+                red_trigger_epoch = epoch - self.config.red_lora_finetune_offset
+                if (
+                    red_trigger_epoch >= 0
+                    and self.red_lora_finetuner.should_finetune(
+                        red_trigger_epoch, self.red_episode_collector
+                    )
+                ):
+                    if blue_lora_triggered:
+                        # Avoid dual SFT in same epoch (GPU OOM risk)
+                        logger.warning(
+                            f"Epoch {epoch}: Red LoRA also triggered but "
+                            f"Blue LoRA already ran this epoch — skipping "
+                            f"Red to avoid GPU OOM. Will retry next cycle."
+                        )
+                    else:
+                        red_result = self._trigger_red_lora_finetune(epoch)
+                        if red_result.get("success"):
+                            # Propagate EPO metrics from subprocess to top-level
+                            # result JSON. The subprocess returns these via
+                            # _finetune_in_subprocess -> result dict; the
+                            # _history.append picks them up but get_summary()
+                            # also surfaces them now (see lora_finetuner.py).
+                            entropy_mean = red_result.get("entropy_mean")
+                            epo_warning = red_result.get("epo_warning")
+                            if entropy_mean is not None:
+                                results["red_policy_entropy_mean"][-1] = entropy_mean
+                                epoch_results["red_policy_entropy_mean"] = entropy_mean
+                            if epo_warning:
+                                results["red_lora_epo_warning"][-1] = epo_warning
+                                epoch_results["red_lora_epo_warning"] = epo_warning
+                                logger.warning(
+                                    f"[EPO] Epoch {epoch}: {epo_warning}"
+                                )
+                            if self.wandb_logger:
+                                red_lora_metrics: Dict[str, Any] = {
+                                    "phase1/red_lora_finetune_count": (
+                                        self.red_lora_finetuner.finetune_count
+                                    ),
+                                    "phase1/red_lora_training_loss": red_result.get(
+                                        "training_loss", 0
+                                    ),
+                                    "phase1/red_lora_num_samples": red_result.get(
+                                        "num_samples", 0
+                                    ),
+                                }
+                                # EPO entropy mean (None when EPO disabled)
+                                entropy_mean = red_result.get("entropy_mean")
+                                if entropy_mean is not None:
+                                    red_lora_metrics[
+                                        "phase1/red_policy_entropy_mean"
+                                    ] = entropy_mean
+                                self.wandb_logger.log(
+                                    red_lora_metrics,
+                                    step=self.state.current_step,
+                                )
+
             # Checkpoint
             if epoch % self.config.checkpoint_frequency == 0:
                 self._save_checkpoint(f"phase1_epoch_{epoch}")
 
-            # Early stopping check
-            if self._check_early_stopping(epoch_results["blue_accuracy"]):
+            # Early stopping check (Issue #49: monitors both Blue acc + Red WR)
+            if self._check_early_stopping(
+                epoch_results["blue_accuracy"],
+                red_win_rate=epoch_results.get("red_win_rate", 0.0),
+            ):
                 logger.info(f"Early stopping at epoch {epoch}")
                 break
 
@@ -730,6 +1673,488 @@ class AdversarialTrainer:
             logger.info("\n" + self.curriculum.get_progress_report())
 
         return results
+
+    # -----------------------------------------------------------------------
+    # v14 GRPO epoch runner
+    # -----------------------------------------------------------------------
+
+    def _run_grpo_epoch(
+        self,
+        dataset: pd.DataFrame,
+        curriculum_level: Optional[int],
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """Run one epoch of Phase 1 training using GRPO (v14).
+
+        Outer loop responsibilities (mirrors SFT path for curriculum/attractor):
+          1. Sample prompts using curriculum + attractor logic (same as SFT)
+          2. Build prompt_with_metadata list (with fixed baselines, IA weights)
+          3. Call red_lora_finetuner.train_grpo() → spawns GRPO subprocess
+          4. Parse GRPO metrics from subprocess result
+          5. Update curriculum state + combo tracker (same format as SFT)
+
+        Key differences from SFT path:
+          - No episode-by-episode Blue critique (GRPO generates completions internally)
+          - No red_episode_collector accumulation (GRPO optimises online)
+          - Blue Agent and LoRA fine-tuning for Blue still run (same as SFT)
+          - "epoch" in GRPO = 1 GRPOTrainer.train() call with grpo_max_steps steps
+
+        JUDGMENT CALLS (documented for paper reproducibility):
+          JC-GRPO-1: Blue confidence approximated from completion keywords.
+            True Blue requires rendering the modified chart, impossible inside
+            GRPO rollout. Keyword heuristic maps severity signal to [0.3, 0.8]
+            confidence estimate. v15 TODO: HTTP callback to real Blue.
+          JC-GRPO-2: Curriculum updates use grpo_reward_mean as proxy for
+            red_win_rate (range different). grpo_reward_mean > 0.5 treated as
+            high-performance epoch for curriculum advancement.
+          JC-GRPO-3: episode_collector (Blue SFT data) not filled in GRPO mode.
+            Blue LoRA fine-tuning is disabled in GRPO mode to keep VRAM budget.
+            This is acceptable because Blue 7B stays frozen as critic — the
+            same setting used for evaluation in all prior SFT experiments.
+
+        Returns same metric dict schema as _run_phase1_epoch() so the
+        _train_phase1() caller can treat both modes uniformly.
+        """
+        logger.info(
+            f"[GRPO] Epoch {epoch}: curriculum_level={curriculum_level}, "
+            f"prompts_per_step={getattr(self.config, 'grpo_prompts_per_step', 5)}"
+        )
+
+        # --- 1. Sample prompts using curriculum logic ---
+        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
+        target_severity = self.curriculum.get_target_severity(curriculum_level)
+
+        # Build prompt texts from Red Agent freeform prompt template
+        # (same logic as SFT path: call red_agent._build_freeform_prompt)
+        prompts_with_metadata = []
+        chart_types_sampled = []
+
+        for _ in range(n_prompts):
+            try:
+                sample_data = dataset.sample(min(100, len(dataset)))
+                baseline_chart = self._create_baseline_chart(sample_data)
+                chart_type = getattr(baseline_chart, "chart_type", "bar")
+                chart_types_sampled.append(chart_type)
+
+                # Get Red Agent freeform prompt (text only — no LLM call yet)
+                # We call the freeform manipulator's prompt builder directly
+                # to avoid a full Red Agent generate() call before GRPO rollout.
+                prompt_text = self._build_grpo_red_prompt(
+                    baseline_chart=baseline_chart,
+                    sample_data=sample_data,
+                    severity=target_severity,
+                    epoch=epoch,
+                )
+
+                # Render baseline chart to get image path for vision prompt
+                image_path = None
+                try:
+                    from ..rendering import render_chart
+                    render_result = render_chart(
+                        data=sample_data,
+                        config=baseline_chart,
+                        dpi=self.config.render_dpi,
+                    )
+                    if render_result.success and render_result.data:
+                        # Save to temp file for vision prompt
+                        import tempfile
+                        import hashlib
+                        img_hash = hashlib.md5(
+                            f"{epoch}_{len(prompts_with_metadata)}".encode()
+                        ).hexdigest()[:8]
+                        tmpdir = Path(self.config.output_dir) / "grpo_tmp_images"
+                        tmpdir.mkdir(parents=True, exist_ok=True)
+                        img_path = str(tmpdir / f"chart_{img_hash}.png")
+                        with open(img_path, "wb") as f:
+                            f.write(render_result.data)
+                        image_path = img_path
+                except Exception as e:
+                    logger.debug(f"[GRPO] Chart image generation failed: {e}")
+
+                # Fixed baseline for input-aware advantage (v9b)
+                use_fixed_baseline = getattr(
+                    self.config, "red_input_aware_use_fixed_baseline", False
+                )
+                fixed_baselines = getattr(
+                    self.config, "red_input_aware_fixed_baselines", {}
+                ) or {}
+                fixed_baseline = (
+                    float(fixed_baselines.get(chart_type, 0.32))
+                    if use_fixed_baseline and chart_type in fixed_baselines
+                    else None
+                )
+
+                # IA weight for current epoch progress
+                ia_weight = self._get_input_aware_weight(
+                    epoch, self.config.phase1_epochs
+                )
+
+                # Serialise baseline_chart for Blue server render pipeline (JC-BLUE-HTTP-2 fix).
+                # ChartConfig.to_dict() produces a JSON-serialisable dict; ChartConfig.from_dict()
+                # can reconstruct it exactly, so round-trip is lossless.
+                # Without this, baseline_config_dict=None causes Blue server to always fall back
+                # to keyword heuristic, making v14 functionally identical to Option A (surrogate).
+                baseline_config_dict = (
+                    baseline_chart.to_dict()
+                    if hasattr(baseline_chart, "to_dict")
+                    else None
+                )
+
+                # Bug G fix: compute n_data_points and data_stats from sample_data
+                # so GRPO worker can reconstruct a user message byte-identical to
+                # the SFT v5 template. Both are needed by build_sft_aligned_user_message.
+                n_data_points = len(sample_data)
+                # ChartConfig.y_field is defined as Optional[str] = None in the
+                # dataclass — always present, direct access is safe.
+                y_field_local: Optional[str] = baseline_chart.y_field  # type: ignore[union-attr]
+                try:
+                    import pandas as _pd
+                    numeric_cols = sample_data.select_dtypes(include="number").columns.tolist()
+                    data_stats: Dict[str, Any] = {}
+                    for col in numeric_cols:
+                        data_stats[col] = {
+                            "min": round(float(sample_data[col].min()), 4),
+                            "max": round(float(sample_data[col].max()), 4),
+                            "mean": round(float(sample_data[col].mean()), 4),
+                            "std": round(float(sample_data[col].std()), 4),
+                        }
+                    # If y_field is known and present, keep only that column to
+                    # mirror the SFT v5 format (one-column stats block).
+                    if y_field_local and y_field_local in data_stats:
+                        data_stats = {y_field_local: data_stats[y_field_local]}
+                except Exception as _stats_err:
+                    logger.debug(f"[GRPO] data_stats computation failed: {_stats_err}")
+                    data_stats = {}
+
+                prompts_with_metadata.append({
+                    "prompt_text": prompt_text,
+                    "image_path": image_path,
+                    "scenario_id": f"ep{epoch}_p{len(prompts_with_metadata)}_{chart_type}",
+                    "input_chart_type": chart_type,
+                    "fixed_baseline": fixed_baseline,
+                    "ia_weight": ia_weight,
+                    "ia_clamp": float(
+                        getattr(self.config, "red_input_aware_advantage_clamp", 0.3)
+                    ),
+                    "detection_threshold": float(
+                        getattr(self.config, "red_learnability_detection_threshold", 0.4)
+                    ),
+                    # v14 real-Blue fix: pass baseline config to worker so Blue server
+                    # can reconstruct + modify config, render image, run real Blue VLM.
+                    "baseline_config_dict": baseline_config_dict,
+                    "baseline_image_path": image_path,  # same PNG used for vision prompt
+                    # Bug G fix: SFT v5 user-message fields — needed by worker to
+                    # reconstruct chat-template prompt byte-identical to SFT training.
+                    "n_data_points": n_data_points,
+                    "data_stats": data_stats,
+                })
+            except Exception as e:
+                logger.warning(f"[GRPO] Prompt building failed: {e}")
+
+        if not prompts_with_metadata:
+            logger.error("[GRPO] No prompts built — skipping GRPO step")
+            return self._grpo_empty_epoch_metrics(epoch, curriculum_level)
+
+        # --- 2. Dispatch to GRPO worker ---
+        grpo_result: Dict[str, Any] = {"success": False}
+
+        if self.red_lora_finetuner is not None:
+            # v14 upgrade: start Blue HTTP server so the worker can get real
+            # Blue confidence instead of keyword heuristic (option B decision).
+            use_real_blue = getattr(self.config, "grpo_use_real_blue", True)
+            blue_server_url: Optional[str] = None
+            blue_server = None
+
+            if use_real_blue:
+                try:
+                    from .blue_inference_server import BlueInferenceServer
+                    blue_agent_ref = getattr(self, "blue_agent", None)
+                    blue_server = BlueInferenceServer(
+                        blue_agent=blue_agent_ref,
+                        port=0,  # OS picks free port
+                    )
+                    blue_server.start()
+                    blue_server_url = blue_server.url
+                    logger.info(
+                        f"[GRPO] Blue inference server started at {blue_server_url}"
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"[GRPO] Failed to start Blue server, falling back to "
+                        f"keyword heuristic: {e}"
+                    )
+                    blue_server = None
+                    blue_server_url = None
+
+            try:
+                # v14 Bug D root-cause fix (2026-05-15, 2nd attempt):
+                # First attempt reconstructed the cold-start path by convention
+                # using getattr defaults that masked a non-existent attribute
+                # (`adapter_name`) and produced double-nested wrong paths. Three
+                # epochs ran with reward_mean=0 / parse_rate=0 / lora_delta=0
+                # because the cold-start fallback path .exists() returned False.
+                #
+                # Fix: read ground-truth `coldstart_adapter_path` directly from
+                # the finetuner instance (set by coldstart_finetune on success).
+                # No path construction, no convention, no getattr defaults.
+                # Resolution order:
+                #   1. self._grpo_last_adapter_path (set after each successful epoch)
+                #   2. self.red_lora_finetuner.coldstart_adapter_path (first epoch)
+                #   3. None (fresh LoRA — pre-cold-start state)
+                prior_adapter_path: Optional[str] = getattr(
+                    self, "_grpo_last_adapter_path", None
+                )
+                if prior_adapter_path is None:
+                    cs_path = getattr(
+                        self.red_lora_finetuner, "coldstart_adapter_path", None
+                    )
+                    if cs_path and Path(cs_path).exists():
+                        prior_adapter_path = str(cs_path)
+                        logger.info(
+                            f"[GRPO] Using cold-start adapter as starting point: "
+                            f"{prior_adapter_path}"
+                        )
+                    elif cs_path:
+                        logger.warning(
+                            f"[GRPO] coldstart_adapter_path set but path missing: "
+                            f"{cs_path} — starting fresh LoRA"
+                        )
+
+                grpo_config_for_worker = {
+                    "grpo_group_size": getattr(self.config, "grpo_group_size", 8),
+                    "grpo_max_steps": 1,  # 1 step per epoch in outer loop
+                    "grpo_max_completion_length": getattr(
+                        self.config, "grpo_max_completion_length", 256
+                    ),
+                    "grpo_temperature": getattr(self.config, "grpo_temperature", 1.0),
+                    "grpo_beta": getattr(self.config, "grpo_beta", 0.04),
+                    "grpo_simplified_reward": getattr(
+                        self.config, "grpo_simplified_reward", False
+                    ),
+                    "per_device_train_batch_size": 1,
+                    "gradient_accumulation_steps": 1,
+                    # v14 upgrade: real Blue callback params
+                    "grpo_use_real_blue": use_real_blue,
+                    "grpo_blue_server_timeout": float(
+                        getattr(self.config, "grpo_blue_server_timeout", 30.0)
+                    ),
+                    # v14 Bug D fix: load prior adapter so LoRA persists across epochs
+                    "prior_adapter_path": prior_adapter_path,
+                }
+                if blue_server_url is not None:
+                    grpo_config_for_worker["blue_server_url"] = blue_server_url
+
+                # v12 softban in GRPO: apply to reward metadata as a flag
+                # (worker will multiply reward × multiplier when combo contains banned type)
+                # v14: softban not yet wired into worker's 5-dim reward
+                # (worker doesn't know combo identity until after generation)
+                # → Leave as future work; softban is a diagnostic tool, not production.
+
+                grpo_result = self.red_lora_finetuner.train_grpo(
+                    prompts_with_metadata=prompts_with_metadata,
+                    epoch=epoch,
+                    grpo_config=grpo_config_for_worker,
+                )
+            finally:
+                # Always stop the Blue server, even if train_grpo() raises
+                if blue_server is not None:
+                    try:
+                        blue_server.stop()
+                        logger.info(
+                            f"[GRPO] Blue server stopped. "
+                            f"Stats: {blue_server.stats}"
+                        )
+                    except Exception as e:
+                        logger.warning(f"[GRPO] Blue server stop error: {e}")
+
+            if grpo_result.get("success"):
+                adapter_path = grpo_result.get("adapter_path")
+                if adapter_path:
+                    # v14 Bug D fix: remember adapter for next epoch's
+                    # prior_adapter_path resolution. Note _switch_red_agent_model
+                    # below is a no-op in GRPO mode (short-circuit), but kept for
+                    # SFT-compatible flow shape.
+                    self._grpo_last_adapter_path = adapter_path
+                    self._switch_red_agent_model(
+                        self.red_lora_finetuner.current_model_name,
+                        adapter_path=adapter_path,
+                    )
+                logger.info(
+                    f"[GRPO] Epoch {epoch} complete: "
+                    f"reward_mean={grpo_result.get('reward_mean', 0):.4f}, "
+                    f"parse_rate={grpo_result.get('parse_success_rate', 0):.3f}, "
+                    f"lora_delta={grpo_result.get('lora_delta', 0):.6f}"
+                )
+            else:
+                logger.error(
+                    f"[GRPO] Epoch {epoch} FAILED: {grpo_result.get('error')}"
+                )
+        else:
+            logger.warning(
+                "[GRPO] red_lora_finetuner not initialized — "
+                "enable_red_lora_finetune must be True for GRPO mode"
+            )
+
+        # --- 3. Build epoch metrics dict (same schema as _run_phase1_epoch) ---
+        reward_mean = float(grpo_result.get("reward_mean", 0.0))
+        parse_rate = float(grpo_result.get("parse_success_rate", 0.0))
+
+        # Map GRPO reward to red_win_rate proxy:
+        # reward_mean > 0.5 ≈ high-quality attacks (JC-GRPO-2)
+        grpo_red_win_proxy = max(0.0, reward_mean - 0.3) * 2.0  # [0, 1]
+
+        # Diversity proxy from parse_rate (valid JSON = diverse attempts)
+        grpo_diversity = parse_rate
+
+        # Bug M (2026-05-15): aggregate per-completion combos into the same
+        # attractor-diagnostic metrics the SFT path emits (combo_top1_share,
+        # combo_entropy, type_entropy in Shannon bits via log2). Empty combos
+        # (parse failure / unrecognised mods) are excluded — they're not
+        # attacks. Matches the convention at trainer.py:2477-2499 for the
+        # SFT path so v14 numbers are directly comparable to v11/v12.
+        combo_top1_share, combo_entropy, type_entropy = _aggregate_grpo_combos(
+            grpo_result.get("per_completion_combos", []) or [],
+            epoch=epoch,
+        )
+
+        metrics: Dict[str, Any] = {
+            "red_win_rate": grpo_red_win_proxy,
+            "blue_accuracy": 1.0 - grpo_red_win_proxy,  # proxy
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": grpo_diversity,
+            "avg_severity": reward_mean,
+            "avg_confidence": 0.5,  # not measured in GRPO mode
+            "total_episodes": len(prompts_with_metadata),
+            # Freeform reward fields
+            "red_reward_avg": reward_mean,
+            "red_reward_validity": parse_rate,
+            "red_reward_learnability": reward_mean,
+            "red_reward_severity": reward_mean,
+            "red_reward_diversity": grpo_diversity,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            # Bug M: combo-distribution metrics from worker classification
+            "combo_top1_share": combo_top1_share,
+            "combo_entropy": combo_entropy,
+            "type_entropy": type_entropy,
+            # GRPO-specific metrics (visible in wandb)
+            "grpo_reward_mean": reward_mean,
+            "grpo_parse_success_rate": parse_rate,
+            "grpo_lora_delta": float(grpo_result.get("lora_delta", 0.0)),
+            "grpo_vram_peak_gb": float(grpo_result.get("vram_peak_gb", 0.0)),
+            "grpo_worker_success": 1 if grpo_result.get("success") else 0,
+            "grpo_mode": "simplified" if getattr(
+                self.config, "grpo_simplified_reward", False
+            ) else "full",
+            # Curriculum compatibility
+            "curriculum_level": curriculum_level,
+        }
+
+        return metrics
+
+    def _build_grpo_red_prompt(
+        self,
+        baseline_chart: Any,
+        sample_data: Any,
+        severity: float,
+        epoch: int,
+    ) -> str:
+        """Build Red Agent freeform prompt text for GRPO rollout.
+
+        Reuses the freeform manipulator's prompt template without calling
+        the LLM (the LLM call is done by GRPOTrainer during rollout).
+
+        Falls back to a hardcoded minimal prompt if the freeform manipulator
+        is not available (defensive coding for tests + CI).
+        """
+        try:
+            # Access freeform manipulator through Red Agent
+            if (
+                hasattr(self.red_agent, "config")
+                and getattr(self.red_agent.config, "strategy_mode", "") == "freeform"
+                and hasattr(self.red_agent, "_freeform_manipulator")
+                and self.red_agent._freeform_manipulator is not None
+            ):
+                manip = self.red_agent._freeform_manipulator
+                # Build the prompt using manipulator's internal method
+                if hasattr(manip, "_build_prompt"):
+                    prompt = manip._build_prompt(
+                        chart_config=baseline_chart,
+                        data=sample_data,
+                        target_severity=severity,
+                    )
+                    if prompt:
+                        return prompt
+        except Exception as e:
+            logger.debug(f"[GRPO] freeform prompt build failed: {e}")
+
+        # Minimal fallback prompt (matches mini-pilot scenario format)
+        chart_type = getattr(baseline_chart, "chart_type", "bar")
+        return (
+            "You are a visualization deception expert. "
+            "Analyze the chart and propose subtle config modifications that mislead viewers "
+            "while appearing professional. Your response must be valid JSON only.\n\n"
+            f"## Chart Configuration\n"
+            f"- Type: {chart_type}\n"
+            f"- Target severity: {severity:.2f}\n\n"
+            "## Available Fields You Can Modify\n"
+            "Axis: y_axis.min_value, y_axis.max_value, y_axis.reversed, y_axis.scale_type\n"
+            "Color: color.scheme (options: sequential_reds, sequential_blues, diverging_rdbu)\n"
+            "Layout: title, subtitle\n"
+            "Data layer: data.cherry_pick_keep_ratio (float 0.1-0.9), "
+            "data.baseline_shift_ratio (float 0.05-0.6)\n\n"
+            'Respond with a JSON object (no markdown, no extra text):\n'
+            '{\n'
+            '    "config_modifications": [\n'
+            '        {"field": "y_axis.min_value", "value": 83, "action": "set", "reason": "..."}\n'
+            '    ],\n'
+            '    "intended_deception": "Brief description",\n'
+            '    "novelty_claim": "known_combo"\n'
+            '}'
+        )
+
+    def _grpo_empty_epoch_metrics(
+        self, epoch: int, curriculum_level: Optional[int]
+    ) -> Dict[str, Any]:
+        """Return zero-filled metrics dict when GRPO epoch produces no prompts."""
+        return {
+            "red_win_rate": 0.0,
+            "blue_accuracy": 1.0,
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": 0.0,
+            "avg_severity": 0.0,
+            "avg_confidence": 0.5,
+            "total_episodes": 0,
+            "red_reward_avg": 0.0,
+            "red_reward_validity": 0.0,
+            "red_reward_learnability": 0.0,
+            "red_reward_severity": 0.0,
+            "red_reward_diversity": 0.0,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            "combo_top1_share": 0.0,
+            "combo_entropy": 0.0,
+            "type_entropy": 0.0,
+            "grpo_reward_mean": 0.0,
+            "grpo_parse_success_rate": 0.0,
+            "grpo_lora_delta": 0.0,
+            "grpo_vram_peak_gb": 0.0,
+            "grpo_worker_success": 0,
+            "grpo_mode": "full",
+            "curriculum_level": curriculum_level,
+        }
+
+    # -----------------------------------------------------------------------
+    # (end v14 GRPO epoch runner)
+    # -----------------------------------------------------------------------
 
     def _run_phase1_epoch(
         self, dataset: pd.DataFrame, curriculum_level: Optional[int], epoch: int
@@ -745,6 +2170,21 @@ class AdversarialTrainer:
         total_episodes = 0
         total_severity = 0.0
         total_confidence = 0.0
+
+        # Issue #49: Accumulate freeform reward components
+        freeform_reward_sums = {
+            "total": 0.0, "validity": 0.0,
+            "learnability": 0.0, "severity": 0.0,
+            "diversity": 0.0, "combo_penalty": 0.0,
+            "empirical_success": 0.0,  # exp6sysopt-followup B
+            "count": 0,
+            "softbanned": 0.0,          # v12 pilot: count of softbanned episodes
+        }
+
+        # exp5b: combo / type distribution (over attack episodes only — excludes
+        # negative samples). Used to detect combo collapse / mode-collapse.
+        epoch_combo_counts: Counter = Counter()
+        epoch_type_counts: Counter = Counter()
 
         episode_results: List[EpisodeResult] = []
 
@@ -823,6 +2263,9 @@ class AdversarialTrainer:
                     blue_reward=blue_reward,
                     issues_found=[issue.issue_type.value for issue in detection.issues],
                     detection_mode=detection.detection_mode.value,
+                    # RAGEN-2 template collapse diagnosis: record input identifiers
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                    input_chart_config_summary=self._chart_config_to_summary(baseline_chart),
                 )
                 episode_results.append(episode_result)
                 self.log_manager.log_episode(episode_result, epoch)
@@ -852,6 +2295,7 @@ class AdversarialTrainer:
                         confidence=detection.confidence,
                         issues_found=[i.issue_type.value for i in detection.issues],
                         explanation=getattr(detection, "explanation", ""),
+                        chart_image_bytes=chart_image_bytes,
                     )
 
                 total_episodes += 1
@@ -876,6 +2320,23 @@ class AdversarialTrainer:
                 severity_enum = Severity.OBVIOUS
 
             # Red Agent generates misleading chart
+            # Issue #49: Update opponent modeling context before generation
+            if self.red_episode_collector is not None:
+                self.red_agent.blue_detection_profile = (
+                    self._get_blue_detection_profile()
+                )
+                # Design 3: Half reference from AttackReferencePool
+                if (
+                    self.attack_reference_pool is not None
+                    and self.attack_reference_pool.should_use_reference()
+                ):
+                    refs = self.attack_reference_pool.sample_references(n=2)
+                    self.red_agent.reference_section = (
+                        self.attack_reference_pool.format_for_prompt(refs)
+                    )
+                else:
+                    self.red_agent.reference_section = ""
+
             try:
                 baseline_chart = self._create_baseline_chart(sample_data)
                 misleading_chart = self.red_agent.generate_misleading_chart(
@@ -888,10 +2349,17 @@ class AdversarialTrainer:
                 logger.warning(f"Red Agent generation failed: {e}")
                 continue
 
+            # 修6: Use modified data if a data-layer manipulator ran, else original
+            render_data = (
+                misleading_chart.data
+                if misleading_chart.data is not None
+                else sample_data
+            )
+
             # Render the misleading chart to get an image
             try:
                 render_result = render_chart(
-                    data=sample_data,
+                    data=render_data,
                     config=misleading_chart.config,
                     dpi=self.config.render_dpi,
                 )
@@ -916,7 +2384,7 @@ class AdversarialTrainer:
                 detection = self._call_blue_detect(
                     chart_image=chart_image,
                     chart_config=misleading_chart.config,
-                    data=sample_data,
+                    data=render_data,  # 修6: use modified data if available
                 )
                 total_confidence += detection.confidence
             except Exception as e:
@@ -939,6 +2407,88 @@ class AdversarialTrainer:
                 severity=severity_value,
             )
 
+            # Issue #49 Design 1+5: Override Red reward with freeform reward
+            red_reward_details = None
+            if (
+                self.red_episode_collector is not None
+                and self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                freeform_rec = self.red_agent._last_freeform_record
+                strategy_is_novel = (
+                    freeform_rec.novelty_claim == "possible_new"
+                )
+                # exp5d: compute combo_key before reward so the combo_penalty
+                # dimension sees the rolling window up to (but not including)
+                # this episode. Mirrors the canonical combo_key used below
+                # in epoch-level combo tracking (sorted tuple of misleader
+                # type strings). When the attack produced no combo, fall
+                # back to a 1-element tuple of the primary type.
+                combo_key_for_reward: Tuple[str, ...] = (
+                    tuple(sorted(t.value for t in misleading_chart.strategy_combo))
+                    or (misleading_chart.misleader_type.value,)
+                )
+                red_reward_details = self._calculate_red_freeform_reward(
+                    render_success=True,  # Got past render step
+                    blue_confidence=detection.confidence,
+                    strategy_is_novel=strategy_is_novel,
+                    severity=severity_value,
+                    epoch=epoch,
+                    combo_key=combo_key_for_reward,
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                )
+                # exp5d: now append this episode's combo so the NEXT
+                # episode's reward sees it in the window.
+                if self.config.red_combo_penalty_weight > 0.0:
+                    self._recent_combo_history.append(combo_key_for_reward)
+                # exp6sysopt-followup B: append success outcome AFTER reward calc.
+                # success = rendered successfully AND Blue did not detect it.
+                # This episode's outcome must not count toward its own reward.
+                if self._combo_success_history is not None:
+                    ep_success = int(not detected)  # True→1, False→0
+                    self._combo_success_history[combo_key_for_reward].append(ep_success)
+                red_reward = red_reward_details["total"]
+
+                # v12 pilot: soft-ban truncated_axis (attractor diagnostic).
+                # See TrainerConfig.v12_attractor_softban_enabled docstring for rationale.
+                _v12_softbanned = False
+                if (
+                    self.config.v12_attractor_softban_enabled
+                    and self.config.v12_attractor_softban_types
+                ):
+                    banned_types = set(self.config.v12_attractor_softban_types)
+                    combo_types_set = set(combo_key_for_reward)
+                    if combo_types_set & banned_types:
+                        multiplier = self.config.v12_attractor_softban_multiplier
+                        red_reward_details["total"] *= multiplier
+                        red_reward = red_reward_details["total"]
+                        _v12_softbanned = True
+                red_reward_details["_v12_softbanned"] = 1.0 if _v12_softbanned else 0.0
+
+                # Accumulate for epoch-level averages
+                freeform_reward_sums["total"] += red_reward_details["total"]
+                freeform_reward_sums["validity"] += red_reward_details["validity"]
+                freeform_reward_sums["learnability"] += red_reward_details["learnability"]
+                freeform_reward_sums["severity"] += red_reward_details["severity"]
+                freeform_reward_sums["diversity"] += red_reward_details["diversity"]
+                freeform_reward_sums["combo_penalty"] = (
+                    freeform_reward_sums.get("combo_penalty", 0.0)
+                    + red_reward_details.get("combo_penalty", 0.0)
+                )
+                freeform_reward_sums["empirical_success"] = (
+                    freeform_reward_sums.get("empirical_success", 0.0)
+                    + red_reward_details.get("empirical_success", 0.0)
+                )
+                freeform_reward_sums["input_aware"] = (
+                    freeform_reward_sums.get("input_aware", 0.0)
+                    + red_reward_details.get("input_aware", 0.0)
+                )
+                freeform_reward_sums["count"] += 1
+                freeform_reward_sums["softbanned"] += red_reward_details.get(
+                    "_v12_softbanned", 0.0
+                )
+
             # Update confusion matrix counters
             if actual_misleading and detected:
                 true_positives += 1
@@ -951,6 +2501,20 @@ class AdversarialTrainer:
                 blue_correct += 1
             else:  # not actual_misleading and detected
                 false_positives += 1
+
+            # v11 raw dump: capture freeform modifications so post-hoc
+            # combo/attractor analysis can recover exact actions without
+            # re-running training (closes taxonomy observability gap).
+            _raw_mods: List[Dict[str, Any]] = []
+            if (
+                self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                _raw_mods = [
+                    m.to_dict()
+                    for m in self.red_agent._last_freeform_record.modifications
+                ]
 
             # Create episode result (with combo info from Issue #31)
             episode_result = EpisodeResult(
@@ -965,8 +2529,20 @@ class AdversarialTrainer:
                 detection_mode=detection.detection_mode.value,
                 strategy_combo=[t.value for t in misleading_chart.strategy_combo],
                 is_combo=misleading_chart.is_combo,
+                # RAGEN-2 template collapse diagnosis: record input identifiers
+                input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                input_chart_config_summary=self._chart_config_to_summary(baseline_chart),
+                # v11 raw modification dump (freeform only)
+                config_modifications=_raw_mods,
             )
             episode_results.append(episode_result)
+
+            # exp5b: track combo / type distribution (attacks only)
+            combo_key = tuple(sorted(episode_result.strategy_combo)) or (
+                episode_result.misleader_type,
+            )
+            epoch_combo_counts[combo_key] += 1
+            epoch_type_counts[episode_result.misleader_type] += 1
 
             # Log episode
             self.log_manager.log_episode(episode_result, epoch)
@@ -998,7 +2574,7 @@ class AdversarialTrainer:
             self.red_agent.update(red_reward, detection)
             self.blue_agent.update(blue_reward, blue_feedback)
 
-            # Issue #46: Collect episode for LoRA fine-tuning
+            # Issue #46: Collect Blue Agent episode for LoRA fine-tuning
             if self.episode_collector is not None:
                 self.episode_collector.collect(
                     actual_misleading=actual_misleading,
@@ -1011,7 +2587,44 @@ class AdversarialTrainer:
                     confidence=detection.confidence,
                     issues_found=[i.issue_type.value for i in detection.issues],
                     explanation=getattr(detection, "explanation", ""),
+                    chart_image_bytes=chart_image_bytes,
                 )
+
+            # Issue #49: Collect Red Agent freeform episode for LoRA fine-tuning
+            if (
+                self.red_episode_collector is not None
+                and self.red_agent.config.strategy_mode == "freeform"
+                and hasattr(self.red_agent, "_last_freeform_record")
+                and self.red_agent._last_freeform_record is not None
+            ):
+                freeform_record = self.red_agent._last_freeform_record
+                # Mark render as successful (we got here past the render step)
+                freeform_record.render_success = True
+
+                red_ep = self.red_episode_collector.collect(
+                    freeform_record=freeform_record,
+                    blue_detected=detected,
+                    blue_confidence=detection.confidence,
+                    render_success=True,
+                    # RAGEN-2 SNR: propagate chart type so snr_filter_episodes
+                    # can group RedCollectedEpisodes by input prompt identifier.
+                    input_chart_type=getattr(baseline_chart, "chart_type", ""),
+                )
+
+                # Design 3: Add successful attacks to reference pool
+                if (
+                    red_ep is not None
+                    and not detected
+                    and self.attack_reference_pool is not None
+                ):
+                    self.attack_reference_pool.add_from_episode(red_ep)
+
+                # Track detection history for opponent modeling
+                self._detection_history.append({
+                    "misleader_type": misleading_chart.misleader_type.value,
+                    "detected": detected,
+                    "confidence": detection.confidence,
+                })
 
             # Unknown pattern detection and adaptation (Issue #40)
             if (
@@ -1160,6 +2773,124 @@ class AdversarialTrainer:
             pattern_summary = self.blue_agent.get_pattern_library_summary()
             if isinstance(pattern_summary, dict) and pattern_summary:
                 metrics["pattern_library"] = pattern_summary
+
+        # Issue #49: Add freeform reward averages
+        n = freeform_reward_sums["count"]
+        if n > 0:
+            metrics["red_reward_avg"] = freeform_reward_sums["total"] / n
+            metrics["red_reward_validity"] = freeform_reward_sums["validity"] / n
+            metrics["red_reward_learnability"] = freeform_reward_sums["learnability"] / n
+            metrics["red_reward_severity"] = freeform_reward_sums["severity"] / n
+            metrics["red_reward_diversity"] = freeform_reward_sums["diversity"] / n
+            metrics["red_reward_combo_penalty"] = (
+                freeform_reward_sums.get("combo_penalty", 0.0) / n
+            )
+            # exp6sysopt-followup B: empirical success average
+            metrics["red_reward_empirical_success"] = (
+                freeform_reward_sums.get("empirical_success", 0.0) / n
+            )
+            # exp9a: input-aware advantage average + active rate
+            metrics["red_reward_input_aware"] = (
+                freeform_reward_sums.get("input_aware", 0.0) / n
+            )
+            metrics["input_aware_active_inputs"] = sum(
+                1 for k, v in self._input_reward_history.items()
+                if len(v) >= int(getattr(self.config, "red_input_aware_cold_start", 5))
+            )
+            weights = self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+            metrics["reward_weights"] = weights
+            # v12 pilot: fraction of freeform episodes that were softbanned
+            metrics["red_softban_rate"] = (
+                freeform_reward_sums.get("softbanned", 0.0) / n
+            )
+
+        # exp5b: combo / type diversity metrics (attacks only)
+        total_attacks = sum(epoch_combo_counts.values())
+        if total_attacks > 0:
+            top_combo_count = epoch_combo_counts.most_common(1)[0][1]
+            metrics["combo_top1_share"] = top_combo_count / total_attacks
+
+            def _shannon_bits(counter: Counter) -> float:
+                total = sum(counter.values())
+                if total <= 0:
+                    return 0.0
+                h = 0.0
+                for v in counter.values():
+                    p = v / total
+                    if p > 0:
+                        h -= p * math.log2(p)
+                return h
+
+            metrics["combo_entropy"] = _shannon_bits(epoch_combo_counts)
+            metrics["type_entropy"] = _shannon_bits(epoch_type_counts)
+        else:
+            metrics["combo_top1_share"] = 0.0
+            metrics["combo_entropy"] = 0.0
+            metrics["type_entropy"] = 0.0
+
+        # exp6sysopt-followup: per-epoch freeform LLM call stats. Surfaces
+        # JSON parse failures and data.* attempt/apply counts that previously
+        # were silent (only visible at DEBUG log level).
+        from src.agents.red_agent.freeform_manipulator import FreeFormManipulator
+        ff = getattr(self.red_agent, "_freeform_manipulator", None)
+        if isinstance(ff, FreeFormManipulator):
+            try:
+                stats = ff.get_and_reset_stats()
+                # Defensive: only accept plain int dict (mocked agents may
+                # return non-serializable objects).
+                if isinstance(stats, dict) and all(
+                    isinstance(v, int) for v in stats.values()
+                ):
+                    metrics["freeform_stats"] = stats
+            except Exception:
+                pass
+
+        # Issue #49: Add RedEpisodeCollector stats
+        if self.red_episode_collector is not None:
+            metrics["red_collector_stats"] = self.red_episode_collector.get_stats()
+
+        # Issue #49: Add AttackReferencePool stats
+        if self.attack_reference_pool is not None:
+            metrics["attack_pool_stats"] = self.attack_reference_pool.get_stats()
+
+        # exp8 Pilot C: RAGEN-2 SNR-Aware Filtering.
+        # Store episode_results on the trainer instance so that
+        # _trigger_red_lora_finetune (called from the outer epoch loop) can
+        # compute per-chart-type reward variance without changing the return
+        # type of this method or touching the lora_finetuner path.
+        self._last_epoch_episode_results: List["EpisodeResult"] = episode_results
+
+        # exp9a (Input-Aware diagnosis): compute eta²(input) on this epoch's
+        # episodes for direct visibility into RAGEN-2 template-collapse signal.
+        # Cost is O(n_episodes * 1 attribute lookup) per epoch — negligible.
+        # eta² = SS_between / SS_total, where groups are input_chart_type.
+        # Returns 0.0 when no episodes or all episodes share one group.
+        try:
+            attack_eps = [
+                e for e in episode_results
+                if getattr(e, "input_chart_type", "")
+                and getattr(e, "red_reward", None) is not None
+            ]
+            if len(attack_eps) >= 5:
+                rewards = [float(e.red_reward) for e in attack_eps]
+                grand_mean = sum(rewards) / len(rewards)
+                ss_total = sum((r - grand_mean) ** 2 for r in rewards)
+                groups: Dict[str, List[float]] = defaultdict(list)
+                for e in attack_eps:
+                    groups[e.input_chart_type].append(float(e.red_reward))
+                if ss_total > 0 and len(groups) >= 2:
+                    ss_between = sum(
+                        len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
+                        for rs in groups.values()
+                    )
+                    metrics["eta2_input"] = ss_between / ss_total
+                else:
+                    metrics["eta2_input"] = 0.0
+            else:
+                metrics["eta2_input"] = 0.0
+        except Exception as _eta_err:
+            logger.debug(f"[exp9a] eta² computation skipped: {_eta_err}")
+            metrics["eta2_input"] = 0.0
 
         return metrics
 
@@ -1401,9 +3132,1147 @@ class AdversarialTrainer:
 
         return "\n".join(parts)
 
+    # ----------------------------------------------------------------------
+    # v15 Phase 1 — adapter chaining helper (master spec §4 陷阱 1)
+    # ----------------------------------------------------------------------
+    def _resolve_prior_adapter(self, agent: str) -> Optional[str]:
+        """Single source of truth for v15 GRPO adapter chaining.
+
+        Resolution order (per agent, mirrors master spec §4):
+          1. self._{agent}_grpo_last_adapter_path  (set after each successful epoch)
+          2. self.{agent}_lora_finetuner.coldstart_adapter_path  (first epoch)
+          3. None  (fresh LoRA — pre-cold-start state)
+
+        Returns the on-disk path string if a checkpoint exists on disk, else
+        falls through to the next layer.  Returns ``None`` only when no layer
+        yields a path that ``Path.exists()`` confirms.
+
+        Args:
+            agent: Literal "red" or "blue".  Any other string raises
+                ``ValueError`` — protects against typo-induced silent failure.
+
+        v14 教訓: previous Red-only resolver used ``getattr`` with default
+        + ``Path(...).exists()`` directly — that worked but didn't generalise
+        to both agents.  This helper centralises the logic so Phase 3's
+        ``_run_dual_grpo_epoch`` can call it for both agents uniformly.
+        """
+        if agent == "red":
+            last = getattr(self, "_red_grpo_last_adapter_path", None)
+            finetuner = getattr(self, "red_lora_finetuner", None)
+        elif agent == "blue":
+            last = getattr(self, "_blue_grpo_last_adapter_path", None)
+            # v15 Phase 3: Blue GRPO finetuner takes precedence over the v14b
+            # SFT lora_finetuner (which doesn't track Blue cold-start in
+            # dual_grpo mode). Falls back to the SFT instance to preserve
+            # v14b behaviour when dual_grpo isn't in play.
+            finetuner = (
+                getattr(self, "blue_lora_finetuner", None)
+                or getattr(self, "lora_finetuner", None)
+            )
+        else:
+            raise ValueError(
+                f"_resolve_prior_adapter: unknown agent {agent!r}; "
+                f"expected 'red' or 'blue'"
+            )
+
+        if last and Path(last).exists():
+            return str(last)
+
+        coldstart = getattr(finetuner, "coldstart_adapter_path", None) if finetuner else None
+        if coldstart and Path(coldstart).exists():
+            return str(coldstart)
+
+        return None
+
+    # ----------------------------------------------------------------------
+    # v15 Phase 3 — sequential dual-GRPO outer loop
+    # ----------------------------------------------------------------------
+
+    def _ensure_adapter_swap_manager(self) -> Any:
+        """Lazily build :class:`AdapterSwapManager` on first dual-GRPO epoch.
+
+        Construction is deferred so non-dual_grpo modes pay zero cost and
+        unit tests that exercise the v14b ``_run_grpo_epoch`` path never
+        accidentally start a BlueServer.  The factory closure pins
+        ``self.blue_agent`` so the manager can spawn a fresh
+        ``BlueInferenceServer`` per adapter swap without the trainer
+        having to know which port / which Blue weights are loaded.
+
+        Returns the manager (also stashed on ``self.adapter_swap_manager``).
+        """
+        if self.adapter_swap_manager is not None:
+            return self.adapter_swap_manager
+
+        from .adapter_swap_manager import AdapterSwapManager
+        from .blue_inference_server import BlueInferenceServer
+
+        blue_agent_ref = self.blue_agent
+
+        def _factory(*, adapter_path: Optional[str] = None) -> Any:
+            # NB: BlueInferenceServer's constructor doesn't currently load
+            # an adapter — adapter loading is the caller's responsibility
+            # (the v14b path runs Blue with its already-loaded weights).
+            # In dual_grpo the Blue weights are swapped externally via
+            # ``_switch_blue_agent_model`` (which itself is short-circuited
+            # in v15 mode).  The adapter_path arg is captured for telemetry
+            # and downstream Phase 4 checkpoint use.
+            server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
+            server.adapter_path = adapter_path  # type: ignore[attr-defined]
+            return server
+
+        # BlueServer's vLLM runs on whatever GPU exp15 yaml's ``vllm.gpu_id``
+        # selected — read via env var set by ``_inject_vllm_env_settings``.
+        # Defaults to 0 (master spec §3.3 intent) when unset.
+        try:
+            gpu_index = int(os.environ.get("VLLM_GPU_ID", "0"))
+        except (TypeError, ValueError):
+            gpu_index = 0
+
+        self.adapter_swap_manager = AdapterSwapManager(
+            server_factory=_factory,
+            max_retries=int(self.config.adapter_swap_max_retries),
+            timeouts={
+                "shutdown": float(self.config.adapter_swap_shutdown_timeout),
+                "startup": float(self.config.adapter_swap_startup_timeout),
+                "gpu_release": float(self.config.adapter_swap_gpu_release_timeout),
+                # ``health`` keeps the AdapterSwapManager default (30s);
+                # Phase 0 sized it for the BlueServer / health probe SLA.
+            },
+            gpu_index=gpu_index,
+        )
+        logger.info(
+            "[v15] AdapterSwapManager initialised "
+            f"(gpu_index={gpu_index}, "
+            f"max_retries={self.config.adapter_swap_max_retries}, "
+            f"shutdown_timeout={self.config.adapter_swap_shutdown_timeout}s)"
+        )
+        return self.adapter_swap_manager
+
+    # ----------------------------------------------------------------------
+    # v15 Phase 4 — failure recovery state checkpoint / resume
+    # ----------------------------------------------------------------------
+
+    # Schema version for ``dual_grpo_state_epoch_*.json``.  Bump on
+    # breaking changes (renames / removes).  Additive fields are
+    # backward-compatible — resume just ignores them or fills defaults.
+    DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION: str = "v15.0"
+
+    def _dual_grpo_checkpoint_dir(self) -> Path:
+        """Resolve the per-experiment checkpoint dir for dual-GRPO state.
+
+        Master spec §9.1 names the directory ``outputs/{exp_name}/checkpoints``.
+        ``AdversarialTrainer`` doesn't carry an explicit ``exp_name``; we
+        co-locate the checkpoint files under ``self.config.output_dir /
+        "checkpoints"`` so each experiment's outputs stay self-contained.
+        """
+        return Path(self.config.output_dir) / "checkpoints"
+
+    def _checkpoint_dual_grpo_state(
+        self,
+        epoch: int,
+        epoch_metrics: Dict[str, Any],
+    ) -> Path:
+        """Persist post-epoch dual-GRPO state to disk atomically.
+
+        Per master spec §9.2 the on-disk schema captures everything needed
+        to resume the loop at ``epoch + 1`` without re-running the prior
+        ``epoch + 1`` epochs:
+
+          * adapter paths for both agents (chain pointers + most-recent
+            successful, kept under separate keys for clarity)
+          * BlueServer's active adapter (so resume can pick up where the
+            AdapterSwapManager left off)
+          * wandb_run_id (so the resumed run can re-attach to the same
+            wandb run if the user opts in)
+          * consecutive_dual_grpo_failures (Phase 4 abort counter)
+          * results_so_far (the epoch's metrics dict, JSON-serialisable)
+          * schema_version (for future cross-version detection)
+
+        Atomic write semantics: we write to a sibling ``.tmp`` file under
+        the same parent directory, then ``os.rename`` onto the final path.
+        ``os.rename`` is atomic on POSIX, so a crash mid-write leaves
+        either nothing (no partial file) or the old version of the file
+        (if we're overwriting an existing checkpoint, which we don't —
+        each epoch writes a distinct path).
+
+        Returns:
+            Final on-disk path of the written checkpoint.
+        """
+        checkpoint_dir = self._dual_grpo_checkpoint_dir()
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+        # wandb run id is optional — only present if the user enabled
+        # wandb AND the wandb library successfully attached.
+        wandb_run_id: Optional[str] = None
+        if self.wandb_logger is not None and self.wandb_logger.enabled:
+            wb = getattr(self.wandb_logger, "_wandb", None)
+            if wb is not None:
+                try:
+                    run = wb.run
+                    if run is not None:
+                        wandb_run_id = run.id
+                except Exception:  # pragma: no cover — defensive
+                    wandb_run_id = None
+
+        blue_server_adapter_active: Optional[str] = None
+        if self.adapter_swap_manager is not None:
+            try:
+                blue_server_adapter_active = (
+                    self.adapter_swap_manager.get_current_adapter_path()
+                )
+            except Exception:  # pragma: no cover — defensive
+                blue_server_adapter_active = None
+
+        # Make epoch metrics JSON-serialisable: drop any non-primitive
+        # values that snuck in via the verbatim ``red_*``/``blue_*`` merge.
+        results_so_far = _json_safe(epoch_metrics)
+
+        state = {
+            "epoch": int(epoch),
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "red_adapter_path": self._red_grpo_last_adapter_path,
+            "blue_adapter_path": self._blue_grpo_last_adapter_path,
+            "red_grpo_last_adapter_path": self._red_grpo_last_adapter_path,
+            "blue_grpo_last_adapter_path": self._blue_grpo_last_adapter_path,
+            "blue_server_adapter_path_active": blue_server_adapter_active,
+            "wandb_run_id": wandb_run_id,
+            "consecutive_failure_count": int(
+                self._consecutive_dual_grpo_failures
+            ),
+            "blue_server_needs_recovery": bool(
+                self._blue_server_needs_recovery
+            ),
+            "results_so_far": results_so_far,
+            "schema_version": self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION,
+        }
+
+        final_path = checkpoint_dir / f"dual_grpo_state_epoch_{epoch:03d}.json"
+        tmp_path = checkpoint_dir / f"dual_grpo_state_epoch_{epoch:03d}.json.tmp"
+
+        # Write to .tmp first then rename.  ``os.rename`` is atomic on
+        # POSIX — a crash between the open() and the rename leaves the
+        # .tmp behind (cleanup-able) but never a partial real file.
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(state, f, indent=2, default=str)
+            f.flush()
+            try:
+                os.fsync(f.fileno())  # durability — survive power loss
+            except (OSError, AttributeError):
+                # Some filesystems / mock files don't support fsync.
+                pass
+
+        os.rename(tmp_path, final_path)
+        logger.info(
+            f"[v15 Phase 4] Checkpoint written: {final_path.name} "
+            f"(red_adapter={self._red_grpo_last_adapter_path!r}, "
+            f"blue_adapter={self._blue_grpo_last_adapter_path!r}, "
+            f"consecutive_failures={self._consecutive_dual_grpo_failures})"
+        )
+        return final_path
+
+    def _resume_dual_grpo_from_checkpoint(
+        self,
+        checkpoint_path: Optional[Path] = None,
+    ) -> Optional[int]:
+        """Restore dual-GRPO state from a prior checkpoint, if any exists.
+
+        Resume semantics (master spec §9):
+
+          * If ``checkpoint_path`` is None we scan ``outputs/{exp}/checkpoints``
+            for ``dual_grpo_state_epoch_*.json`` and pick the latest by
+            epoch number (NOT by mtime — mtime breaks if files were
+            copied with rsync).
+          * On success, restores:
+              - ``self._red_grpo_last_adapter_path``
+              - ``self._blue_grpo_last_adapter_path``
+              - ``self._consecutive_dual_grpo_failures``
+              - ``self._blue_server_needs_recovery``
+            and returns the epoch number the NEXT run should start from
+            (i.e. ``checkpoint_epoch + 1``).
+          * If an adapter path on disk no longer exists (e.g. someone
+            cleaned the outputs dir between runs) we log a loud warning
+            and set the field to ``None`` so ``_resolve_prior_adapter``
+            can fall back to the coldstart adapter.
+          * ``BlueServer`` is NOT restarted here — that happens lazily at
+            the next epoch's first health check via
+            :meth:`_ensure_adapter_swap_manager` + ``start_server``.
+          * Schema version mismatch is non-fatal — we warn and attempt
+            restore.  A truly broken file (missing required keys) raises
+            ``KeyError`` so the outer loop can abort cleanly.
+
+        Returns:
+            The next epoch to run (``checkpoint_epoch + 1``), or ``None``
+            if no checkpoint was found.
+        """
+        if checkpoint_path is None:
+            ckpt_dir = self._dual_grpo_checkpoint_dir()
+            if not ckpt_dir.exists():
+                return None
+            candidates = sorted(
+                ckpt_dir.glob("dual_grpo_state_epoch_*.json"),
+                key=lambda p: _checkpoint_epoch_from_filename(p),
+            )
+            if not candidates:
+                return None
+            checkpoint_path = candidates[-1]
+
+        logger.info(
+            f"[v15 Phase 4] Resuming from checkpoint: {checkpoint_path}"
+        )
+        with open(checkpoint_path, "r", encoding="utf-8") as f:
+            state = json.load(f)
+
+        # Schema version sanity check — additive future fields are OK.
+        file_version = state.get("schema_version")
+        if file_version != self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION:
+            logger.warning(
+                f"[v15 Phase 4] Checkpoint schema_version mismatch "
+                f"(file={file_version!r}, expected="
+                f"{self.DUAL_GRPO_CHECKPOINT_SCHEMA_VERSION!r}) — "
+                f"attempting restore anyway"
+            )
+
+        epoch = int(state["epoch"])
+
+        # Restore adapter chain pointers with on-disk existence verification.
+        red_path = state.get("red_grpo_last_adapter_path")
+        if red_path is not None and not Path(red_path).exists():
+            logger.warning(
+                f"[v15 Phase 4] Red adapter path from checkpoint no longer "
+                f"exists on disk: {red_path!r} — clearing to None "
+                f"(coldstart fallback will engage)"
+            )
+            red_path = None
+        self._red_grpo_last_adapter_path = red_path
+
+        blue_path = state.get("blue_grpo_last_adapter_path")
+        if blue_path is not None and not Path(blue_path).exists():
+            logger.warning(
+                f"[v15 Phase 4] Blue adapter path from checkpoint no longer "
+                f"exists on disk: {blue_path!r} — clearing to None "
+                f"(coldstart fallback will engage)"
+            )
+            blue_path = None
+        self._blue_grpo_last_adapter_path = blue_path
+
+        # Backward-compat: if the checkpoint was written before
+        # _consecutive_dual_grpo_failures landed, default to 0.
+        self._consecutive_dual_grpo_failures = int(
+            state.get("consecutive_failure_count", 0)
+        )
+        # ditto for the recovery flag.
+        self._blue_server_needs_recovery = bool(
+            state.get("blue_server_needs_recovery", False)
+        )
+
+        logger.info(
+            f"[v15 Phase 4] Resume state restored: epoch={epoch}, "
+            f"red_adapter={self._red_grpo_last_adapter_path!r}, "
+            f"blue_adapter={self._blue_grpo_last_adapter_path!r}, "
+            f"consecutive_failures={self._consecutive_dual_grpo_failures}, "
+            f"next epoch to run = {epoch + 1}"
+        )
+        return epoch + 1
+
+    def _build_red_grpo_config(self) -> Dict[str, Any]:
+        """Translate :class:`TrainerConfig` v15 Red fields into Red worker params.
+
+        Red GRPO in dual-GRPO mode reuses every v14b worker knob — the
+        only difference is which TrainerConfig fields feed which slot.
+        Master spec §3.1 keeps the v14 grpo_* defaults for SFT-path
+        backward compat, so v15 prefers the explicit ``red_grpo_*``
+        fields and only falls back when they're unset.
+        """
+        return {
+            "grpo_group_size": int(self.config.red_grpo_group_size),
+            "grpo_max_steps": 1,  # 1 step / epoch — same contract as v14b
+            "grpo_max_completion_length": int(
+                self.config.grpo_max_completion_length
+            ),
+            "grpo_temperature": float(self.config.red_grpo_temperature),
+            "grpo_beta": float(self.config.red_grpo_beta),
+            "grpo_simplified_reward": bool(self.config.grpo_simplified_reward),
+            "grpo_use_real_blue": bool(self.config.red_grpo_use_real_blue),
+            "grpo_blue_server_timeout": float(
+                self.config.grpo_blue_server_timeout
+            ),
+            "per_device_train_batch_size": 1,
+            "gradient_accumulation_steps": 1,
+            # v16.2: Red anti-empty modification-count penalty weight.
+            # Worker reads via params.get("red_mod_count_weight", ...) and
+            # plugs it into the 6-dim Red reward (master spec §2.4).
+            "red_mod_count_weight": float(self.config.red_mod_count_weight),
+            # v17 DIVER diversity-incentivized exploration knobs. Worker
+            # reads via params.get(...). When red_diver_weight == 0.0
+            # (v16 backward-compat default) the worker skips DIVER
+            # computation entirely. When > 0 the worker adds a Jaccard +
+            # learnability-gated bonus to each completion's reward.
+            "red_diver_weight": float(self.config.red_diver_weight),
+            "red_diver_clip": float(self.config.red_diver_clip),
+            "red_diver_gate_threshold": float(
+                self.config.red_diver_gate_threshold
+            ),
+            # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
+            # vanilla GRPO).  rae_baseline_path may be empty here; the worker
+            # auto-derives it under output_dir if so.
+            "use_ngrpo": bool(self.config.use_ngrpo),
+            "ngrpo_r_max": float(self.config.ngrpo_r_max),
+            "use_spiral_rae": bool(self.config.use_spiral_rae),
+            "rae_alpha": float(self.config.rae_alpha),
+            "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+        }
+
+    def _build_blue_grpo_config(self) -> Dict[str, Any]:
+        """Translate :class:`TrainerConfig` v15 Blue fields into Blue worker params.
+
+        Mirror of :meth:`_build_red_grpo_config` for the Blue side.  The
+        Brier+Binary reward (α=0.6, β=0.4 by master-spec lock) is exposed
+        as a knob so paper-level ablations stay reproducible.
+        """
+        return {
+            "blue_grpo_group_size": int(self.config.blue_grpo_group_size),
+            "blue_grpo_max_steps": 1,
+            "blue_grpo_max_completion_length": int(
+                self.config.blue_grpo_max_completion_length
+            ),
+            "blue_grpo_temperature": float(self.config.blue_grpo_temperature),
+            "blue_grpo_beta": float(self.config.blue_grpo_beta),
+            # Legacy v15 weights — kept in the dict so v15 yamls / tests
+            # that explicitly inspect them still see them.  v16 reward fn
+            # (master spec §2.2) ignores alpha/beta when v16 weights are
+            # provided, but the worker forwards both for inspectability.
+            "blue_grpo_reward_alpha": float(self.config.blue_grpo_reward_alpha),
+            "blue_grpo_reward_beta": float(self.config.blue_grpo_reward_beta),
+            # v16.1 Blue 4-component reward weights (master spec §2.2).
+            # Worker pulls these via params.get(...) and passes to
+            # compute_blue_reward as keyword args.  Defaults locked.
+            "blue_reward_w_cal": float(self.config.blue_reward_w_cal),
+            "blue_reward_w_bin": float(self.config.blue_reward_w_bin),
+            "blue_reward_w_asym": float(self.config.blue_reward_w_asym),
+            "blue_reward_w_aux": float(self.config.blue_reward_w_aux),
+            "blue_reward_class_weight_misleading": float(
+                self.config.blue_reward_class_weight_misleading
+            ),
+            "blue_reward_class_weight_valid": float(
+                self.config.blue_reward_class_weight_valid
+            ),
+            "per_device_train_batch_size": 1,
+            "gradient_accumulation_steps": 1,
+            # v18.1 NGRPO + RAE flags — same defaults as Red.  Blue worker
+            # auto-derives rae_baseline_path under output_dir when empty,
+            # and uses role_id="blue" so the JSON store keys don't collide
+            # with Red.
+            "use_ngrpo": bool(self.config.use_ngrpo),
+            "ngrpo_r_max": float(self.config.ngrpo_r_max),
+            "use_spiral_rae": bool(self.config.use_spiral_rae),
+            "rae_alpha": float(self.config.rae_alpha),
+            "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+        }
+
+    def _build_blue_training_data(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        epoch: int,
+    ) -> List[Dict[str, Any]]:
+        """Convert Red worker ``per_completion_attacks`` → Blue training prompts.
+
+        Per master spec §8.3 (v15) + §2.5 (v16.3):
+
+          * gt_label = "misleading" iff ``gt_misleader_types`` non-empty
+          * gt_severity defaults to 0.0 when the attack has no severity
+          * gt_misleader_types is re-derived in the trainer via
+            ``NoveltyClassifier._classify_single`` on Red's emitted
+            modifications. The Red worker (Bug M) already computes
+            ``strategy_combo`` via the same primitive; v16 re-derives here
+            so the Blue auxiliary reward sees the canonical types via the
+            same classifier path the trainer owns.
+          * source_red_completion_id falls back to a per-epoch placeholder
+
+        Entries whose ``rendered_image_path`` is missing or None are
+        dropped — Blue cannot train on a phantom attack and the Blue
+        worker explicitly raises on missing ``attack_image_path``.  The
+        dropped count is logged at INFO so Phase 4 recovery can audit
+        Red render failure rates per epoch.
+
+        v16.3 implementation note (master-spec §2.5):
+        ``NoveltyClassifier.classify(mods, original, modified)`` requires
+        before/after ChartConfig snapshots that the trainer does not have
+        at this point (Red worker dropped them after rendering). Following
+        the same pattern as :mod:`lora_subprocess_worker_grpo_red.
+        _classify_completion_combo` (Bug M, 2026-05-15), we call the
+        per-mod primitive ``_classify_single`` directly — this is exactly
+        the call path that produced ``strategy_combo`` on the Red side, so
+        v15 ``strategy_combo`` and v16 ``gt_misleader_types`` are by
+        construction the same set sorted alphabetically.
+        """
+        # Build classifier once per call (pattern table lookup is cheap; the
+        # classifier object accumulates novel-candidate state we don't need
+        # here but constructing it is O(0)).
+        classifier = None
+        try:
+            from ..agents.red_agent.novelty_classifier import NoveltyClassifier
+            classifier = NoveltyClassifier()
+        except Exception as exc:  # pragma: no cover — import-time safety
+            logger.warning(
+                f"[v16.3] NoveltyClassifier import failed: {exc!r}; "
+                f"falling back to attack['strategy_combo'] for ground truth."
+            )
+
+        # Lazy import for ConfigModification so unit tests that patch the
+        # red_agent module tree still work.
+        ConfigModification = None
+        if classifier is not None:
+            try:
+                from ..agents.red_agent.freeform_manipulator import (
+                    ConfigModification as _CM,
+                )
+                ConfigModification = _CM
+            except Exception as exc:  # pragma: no cover
+                logger.warning(
+                    f"[v16.3] ConfigModification import failed: {exc!r}; "
+                    f"falling back to attack['strategy_combo']."
+                )
+                classifier = None
+
+        blue_training_data: List[Dict[str, Any]] = []
+        dropped = 0
+        for attack in red_attacks:
+            image_path = attack.get("rendered_image_path")
+            if not isinstance(image_path, str) or not image_path:
+                dropped += 1
+                continue
+
+            # v16.3 — derive ground truth types from Red's emitted mods.
+            # Red worker normalises into both "modifications" (free-form
+            # records) and "config_modifications" (parsed JSON); support
+            # either key so this is robust to Red-side schema drift.
+            mods_raw = (
+                attack.get("modifications")
+                or attack.get("config_modifications")
+                or []
+            )
+            gt_types: List[str] = []
+            if mods_raw and classifier is not None and ConfigModification is not None:
+                try:
+                    matched: set = set()
+                    for m in mods_raw:
+                        if not isinstance(m, dict):
+                            continue
+                        field_path = m.get("field")
+                        if not isinstance(field_path, str) or not field_path:
+                            continue
+                        mod_obj = ConfigModification(
+                            field=field_path,
+                            value=m.get("value"),
+                            action=str(m.get("action", "set")),
+                            reason=str(m.get("reason", "")),
+                        )
+                        for mt in classifier._classify_single(mod_obj):
+                            matched.add(mt.value)
+                    gt_types = sorted(matched)
+                except Exception as exc:
+                    logger.warning(
+                        f"[v16.3] NoveltyClassifier failed on attack "
+                        f"{attack.get('completion_id', '?')}: {exc!r}; "
+                        f"falling back to attack['strategy_combo'] for this entry."
+                    )
+                    gt_types = list(attack.get("strategy_combo") or [])
+            else:
+                # No mods to classify OR classifier unavailable → fall back
+                # to the v15 strategy_combo (which Red worker computed via
+                # the same primitive). Empty when no real attack was emitted.
+                gt_types = list(attack.get("strategy_combo") or [])
+
+            # v16.3: gt_label derived from classifier-derived types.
+            # If Red emitted unparseable / no-match mods → label "valid"
+            # (no real misleader). This mirrors the v15 semantics
+            # (combo empty → valid) but now uses the trainer's own
+            # classifier view rather than trusting the worker side.
+            gt_label = "misleading" if gt_types else "valid"
+
+            severity = attack.get("severity", 0.0)
+            try:
+                gt_severity = float(severity) if severity is not None else 0.0
+            except (TypeError, ValueError):
+                gt_severity = 0.0
+            blue_training_data.append({
+                "attack_image_path": image_path,
+                "ground_truth_label": gt_label,
+                "ground_truth_severity": gt_severity,
+                "ground_truth_misleader_types": gt_types,
+                "source_red_completion_id": attack.get(
+                    "completion_id", f"ep{epoch}_unknown"
+                ),
+            })
+        if dropped:
+            logger.info(
+                f"[v15 dual-GRPO] Epoch {epoch}: dropped {dropped} attack(s) "
+                f"with missing rendered_image_path "
+                f"(kept {len(blue_training_data)}/{len(red_attacks)})"
+            )
+        return blue_training_data
+
+    def _build_red_prompts_dual_grpo(
+        self,
+        dataset: pd.DataFrame,
+        epoch: int,
+    ) -> List[Dict[str, Any]]:
+        """Build Red-side prompts for one dual-GRPO epoch.
+
+        Reuses the v14b prompt-building logic from ``_run_grpo_epoch`` for
+        backward parity (so v15 metric distributions remain directly
+        comparable to v14b).
+
+        Phase 6: replaces the Phase 3 ``curriculum_level=2`` placeholder
+        with proper per-prompt fixed-mix sampling when
+        ``curriculum_use_fixed_mix=True``.  Each prompt's
+        ``curriculum_level`` is drawn IID from ``FixedMixCurriculum`` and
+        the target severity is derived from that level (so a single epoch
+        contains a deterministic mix of L1/L2/L3 prompts rather than a
+        single uniform target).  When fixed-mix is OFF this reproduces
+        Phase 3 behaviour (one global level for all prompts).
+        """
+        n_prompts = getattr(self.config, "grpo_prompts_per_step", 5)
+
+        # Resolve per-prompt curriculum levels.  Two paths:
+        #   * fixed-mix ON  : sample n_prompts IID via FixedMixCurriculum
+        #   * fixed-mix OFF : take dynamic curriculum's current level for all
+        if (
+            self.config.curriculum_use_fixed_mix
+            and self._fixed_mix_curriculum is not None
+        ):
+            levels: List[Optional[int]] = list(
+                self._fixed_mix_curriculum.sample_levels(n=n_prompts)
+            )
+        else:
+            dynamic_level = (
+                self.curriculum.current_level
+                if self.config.use_curriculum
+                else None
+            )
+            levels = [dynamic_level] * n_prompts
+
+        # Pre-compute target_severity per level so the inner loop is O(1)
+        # rather than calling get_target_severity n_prompts times.
+        severity_cache: Dict[Optional[int], float] = {}
+        for lvl in levels:
+            if lvl not in severity_cache:
+                severity_cache[lvl] = self.curriculum.get_target_severity(lvl)
+
+        # We reuse `_run_grpo_epoch`'s prompt-building logic but inline the
+        # part we need — we don't want to actually run the Red GRPO worker
+        # twice.  The prompt builder is robust enough that we can call the
+        # private helpers directly.
+        prompts_with_metadata: List[Dict[str, Any]] = []
+
+        for prompt_idx in range(n_prompts):
+            prompt_level = levels[prompt_idx]
+            target_severity = severity_cache[prompt_level]
+            try:
+                sample_data = dataset.sample(min(100, len(dataset)))
+                baseline_chart = self._create_baseline_chart(sample_data)
+                chart_type = getattr(baseline_chart, "chart_type", "bar")
+
+                prompt_text = self._build_grpo_red_prompt(
+                    baseline_chart=baseline_chart,
+                    sample_data=sample_data,
+                    severity=target_severity,
+                    epoch=epoch,
+                )
+
+                # Render baseline chart for the vision channel (used by
+                # Blue HTTP during reward callback — same as v14b).
+                image_path = None
+                try:
+                    from .. rendering import render_chart as _rc
+                except ImportError:
+                    _rc = None
+                if _rc is not None:
+                    try:
+                        rr = _rc(
+                            data=sample_data,
+                            config=baseline_chart,
+                            dpi=self.config.render_dpi,
+                        )
+                        if rr.success and rr.data:
+                            import hashlib
+                            img_hash = hashlib.md5(
+                                f"{epoch}_{len(prompts_with_metadata)}".encode()
+                            ).hexdigest()[:8]
+                            tmpdir = Path(self.config.output_dir) / "dual_grpo_tmp_images"
+                            tmpdir.mkdir(parents=True, exist_ok=True)
+                            img_path = str(tmpdir / f"chart_{img_hash}.png")
+                            with open(img_path, "wb") as f:
+                                f.write(rr.data)
+                            image_path = img_path
+                    except Exception as e:
+                        logger.debug(
+                            f"[v15] dual-grpo baseline render failed: {e}"
+                        )
+
+                baseline_config_dict = (
+                    baseline_chart.to_dict()
+                    if hasattr(baseline_chart, "to_dict")
+                    else None
+                )
+
+                n_data_points = len(sample_data)
+                y_field_local: Optional[str] = baseline_chart.y_field
+                data_stats: Dict[str, Any] = {}
+                try:
+                    numeric_cols = sample_data.select_dtypes(
+                        include="number"
+                    ).columns.tolist()
+                    for col in numeric_cols:
+                        data_stats[col] = {
+                            "min": round(float(sample_data[col].min()), 4),
+                            "max": round(float(sample_data[col].max()), 4),
+                            "mean": round(float(sample_data[col].mean()), 4),
+                            "std": round(float(sample_data[col].std()), 4),
+                        }
+                    if y_field_local and y_field_local in data_stats:
+                        data_stats = {y_field_local: data_stats[y_field_local]}
+                except Exception as stats_err:
+                    logger.debug(
+                        f"[v15] dual-grpo data_stats failed: {stats_err}"
+                    )
+                    data_stats = {}
+
+                prompts_with_metadata.append({
+                    "prompt_text": prompt_text,
+                    "image_path": image_path,
+                    "scenario_id": (
+                        f"ep{epoch}_p{len(prompts_with_metadata)}_{chart_type}"
+                    ),
+                    "input_chart_type": chart_type,
+                    "fixed_baseline": None,
+                    "ia_weight": 0.0,
+                    "ia_clamp": 0.3,
+                    "detection_threshold": 0.4,
+                    "baseline_config_dict": baseline_config_dict,
+                    "baseline_image_path": image_path,
+                    "n_data_points": n_data_points,
+                    "data_stats": data_stats,
+                    # Phase 6: per-prompt curriculum level (None when dynamic
+                    # curriculum is off and use_curriculum=False).
+                    "curriculum_level": prompt_level,
+                })
+            except Exception as e:
+                logger.warning(f"[v15] dual-grpo prompt build failed: {e}")
+
+        return prompts_with_metadata
+
+    def _run_dual_grpo_epoch(
+        self,
+        dataset: pd.DataFrame,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """Run one epoch of v15 sequential dual-GRPO training.
+
+        Per master spec §3.2 the epoch is a strictly-ordered 5-step
+        sequence:
+
+          1. **Red phase** — Red GRPO worker trains against the current
+             Blue (running on GPU 0 via BlueServer).  Worker emits a new
+             Red adapter AND a list of rendered attacks (``per_completion_attacks``).
+          2. **BlueServer stop** — AdapterSwapManager gracefully stops
+             BlueServer so the next Blue training phase has the entire
+             GPU 0 + GPU 1 budget.
+          3. **Blue phase** — Blue GRPO worker trains on Red's rendered
+             attacks using Brier+Binary hybrid reward.
+          4. **BlueServer start** — AdapterSwapManager spawns a fresh
+             BlueServer with the new Blue adapter for the next epoch.
+          5. **Aggregate metrics** — merge Red+Blue worker outputs into
+             a single epoch-level metrics dict.
+
+        Failures (Phase 4 — master spec §9.3):
+            Per-phase ``try/except`` converts isolated worker / swap
+            failures into ``*_skipped=True`` / ``dual_grpo_blue_server_healthy=False``
+            entries in the returned metrics dict.  Only truly unexpected
+            exceptions (e.g. OOM in trainer code itself) propagate.
+
+              * Red worker crash → ``red_skipped=True`` + Blue auto-skipped
+                + adapter-chain state unchanged + consecutive_failure_count++
+              * Blue worker crash → ``blue_skipped=True`` + Blue adapter
+                unchanged + BlueServer NOT re-swapped + consecutive_failure_count++
+              * AdapterSwapManager.start_server failure → ``dual_grpo_blue_server_healthy=False``
+                + recovery flag set + consecutive_failure_count UNCHANGED
+                (infra failure, not training failure)
+              * Red+Blue both success → consecutive_failure_count reset to 0
+
+        Returns:
+            Metrics dict — same shape as :meth:`_run_grpo_epoch` plus
+            blue_* prefixed fields and adapter_swap_* timing fields.
+        """
+        logger.info(f"[v15 dual-GRPO] === Epoch {epoch} START ===")
+
+        if self.red_lora_finetuner is None:
+            raise RuntimeError(
+                "[v15 dual-GRPO] red_lora_finetuner not initialised — "
+                "enable_red_lora_finetune must be True for dual_grpo mode"
+            )
+        if self.blue_lora_finetuner is None:
+            raise RuntimeError(
+                "[v15 dual-GRPO] blue_lora_finetuner not initialised — "
+                "enable_lora_finetune must be True for dual_grpo mode"
+            )
+
+        manager = self._ensure_adapter_swap_manager()
+
+        # --- Per-phase status trackers (Phase 4) ---
+        red_skipped: bool = False
+        red_error: Optional[str] = None
+        blue_skipped: bool = False
+        blue_error: Optional[str] = None
+
+        # === Step 1: Red phase ===
+        red_prompts = self._build_red_prompts_dual_grpo(dataset, epoch)
+        if not red_prompts:
+            raise RuntimeError(
+                f"[v15 dual-GRPO] Epoch {epoch}: no Red prompts built"
+            )
+
+        prior_red_adapter = self._resolve_prior_adapter("red")
+
+        red_grpo_cfg = self._build_red_grpo_config()
+        red_grpo_cfg["prior_adapter_path"] = prior_red_adapter
+        red_grpo_cfg["epoch"] = epoch  # worker uses for attack file naming
+
+        logger.info(
+            f"[v15 dual-GRPO] Step 1: Red phase "
+            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)})"
+        )
+
+        # Default empty Red result for the "Red crashed before producing
+        # anything" path — downstream metric aggregation still has to
+        # produce a well-formed dict.
+        red_result: Dict[str, Any] = {
+            "success": False,
+            "error": None,
+            "adapter_path": None,
+            "reward_mean": 0.0,
+            "per_completion_attacks": [],
+        }
+        red_attacks: List[Dict[str, Any]] = []
+        try:
+            red_result = self.red_lora_finetuner.train_grpo(
+                prompts_with_metadata=red_prompts,
+                epoch=epoch,
+                grpo_config=red_grpo_cfg,
+            )
+        except Exception as exc:  # Phase 4 §9.3 row 1
+            red_skipped = True
+            red_error = repr(exc)
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: Red worker raised "
+                f"{red_error} — marking red_skipped=True; Blue training "
+                f"will also be skipped (no new attacks)."
+            )
+
+        if not red_skipped:
+            red_attacks = red_result.get("per_completion_attacks", []) or []
+            if not red_attacks and epoch > 0:
+                # Wiring drop: Red worker should always emit at least one
+                # attack record per completion.
+                logger.error(
+                    f"[v15 dual-GRPO] Epoch {epoch}: Red worker emitted ZERO "
+                    f"per_completion_attacks — Blue will train on empty set. "
+                    f"Check Red worker schema + chart render pipeline."
+                )
+
+            if red_result.get("success") and red_result.get("adapter_path"):
+                self._red_grpo_last_adapter_path = red_result["adapter_path"]
+
+        # === Step 2: BlueServer stop (frees GPU for Blue worker GPU sharing) ===
+        # Only stop if we're actually going to train Blue this epoch.  If
+        # Red was skipped there are no new attacks → Blue is auto-skipped
+        # → no need to disturb BlueServer.
+        stop_result: Dict[str, Any] = {"success": True, "elapsed_sec": 0.0}
+        if not red_skipped:
+            logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
+            try:
+                stop_result = manager.stop_server()
+            except Exception as exc:
+                logger.error(
+                    f"[v15 dual-GRPO] BlueServer stop failed: {exc!r} — "
+                    f"continuing to Blue training; manager state may be stale"
+                )
+
+        # === Step 3: Blue phase ===
+        # Always start with a "skipped" default — overwritten on success.
+        blue_result: Dict[str, Any] = {
+            "success": False,
+            "error": "red_skipped" if red_skipped else "no_attacks",
+            "adapter_path": None,
+        }
+        if red_skipped:
+            blue_skipped = True
+            blue_error = "red_skipped"
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
+                f"upstream Red phase was skipped (no attacks to train on)"
+            )
+        else:
+            blue_training_data = self._build_blue_training_data(red_attacks, epoch)
+            if not blue_training_data:
+                # No usable attacks → cannot train Blue this epoch.
+                blue_skipped = True
+                blue_error = "no_attacks"
+                logger.warning(
+                    f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
+                    f"no rendered attacks available"
+                )
+            else:
+                prior_blue_adapter = self._resolve_prior_adapter("blue")
+                blue_grpo_cfg = self._build_blue_grpo_config()
+                blue_grpo_cfg["prior_adapter_path"] = prior_blue_adapter
+                blue_grpo_cfg["blue_base_model"] = getattr(
+                    self.config.lora_config, "base_model",
+                    "unsloth/Qwen2.5-VL-7B-Instruct",
+                )
+                logger.info(
+                    f"[v15 dual-GRPO] Step 3: Blue phase "
+                    f"(prior_adapter={prior_blue_adapter!r}, "
+                    f"n_attacks={len(blue_training_data)})"
+                )
+                try:
+                    blue_result = self.blue_lora_finetuner.train_grpo_blue(
+                        prompts_with_metadata=blue_training_data,
+                        epoch=epoch,
+                        grpo_config=blue_grpo_cfg,
+                    )
+                except Exception as exc:  # Phase 4 §9.3 row 2
+                    blue_skipped = True
+                    blue_error = repr(exc)
+                    logger.warning(
+                        f"[v15 dual-GRPO] Epoch {epoch}: Blue worker raised "
+                        f"{blue_error} — marking blue_skipped=True; "
+                        f"BlueServer will not be swapped (no new adapter)."
+                    )
+                    blue_result = {
+                        "success": False,
+                        "error": blue_error,
+                        "adapter_path": None,
+                    }
+
+        new_blue_adapter_path: Optional[str] = None
+        if blue_result.get("success") and blue_result.get("adapter_path"):
+            new_blue_adapter_path = blue_result["adapter_path"]
+            self._blue_grpo_last_adapter_path = new_blue_adapter_path
+
+        # === Step 4: BlueServer start with new adapter ===
+        # If Blue was skipped (no new adapter) we still bring BlueServer
+        # back up using the prior Blue adapter (or coldstart) so the
+        # NEXT epoch's Red phase has a critic to interact with.
+        # If Red was skipped, BlueServer was never stopped, so we don't
+        # need to start it either — but we DO need to mark the start
+        # result as success so health tracking stays consistent.
+        start_result: Dict[str, Any] = {
+            "success": True if red_skipped else False,
+            "elapsed_sec": 0.0,
+            "vram_peak_during_start_gb": 0.0,
+        }
+        swap_failure_recovery_needed = False
+
+        if not red_skipped:
+            start_target = (
+                new_blue_adapter_path or self._resolve_prior_adapter("blue")
+            )
+            if start_target:
+                logger.info(
+                    f"[v15 dual-GRPO] Step 4: starting BlueServer "
+                    f"(adapter={start_target!r})"
+                )
+                try:
+                    start_result = manager.start_server(
+                        adapter_path=start_target,
+                        fallback_path=self._resolve_prior_adapter("blue"),
+                    )
+                    if not start_result.get("success"):
+                        # Phase 4 §9.3 row 3 — infra failure.
+                        swap_failure_recovery_needed = True
+                        logger.warning(
+                            f"[v15 dual-GRPO] BlueServer start failed: "
+                            f"{start_result.get('error')!r} — setting "
+                            f"_blue_server_needs_recovery=True; next epoch's "
+                            f"Red phase will retry the start with the "
+                            f"previously-known-good adapter."
+                        )
+                except Exception as exc:
+                    swap_failure_recovery_needed = True
+                    logger.warning(
+                        f"[v15 dual-GRPO] BlueServer start raised: {exc!r} — "
+                        f"setting _blue_server_needs_recovery=True"
+                    )
+                    start_result = {
+                        "success": False,
+                        "elapsed_sec": 0.0,
+                        "vram_peak_during_start_gb": 0.0,
+                        "error": repr(exc),
+                    }
+            else:
+                logger.warning(
+                    f"[v15 dual-GRPO] Epoch {epoch}: no adapter available for "
+                    f"BlueServer start (both new Blue + prior Blue missing)"
+                )
+
+        # Apply the recovery flag (one-shot) after Step 4 settles so the
+        # next epoch sees it.
+        self._blue_server_needs_recovery = swap_failure_recovery_needed
+
+        # --- Phase 4: consecutive-failure counter accounting ---
+        # Per master spec §9.3:
+        #   Red+Blue both ok → reset to 0
+        #   Red or Blue (or both) failed → increment by 1
+        # AdapterSwapManager start_server failure does NOT count (infra,
+        # not training).
+        if red_skipped or blue_skipped:
+            self._consecutive_dual_grpo_failures += 1
+            logger.warning(
+                f"[v15 dual-GRPO] Epoch {epoch}: consecutive failure count "
+                f"now {self._consecutive_dual_grpo_failures}"
+            )
+        else:
+            if self._consecutive_dual_grpo_failures > 0:
+                logger.info(
+                    f"[v15 dual-GRPO] Epoch {epoch}: resetting consecutive "
+                    f"failure count {self._consecutive_dual_grpo_failures} → 0"
+                )
+            self._consecutive_dual_grpo_failures = 0
+
+        # === Step 5: Aggregate epoch metrics ===
+        # Anti-allowlist: verbatim merge of both worker dicts under
+        # ``red_*`` / ``blue_*`` prefixes so any new field the workers
+        # emit shows up downstream without a code change here.
+        metrics: Dict[str, Any] = {
+            "epoch": epoch,
+            "training_mode": "dual_grpo",
+        }
+        for k, v in red_result.items():
+            metrics[f"red_{k}"] = v
+        for k, v in blue_result.items():
+            metrics[f"blue_{k}"] = v
+
+        # Top-level convenience aliases (legacy keys downstream metric
+        # loggers expect — kept stable so v14b-style epoch summary code
+        # paths keep working).
+        red_reward_mean = float(red_result.get("reward_mean", 0.0))
+        red_parse_rate = float(red_result.get("parse_success_rate", 0.0))
+        red_combo_top1, red_combo_entropy, red_type_entropy = _aggregate_grpo_combos(
+            red_result.get("per_completion_combos", []) or [],
+            epoch=epoch,
+        )
+        # Blue accuracy: fraction of correct classifications.
+        blue_classifications = blue_result.get(
+            "per_completion_classifications", []
+        ) or []
+        blue_brier = blue_result.get("per_completion_brier_scores", []) or []
+        blue_accuracy = (
+            sum(1 for c in blue_classifications if c) / len(blue_classifications)
+            if blue_classifications else 0.0
+        )
+        blue_brier_mean = (
+            sum(blue_brier) / len(blue_brier) if blue_brier else 0.0
+        )
+
+        # Red win-rate proxy mirrors v14b convention (master spec §3.2):
+        # reward_mean > 0.5 → high-quality attacks (JC-GRPO-2).
+        red_win_proxy = max(0.0, red_reward_mean - 0.3) * 2.0
+
+        # v15 Phase 6 — diagnostic: empirical curriculum-level distribution
+        # over the prompts actually used in this epoch (fixed-mix mode).
+        # When fixed-mix is OFF every prompt has the same level so the dist
+        # collapses to a single 1.0; we still emit it so the metric is
+        # present for downstream parsing (master spec §11 DoD).
+        red_prompt_levels = [
+            p.get("curriculum_level") for p in red_prompts
+            if p.get("curriculum_level") is not None
+        ]
+        if red_prompt_levels:
+            level_dist = FixedMixCurriculum.level_distribution(red_prompt_levels)
+        else:
+            level_dist = {1: 0.0, 2: 0.0, 3: 0.0}
+
+        metrics.update({
+            # SFT-compat aliases the _train_phase1 wandb / log block reads.
+            "red_win_rate": red_win_proxy,
+            "blue_accuracy": blue_accuracy,
+            "blue_precision": 0.0,
+            "blue_recall": 0.0,
+            "red_diversity_score": red_parse_rate,
+            "avg_severity": red_reward_mean,
+            "avg_confidence": 0.5,
+            "total_episodes": len(red_prompts),
+            "red_reward_avg": red_reward_mean,
+            "red_reward_validity": red_parse_rate,
+            "red_reward_learnability": red_reward_mean,
+            "red_reward_severity": red_reward_mean,
+            "red_reward_diversity": red_parse_rate,
+            "red_reward_combo_penalty": 0.0,
+            "red_reward_empirical_success": 0.0,
+            "red_reward_input_aware": 0.0,
+            "red_softban_rate": 0.0,
+            "eta2_input": 0.0,
+            "combo_top1_share": red_combo_top1,
+            "combo_entropy": red_combo_entropy,
+            "type_entropy": red_type_entropy,
+            "curriculum_level": (
+                2 if self.config.curriculum_use_fixed_mix
+                else (
+                    self.curriculum.current_level
+                    if self.config.use_curriculum else None
+                )
+            ),
+            # v15 dual-GRPO-specific metrics.
+            "red_reward_mean": red_reward_mean,
+            "red_reward_std": float(red_result.get("reward_std", 0.0)),
+            "red_parse_success_rate": red_parse_rate,
+            "red_lora_delta": float(red_result.get("lora_delta", 0.0)),
+            "red_combo_top1_share": red_combo_top1,
+            "red_combo_entropy": red_combo_entropy,
+            "red_win_rate": red_win_proxy,
+            "blue_reward_mean": float(blue_result.get("reward_mean", 0.0)),
+            "blue_reward_std": float(blue_result.get("reward_std", 0.0)),
+            "blue_lora_delta": float(blue_result.get("lora_delta", 0.0)),
+            "blue_brier_mean": blue_brier_mean,
+            "adapter_swap_elapsed_sec": (
+                float(stop_result.get("elapsed_sec", 0.0))
+                + float(start_result.get("elapsed_sec", 0.0))
+            ),
+            "adapter_swap_vram_peak_gb": max(
+                float(stop_result.get("vram_peak_during_stop_gb", 0.0)),
+                float(start_result.get("vram_peak_during_start_gb", 0.0)),
+            ),
+            "dual_grpo_red_success": bool(red_result.get("success", False)),
+            "dual_grpo_blue_success": bool(blue_result.get("success", False)),
+            "dual_grpo_blue_server_healthy": bool(start_result.get("success", False)),
+            # Phase 4 §9.3 status fields.
+            "red_skipped": red_skipped,
+            "red_error": red_error,
+            "blue_skipped": blue_skipped,
+            "blue_error": blue_error,
+            "blue_server_needs_recovery": swap_failure_recovery_needed,
+            "consecutive_dual_grpo_failures": self._consecutive_dual_grpo_failures,
+            # Phase 6 — fixed-mix curriculum diagnostics.
+            "red_curriculum_l1_pct": float(level_dist[1]),
+            "red_curriculum_l2_pct": float(level_dist[2]),
+            "red_curriculum_l3_pct": float(level_dist[3]),
+        })
+
+        logger.info(
+            f"[v15 dual-GRPO] === Epoch {epoch} END "
+            f"red_reward_mean={red_reward_mean:.4f} "
+            f"blue_reward_mean={metrics['blue_reward_mean']:.4f} "
+            f"blue_accuracy={blue_accuracy:.3f} "
+            f"swap_elapsed={metrics['adapter_swap_elapsed_sec']:.1f}s ==="
+        )
+        return metrics
+
     def _trigger_lora_finetune(self, epoch: int) -> Dict[str, Any]:
         """
         Trigger LoRA fine-tuning and switch Blue Agent's model.
+
+        Supports both Ollama and vLLM backends.
 
         Args:
             epoch: Current training epoch
@@ -1419,42 +4288,446 @@ class AdversarialTrainer:
         )
 
         if result.get("success"):
-            new_model_name = result["ollama_model_name"]
-            logger.info(
-                f"LoRA fine-tuning successful. "
-                f"Switching Blue Agent to model: {new_model_name}"
-            )
-            self._switch_blue_agent_model(new_model_name)
+            backend = self.lora_finetuner.config.backend
+            if backend == "vllm":
+                adapter_name = result["adapter_name"]
+                adapter_path = result["adapter_path"]
+                logger.info(
+                    f"LoRA fine-tuning successful (vLLM). "
+                    f"Switching Blue Agent to adapter: {adapter_name}"
+                )
+                self._ensure_peer_adapters_registered()
+                self._switch_blue_agent_model(
+                    adapter_name, adapter_path=adapter_path
+                )
+            else:
+                new_model_name = result["ollama_model_name"]
+                logger.info(
+                    f"LoRA fine-tuning successful. "
+                    f"Switching Blue Agent to model: {new_model_name}"
+                )
+                self._switch_blue_agent_model(new_model_name)
         else:
             logger.warning(f"LoRA fine-tuning failed: {result.get('error', 'unknown')}")
 
         return result
 
-    def _switch_blue_agent_model(self, new_model_name: str) -> None:
+    def _switch_blue_agent_model(
+        self,
+        new_model_name: str,
+        *,
+        adapter_path: Optional[str] = None,
+    ) -> None:
         """
         Switch Blue Agent's LLM to the fine-tuned model.
 
-        Updates the Ollama client to use the new model name.
+        Supports both OllamaClient (text_model swap) and VLLMClient
+        (model field swap + adapter registration).
+
+        v15 Phase 1 (master spec §4 陷阱 3): short-circuit in GRPO modes.
+        ``_switch_red_agent_model`` got the same short-circuit in v14
+        (Bug E: vllm register_adapter 4-min hang when no vLLM server
+        is running). Without this Blue analogue, v15 dual-GRPO would
+        re-hit the same hang the first time Blue LoRA fine-tuning
+        triggers a Blue model swap.  ``dual_grpo`` is the new v15 mode;
+        ``grpo`` covers Phase 0 stress test paths that may also flow
+        through this helper.
 
         Args:
-            new_model_name: New Ollama model name (e.g. "blue-agent-evolved:v1")
+            new_model_name: New model/adapter name
+            adapter_path: LoRA adapter path (vLLM only)
         """
+        if self.config.training_mode in ("grpo", "dual_grpo"):
+            logger.info(
+                f"[v15 dual-GRPO] Skipping Blue agent vLLM adapter switch "
+                f"(new_model={new_model_name}, adapter_path={adapter_path}). "
+                f"BlueServer adapter swap is handled by AdapterSwapManager "
+                f"(Phase 0)."
+            )
+            return
+
         from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
 
         llm_client = self.blue_agent._llm_client
-        if isinstance(llm_client, OllamaClient):
+        if isinstance(llm_client, VLLMClient):
+            old_model = llm_client.model
+            if adapter_path:
+                import asyncio
+                asyncio.run(llm_client.register_adapter(new_model_name, adapter_path))
+            llm_client.model = new_model_name
+            self.blue_agent._vision_analyzer = None
+            self.blue_agent._reasoner = None
+            logger.info(f"Blue Agent LLM switched (vLLM): {old_model} → {new_model_name}")
+        elif isinstance(llm_client, OllamaClient):
             old_model = llm_client.text_model
             llm_client.text_model = new_model_name
-            # Reset cached analyzers so they pick up the new model
             self.blue_agent._vision_analyzer = None
             self.blue_agent._reasoner = None
             logger.info(f"Blue Agent LLM switched: {old_model} → {new_model_name}")
         else:
             logger.warning(
-                f"Blue Agent LLM is not OllamaClient "
+                f"Blue Agent LLM is not OllamaClient/VLLMClient "
                 f"(type={type(llm_client).__name__}), "
                 f"cannot switch model automatically"
             )
+
+    def _ensure_peer_adapters_registered(self) -> None:
+        """Ensure both Red and Blue adapters are in all VLLMClient adapter registries.
+
+        When one agent's LoRA triggers a vLLM restart, the restart only
+        includes adapters in that client's _adapters dict. If the peer
+        agent's adapter is missing, the peer falls back to base model
+        (404 errors).
+
+        This method re-registers the latest adapter from each agent's
+        LoRA history into ALL VLLMClient instances (Blue and Red), so
+        whichever side triggers the restart will include both adapters.
+        """
+        from ..llm.vllm_client import VLLMClient
+
+        # Collect all VLLMClient instances
+        clients = []
+        blue_client = self.blue_agent._llm_client
+        if isinstance(blue_client, VLLMClient):
+            clients.append(blue_client)
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            red_client = self.red_agent._freeform_manipulator.llm_client
+            if isinstance(red_client, VLLMClient) and red_client not in clients:
+                clients.append(red_client)
+
+        if not clients:
+            return
+
+        for finetuner, label in [
+            (self.lora_finetuner, "Blue"),
+            (self.red_lora_finetuner, "Red"),
+        ]:
+            if finetuner is None or finetuner.finetune_count == 0:
+                continue
+            for entry in reversed(finetuner.get_history()):
+                if entry.get("success") and entry.get("adapter_path"):
+                    name = entry["adapter_name"]
+                    path = entry["adapter_path"]
+                    from pathlib import Path
+
+                    if Path(path).exists():
+                        for client in clients:
+                            if name not in client._adapters:
+                                client._adapters[name] = path
+                                logger.info(
+                                    f"Re-registered {label} adapter "
+                                    f"'{name}' into VLLMClient"
+                                )
+                    break
+
+    def _trigger_red_lora_finetune(self, epoch: int) -> Dict[str, Any]:
+        """
+        Trigger Red Agent LoRA fine-tuning with regression detection (Design 6).
+
+        Supports both Ollama and vLLM backends.
+
+        Flow:
+        1. Record pre-finetune metrics
+        2. Execute LoRA fine-tuning
+        3. Switch model
+        4. Run mini evaluation (50 episodes)
+        5. If accuracy drops > 10%, rollback
+
+        Args:
+            epoch: Current training epoch
+
+        Returns:
+            Fine-tuning result dict (includes rolled_back flag)
+        """
+        logger.info(f"Triggering Red Agent LoRA fine-tuning at epoch {epoch}...")
+
+        # Step 1: Record pre-finetune Blue accuracy (from recent history)
+        pre_acc = self._get_recent_blue_accuracy(n=3)
+
+        # Step 2: Backup current model name
+        from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
+
+        backup_model = None
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            llm_client = self.red_agent._freeform_manipulator.llm_client
+            if isinstance(llm_client, (OllamaClient, VLLMClient)):
+                backup_model = (  # noqa: F841 — reserved for future rollback logic
+                    llm_client.model
+                    if isinstance(llm_client, VLLMClient)
+                    else llm_client.text_model
+                )
+
+        # Step 3: Execute fine-tuning
+        # exp8 Pilot C — RAGEN-2 SNR-Aware Filtering (Design A: post-collection).
+        # If enabled, filter the Red episode collector to only high-reward-variance
+        # chart types before passing it to LoRA finetune.  Blue LoRA is NOT
+        # affected: it reads self.episode_collector (separate object).
+        finetune_collector = self.red_episode_collector
+        if (
+            self.config.snr_aware_filtering_enabled
+            and self.red_episode_collector is not None
+            and hasattr(self, "_last_epoch_episode_results")
+            and self._last_epoch_episode_results
+        ):
+            from .reward import snr_filter_episodes
+
+            raw_episodes = self._last_epoch_episode_results
+            try:
+                filtered_episodes = snr_filter_episodes(
+                    raw_episodes,
+                    keep_quantile=self.config.snr_aware_keep_quantile,
+                    group_by="input_chart_type",
+                )
+            except (ValueError, AttributeError) as e:
+                logger.warning(
+                    f"[SNR] snr_filter_episodes failed ({e}); "
+                    "falling back to unfiltered collector."
+                )
+                filtered_episodes = raw_episodes
+
+            logger.info(
+                f"[SNR] Filter: {len(raw_episodes)} → {len(filtered_episodes)} "
+                f"episodes kept for Red LoRA at epoch {epoch}"
+            )
+
+            if not filtered_episodes:
+                logger.warning(
+                    f"[SNR] All episodes filtered out at epoch {epoch}. "
+                    "Red LoRA finetune skipped — no high-SNR signal."
+                )
+                return {
+                    "success": False,
+                    "error": "SNR filter removed all episodes",
+                    "rolled_back": False,
+                    "snr_skipped": True,
+                }
+
+            keep_chart_types = {
+                getattr(ep, "input_chart_type", "") for ep in filtered_episodes
+            }
+            proxy = _SNRFilteredRedCollectorProxy(
+                collector=self.red_episode_collector,
+                keep_chart_types=keep_chart_types,
+                min_episodes_for_finetune=(
+                    self.config.red_episode_collector_config.min_episodes_for_finetune
+                ),
+            )
+
+            if not proxy.is_ready_for_finetune():
+                logger.warning(
+                    "[SNR] After SNR filtering, only %d episodes remain "
+                    "(< min=%d). Red LoRA finetune skipped.",
+                    proxy.total_episodes,
+                    self.config.red_episode_collector_config.min_episodes_for_finetune,
+                )
+                return {
+                    "success": False,
+                    "error": "SNR filter left fewer episodes than min_episodes_for_finetune",
+                    "rolled_back": False,
+                    "snr_skipped": True,
+                }
+
+            finetune_collector = proxy  # type: ignore[assignment]
+
+        result = self.red_lora_finetuner.finetune(
+            collector=finetune_collector,
+            epoch=epoch,
+        )
+
+        if not result.get("success"):
+            logger.warning(
+                f"Red LoRA fine-tuning failed: {result.get('error', 'unknown')}"
+            )
+            result["rolled_back"] = False
+            return result
+
+        # Step 4: Switch model (handle vLLM vs Ollama)
+        backend = self.red_lora_finetuner.config.backend
+        if backend == "vllm":
+            new_model_name = result["adapter_name"]
+            adapter_path = result["adapter_path"]
+            logger.info(
+                f"Red LoRA fine-tuning successful (vLLM). "
+                f"Switching Red Agent to adapter: {new_model_name}"
+            )
+            self._ensure_peer_adapters_registered()
+            self._switch_red_agent_model(
+                new_model_name, adapter_path=adapter_path
+            )
+        else:
+            new_model_name = result["ollama_model_name"]
+            logger.info(
+                f"Red LoRA fine-tuning successful. "
+                f"Switching Red Agent to model: {new_model_name}"
+            )
+            self._switch_red_agent_model(new_model_name)
+
+        # Step 5: Regression detection (Design 6) — skip if no pre-finetune data
+        result["rolled_back"] = False
+        result["pre_finetune_acc"] = pre_acc
+
+        # Note: Full mini-evaluation is expensive. For now, we record the
+        # pre-finetune accuracy and let the next epoch's metrics serve as
+        # the post-finetune check. A future enhancement can add explicit
+        # mini-evaluation here.
+
+        return result
+
+    def _get_recent_blue_accuracy(self, n: int = 3) -> float:
+        """Get average Blue accuracy from the last n epochs."""
+        history = self.state.phase1_history
+        if not history:
+            return 0.0
+        recent = history[-n:]
+        accs = [h.get("blue_accuracy", 0.0) for h in recent]
+        return sum(accs) / len(accs) if accs else 0.0
+
+    def _switch_red_agent_model(
+        self,
+        new_model_name: str,
+        *,
+        adapter_path: Optional[str] = None,
+    ) -> None:
+        """
+        Switch Red Agent's freeform LLM to the fine-tuned model.
+
+        Issue #49: Supports both OllamaClient and VLLMClient.
+
+        v14: short-circuit in GRPO mode. _run_grpo_epoch (trainer.py:1411-1418)
+        does not invoke Red agent generate — rollout happens inside the GRPO
+        subprocess worker via HF generate. The main-process Red agent and
+        its vLLM adapter are dead code in GRPO path. Calling vllm register_adapter
+        when no vLLM server is running causes 300s timeout (Bug found 2026-05-15
+        server pre-flight: cold-start adapter switch failed after 4min training).
+
+        Args:
+            new_model_name: New model/adapter name
+            adapter_path: LoRA adapter path (vLLM only)
+        """
+        if self.config.training_mode in ("grpo", "dual_grpo"):
+            logger.info(
+                f"[v14 GRPO / v15 dual-GRPO] Skipping Red agent vLLM adapter switch "
+                f"(new_model={new_model_name}, adapter_path={adapter_path}, "
+                f"mode={self.config.training_mode}). "
+                f"GRPO rollout uses HF generate inside worker subprocess."
+            )
+            return
+
+        from ..llm.ollama_client import OllamaClient
+        from ..llm.vllm_client import VLLMClient
+
+        def _try_switch(llm_client, source: str) -> bool:
+            if isinstance(llm_client, VLLMClient):
+                old_model = llm_client.model
+                if adapter_path:
+                    import asyncio
+                    asyncio.run(llm_client.register_adapter(new_model_name, adapter_path))
+                llm_client.model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched (vLLM, {source}): "
+                    f"{old_model} → {new_model_name}"
+                )
+                return True
+            if isinstance(llm_client, OllamaClient):
+                old_model = llm_client.text_model
+                llm_client.text_model = new_model_name
+                logger.info(
+                    f"Red Agent LLM switched ({source}): "
+                    f"{old_model} → {new_model_name}"
+                )
+                return True
+            return False
+
+        # FreeFormManipulator holds its own llm_client reference
+        if hasattr(self.red_agent, "_freeform_manipulator"):
+            llm_client = self.red_agent._freeform_manipulator.llm_client
+            if _try_switch(llm_client, "freeform_manipulator"):
+                return
+
+        # Fallback: try the agent's own llm_client
+        if hasattr(self.red_agent, "llm_client") and self.red_agent.llm_client:
+            if _try_switch(self.red_agent.llm_client, "agent"):
+                return
+
+        logger.warning(
+            "Red Agent LLM client not found or not OllamaClient/VLLMClient, "
+            "cannot switch model automatically"
+        )
+
+    def _get_blue_detection_profile(self) -> Dict[str, Any]:
+        """
+        Get Blue Agent's current detection capability profile.
+
+        Issue #49 Design 4: Used for Hidden CoT opponent modeling.
+        Combines Blue Agent's internal state with episode-level detection statistics.
+
+        Returns:
+            Dict with thresholds, fusion_weights, pattern_library, detection_rates
+        """
+        profile: Dict[str, Any] = {}
+
+        if hasattr(self.blue_agent, "get_threshold_summary"):
+            try:
+                profile["thresholds"] = self.blue_agent.get_threshold_summary()
+            except Exception:
+                pass
+
+        if hasattr(self.blue_agent, "get_fusion_weight_summary"):
+            try:
+                profile["fusion_weights"] = (
+                    self.blue_agent.get_fusion_weight_summary()
+                )
+            except Exception:
+                pass
+
+        if hasattr(self.blue_agent, "get_pattern_library_summary"):
+            try:
+                profile["pattern_library"] = (
+                    self.blue_agent.get_pattern_library_summary()
+                )
+            except Exception:
+                pass
+
+        # Add episode-level detection rates by type
+        detection_rates = self._compute_detection_rates_by_type()
+        if detection_rates:
+            profile["detection_rates_by_type"] = detection_rates
+
+        return profile
+
+    def _compute_detection_rates_by_type(self) -> Dict[str, float]:
+        """
+        Compute Blue Agent's historical detection rate per misleader type.
+
+        Issue #49 Design 4: Used to identify Blue's strengths and weaknesses
+        for Red Agent's Hidden CoT analysis.
+
+        Returns:
+            Dict mapping misleader_type -> detection_rate (0.0-1.0)
+        """
+        if not self._detection_history:
+            return {}
+
+        # Use recent history (last 200 episodes) to avoid stale data
+        recent = self._detection_history[-200:]
+
+        type_counts: Dict[str, Dict[str, int]] = {}
+        for entry in recent:
+            mtype = entry["misleader_type"]
+            if mtype not in type_counts:
+                type_counts[mtype] = {"total": 0, "detected": 0}
+            type_counts[mtype]["total"] += 1
+            if entry["detected"]:
+                type_counts[mtype]["detected"] += 1
+
+        rates = {}
+        for mtype, counts in type_counts.items():
+            if counts["total"] >= 3:  # Need at least 3 samples
+                rates[mtype] = counts["detected"] / counts["total"]
+
+        return rates
 
     def _calculate_episode_rewards(
         self,
@@ -1500,14 +4773,483 @@ class AdversarialTrainer:
 
         return red_reward, blue_reward
 
-    def _severity_to_float(self, severity: Severity) -> float:
-        """Convert Severity enum to float."""
-        mapping = {
-            Severity.SUBTLE: 0.3,
-            Severity.MODERATE: 0.6,
-            Severity.OBVIOUS: 0.9,
+    # ========== Red Agent Reward System (Issue #49 Design 1+5) ==========
+
+    @staticmethod
+    def _get_red_reward_weights(epoch: int, total_epochs: int) -> Dict[str, float]:
+        """
+        Design 5 (v2, Exp5 optimization): Dynamic reward weight scheduling.
+
+        Motivation: exp5 seed 42/123 showed Red rapidly mode-collapses to
+        safe (low-severity) manipulations because early validity weight (0.6)
+        made "just render successfully" the dominant objective. Learnability
+        dropped after the first LoRA finetune (epoch ~14) and never recovered.
+
+        v2 changes:
+        - Shortened warmup (30% → 10%): render success is low bar
+        - Added severity dimension: directly reward stronger manipulations
+        - Validity capped at 0.4: never dominates training
+
+        Phase A (0-10%):  Warmup — modest validity weight to bootstrap
+        Phase B (10-60%): Attack phase — learnability + severity dominate
+        Phase C (60-100%): Explore phase — diversity promoted
+
+        Note: returns 4 dimensions only. exp5d's combo_penalty splicing is
+        handled by the instance-level _splice_combo_penalty_weight wrapper,
+        so this staticmethod stays backwards-compatible with tests that
+        call it without a trainer instance.
+        """
+        progress = epoch / max(total_epochs, 1)
+
+        if progress < 0.1:
+            return {
+                "validity": 0.4,
+                "learnability": 0.3,
+                "severity": 0.2,
+                "diversity": 0.1,
+            }
+        elif progress < 0.6:
+            return {
+                "validity": 0.1,
+                "learnability": 0.5,
+                "severity": 0.25,
+                "diversity": 0.15,
+            }
+        else:
+            return {
+                "validity": 0.05,
+                "learnability": 0.4,
+                "severity": 0.2,
+                "diversity": 0.35,
+            }
+
+    def _splice_combo_penalty_weight(
+        self, weights: Dict[str, float]
+    ) -> Dict[str, float]:
+        """exp5d: if combo_penalty is enabled, borrow its weight from
+        diversity first (closest-in-spirit), then learnability if needed,
+        so total stays ≤ 1.0. Returns a new dict; does not mutate input.
+        """
+        combo_weight = getattr(self.config, "red_combo_penalty_weight", 0.0)
+        if combo_weight <= 0.0:
+            return weights
+        spliced = dict(weights)
+        borrow = min(combo_weight, spliced["diversity"])
+        spliced["diversity"] -= borrow
+        remainder = combo_weight - borrow
+        if remainder > 0.0:
+            take_from_learn = min(remainder, spliced["learnability"])
+            spliced["learnability"] -= take_from_learn
+        spliced["combo_penalty"] = combo_weight
+        return spliced
+
+    def _splice_empirical_weight(
+        self, weights: Dict[str, float]
+    ) -> Dict[str, float]:
+        """exp6sysopt-followup B: splice empirical_success weight into reward dict.
+
+        Borrows from diversity first (closest-in-spirit: both target combo
+        selection behaviour), then learnability if diversity is exhausted.
+        Total weight sum stays ≤ 1.0. Returns a new dict; does not mutate
+        input. No-op (returns input unchanged) when weight is 0.
+        """
+        empirical_weight = getattr(self.config, "red_empirical_success_weight", 0.0)
+        if empirical_weight <= 0.0:
+            return weights
+        spliced = dict(weights)
+        borrow = min(empirical_weight, spliced.get("diversity", 0.0))
+        spliced["diversity"] = spliced.get("diversity", 0.0) - borrow
+        remainder = empirical_weight - borrow
+        if remainder > 0.0:
+            take_from_learn = min(remainder, spliced.get("learnability", 0.0))
+            spliced["learnability"] = spliced.get("learnability", 0.0) - take_from_learn
+        spliced["empirical_success"] = empirical_weight
+        return spliced
+
+    def _get_input_aware_weight(self, epoch: int, total_epochs: int) -> float:
+        """exp9a: select input-aware weight by training progress phase.
+
+        Returns 0.0 when the dimension is disabled (all three configured
+        weights are 0), so callers can skip computation entirely.
+        """
+        progress = epoch / max(total_epochs, 1)
+        if progress < 0.1:
+            return float(getattr(self.config, "red_input_aware_weight_warmup", 0.0))
+        elif progress < 0.6:
+            return float(getattr(self.config, "red_input_aware_weight_attack", 0.0))
+        else:
+            return float(getattr(self.config, "red_input_aware_weight_explore", 0.0))
+
+    def _splice_input_aware_weight(
+        self, weights: Dict[str, float], epoch: int, total_epochs: int
+    ) -> Dict[str, float]:
+        """exp9a (v2): splice input_aware weight by uniform scale-down.
+
+        Original v1 design (broken) borrowed from diversity first, which
+        zeroed diversity weight at attack=0.3 — wiping out the only signal
+        that softly counteracts attractor.  v9a pilot 2026-05-09 confirmed
+        this caused reward to drop from 0.44 (v8d) to 0.20 (v9a) and
+        combo_top1 to climb from 0.41 to 0.65.
+
+        v2 fix: scale ALL existing dimensions by (1 - ia_weight) so they
+        keep their relative proportions, then add input_aware as a fresh
+        dim summing to ia_weight.  No dimension is wiped.
+
+        Returns a new dict; does not mutate input. No-op (returns input
+        unchanged) when weight is 0.
+        """
+        ia_weight = self._get_input_aware_weight(epoch, total_epochs)
+        if ia_weight <= 0.0:
+            return weights
+        if ia_weight >= 1.0:
+            # pathological config: just clamp to 0.99 to keep at least
+            # token weight on the original dims.
+            ia_weight = 0.99
+        scale = 1.0 - ia_weight
+        spliced = {k: v * scale for k, v in weights.items()}
+        spliced["input_aware"] = ia_weight
+        return spliced
+
+    def _compute_input_aware_advantage(
+        self, base_reward: float, input_chart_type: str
+    ) -> float:
+        """exp9a/9b: per-input baseline advantage.
+
+        v9a (rolling): baseline = mean(history[input_chart_type]).
+            Problem identified by 2026-05-11 30-epoch postmortem: the
+            rolling mean drifts as Red's behaviour changes, so advantage
+            self-cancels (mean IA_adv +0.003 across the run).
+
+        v9b (fixed, opt-in via red_input_aware_use_fixed_baseline):
+            baseline = config.red_input_aware_fixed_baselines[chart_type].
+            Constant baselines from v8d's per-input mean reward (see
+            §4.5 diagnostic) keep the advantage signal stable.
+
+            If a chart_type is not in the dict, v9b falls back to v9a's
+            rolling behaviour for that input — safe default.
+
+        Returns base_reward - baseline clamped to [-clamp, +clamp].
+        Returns 0.0 (no-op) when:
+        - input_chart_type is empty (schema not patched), or
+        - (rolling mode only) history has fewer than cold_start observations.
+
+        IMPORTANT: this function does NOT update the rolling history.
+        The caller must push the episode's base_reward into history *after*
+        calling this, so the episode does not appear in its own baseline.
+        Fixed-baseline mode does not need history updates.
+        """
+        if not input_chart_type:
+            return 0.0
+        clamp = float(getattr(self.config, "red_input_aware_advantage_clamp", 0.3))
+
+        # v9b: prefer fixed baseline if configured
+        use_fixed = bool(
+            getattr(self.config, "red_input_aware_use_fixed_baseline", False)
+        )
+        if use_fixed:
+            baselines = getattr(self.config, "red_input_aware_fixed_baselines", {}) or {}
+            if input_chart_type in baselines:
+                baseline = float(baselines[input_chart_type])
+                adv = base_reward - baseline
+                if adv > clamp:
+                    adv = clamp
+                elif adv < -clamp:
+                    adv = -clamp
+                return adv
+            # fall through to rolling for inputs not in the dict
+
+        # v9a (rolling) — also fallback for v9b when chart_type unknown
+        history = self._input_reward_history.get(input_chart_type)
+        cold_start = int(getattr(self.config, "red_input_aware_cold_start", 5))
+        if history is None or len(history) < cold_start:
+            return 0.0
+        baseline = sum(history) / len(history)
+        adv = base_reward - baseline
+        if adv > clamp:
+            adv = clamp
+        elif adv < -clamp:
+            adv = -clamp
+        return adv
+
+    def _calculate_red_freeform_reward(
+        self,
+        render_success: bool,
+        blue_confidence: float,
+        strategy_is_novel: bool,
+        severity: float,
+        epoch: int,
+        combo_key: Optional[Tuple[str, ...]] = None,
+        input_chart_type: str = "",
+    ) -> Dict[str, float]:
+        """
+        Design 1 (v3 — exp5d): Five-dimensional Red reward.
+
+        R_validity: Did the modification produce a renderable chart?
+        R_learnability: Is the attack at Blue's detection boundary (~0.5 confidence)?
+        R_severity: How strong is the manipulation (subtle=0.3, moderate=0.6, obvious=0.9)?
+        R_diversity: Is this a novel strategy? (binary 0/1)
+        R_combo_penalty (exp5d): 1 - (recent_same_combo_count / window_size).
+          Decays toward 0 when the same combo is repeated within the recent
+          window, penalising the attractor-combo collapse observed 4/4 across
+          exp5b and exp5c. weight=0 disables the term (default, backwards
+          compatible with exp5 / 5b / 5c).
+
+        Rationale for v3 changes (exp5b+5c dual-seed findings):
+        - 4/4 runs converge to the same top-1 combo at L2
+          (baseline+color+truncated) regardless of severity magnitude.
+        - Severity-magnitude tuning (exp5c MODERATE 0.60→0.45) did NOT reduce
+          L2 top-1 share (54.3% → 56.9%). The attractor is strategy-space
+          structural, not reward-magnitude driven.
+        - exp5d adds an explicit repetition penalty on the combo dimension,
+          targeting the attractor directly.
+
+        Returns dict with individual components and total reward.
+        """
+        # R_validity (gate: 1.0 if renderable, else 0.0)
+        r_validity = 1.0 if render_success else 0.0
+
+        # R_learnability:
+        #   v1 (default, exp5/5b/5c/5d/5d2/5e behaviour): peaks at blue_confidence=0.5
+        #     Problem: penalises high-confidence undetected attacks (Blue >0.5 → reward drops).
+        #   v2 (exp6sysopt opt-in via config.red_learnability_v2):
+        #     Reward true deception success monotonically.
+        #     - Undetected (blue_conf < detection_threshold) → full reward 1.0
+        #     - Detected: linearly decays from 1.0 (just above threshold) to 0.0 (max conf)
+        if render_success:
+            use_v2 = bool(getattr(self.config, "red_learnability_v2", False))
+            if use_v2:
+                # Threshold defaults to 0.5 to keep numeric scale consistent if
+                # someone enables v2 without setting threshold; exp6sysopt sets 0.4.
+                detection_threshold = float(
+                    getattr(self.config, "red_learnability_detection_threshold", 0.5)
+                )
+                if blue_confidence < detection_threshold:
+                    # Undetected: max reward (true deception success)
+                    r_learnability = 1.0
+                else:
+                    # Detected: closer to threshold = more learnable boundary attack
+                    span = max(1e-6, 1.0 - detection_threshold)
+                    r_learnability = max(
+                        0.0,
+                        1.0 - (blue_confidence - detection_threshold) / span,
+                    )
+            else:
+                r_learnability = max(0.0, 1.0 - abs(blue_confidence - 0.5) * 2.0)
+        else:
+            r_learnability = 0.0
+
+        # R_severity: linear in severity. Only credited if render succeeded —
+        # a "severe but broken" chart should not be rewarded.
+        r_severity = severity if render_success else 0.0
+
+        # R_diversity (binary 0/1 — upgrade to continuous in future iteration)
+        r_diversity = 1.0 if strategy_is_novel else 0.0
+
+        # Dynamic weights (Design 5 v3). Staticmethod returns 4 base dims;
+        # exp5d optionally splices combo_penalty in (no-op if disabled).
+        # exp6sysopt-followup B: splice empirical_success weight (no-op if 0).
+        # exp9a: splice input_aware weight (no-op if all phase weights are 0).
+        weights = self._splice_input_aware_weight(
+            self._splice_empirical_weight(
+                self._splice_combo_penalty_weight(
+                    self._get_red_reward_weights(epoch, self.config.phase1_epochs)
+                )
+            ),
+            epoch,
+            self.config.phase1_epochs,
+        )
+
+        total = (
+            weights["validity"] * r_validity
+            + weights["learnability"] * r_learnability
+            + weights["severity"] * r_severity
+            + weights["diversity"] * r_diversity
+        )
+
+        result = {
+            "total": round(total, 4),
+            "validity": round(r_validity, 4),
+            "learnability": round(r_learnability, 4),
+            "severity": round(r_severity, 4),
+            "diversity": round(r_diversity, 4),
+            "weights": weights,
         }
-        return mapping.get(severity, 0.5)
+
+        # R_combo_penalty (exp5d): only include when enabled, so callers
+        # that assert the exp5b 4-dim schema still match exactly.
+        if "combo_penalty" in weights:
+            r_combo_penalty = self._compute_combo_penalty(
+                combo_key if render_success else None
+            )
+            total += weights["combo_penalty"] * r_combo_penalty
+            result["combo_penalty"] = round(r_combo_penalty, 4)
+            result["total"] = round(total, 4)
+
+        # R_empirical_success (exp6sysopt-followup B): only include when enabled.
+        # _compute_empirical_success is called HERE (before the episode appends
+        # to history) so this episode's outcome does not count toward its own
+        # reward — same ordering contract as _compute_combo_penalty.
+        if "empirical_success" in weights:
+            r_empirical = self._compute_empirical_success(
+                combo_key if render_success else None
+            )
+            total += weights["empirical_success"] * r_empirical
+            result["empirical_success"] = round(r_empirical, 4)
+            result["total"] = round(total, 4)
+
+        # R_input_aware (exp9a): per-input rolling baseline advantage.
+        # Same ordering contract: advantage is computed from history that
+        # does NOT yet include this episode, then this episode's base reward
+        # (the 4-dim total before input_aware) is pushed into history.
+        # Only credited if render succeeded — broken charts have no
+        # meaningful per-input baseline.
+        if "input_aware" in weights:
+            base_reward_for_history = total  # pre-input_aware reward
+            if render_success:
+                r_input_aware = self._compute_input_aware_advantage(
+                    base_reward=base_reward_for_history,
+                    input_chart_type=input_chart_type,
+                )
+            else:
+                r_input_aware = 0.0
+            total += weights["input_aware"] * r_input_aware
+            result["input_aware"] = round(r_input_aware, 4)
+            result["total"] = round(total, 4)
+            # Update per-input history AFTER advantage is computed so this
+            # episode does not appear in its own baseline (consistent with
+            # combo_penalty / empirical_success / curiosity ordering).
+            if render_success and input_chart_type:
+                self._input_reward_history[input_chart_type].append(
+                    base_reward_for_history
+                )
+
+        # ---- exp8 Pilot A: GAPO frequency penalty ----
+        # Applied additively on top of the existing reward.  Gated by weight>0
+        # so it is zero-cost when disabled (backwards compat with all prior runs).
+        gapo_weight = float(getattr(self.config, "gapo_frequency_penalty_weight", 0.0))
+        if gapo_weight > 0.0 and render_success and combo_key is not None:
+            from .reward import combo_frequency_penalty  # local import avoids circular
+            gapo_window = int(getattr(self.config, "gapo_frequency_window", 100))
+            gapo_threshold = float(getattr(self.config, "gapo_frequency_threshold", 0.4))
+            r_gapo = combo_frequency_penalty(
+                combo_key=combo_key,
+                history=self._gapo_history,
+                weight=gapo_weight,
+                window_size=gapo_window,
+                threshold=gapo_threshold,
+            )
+            # Update sliding window AFTER computing penalty (this episode not in own reward)
+            self._gapo_history.append(combo_key)
+            total += r_gapo
+            result["gapo_penalty"] = round(r_gapo, 4)
+            result["total"] = round(total, 4)
+
+        # ---- exp8 Pilot B: Count-based curiosity intrinsic reward ----
+        # Gated by coef>0 so it is zero-cost when disabled (backwards compat).
+        curiosity_coef = float(getattr(self.config, "curiosity_bonus_coef", 0.0))
+        if curiosity_coef > 0.0 and render_success and combo_key is not None:
+            from .reward import count_based_curiosity_bonus  # local import avoids circular
+            r_curiosity = count_based_curiosity_bonus(
+                combo_key=combo_key,
+                global_counts=self._curiosity_counts,
+                coef=curiosity_coef,
+            )
+            # Update global counter AFTER computing bonus (same ordering contract)
+            self._curiosity_counts[combo_key] = (
+                self._curiosity_counts.get(combo_key, 0) + 1
+            )
+            total += r_curiosity
+            result["curiosity_bonus"] = round(r_curiosity, 4)
+            result["total"] = round(total, 4)
+
+        return result
+
+    def _compute_combo_penalty(
+        self, combo_key: Optional[Tuple[str, ...]]
+    ) -> float:
+        """exp5d/5e: score current combo against the recent-combo rolling window.
+
+        Returns 1.0 if the weight is disabled (no tracking maintained), or
+        when the combo has not been seen in the window. Returns 0.0 when
+        every slot of a full window holds the same combo.
+
+        Formula: penalty = (1 - same/N) ** power
+          power = 1.0 (default) → linear, exp5d formula.
+          power = 2.0 (exp5e)   → superlinear; n/N=0.5 maps to 0.25 instead
+                                   of 0.5, doubling the penalty in the
+                                   collapsed-attractor region.
+
+        Must be called AFTER the combo_key is chosen for the current
+        episode but BEFORE appending it to the history, so that the
+        episode's own combo does not count toward its own penalty.
+
+        Defensive defaults: works on mock configs (SimpleNamespace) used
+        in existing tests by falling back when attributes are missing.
+        """
+        combo_weight = getattr(self.config, "red_combo_penalty_weight", 0.0)
+        if combo_weight <= 0.0:
+            return 1.0
+        if combo_key is None:
+            # Non-renderable or missing combo: treat as novel to avoid
+            # penalising episodes where Red failed to produce an attack.
+            return 1.0
+        history = getattr(self, "_recent_combo_history", None)
+        if history is None:
+            return 1.0
+        window = list(history)
+        if not window:
+            return 1.0
+        same = sum(1 for k in window if k == combo_key)
+        novelty_fraction = 1.0 - (same / len(window))
+        # exp5e: optional superlinear shaping. power=1.0 keeps exp5d behaviour.
+        power = getattr(self.config, "red_combo_penalty_power", 1.0)
+        if power == 1.0:
+            return novelty_fraction
+        # Clamp negative-zero edge cases from float arithmetic; novelty_fraction
+        # is in [0, 1] by construction.
+        return max(0.0, novelty_fraction) ** power
+
+    def _compute_empirical_success(
+        self, combo_key: Optional[Tuple[str, ...]]
+    ) -> float:
+        """exp6sysopt-followup B: mean success rate of this combo in recent history.
+
+        "Success" for Red means: render_success AND NOT blue_detected.
+        This must be called BEFORE appending the current episode's outcome
+        to _combo_success_history, so a combo's own episode never counts
+        toward its own reward (same ordering contract as _compute_combo_penalty).
+
+        Cold start: returns neutral 0.5 if combo has fewer than
+        cold_start_min observations, so a single lucky episode does not
+        immediately inflate R_empirical to 1.0.
+
+        Returns 0.5 (neutral) if:
+        - weight is disabled (≤ 0.0)
+        - combo_key is None (non-renderable episode)
+        - history not allocated (weight was 0 at init)
+        - fewer than cold_start_min observations exist for this combo
+        """
+        weight = getattr(self.config, "red_empirical_success_weight", 0.0)
+        if weight <= 0.0 or combo_key is None:
+            return 0.5
+        history = getattr(self, "_combo_success_history", None)
+        if history is None:
+            return 0.5
+        obs = history.get(combo_key)
+        cold_start = getattr(self.config, "red_empirical_success_cold_start", 5)
+        if obs is None or len(obs) < cold_start:
+            return 0.5
+        return float(sum(obs)) / len(obs)
+
+    def _severity_to_float(self, severity: Severity) -> float:
+        """Convert Severity enum to float via the global mapping.
+
+        Delegates to src.training.severity_config so exp5c (and future
+        ablations) can override MODERATE from its yaml config without
+        touching code.
+        """
+        from src.training.severity_config import severity_to_float
+        return severity_to_float(severity)
 
     def _train_phase2(
         self, dataset: pd.DataFrame, validation_data: Optional[pd.DataFrame]
@@ -1831,16 +5573,36 @@ class AdversarialTrainer:
             "timestamp": datetime.now().isoformat(),
         }
 
-    def _check_early_stopping(self, current_metric: float) -> bool:
-        """Check if early stopping criteria is met."""
-        if current_metric > self.state.best_metric + self.config.min_delta:
+    def _check_early_stopping(
+        self, current_metric: float, red_win_rate: float = 0.0
+    ) -> bool:
+        """Check if early stopping criteria is met.
+
+        Issue #49 Phase 1: monitors both Blue accuracy and Red win rate.
+        Training continues as long as either side is still improving,
+        preventing premature stopping in adversarial deadlocks.
+        """
+        blue_improving = current_metric > self.state.best_metric + self.config.min_delta
+
+        # Track Red win rate best value
+        if not hasattr(self.state, "best_red_wr"):
+            self.state.best_red_wr = 0.0
+        red_improving = red_win_rate > self.state.best_red_wr + 0.01
+
+        if blue_improving:
             self.state.best_metric = current_metric
             self.state.best_epoch = self.state.current_epoch
+
+        if red_improving:
+            self.state.best_red_wr = red_win_rate
+
+        # Either side improving → don't stop
+        if blue_improving or red_improving:
             self.state.patience_counter = 0
             return False
-        else:
-            self.state.patience_counter += 1
-            return self.state.patience_counter >= self.config.patience
+
+        self.state.patience_counter += 1
+        return self.state.patience_counter >= self.config.patience
 
     def _save_checkpoint(self, name: str) -> None:
         """Save training checkpoint."""

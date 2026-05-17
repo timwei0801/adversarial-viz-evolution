@@ -832,7 +832,7 @@ class TestMultiStrategyApplication:
             ),
         ]
 
-        config_result, details = agent._apply_manipulations(
+        config_result, details, _modified_data = agent._apply_manipulations(
             sample_config, strategies, sample_data
         )
 
