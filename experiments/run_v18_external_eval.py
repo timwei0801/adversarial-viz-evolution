@@ -45,6 +45,48 @@ from src.evaluation.benchmarks.base import BenchmarkSample  # noqa: E402
 from src.evaluation.benchmarks.misleading_chartqa import (  # noqa: E402
     MisleadingChartQADataset,
 )
+
+
+class _HTPImageDirDataset:
+    """Lightweight HTP dataset backed by an already-extracted images dir.
+
+    The packaged HTPDataset reads origin_data.tsv (4.7 GB) and tries to
+    open ``default_{fid}.png`` for each row, but the TSV's first N rows do
+    NOT correspond to the 500 images we actually extracted on disk — so
+    HTPDataset's image-presence filter drops every sample.
+
+    Workaround: walk the image dir directly.  Each PNG becomes a
+    non-misleading BenchmarkSample.  No chart_type / metadata — those
+    aren't needed for FPR computation.
+    """
+
+    def __init__(self, image_dir: str, n_samples: int = 500):
+        from src.evaluation.benchmarks.base import BenchmarkSample
+        img_dir = Path(image_dir)
+        if not img_dir.is_dir():
+            raise FileNotFoundError(f"HTP image dir not found: {img_dir}")
+        png_paths = sorted(img_dir.glob("*.png"))[:n_samples]
+        self._samples = [
+            BenchmarkSample(
+                sample_id=f"htp_{p.stem}",
+                image_path=p,
+                is_misleading=False,  # HTP is all-negative
+                misleader_types=[],
+                source="HTP",
+            )
+            for p in png_paths
+        ]
+        self.name = "HTP"
+        self._loaded = True
+
+    def load(self):
+        return self
+
+    def __iter__(self):
+        return iter(self._samples)
+
+    def __len__(self):
+        return len(self._samples)
 from src.evaluation.transfer_test import (  # noqa: E402
     evaluate_on_benchmark,
 )
@@ -92,10 +134,25 @@ def main() -> int:
         help="Cap on samples evaluated (default: all 305).",
     )
     parser.add_argument(
+        "--dataset",
+        choices=("chartqa", "htp"),
+        default="chartqa",
+        help=(
+            "chartqa = MisleadingChartQA (305 all-positive misleading) — "
+            "measures recall.  htp = HTP (n=500 extracted Plotly charts, "
+            "all-negative) — measures FPR.  Together give a precision/recall "
+            "picture."
+        ),
+    )
+    parser.add_argument(
         "--dataset-root",
         type=Path,
-        default=Path("data/external/MisleadingChartQA"),
-        help="MisleadingChartQA root dir.",
+        default=None,
+        help=(
+            "Override dataset root dir.  Default: "
+            "data/external/MisleadingChartQA for chartqa, "
+            "data/external/HTP for htp."
+        ),
     )
     parser.add_argument(
         "--vllm-url",
@@ -136,10 +193,24 @@ def main() -> int:
     logger.info("BlueAgent constructed; LLM client wired.")
 
     # --- Dataset ---
-    if not args.dataset_root.exists():
-        logger.error(f"Dataset root not found: {args.dataset_root}")
-        return 1
-    dataset = MisleadingChartQADataset(root_dir=str(args.dataset_root))
+    if args.dataset == "chartqa":
+        ds_root = args.dataset_root or Path("data/external/MisleadingChartQA")
+        if not ds_root.exists():
+            logger.error(f"Dataset root not found: {ds_root}")
+            return 1
+        dataset = MisleadingChartQADataset(root_dir=str(ds_root))
+    elif args.dataset == "htp":
+        ds_root = args.dataset_root or Path("data/external/HTP")
+        img_dir = ds_root / "image"
+        if not img_dir.is_dir():
+            logger.error(f"HTP image dir not found: {img_dir}")
+            return 1
+        n_load = args.max_samples or 500
+        dataset = _HTPImageDirDataset(
+            image_dir=str(img_dir), n_samples=n_load
+        )
+    else:
+        raise ValueError(f"unknown dataset {args.dataset!r}")
 
     logger.info(
         f"Starting eval: adapter={args.adapter}, "
@@ -174,7 +245,7 @@ def main() -> int:
     m = result.metrics
     out = {
         "adapter": args.adapter,
-        "dataset": "MisleadingChartQA",
+        "dataset": "MisleadingChartQA" if args.dataset == "chartqa" else "HTP",
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "duration_seconds": round(elapsed, 1),
         "n_samples_total": result.n_samples,
@@ -206,7 +277,8 @@ def main() -> int:
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     n_tag = f"n{args.max_samples}" if args.max_samples else "full"
     out_path = (
-        args.out_dir / f"exp18_external_eval_{args.adapter}_{n_tag}_{ts}.json"
+        args.out_dir
+        / f"exp18_external_eval_{args.dataset}_{args.adapter}_{n_tag}_{ts}.json"
     )
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
@@ -216,7 +288,7 @@ def main() -> int:
     # --- Print summary ---
     print("\n=== External Eval Summary ===")
     print(f"Adapter            : {args.adapter}")
-    print(f"Dataset            : MisleadingChartQA")
+    print(f"Dataset            : {out['dataset']}")
     print(f"Samples evaluated  : {result.n_with_image} / {result.n_samples}")
     print(f"Duration           : {elapsed:.1f}s  ({elapsed/60:.1f} min)")
     print(f"Accuracy           : {m.accuracy:.4f}")
