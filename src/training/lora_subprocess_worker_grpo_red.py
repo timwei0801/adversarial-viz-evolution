@@ -1592,10 +1592,13 @@ def main() -> None:
             from src.training.ngrpo_trainer import init_ngrpo_trainer
 
             # Auto-derive rae baseline path when caller left it empty.
+            # v18.7: include seed in filename so multi-seed runs don't
+            # overwrite each other's baselines.
             rae_baseline_path = params.get("rae_baseline_path", "") or ""
             if not rae_baseline_path and use_spiral_rae:
+                _seed = int(params.get("seed", 42))
                 rae_baseline_path = str(
-                    Path(params["output_dir"]) / "rae_baselines.json"
+                    Path(params["output_dir"]) / f"rae_baselines_seed{_seed}.json"
                 )
             trainer = init_ngrpo_trainer(
                 model=model,

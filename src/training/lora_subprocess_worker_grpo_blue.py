@@ -494,8 +494,11 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         if not rae_baseline_path and use_spiral_rae:
             # Two directories up from the per-run output_dir: that's the
             # experiment root, shared with the Red worker via the same file.
+            # v18.7: include seed in filename so multi-seed runs don't
+            # overwrite each other's baselines.
+            _seed = int(params.get("seed", 42))
             rae_baseline_path = str(
-                Path(output_dir).parent.parent / "rae_baselines.json"
+                Path(output_dir).parent.parent / f"rae_baselines_seed{_seed}.json"
             )
         trainer = init_ngrpo_trainer(
             model=model,
