@@ -263,6 +263,8 @@ def build_grpo_config(
     learning_rate: float = 5e-5,
     warmup_ratio: float = 0.0,
     seed: int = 42,
+    epsilon: Optional[float] = None,
+    epsilon_high: Optional[float] = None,
 ) -> Any:
     """Construct a TRL ``GRPOConfig`` with v14 Red worker's tuned defaults.
 
@@ -272,8 +274,17 @@ def build_grpo_config(
         * ``use_vllm=False`` is set on the returned object — smoke S4 confirmed
           vLLM rollout FAIL.  Older TRL versions without the attribute are
           tolerated (AttributeError swallowed).
+        * ``epsilon`` / ``epsilon_high`` (v19a DAPO Clip-Higher): when None
+          the kwarg is omitted entirely so TRL applies its own defaults
+          (symmetric clip eps=0.2) — bit-identical to pre-v19a behaviour.
     """
     from trl import GRPOConfig
+
+    _dapo_extras: Dict[str, float] = {}
+    if epsilon is not None:
+        _dapo_extras["epsilon"] = float(epsilon)
+    if epsilon_high is not None:
+        _dapo_extras["epsilon_high"] = float(epsilon_high)
 
     cfg = GRPOConfig(
         output_dir=output_dir,
@@ -294,6 +305,7 @@ def build_grpo_config(
         save_strategy="no",
         remove_unused_columns=False,
         seed=seed,
+        **_dapo_extras,
     )
     try:
         cfg.use_vllm = False

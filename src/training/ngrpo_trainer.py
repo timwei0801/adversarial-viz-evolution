@@ -96,6 +96,38 @@ def get_ngrpo_trainer_class() -> Any:
             **kwargs,
         ) -> None:
             super().__init__(*args, **kwargs)
+
+            # --- v19e GenerationConfig anti-clobber patch -----------------
+            # transformers >= 4.50 introduced a "use_model_defaults" merge:
+            # any field in our custom GenerationConfig that equals the global
+            # default (temperature=1.0, top_p=1.0, top_k=None, repetition_penalty=1.0)
+            # is silently OVERWRITTEN by the model's bundled generation_config.json
+            # values inside model.generate().  For Qwen2.5-VL-* that bundled
+            # config ships near-greedy values (temperature=1e-06, top_k=1)
+            # which collapsed our G=8 rollouts to near-duplicates and made
+            # all GRPO advantages degenerate ~0 since v9.  Forensic + repro
+            # confirmed in /tmp/trl_gen_diag.py on 2026-05-18.
+            #
+            # Fix: bump each field that equals the global default by a
+            # bit-equivalent epsilon so the merger treats it as user-set
+            # and leaves it alone.  Sampling distribution is unchanged
+            # (1.0000001 vs 1.0 differs by 1 ulp; 0.9999999 vs 1.0 same).
+            # top_k=None → 0 is identical semantics (both disable top-k).
+            try:
+                gc = self.generation_config
+                if gc is not None:
+                    if float(getattr(gc, "temperature", 1.0)) == 1.0:
+                        gc.temperature = 1.0000001
+                    if getattr(gc, "top_p", None) == 1.0:
+                        gc.top_p = 0.9999999
+                    if getattr(gc, "top_k", None) is None:
+                        gc.top_k = 0
+                    if float(getattr(gc, "repetition_penalty", 1.0)) == 1.0:
+                        gc.repetition_penalty = 1.0000001
+            except Exception:
+                # Defensive: never crash training over this fix.
+                pass
+
             self.use_ngrpo = bool(use_ngrpo)
             self.ngrpo_r_max = float(ngrpo_r_max)
             self.use_spiral_rae = bool(use_spiral_rae)

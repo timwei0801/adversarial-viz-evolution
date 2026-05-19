@@ -456,6 +456,18 @@ def create_trainer_config(
         use_spiral_rae=bool(reward.get("use_spiral_rae", False)),
         rae_alpha=float(reward.get("rae_alpha", 0.9)),
         rae_baseline_path=str(reward.get("rae_baseline_path", "")),
+        # v19a DAPO Clip-Higher (arXiv:2503.14476). Pass-through Optional[float]:
+        # None → vanilla TRL symmetric clip (eps=0.2); explicit values (e.g.
+        # 0.20 / 0.28 per DAPO paper) enable asymmetric upper-clip relaxation.
+        dapo_epsilon=reward.get("dapo_epsilon"),
+        dapo_epsilon_high=reward.get("dapo_epsilon_high"),
+        # v19d Active Attacks — supervised Blue refresh every K epochs.
+        # All flags default OFF so v17/v18/v19a/v19b/v19c yamls stay bit-identical.
+        active_attacks_enabled=bool(reward.get("active_attacks_enabled", False)),
+        active_attacks_every_k_epochs=int(reward.get("active_attacks_every_k_epochs", 2)),
+        active_attacks_replay_buffer_size=int(reward.get("active_attacks_replay_buffer_size", 200)),
+        active_attacks_replay_mix_ratio=float(reward.get("active_attacks_replay_mix_ratio", 0.5)),
+        active_attacks_lr=float(reward.get("active_attacks_lr", 5e-5)),
         # Fixed curriculum mix (v15 replaces dynamic threshold)
         curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
         fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),

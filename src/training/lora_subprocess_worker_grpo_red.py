@@ -392,24 +392,53 @@ def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
     Both are valid JSON but downstream reward fn uses obj.get(...) which
     crashes on list shape with AttributeError. Normalise here so every
     callsite gets a dict (or None) and stays robust to either shape.
+
+    Bug O fix (2026-05-18, exp19a-pilot forensic): Red under transformers
+    4.57.6 emits TWO new patterns that the prior fence-stripper + list-flatten
+    rejected:
+      (i) trailing prose after the closing ``` fence, e.g.
+          ```json\\n[...]\\n```\\n\\n**Intended Deception:** ...\\n
+          The prior code only stripped the closing fence when it was the
+          LAST line — trailing prose left the fence inside `stripped`, so
+          json.loads raised "Extra data". Fix: scan for the FIRST closing
+          ``` after the opening fence, take only the body between.
+      (ii) bare list-of-mods without a {"config_modifications": [...]} wrapper.
+          The prior code took parsed[0] (single mod dict, no wrapper key),
+          which downstream _extract_completion_fields / _classify_combo
+          treated as empty (obj.get("config_modifications") = None).
+          Fix: detect list-of-mod-dicts (each with a "field" string) and
+          auto-wrap as {"config_modifications": [...]}.
+    Offline replay (Q3 forensic): v19a 0/8 → 8/8, v18 2/8 → 6/8 strict pass.
     """
     stripped = text.strip()
     if stripped.startswith("```"):
-        lines = stripped.split("\n")
-        # Remove first (``` or ```json) and last (```) markers
-        inner_lines = lines[1:]
-        if inner_lines and inner_lines[-1].strip() == "```":
-            inner_lines = inner_lines[:-1]
-        stripped = "\n".join(inner_lines).strip()
+        # Bug O(i): find the FIRST closing ``` after the opening fence line.
+        # The opening fence is everything up to (and including) the first \n.
+        first_newline = stripped.find("\n")
+        if first_newline >= 0:
+            body = stripped[first_newline + 1:]
+            close_idx = body.find("```")
+            if close_idx >= 0:
+                stripped = body[:close_idx].strip()
+            else:
+                stripped = body.strip()
     try:
         parsed = json.loads(stripped)
     except (json.JSONDecodeError, ValueError):
         return None
-    # Normalise list-shape → first element (or None if empty list).
-    # group_size already provides diversity; multi-attack-per-completion
-    # is not a goal at this level.
+    # Bug O(ii): if Red emitted a bare list of modification dicts (each having
+    # a "field" str), auto-wrap as {"config_modifications": [...]} so that
+    # _extract_completion_fields and _classify_completion_combo (which expect
+    # the wrapper key) work transparently.  Mixed / unrelated lists fall back
+    # to the prior Bug H behaviour (take first dict).
     if isinstance(parsed, list):
-        parsed = parsed[0] if parsed else None
+        if parsed and all(
+            isinstance(m, dict) and isinstance(m.get("field"), str)
+            for m in parsed
+        ):
+            parsed = {"config_modifications": parsed}
+        else:
+            parsed = parsed[0] if parsed else None
     # Only return dicts; anything else (string, int, normalised-to-None list)
     # treated as parse failure so downstream reward fn sees a consistent type.
     if not isinstance(parsed, dict):
@@ -1050,6 +1079,9 @@ def _make_reward_fn(
     diver_weight: float = 0.0,
     diver_clip: float = 1.0,
     diver_gate_threshold: float = 0.5,
+    gapo_weight: float = 0.0,
+    gapo_window: int = 100,
+    gapo_threshold: float = 0.4,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -1098,6 +1130,16 @@ def _make_reward_fn(
         "diver_pairwise_jaccard_sum": 0.0,  # sum of per-step mean_pairwise_jaccard
         "diver_n_gated_in": 0,
         "diver_n_gated_out": 0,
+        # v19b GAPO group-frequency penalty diagnostics — when gapo_weight==0
+        # nothing is computed and all stay zero. Per-group frequency is over
+        # the num_generations=G rollouts of one prompt (group-aware, not
+        # sliding window — matches GAPO paper formulation for GRPO setting).
+        "gapo_weight": float(gapo_weight),
+        "gapo_threshold": float(gapo_threshold),
+        "gapo_n_groups": 0,         # # of groups processed under GAPO
+        "gapo_n_penalized": 0,      # # of completions that received non-zero penalty
+        "gapo_penalty_sum": 0.0,    # sum of all per-completion penalties (≤ 0)
+        "gapo_max_group_freq_sum": 0.0,  # sum of max-combo-freq per group (diagnostic)
     }
     # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
     # strings). Aligned 1:1 with the order completions are processed in the
@@ -1271,6 +1313,45 @@ def _make_reward_fn(
                 )
                 parse_stats["diver_n_gated_in"] += int(diag["n_gated_in"])
                 parse_stats["diver_n_gated_out"] += int(diag["n_gated_out"])
+
+        # ---- v19b GAPO group-frequency penalty (arXiv:2511.12596) ----
+        # Computed AFTER DIVER (so DIVER's per-group jaccard bonus is preserved)
+        # and BEFORE returning rewards.  Per-completion penalty is:
+        #     freq = count(combo in group) / |group|
+        #     penalty = -gapo_weight * max(0, freq - gapo_threshold)
+        # Same algebra as reward.combo_frequency_penalty() but evaluated over
+        # the G rollouts of ONE prompt (group-aware, matches paper's GRPO
+        # formulation), not a cross-batch sliding window.  Gated by
+        # gapo_weight > 0 so zero-cost when disabled.
+        if gapo_weight > 0.0:
+            from collections import Counter
+            # Reuse the same `groups` dict built for DIVER, if present.  If
+            # DIVER was disabled (diver_weight == 0) we build it here.
+            try:
+                _gapo_groups = groups  # type: ignore[name-defined]
+            except NameError:
+                _gapo_groups = {}
+                for completion_pos, m_idx in enumerate(meta_idx_per_completion):
+                    _gapo_groups.setdefault(m_idx, []).append(completion_pos)
+            for m_idx, positions in _gapo_groups.items():
+                group_keys = [
+                    tuple(sorted(per_completion_combos[p])) for p in positions
+                ]
+                n = len(group_keys)
+                if n == 0:
+                    continue
+                counts = Counter(group_keys)
+                max_freq = max(counts.values()) / n
+                parse_stats["gapo_n_groups"] += 1
+                parse_stats["gapo_max_group_freq_sum"] += float(max_freq)
+                for pos, key in zip(positions, group_keys):
+                    freq = counts[key] / n
+                    excess = max(0.0, freq - gapo_threshold)
+                    penalty = -gapo_weight * excess
+                    if penalty < 0.0:
+                        rewards[pos] = rewards[pos] + penalty
+                        parse_stats["gapo_n_penalized"] += 1
+                        parse_stats["gapo_penalty_sum"] += float(penalty)
 
         step_counter[0] += 1
         return rewards
@@ -1493,6 +1574,15 @@ def main() -> None:
         red_diver_gate_threshold: float = float(
             params.get("red_diver_gate_threshold", 0.5)
         )
+        # v19b GAPO — extract from params (mirrors DIVER pattern).  Defaults
+        # ensure pre-v19b yamls stay bit-identical (weight=0.0 → no-op branch).
+        gapo_frequency_penalty_weight: float = float(
+            params.get("gapo_frequency_penalty_weight", 0.0)
+        )
+        gapo_frequency_window: int = int(params.get("gapo_frequency_window", 100))
+        gapo_frequency_threshold: float = float(
+            params.get("gapo_frequency_threshold", 0.4)
+        )
 
         (
             reward_fn,
@@ -1513,6 +1603,9 @@ def main() -> None:
             diver_weight=red_diver_weight,
             diver_clip=red_diver_clip,
             diver_gate_threshold=red_diver_gate_threshold,
+            gapo_weight=gapo_frequency_penalty_weight,
+            gapo_window=gapo_frequency_window,
+            gapo_threshold=gapo_frequency_threshold,
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
@@ -1550,6 +1643,18 @@ def main() -> None:
         # (grad_norm=0.1666, training_loss=0.0317 in pilot v6) but no weight
         # update happened (lora_delta=0.0 exactly). Set LR explicitly to match
         # the SFT cold-start (5e-5) and disable warmup so every step counts.
+        #
+        # v19a DAPO Clip-Higher: when params["dapo_epsilon"] /
+        # params["dapo_epsilon_high"] are None (default), kwargs are omitted
+        # so TRL applies its own defaults (symmetric clip eps=0.2).
+        _dapo_extras: Dict[str, float] = {}
+        _eps = params.get("dapo_epsilon")
+        if _eps is not None:
+            _dapo_extras["epsilon"] = float(_eps)
+        _eps_h = params.get("dapo_epsilon_high")
+        if _eps_h is not None:
+            _dapo_extras["epsilon_high"] = float(_eps_h)
+
         grpo_cfg = GRPOConfig(
             output_dir=output_dir,
             max_steps=max_steps,
@@ -1575,6 +1680,7 @@ def main() -> None:
             save_strategy="no",
             remove_unused_columns=False,
             seed=int(params.get("seed", 42)),
+            **_dapo_extras,
         )
 
         # Explicitly disable vLLM rollout — confirmed FAIL in smoke S4

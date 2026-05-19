@@ -480,6 +480,8 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         learning_rate=float(params.get("blue_grpo_learning_rate", 5e-5)),
         warmup_ratio=float(params.get("blue_grpo_warmup_ratio", 0.0)),
         seed=int(params.get("seed", 42)),
+        epsilon=params.get("dapo_epsilon"),
+        epsilon_high=params.get("dapo_epsilon_high"),
     )
 
     # v18.1: route through NGRPOTrainer when any v18 flag enabled.

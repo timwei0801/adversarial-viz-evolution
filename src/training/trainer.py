@@ -379,6 +379,27 @@ class TrainerConfig:
     rae_alpha: float = 0.9
     rae_baseline_path: str = ""  # "" → auto-derived from output_dir
 
+    # ---- v19a DAPO Clip-Higher (arXiv:2503.14476 ByteDance Mar 2025) ----
+    # TRL 0.24 native: GRPOConfig(epsilon=..., epsilon_high=...).  When both
+    # left None → vanilla GRPO (symmetric clip eps=0.2). DAPO recommendation:
+    # epsilon=0.20, epsilon_high=0.28 — decouples upper clip so low-prob
+    # exploratory tokens aren't clipped aggressively, opposing entropy collapse.
+    # Stacks transparently with NGRPO+RAE (those only modify advantages).
+    dapo_epsilon: Optional[float] = None
+    dapo_epsilon_high: Optional[float] = None
+
+    # ---- v19d Active Attacks (arXiv:2509.21947, 2025) ----
+    # Periodically (every K epochs) run a supervised cross-entropy SFT pass on
+    # Blue using Red's recent successful attacks with hard labels.  Targets
+    # the Red-mode-collapse failure mode observed in v19a/v19b/v19c (where
+    # GRPO advantage degeneracy on homogeneous groups blocks Blue from
+    # adapting).  Default OFF so all prior yamls stay bit-identical.
+    active_attacks_enabled: bool = False
+    active_attacks_every_k_epochs: int = 2
+    active_attacks_replay_buffer_size: int = 200
+    active_attacks_replay_mix_ratio: float = 0.5  # fraction of replay vs current-epoch
+    active_attacks_lr: float = 5e-5
+
     # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
     curriculum_use_fixed_mix: bool = False
     fixed_mix_l1: float = 0.30
@@ -1042,6 +1063,16 @@ class AdversarialTrainer:
         # for full backward compatibility — v14 Red GRPO path is unchanged.
         self._red_grpo_last_adapter_path: Optional[str] = None
         self._blue_grpo_last_adapter_path: Optional[str] = None
+
+        # v19d Active Attacks: replay buffer for SFT refresh.  Stores raw
+        # attack dicts from per_completion_attacks; mixed 50/50 with current
+        # epoch's attacks when refresh fires.
+        from collections import deque
+        self._active_attacks_replay: deque = deque(
+            maxlen=int(self.config.active_attacks_replay_buffer_size)
+        )
+        # Counter surfaced through trainer state for diagnostics.
+        self._active_attacks_refresh_count: int = 0
 
         # v15 Phase 4 — failure recovery state.
         # Counts consecutive epochs where either Red OR Blue training fully
@@ -3520,6 +3551,15 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
+            "dapo_epsilon": self.config.dapo_epsilon,
+            "dapo_epsilon_high": self.config.dapo_epsilon_high,
+            # v19b GAPO group-frequency reward (0.0 → disabled, mirrors trainer)
+            "gapo_frequency_penalty_weight": float(
+                self.config.gapo_frequency_penalty_weight
+            ),
+            "gapo_frequency_window": int(self.config.gapo_frequency_window),
+            "gapo_frequency_threshold": float(self.config.gapo_frequency_threshold),
         }
 
     def _build_blue_grpo_config(self) -> Dict[str, Any]:
@@ -3567,6 +3607,9 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
+            "dapo_epsilon": self.config.dapo_epsilon,
+            "dapo_epsilon_high": self.config.dapo_epsilon_high,
         }
 
     def _build_blue_training_data(
@@ -3711,6 +3754,236 @@ class AdversarialTrainer:
                 f"(kept {len(blue_training_data)}/{len(red_attacks)})"
             )
         return blue_training_data
+
+    def _active_attacks_refresh_blue(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        current_blue_adapter_path: Optional[str],
+        epoch: int,
+    ) -> Optional[str]:
+        """v19d Active Attacks: supervised cross-entropy refresh of Blue.
+
+        Builds a Blue SFT JSONL from current-epoch attacks + replay buffer
+        (mixed per ``active_attacks_replay_mix_ratio``), runs a single-epoch
+        ``coldstart_finetune`` on Blue, and returns the path to the new Blue
+        LoRA adapter (or None if no usable training data).
+
+        Targets the v19a/v19b/v19c Red mode collapse failure mode where Red
+        converges to one combo and GRPO's group-relative advantage degenerates
+        to ~0.  Direct cross-entropy on hard labels gives Blue token-level
+        gradient regardless of GRPO advantage shape.
+
+        Per-attack target output (matches BlueAgent JSON schema):
+            is_misleading  : bool(gt_misleader_types)
+            confidence     : 0.9 if misleading else 0.1   (soft, leaves Brier mass)
+            main_issues    : gt_misleader_types verbatim
+            explanation    : templated string
+
+        Records without ``rendered_image_path`` are dropped (same as existing
+        Blue training data builder).  The vision SFT worker
+        (``lora_subprocess_worker_vision.py``) consumes JSONL with key
+        ``chart_image_path`` per record — that's what we emit here.
+        """
+        if self.blue_lora_finetuner is None:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: blue_lora_finetuner is None — "
+                f"cannot refresh Blue; returning None."
+            )
+            return None
+
+        # 1) Filter current-epoch attacks to those with valid image paths
+        #    (mirror _build_blue_training_data:3660-3664).
+        filtered_current: List[Dict[str, Any]] = []
+        for attack in red_attacks:
+            image_path = attack.get("rendered_image_path")
+            if isinstance(image_path, str) and image_path:
+                filtered_current.append(attack)
+
+        # 2) Push filtered current into replay buffer BEFORE sampling so
+        #    epoch N's attacks are available to subsequent refreshes.
+        for attack in filtered_current:
+            self._active_attacks_replay.append(attack)
+
+        # 3) Compute mix sizes per active_attacks_replay_mix_ratio.
+        mix_ratio = float(self.config.active_attacks_replay_mix_ratio)
+        mix_ratio = max(0.0, min(1.0, mix_ratio))
+        n_current = len(filtered_current)
+        if n_current == 0 and len(self._active_attacks_replay) == 0:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: no usable attacks "
+                f"(current=0, replay=0) — skipping refresh."
+            )
+            return None
+
+        # Replay samples = mix_ratio * total budget; budget = max(n_current, 1).
+        # Cap at len(replay buffer) so random.sample doesn't raise.
+        budget = max(n_current, 1)
+        n_replay_target = int(round(budget * mix_ratio))
+        n_replay = min(n_replay_target, len(self._active_attacks_replay))
+
+        replay_samples: List[Dict[str, Any]] = []
+        if n_replay > 0:
+            replay_samples = random.sample(
+                list(self._active_attacks_replay), n_replay
+            )
+
+        combined: List[Dict[str, Any]] = list(filtered_current) + replay_samples
+        if not combined:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: combined attack set "
+                f"empty after filtering — skipping refresh."
+            )
+            return None
+
+        # 4) Build SFT records.  Lazy import worker prompts so circular imports
+        #    (trainer → worker → trainer) cannot fire.
+        try:
+            from .lora_subprocess_worker_grpo_blue import (
+                BLUE_SYSTEM_PROMPT,
+                BLUE_USER_PROMPT,
+            )
+        except Exception as exc:  # pragma: no cover
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: failed to import Blue "
+                f"prompts ({exc!r}) — skipping refresh."
+            )
+            return None
+
+        # Re-derive ground-truth types via the same classifier path
+        # _build_blue_training_data uses (Bug M alignment).
+        classifier = None
+        ConfigModification = None
+        try:
+            from ..agents.red_agent.novelty_classifier import NoveltyClassifier
+            from ..agents.red_agent.freeform_manipulator import (
+                ConfigModification as _CM,
+            )
+            classifier = NoveltyClassifier()
+            ConfigModification = _CM
+        except Exception as exc:  # pragma: no cover
+            logger.warning(
+                f"[v19d Active Attacks] Classifier import failed ({exc!r}); "
+                f"falling back to attack['strategy_combo']."
+            )
+
+        out_dir = Path(self.config.output_dir) / "active_attacks"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        jsonl_path = out_dir / f"ep{epoch}.jsonl"
+
+        n_written = 0
+        with open(jsonl_path, "w") as f:
+            for attack in combined:
+                image_path = attack.get("rendered_image_path")
+                if not isinstance(image_path, str) or not image_path:
+                    continue
+                abs_image_path = str(Path(image_path).resolve())
+
+                # Derive gt_types via classifier when possible.
+                mods_raw = (
+                    attack.get("modifications")
+                    or attack.get("config_modifications")
+                    or []
+                )
+                gt_types: List[str] = []
+                if mods_raw and classifier is not None and ConfigModification is not None:
+                    try:
+                        matched: set = set()
+                        for m in mods_raw:
+                            if not isinstance(m, dict):
+                                continue
+                            field_path = m.get("field")
+                            if not isinstance(field_path, str) or not field_path:
+                                continue
+                            mod_obj = ConfigModification(
+                                field=field_path,
+                                value=m.get("value"),
+                                action=str(m.get("action", "set")),
+                                reason=str(m.get("reason", "")),
+                            )
+                            for mt in classifier._classify_single(mod_obj):
+                                matched.add(mt.value)
+                        gt_types = sorted(matched)
+                    except Exception:
+                        gt_types = list(attack.get("strategy_combo") or [])
+                else:
+                    gt_types = list(attack.get("strategy_combo") or [])
+
+                is_misleading = bool(gt_types)
+                confidence = 0.9 if is_misleading else 0.1
+                if is_misleading:
+                    explanation = (
+                        f"Chart exhibits {', '.join(gt_types)}."
+                    )
+                else:
+                    explanation = (
+                        "Chart shows no misleading design patterns."
+                    )
+                target = {
+                    "is_misleading": is_misleading,
+                    "confidence": confidence,
+                    "main_issues": gt_types,
+                    "explanation": explanation,
+                }
+
+                # Build text-only chatML messages; the vision SFT worker
+                # rebuilds the user content as [image, text] from the
+                # ``chart_image_path`` key (see lora_subprocess_worker_vision.py
+                # lines ~95-145).  We emit a flat string user content here so
+                # the worker's text-only fallback still produces valid SFT.
+                record = {
+                    "messages": [
+                        {"role": "system", "content": BLUE_SYSTEM_PROMPT},
+                        {"role": "user", "content": BLUE_USER_PROMPT},
+                        {"role": "assistant", "content": json.dumps(target)},
+                    ],
+                    "chart_image_path": abs_image_path,
+                }
+                f.write(json.dumps(record) + "\n")
+                n_written += 1
+
+        if n_written == 0:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: wrote 0 records to "
+                f"{jsonl_path} — skipping refresh."
+            )
+            return None
+
+        logger.info(
+            f"[v19d Active Attacks] Epoch {epoch}: wrote {n_written} SFT records "
+            f"(current={n_current}, replay={len(replay_samples)}, "
+            f"replay_buffer_size={len(self._active_attacks_replay)}) to {jsonl_path}"
+        )
+
+        # 5) Call Blue coldstart_finetune.  We don't pass active_attacks_lr
+        #    through here — the Blue lora_config already carries learning_rate.
+        #    A future change could override per-call, but coldstart_finetune
+        #    has no lr kwarg today; documenting the gap rather than improvising.
+        try:
+            cs_result = self.blue_lora_finetuner.coldstart_finetune(jsonl_path)
+        except Exception as exc:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune raised "
+                f"{exc!r} — refresh aborted, keeping current Blue adapter."
+            )
+            return None
+
+        if not cs_result.get("success"):
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune returned "
+                f"failure ({cs_result.get('error')!r}) — keeping current Blue adapter."
+            )
+            return None
+
+        new_adapter_path = cs_result.get("adapter_path")
+        if not new_adapter_path:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune succeeded "
+                f"but returned no adapter_path — keeping current Blue adapter."
+            )
+            return None
+
+        self._active_attacks_refresh_count += 1
+        return str(new_adapter_path)
 
     def _build_red_prompts_dual_grpo(
         self,
@@ -4059,6 +4332,25 @@ class AdversarialTrainer:
         if blue_result.get("success") and blue_result.get("adapter_path"):
             new_blue_adapter_path = blue_result["adapter_path"]
             self._blue_grpo_last_adapter_path = new_blue_adapter_path
+
+        # v19d Active Attacks: supervised Blue refresh every K epochs
+        if (
+            self.config.active_attacks_enabled
+            and epoch > 0
+            and epoch % int(self.config.active_attacks_every_k_epochs) == 0
+        ):
+            refreshed = self._active_attacks_refresh_blue(
+                red_attacks=red_attacks,
+                current_blue_adapter_path=new_blue_adapter_path,
+                epoch=epoch,
+            )
+            if refreshed:
+                new_blue_adapter_path = refreshed
+                self._blue_grpo_last_adapter_path = refreshed
+                logger.info(
+                    f"[v19d Active Attacks] Epoch {epoch}: Blue refreshed via SFT, "
+                    f"new adapter at {refreshed} (refresh count: {self._active_attacks_refresh_count})"
+                )
 
         # === Step 4: BlueServer start with new adapter ===
         # If Blue was skipped (no new adapter) we still bring BlueServer
