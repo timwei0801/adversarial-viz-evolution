@@ -1,0 +1,23 @@
+{
+  "adapter": "blue-v18-s456",
+  "dataset": "HTP",
+  "timestamp": "2026-05-19T18:44:35",
+  "duration_seconds": 1934.0,
+  "n_samples_total": 200,
+  "n_samples_with_image": 200,
+  "accuracy": 0.4,
+  "precision": 0.0,
+  "recall": 0.0,
+  "f1_score": 0.0,
+  "confusion_matrix": {
+    "true_positives": 0,
+    "true_negatives": 80,
+    "false_positives": 120,
+    "false_negatives": 0
+  },
+  "per_type_accuracy": {},
+  "per_type_recall": {},
+  "per_severity_recall": {},
+  "max_samples_arg": 200,
+  "vllm_url": "http://localhost:8001"
+}
