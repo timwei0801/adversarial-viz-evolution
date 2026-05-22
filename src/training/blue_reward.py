@@ -75,8 +75,51 @@ in ``tests/test_v16_asymmetric_reward.py`` (v16 formula) and
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Any, Dict, List, Optional, Tuple
+
+# Log-loss calibration clipping: clamp pred_conf to [eps, 1-eps] so that
+# max log-loss = log(1/eps) is finite. Choice of eps determines the shape:
+#  - eps=1e-6 → max=13.8, log-loss penalty is GENTLER than Brier mid-range
+#               (most of the [0,1] range maps to small normalised values)
+#  - eps=0.02 → max=log(50)≈3.91, log-loss penalty roughly comparable to
+#               Brier at moderate-wrong predictions, MORE TUNED at the
+#               eps boundary itself (clamping). This is the design used
+#               in 2025 RLCR / Rewarding Doubt for VLM critic calibration.
+# We use eps=0.02 — gives a sharper boundary penalty than Brier while
+# keeping the [0,1] reward range compatible with the v16 weight schema.
+_LOG_LOSS_EPS: float = 0.02
+_LOG_LOSS_MAX: float = math.log(1.0 / _LOG_LOSS_EPS)
+
+
+def _log_loss_calibration(pred_conf: float, gt_label: float) -> float:
+    """Symmetric log-loss reward, normalised to [0, 1] (1 = perfect).
+
+    Pure log-loss = −[gt·log(p) + (1−gt)·log(1−p)] would diverge for p∈{0,1}
+    contradicting gt. We clamp p to [eps, 1−eps] to bound it, then scale
+    by log(1/eps) so the reward sits in [0, 1] like (1−Brier).
+
+    Shape (eps=0.02, max=3.91):
+        * pred_conf = 0.5, gt = 1.0  → log_loss=0.69, r_cal=0.82
+          (Brier 0.75 — log-loss slightly GENTLER on uncertainty)
+        * pred_conf = 0.1, gt = 1.0  → log_loss=2.30, r_cal=0.41
+          (Brier 0.19 — log-loss GENTLER on moderate-wrong)
+        * pred_conf = 0.02, gt = 1.0 → log_loss=3.91, r_cal=0.00
+          (Brier 0.04 — log-loss HARSHER at boundary)
+        * pred_conf = 0.95, gt = 1.0 → log_loss=0.05, r_cal=0.99
+          (Brier 0.9975 — close)
+
+    Combined effect: log-loss has a STEEPER GRADIENT near the {0, 1}
+    boundary (the binary attractor) than Brier — moving away from
+    pred_conf=0 toward 0.1 gives a much bigger reward gain under log-loss
+    (0.00→0.41 = +0.41) than under Brier (0.04→0.19 = +0.15). This is the
+    intervention against under-flagger attractor: the model has stronger
+    incentive to leave pred_conf=0 once it sees the gradient.
+    """
+    p = max(_LOG_LOSS_EPS, min(1.0 - _LOG_LOSS_EPS, pred_conf))
+    log_loss = -(gt_label * math.log(p) + (1.0 - gt_label) * math.log(1.0 - p))
+    return 1.0 - log_loss / _LOG_LOSS_MAX
 
 # v16 default hyperparameters — master-spec §2.2.  LOCKED, do NOT tune.
 DEFAULT_W_CAL: float = 0.30
@@ -135,9 +178,35 @@ def _parse_gt_misleader_types(ground_truth: Dict[str, Any]) -> List[str]:
     return [str(x) for x in raw]
 
 
+def _difficulty_weight(type_str: str) -> float:
+    """Return detection_difficulty / 5.0 ∈ [0.2, 1.0] for a misleader type string.
+
+    Unknown / unparseable type strings default to 0.2 (= difficulty 1, the
+    floor of the 1-5 scale).  This keeps the weighted hit-rate well-defined
+    when Blue or the GT label uses a string not present in the taxonomy.
+
+    Lazy-imported to avoid a circular dependency between training and data
+    layers (blue_reward is pure logic; data.misleader_types is heavier).
+    """
+    try:
+        from src.data.misleader_types import MisleaderType, MISLEADER_TAXONOMY
+        try:
+            t = MisleaderType(type_str)
+        except ValueError:
+            return 0.2
+        meta = MISLEADER_TAXONOMY.get(t)
+        if meta is None:
+            return 0.2
+        return max(0.2, min(1.0, float(meta.detection_difficulty) / 5.0))
+    except Exception:
+        return 0.2
+
+
 def compute_main_issues_hit_rate(
     pred_main_issues: List[str],
     gt_misleader_types: List[str],
+    *,
+    trap_weighting: bool = False,
 ) -> float:
     """Compute Blue's main_issues recall over ground-truth misleader types.
 
@@ -149,12 +218,27 @@ def compute_main_issues_hit_rate(
 
     The function is symmetric in ``pred_main_issues`` ordering — we treat it
     as a set.  Duplicate entries in either list are folded by ``set()``.
+
+    When ``trap_weighting=True`` (v22c-B, ChartCynics-style):
+        - numerator   = sum(detection_difficulty[t]/5.0  for t in pred ∩ gt)
+        - denominator = sum(detection_difficulty[t]/5.0  for t in gt)
+        Catching a CONTEXT_OMISSION (difficulty 5) is worth 5x catching a
+        TRUNCATED_AXIS (difficulty 1).  This rewards Blue more for catching
+        the hard traps that Red learns to use over time.  The empty-pred /
+        empty-gt corner cases are unchanged.
     """
     pred_set = set(pred_main_issues)
     gt_set = set(gt_misleader_types)
     if not gt_set:
         return 1.0 if not pred_set else 0.0
-    return len(pred_set & gt_set) / len(gt_set)
+    if not trap_weighting:
+        return len(pred_set & gt_set) / len(gt_set)
+    hit_set = pred_set & gt_set
+    num = sum(_difficulty_weight(t) for t in hit_set)
+    den = sum(_difficulty_weight(t) for t in gt_set)
+    if den <= 0.0:
+        return 0.0
+    return num / den
 
 
 def compute_blue_reward(
@@ -167,6 +251,8 @@ def compute_blue_reward(
     w_aux: float = DEFAULT_W_AUX,
     class_weight_misleading: float = DEFAULT_CLASS_WEIGHT_MISLEADING,
     class_weight_valid: float = DEFAULT_CLASS_WEIGHT_VALID,
+    calibration_type: str = "brier",
+    aux_trap_weighting: bool = False,
     # Legacy v15 aliases — passing either triggers backward-compat path.
     alpha: Optional[float] = None,
     beta: Optional[float] = None,
@@ -220,8 +306,18 @@ def compute_blue_reward(
     gt_label = _parse_gt_label(ground_truth)
 
     # --- Shared core: Brier + binary --------------------------------------
+    # Brier is always computed (for logging continuity across calibration_type
+    # variants); r_calibration is sourced from the active calibration formula.
     brier: float = (pred_conf - gt_label) ** 2          # in [0, 1]
-    r_calibration: float = 1.0 - brier                   # in [0, 1]
+    if calibration_type == "brier":
+        r_calibration: float = 1.0 - brier               # in [0, 1]
+    elif calibration_type == "log_loss":
+        r_calibration = _log_loss_calibration(pred_conf, gt_label)
+    else:
+        raise ValueError(
+            f"calibration_type must be 'brier' or 'log_loss', "
+            f"got {calibration_type!r}"
+        )
     r_classification: float = 1.0 if pred_label == gt_label else 0.0
 
     # --- Legacy v15 backward-compat path ----------------------------------
@@ -256,7 +352,11 @@ def compute_blue_reward(
     # --- v16 path ---------------------------------------------------------
     pred_main_issues = _parse_pred_main_issues(prediction)
     gt_types = _parse_gt_misleader_types(ground_truth)
-    hit_rate = compute_main_issues_hit_rate(pred_main_issues, gt_types)
+    hit_rate = compute_main_issues_hit_rate(
+        pred_main_issues,
+        gt_types,
+        trap_weighting=aux_trap_weighting,
+    )
 
     # Asymmetric multiplier — gates harder on misleading samples to break
     # the "always predict not-misleading" attractor (master-spec §2.3).
@@ -283,6 +383,8 @@ def compute_blue_reward(
         "r_auxiliary": r_auxiliary,
         "main_issues_hit_rate": hit_rate,
         "class_weight_used": class_weight,
+        "calibration_type": calibration_type,
+        "aux_trap_weighting": aux_trap_weighting,
         "reward_total": reward_total,
     }
     return reward_total, components

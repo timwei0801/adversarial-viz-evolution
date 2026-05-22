@@ -220,6 +220,8 @@ def make_blue_reward_fn(
     w_aux: float = 0.15,
     class_weight_misleading: float = 2.0,
     class_weight_valid: float = 1.0,
+    calibration_type: str = "brier",
+    aux_trap_weighting: bool = False,
 ) -> Tuple[Any, Dict[str, Any]]:
     """Build a GRPOTrainer-compatible reward function for Blue.
 
@@ -294,6 +296,8 @@ def make_blue_reward_fn(
                     w_aux=w_aux,
                     class_weight_misleading=class_weight_misleading,
                     class_weight_valid=class_weight_valid,
+                    calibration_type=calibration_type,
+                    aux_trap_weighting=aux_trap_weighting,
                 )
 
             rewards.append(reward)
@@ -438,6 +442,12 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         params.get("blue_reward_class_weight_misleading", 2.0)
     )
     cw_valid = float(params.get("blue_reward_class_weight_valid", 1.0))
+    calibration_type = str(
+        params.get("blue_reward_calibration_type", "brier")
+    )
+    aux_trap_weighting = bool(
+        params.get("blue_reward_aux_trap_weighting", False)
+    )
     reward_fn, state = make_blue_reward_fn(
         prompts_with_metadata=prompts_with_metadata,
         w_cal=w_cal,
@@ -446,11 +456,14 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         w_aux=w_aux,
         class_weight_misleading=cw_misleading,
         class_weight_valid=cw_valid,
+        calibration_type=calibration_type,
+        aux_trap_weighting=aux_trap_weighting,
     )
     print(
         "Blue reward fn: v16 4-component "
         f"(w_cal={w_cal}, w_bin={w_bin}, w_asym={w_asym}, w_aux={w_aux}, "
         f"cw_misleading={cw_misleading}, cw_valid={cw_valid}, "
+        f"calibration={calibration_type}, "
         f"n_metadata={len(prompts_with_metadata)})"
     )
 
@@ -489,7 +502,8 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     # v17/v16/v15 behaviour.
     use_ngrpo = bool(params.get("use_ngrpo", False))
     use_spiral_rae = bool(params.get("use_spiral_rae", False))
-    if use_ngrpo or use_spiral_rae:
+    use_gopo = bool(params.get("use_gopo", False))
+    if use_ngrpo or use_spiral_rae or use_gopo:
         from src.training.ngrpo_trainer import init_ngrpo_trainer
 
         rae_baseline_path = params.get("rae_baseline_path", "") or ""
@@ -514,6 +528,7 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
             rae_alpha=float(params.get("rae_alpha", 0.9)),
             rae_baseline_path=(rae_baseline_path or None),
             role_id="blue",
+            use_gopo=bool(params.get("use_gopo", False)),
         )
     else:
         trainer = init_grpo_trainer(

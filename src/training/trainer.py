@@ -335,11 +335,65 @@ class TrainerConfig:
     blue_reward_w_aux: float = 0.15
     blue_reward_class_weight_misleading: float = 2.0
     blue_reward_class_weight_valid: float = 1.0
+    # v22 Wave 2a: calibration formula. "brier" (default) preserves all
+    # v17-v21 behaviour. "log_loss" swaps the (1 - Brier) calibration term
+    # with a normalised log-loss (eps=0.02 clip) to test whether harsher
+    # boundary penalty + stronger mid-range gradient breaks the binary
+    # {0, 1} policy attractor confirmed in v22 Wave 1b.
+    blue_reward_calibration_type: str = "brier"
+
+    # ---- v22c Red r_learnability shape (Phase C co-evolution recovery) ----
+    # Default "step" preserves v9-v22b numerics (plateau at blue_conf<thresh,
+    # linear decay after). The plateau is the root cause of Red mode collapse:
+    # once Red finds any combo with blue_conf<0.4, EVERY rollout of that combo
+    # gets r_learnability=1.0 → group-flat reward → zero GRPO advantage → no
+    # gradient to diversify combos.
+    # "tent" (v22c-A): 4*c*(1-c), peak 1.0 at blue_conf=0.5. Rewards subtle
+    # attacks (make Blue UNSURE), removes the 1.0 plateau entirely.
+    # "trap_aware" (v22c-B): ChartCynics-style asymmetric: +1.0..+fool_max when
+    # Blue is fooled (scaled by mean detection_difficulty/5.0 of emitted types);
+    # catch_min..0 when caught (scaled identically — easy traps caught cost more).
+    red_learnability_shape: str = "step"
+    red_learnability_trap_fool_max: float = 2.0
+    red_learnability_trap_catch_min: float = -2.0
+
+    # ---- v22c Blue aux trap-weighting (Phase C co-evolution recovery) ----
+    # Default False preserves v17-v22b numerics. When True, weight Blue's
+    # main_issues_hit_rate by detection_difficulty/5.0 — catching a
+    # CONTEXT_OMISSION (difficulty 5) is worth 5x catching TRUNCATED_AXIS
+    # (difficulty 1). Pairs with red_learnability_shape="trap_aware".
+    blue_reward_aux_trap_weighting: bool = False
+
+    # ---- v21 Blue training data mixer (master spec v21) ----
+    # Per-epoch Blue training set is augmented with external real-world charts:
+    #   - MisleadingChartQA (~305 images) — labeled "misleading", types parsed
+    #     from filename pattern "MS_(?P<type>\w+?)_(bar|line|pie|...)_chart_N.jpeg"
+    #   - HTP (~200 images) — labeled "valid", no misleader types
+    # Ratios are relative to the per-epoch Red attack count: if Red emits 40
+    # attacks and chartqa_ratio=0.30, we add round(40 * 0.30) = 12 ChartQA
+    # samples (sampled WITHOUT replacement per epoch, with replacement across
+    # epochs).  Default DISABLED (0.0) so v17/v18/v19/v20 yamls stay bit-identical.
+    blue_mix_chartqa_ratio: float = 0.0
+    blue_mix_htp_ratio: float = 0.0
+    chartqa_data_dir: str = "data/external/MisleadingChartQA/figures"
+    htp_data_dir: str = "data/external/HTP/image"
 
     # Red anti-empty: r_modification_count 6th reward dim (v16.2). When
     # Red emits modifications=[], this term subtracts ~0.15 from the
     # 6-dim reward, breaking the v15 empty-mods reward hack.
     red_mod_count_weight: float = 0.15
+
+    # ---- v20 degenerate-image filter (Red side, master spec v20) ----
+    # Detects rendered_attacks/*.png with zero/sparse data primitives (Red
+    # produced an "empty" chart — title + grid only). Defaults DISABLED
+    # (penalty=0.0 → inspection-only mode that still populates counts in
+    # GRPOWorkerResult.red_degenerate_n_* for post-hoc audit). When penalty
+    # > 0 the Red worker subtracts the value from each degenerate rollout's
+    # reward, and (if skip_blue=True) drops it from Blue's training data so
+    # Blue does not learn on garbage. See
+    # docs/analysis/2026-05-20-v20-phase1-degeneration-scan.md.
+    red_degenerate_penalty: float = 0.0
+    red_degenerate_skip_blue: bool = True
 
     # ---- v17 DIVER diversity-incentivized exploration (master spec v17) ----
     # Group-level Jaccard-based diversity bonus with Blue-conditional gating.
@@ -378,6 +432,14 @@ class TrainerConfig:
     use_spiral_rae: bool = False
     rae_alpha: float = 0.9
     rae_baseline_path: str = ""  # "" → auto-derived from output_dir
+
+    # ---- v22 Wave 2b: GOPO rank-based advantage (arXiv:2602.03876) ----
+    # Replaces GRPO's z-score (mean-mean / std) within-group advantage with
+    # WITHIN-GROUP RANK normalised to [-1, +1]. Targets the gradient-vanishing
+    # failure mode when group rollouts produce identical rewards (binary
+    # attractor). Takes priority over NGRPO when both enabled. RAE baseline
+    # still applies on top if use_spiral_rae=True.
+    use_gopo: bool = False
 
     # ---- v19a DAPO Clip-Higher (arXiv:2503.14476 ByteDance Mar 2025) ----
     # TRL 0.24 native: GRPOConfig(epsilon=..., epsilon_high=...).  When both
@@ -1869,6 +1931,16 @@ class AdversarialTrainer:
                     ),
                     "detection_threshold": float(
                         getattr(self.config, "red_learnability_detection_threshold", 0.4)
+                    ),
+                    # v22c Phase C: per-prompt r_learnability shape dispatch.
+                    "red_learnability_shape": str(
+                        getattr(self.config, "red_learnability_shape", "step")
+                    ),
+                    "red_learnability_trap_fool_max": float(
+                        getattr(self.config, "red_learnability_trap_fool_max", 2.0)
+                    ),
+                    "red_learnability_trap_catch_min": float(
+                        getattr(self.config, "red_learnability_trap_catch_min", -2.0)
                     ),
                     # v14 real-Blue fix: pass baseline config to worker so Blue server
                     # can reconstruct + modify config, render image, run real Blue VLM.
@@ -3543,6 +3615,17 @@ class AdversarialTrainer:
             "red_diver_gate_threshold": float(
                 self.config.red_diver_gate_threshold
             ),
+            # v20 degenerate-image filter — Red worker subtracts penalty from
+            # rewards of rollouts whose rendered chart has zero/sparse data
+            # primitives; if skip_blue, the rollout is also dropped from Blue's
+            # training set for the next finetune. penalty=0.0 → inspection-only
+            # (still populates GRPOWorkerResult.red_degenerate_n_* counts).
+            "red_degenerate_penalty": float(
+                self.config.red_degenerate_penalty
+            ),
+            "red_degenerate_skip_blue": bool(
+                self.config.red_degenerate_skip_blue
+            ),
             # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
             # vanilla GRPO).  rae_baseline_path may be empty here; the worker
             # auto-derives it under output_dir if so.
@@ -3551,6 +3634,7 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            "use_gopo": bool(self.config.use_gopo),
             # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
             "dapo_epsilon": self.config.dapo_epsilon,
             "dapo_epsilon_high": self.config.dapo_epsilon_high,
@@ -3596,6 +3680,16 @@ class AdversarialTrainer:
             "blue_reward_class_weight_valid": float(
                 self.config.blue_reward_class_weight_valid
             ),
+            "blue_reward_calibration_type": str(
+                self.config.blue_reward_calibration_type
+            ),
+            # v22c: trap-weighted main_issues recall.  Default False keeps
+            # v17-v22b numerics byte-identical.
+            "blue_reward_aux_trap_weighting": bool(
+                getattr(
+                    self.config, "blue_reward_aux_trap_weighting", False
+                )
+            ),
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 1,
             # v18.1 NGRPO + RAE flags — same defaults as Red.  Blue worker
@@ -3607,6 +3701,7 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            "use_gopo": bool(self.config.use_gopo),
             # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
             "dapo_epsilon": self.config.dapo_epsilon,
             "dapo_epsilon_high": self.config.dapo_epsilon_high,
@@ -3616,6 +3711,7 @@ class AdversarialTrainer:
         self,
         red_attacks: List[Dict[str, Any]],
         epoch: int,
+        external_samples: Optional[List[Dict[str, Any]]] = None,
     ) -> List[Dict[str, Any]]:
         """Convert Red worker ``per_completion_attacks`` → Blue training prompts.
 
@@ -3753,7 +3849,88 @@ class AdversarialTrainer:
                 f"with missing rendered_image_path "
                 f"(kept {len(blue_training_data)}/{len(red_attacks)})"
             )
+
+        # v21: mix in external real-world samples proportionally.  Sampling is
+        # WITHOUT replacement within an epoch (max set_size capped by available
+        # pool); WITH replacement across epochs (resamples each call).
+        if external_samples and (self.config.blue_mix_chartqa_ratio > 0 or self.config.blue_mix_htp_ratio > 0):
+            import random as _random
+            red_count = len(blue_training_data)
+            cq_target = int(round(red_count * float(self.config.blue_mix_chartqa_ratio)))
+            htp_target = int(round(red_count * float(self.config.blue_mix_htp_ratio)))
+            cq_pool = [s for s in external_samples if s.get("_source") == "chartqa"]
+            htp_pool = [s for s in external_samples if s.get("_source") == "htp"]
+            picked_cq = _random.sample(cq_pool, min(cq_target, len(cq_pool))) if cq_target > 0 else []
+            picked_htp = _random.sample(htp_pool, min(htp_target, len(htp_pool))) if htp_target > 0 else []
+            blue_training_data.extend(picked_cq)
+            blue_training_data.extend(picked_htp)
+            # Logging matches existing pattern (lines ~3773-3778 in trainer.py)
+            logger.info(
+                f"[v21 blue-mix] epoch {epoch}: red={red_count} + chartqa={len(picked_cq)}/{len(cq_pool)} "
+                f"+ htp={len(picked_htp)}/{len(htp_pool)} = {len(blue_training_data)} total"
+            )
+
         return blue_training_data
+
+    def _load_external_chart_samples(self) -> List[Dict[str, Any]]:
+        """v21: scan ChartQA + HTP dirs once, return list of Blue-training schema samples.
+
+        Schema matches the Red-attack samples emitted by _build_blue_training_data:
+            {
+                "attack_image_path": absolute_path_str,
+                "ground_truth_label": "misleading" | "valid",
+                "ground_truth_severity": float,
+                "ground_truth_misleader_types": List[str],
+                "source_red_completion_id": "chartqa_..." | "htp_...",
+                "_source": "chartqa" | "htp",  # internal, used for ratio splits
+            }
+        """
+        import re
+        from pathlib import Path
+
+        samples: List[Dict[str, Any]] = []
+        skipped_unknown = 0
+
+        # --- MisleadingChartQA ---
+        cq_dir = Path(self.config.chartqa_data_dir).resolve()
+        if cq_dir.exists():
+            # Filename pattern: MS_<type>_<chart_type>_chart_<N>.jpeg
+            # Example: MS_inappropriate_order_bar_chart_4.jpeg → type="inappropriate_order"
+            pattern = re.compile(r"^MS_(?P<misleader>[a-z_]+)_(?P<chart>bar|line|pie|area|scatter|histogram|box)_chart_\d+\.jpe?g$", re.IGNORECASE)
+            for img_path in cq_dir.glob("*/*/*.jpe*g"):
+                m = pattern.match(img_path.name)
+                if m:
+                    misleader = m.group("misleader")
+                    samples.append({
+                        "attack_image_path": str(img_path.resolve()),
+                        "ground_truth_label": "misleading",
+                        "ground_truth_severity": 0.5,  # midpoint: filename has no severity
+                        "ground_truth_misleader_types": [misleader],
+                        "source_red_completion_id": f"chartqa_{misleader}_{img_path.stem}",
+                        "_source": "chartqa",
+                    })
+                else:
+                    skipped_unknown += 1
+
+        # --- HTP (clean / valid) ---
+        htp_dir = Path(self.config.htp_data_dir).resolve()
+        if htp_dir.exists():
+            for img_path in htp_dir.glob("*.png"):
+                samples.append({
+                    "attack_image_path": str(img_path.resolve()),
+                    "ground_truth_label": "valid",
+                    "ground_truth_severity": 0.0,
+                    "ground_truth_misleader_types": [],
+                    "source_red_completion_id": f"htp_{img_path.stem}",
+                    "_source": "htp",
+                })
+
+        cq_n = sum(1 for s in samples if s["_source"] == "chartqa")
+        htp_n = sum(1 for s in samples if s["_source"] == "htp")
+        logger.info(
+            f"[v21 blue-mix] Loaded external samples: chartqa={cq_n} (skipped {skipped_unknown} unparseable) htp={htp_n}"
+        )
+        return samples
 
     def _active_attacks_refresh_blue(
         self,
@@ -4129,6 +4306,17 @@ class AdversarialTrainer:
                     # Phase 6: per-prompt curriculum level (None when dynamic
                     # curriculum is off and use_curriculum=False).
                     "curriculum_level": prompt_level,
+                    # v22c Phase C: per-prompt r_learnability shape dispatch.
+                    # Default "step" preserves v9-v22b dual-GRPO numerics.
+                    "red_learnability_shape": str(
+                        getattr(self.config, "red_learnability_shape", "step")
+                    ),
+                    "red_learnability_trap_fool_max": float(
+                        getattr(self.config, "red_learnability_trap_fool_max", 2.0)
+                    ),
+                    "red_learnability_trap_catch_min": float(
+                        getattr(self.config, "red_learnability_trap_catch_min", -2.0)
+                    ),
                 })
             except Exception as e:
                 logger.warning(f"[v15] dual-grpo prompt build failed: {e}")
@@ -4178,6 +4366,14 @@ class AdversarialTrainer:
             blue_* prefixed fields and adapter_swap_* timing fields.
         """
         logger.info(f"[v15 dual-GRPO] === Epoch {epoch} START ===")
+
+        # v21: lazily load external samples once per training run (not per epoch)
+        if (self.config.blue_mix_chartqa_ratio > 0 or self.config.blue_mix_htp_ratio > 0):
+            if not hasattr(self, "_v21_external_samples"):
+                self._v21_external_samples = self._load_external_chart_samples()
+            external_samples = self._v21_external_samples
+        else:
+            external_samples = None
 
         if self.red_lora_finetuner is None:
             raise RuntimeError(
@@ -4286,7 +4482,7 @@ class AdversarialTrainer:
                 f"upstream Red phase was skipped (no attacks to train on)"
             )
         else:
-            blue_training_data = self._build_blue_training_data(red_attacks, epoch)
+            blue_training_data = self._build_blue_training_data(red_attacks, epoch, external_samples=external_samples)
             if not blue_training_data:
                 # No usable attacks → cannot train Blue this epoch.
                 blue_skipped = True

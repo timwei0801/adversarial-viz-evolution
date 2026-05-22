@@ -436,6 +436,33 @@ def create_trainer_config(
         blue_reward_class_weight_valid=float(
             reward.get("blue_reward_class_weight_valid", 1.0)
         ),
+        # ---- v22 Wave 2a: log-loss calibration option ----
+        # Default "brier" preserves all v17-v21 behaviour byte-identical.
+        # Set "log_loss" to swap (1-Brier) for normalised log-loss (eps=0.02).
+        blue_reward_calibration_type=str(
+            reward.get("blue_reward_calibration_type", "brier")
+        ),
+        # ---- v22c Phase C co-evolution recovery ----
+        # Default "step" + False preserve v9-v22b numerics byte-identical.
+        red_learnability_shape=str(
+            reward.get("red_learnability_shape", "step")
+        ),
+        red_learnability_trap_fool_max=float(
+            reward.get("red_learnability_trap_fool_max", 2.0)
+        ),
+        red_learnability_trap_catch_min=float(
+            reward.get("red_learnability_trap_catch_min", -2.0)
+        ),
+        blue_reward_aux_trap_weighting=bool(
+            reward.get("blue_reward_aux_trap_weighting", False)
+        ),
+        # ---- v21 Blue training data mixer ----
+        # Defaults DISABLED (0.0) so v17/v18/v19/v20 yamls stay bit-identical.
+        # The v21 yaml sets blue_mix_chartqa_ratio=0.30 and blue_mix_htp_ratio=0.10.
+        blue_mix_chartqa_ratio=float(reward.get("blue_mix_chartqa_ratio", 0.0)),
+        blue_mix_htp_ratio=float(reward.get("blue_mix_htp_ratio", 0.0)),
+        chartqa_data_dir=str(reward.get("chartqa_data_dir", "data/external/MisleadingChartQA/figures")),
+        htp_data_dir=str(reward.get("htp_data_dir", "data/external/HTP/image")),
         # Red anti-empty modification-count weight (6th reward dim).
         red_mod_count_weight=float(reward.get("red_mod_count_weight", 0.15)),
         # ---- v17 DIVER diversity bonus (master spec v17) ----
@@ -445,6 +472,15 @@ def create_trainer_config(
         red_diver_clip=float(reward.get("red_diver_clip", 1.0)),
         red_diver_gate_threshold=float(
             reward.get("red_diver_gate_threshold", 0.5)
+        ),
+        # ---- v20 degenerate-image filter (Red side) ----
+        # Defaults DISABLED (penalty=0.0 → inspection-only). The v20 yaml
+        # explicitly sets penalty > 0 to activate punitive filtering.
+        red_degenerate_penalty=float(
+            reward.get("red_degenerate_penalty", 0.0)
+        ),
+        red_degenerate_skip_blue=bool(
+            reward.get("red_degenerate_skip_blue", True)
         ),
         # ---- v18.1 NGRPO + SPIRAL RAE flags ----
         # Defaults DISABLED so v17/v16/v15 yamls preserve their vanilla
@@ -456,6 +492,9 @@ def create_trainer_config(
         use_spiral_rae=bool(reward.get("use_spiral_rae", False)),
         rae_alpha=float(reward.get("rae_alpha", 0.9)),
         rae_baseline_path=str(reward.get("rae_baseline_path", "")),
+        # v22 Wave 2b: GOPO rank-based advantage opt-in. Default False
+        # preserves all v17-v22a behaviour byte-identical.
+        use_gopo=bool(reward.get("use_gopo", False)),
         # v19a DAPO Clip-Higher (arXiv:2503.14476). Pass-through Optional[float]:
         # None → vanilla TRL symmetric clip (eps=0.2); explicit values (e.g.
         # 0.20 / 0.28 per DAPO paper) enable asymmetric upper-clip relaxation.

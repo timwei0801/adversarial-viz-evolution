@@ -708,7 +708,58 @@ def _compute_5dim_red_reward_with_breakdown(
         blue_conf = float(real_blue_result["confidence"])
     else:
         blue_conf = _approximate_blue_confidence(obj, completion, render_success)
-    if render_success:
+    # v22c: r_learnability shape dispatch.
+    # - "step" (default, backward-compat): legacy plateau at blue_conf<thresh,
+    #   linear decay after. Pre-v22c behavior — preserves all v9-v22b numerics.
+    # - "tent": 4*c*(1-c). Peak 1.0 at blue_conf=0.5 (Blue UNSURE), zero at
+    #   both extremes. Removes the 1.0 plateau that drove Red mode collapse
+    #   (within-group reward identical -> zero GRPO advantage); now Red is
+    #   incentivised to make Blue uncertain rather than fully fool it.
+    # - "trap_aware": ChartCynics 1:1 — asymmetric +avg_diff (fooled) /
+    #   -avg_diff (caught), where avg_diff is the mean detection_difficulty
+    #   of the misleader types Red emitted, /5.0 ∈ [0.2, 1.0]. Catching an
+    #   easy trap penalises Red more than catching a hard one — drives Red
+    #   to hunt harder traps over time.
+    learnability_shape = str(
+        reward_metadata.get("red_learnability_shape", "step")
+    )
+    if not render_success:
+        r_learnability = 0.0
+    elif learnability_shape == "tent":
+        # Defensive: real Blue server can return NaN/Inf via JSON; clamp + finite.
+        c = blue_conf if (blue_conf == blue_conf and -1e9 < blue_conf < 1e9) else 0.5
+        c = max(0.0, min(1.0, c))
+        r_learnability = 4.0 * c * (1.0 - c)
+    elif learnability_shape == "trap_aware":
+        # Defensive: same NaN/Inf guard as tent.
+        if not (blue_conf == blue_conf and -1e9 < blue_conf < 1e9):
+            blue_conf = 0.5
+        combo_types = _classify_completion_combo(obj)
+        if combo_types:
+            from src.data.misleader_types import (
+                MisleaderType as _MT,
+                MISLEADER_TAXONOMY as _TAX,
+            )
+            diffs: List[float] = []
+            for t_str in combo_types:
+                try:
+                    meta = _TAX.get(_MT(t_str))
+                    if meta is not None:
+                        diffs.append(float(meta.detection_difficulty) / 5.0)
+                except ValueError:
+                    diffs.append(0.2)
+            avg_diff = sum(diffs) / len(diffs) if diffs else 0.2
+        else:
+            avg_diff = 0.2
+        fool_max = float(reward_metadata.get("red_learnability_trap_fool_max", 2.0))
+        catch_min = float(reward_metadata.get("red_learnability_trap_catch_min", -2.0))
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0 + (fool_max - 1.0) * avg_diff
+        else:
+            r_learnability = catch_min * avg_diff
+        r_learnability = max(catch_min, min(fool_max, r_learnability))
+    else:
+        # "step" (default, backward-compat)
         if blue_conf < detection_threshold:
             r_learnability = 1.0
         else:
@@ -717,8 +768,6 @@ def _compute_5dim_red_reward_with_breakdown(
                 0.0,
                 1.0 - (blue_conf - detection_threshold) / span,
             )
-    else:
-        r_learnability = 0.0
 
     r_severity = 0.0
     if render_success and obj is not None and has_valid_mods:
@@ -771,6 +820,15 @@ def _compute_5dim_red_reward_with_breakdown(
         "r_mod_count": float(r_mod_count),
     }
 
+    # v22c-B (trap_aware) allows r_learnability ∈ [-2.0, +2.0], so the
+    # weighted total can go negative. Clipping to [0, 1] (as v9-v22b did)
+    # would silently zero out all "caught" penalties → asymmetric signal
+    # destroyed → experiment becomes byte-identical to v22a. Relax the clip
+    # to [-1.0, +1.0] ONLY when trap_aware is active; "step" and "tent"
+    # remain on the original non-negative range so v9-v22b numerics stay
+    # byte-identical.
+    if learnability_shape == "trap_aware":
+        return max(-1.0, min(1.0, total)), dim_dict
     return max(0.0, min(1.0, total)), dim_dict
 
 
@@ -1038,6 +1096,43 @@ def _render_completion_attack(
         return None
 
 
+def _check_image_degeneration(img_path: str) -> Tuple[bool, str, int]:
+    """v20 degenerate-image filter — detect rendered charts with no data primitives.
+
+    A degenerate chart has gridlines + axes + title but ZERO bars/lines/points.
+    Detection: count pixels with channel-spread > 25 (i.e. NOT gray/white/black).
+    Matplotlib's default data primitives (e.g. blue bars RGB ≈ (31,119,180))
+    have spread ≈ 149; gridlines / titles / axis labels have spread ≈ 0.
+
+    Returns (is_degenerate, reason, colored_count):
+      - (True,  "no_data",     0)   → ZERO colored pixels (truly empty chart)
+      - (True,  "sparse_data", N)   → 1-99 colored pixels (data barely visible)
+      - (False, "normal",      N)   → ≥ 100 colored pixels (real data rendered)
+      - (False, "check_failed", -1) → file I/O / decode error; default to non-degen
+
+    Validated 2026-05-20 on 1345 PNGs from exp17/v18/v19d training runs.
+    See docs/analysis/2026-05-20-v20-phase1-degeneration-scan.md.
+    """
+    try:
+        import numpy as np
+        from PIL import Image
+        img = np.array(Image.open(img_path).convert("RGB"))
+        R = img[..., 0].astype(int)
+        G = img[..., 1].astype(int)
+        B = img[..., 2].astype(int)
+        max_c = np.maximum(np.maximum(R, G), B)
+        min_c = np.minimum(np.minimum(R, G), B)
+        spread = max_c - min_c
+        colored_count = int((spread > 25).sum())
+        if colored_count == 0:
+            return True, "no_data", 0
+        if colored_count < 100:
+            return True, "sparse_data", colored_count
+        return False, "normal", colored_count
+    except Exception:
+        return False, "check_failed", -1
+
+
 def _extract_completion_severity(
     completion_obj: Optional[Dict[str, Any]],
     fallback_text: str,
@@ -1082,6 +1177,8 @@ def _make_reward_fn(
     gapo_weight: float = 0.0,
     gapo_window: int = 100,
     gapo_threshold: float = 0.4,
+    degenerate_penalty: float = 0.0,
+    degenerate_skip_blue: bool = True,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -1140,6 +1237,17 @@ def _make_reward_fn(
         "gapo_n_penalized": 0,      # # of completions that received non-zero penalty
         "gapo_penalty_sum": 0.0,    # sum of all per-completion penalties (≤ 0)
         "gapo_max_group_freq_sum": 0.0,  # sum of max-combo-freq per group (diagnostic)
+        # v20 degenerate-image filter diagnostics — when degenerate_penalty == 0.0
+        # the filter is INSPECTION-ONLY (still classifies + counts, but does not
+        # alter rewards or Blue training inclusion). Setting penalty > 0 activates
+        # the punitive mode used in v20 training.
+        "degenerate_penalty": float(degenerate_penalty),
+        "degenerate_skip_blue": bool(degenerate_skip_blue),
+        "degenerate_n_no_data": 0,       # # of rollouts classified no_data
+        "degenerate_n_sparse_data": 0,   # # of rollouts classified sparse_data
+        "degenerate_n_normal": 0,        # # of rollouts classified normal
+        "degenerate_n_check_failed": 0,  # # of rollouts where filter errored
+        "degenerate_penalty_sum": 0.0,   # total penalty applied across epoch
     }
     # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
     # strings). Aligned 1:1 with the order completions are processed in the
@@ -1257,6 +1365,37 @@ def _make_reward_fn(
                     output_dir=attacks_output_dir,
                     completion_id=completion_id,
                 )
+
+            # v20 degenerate-image filter (Phase 1 finding: ~26.5% of all
+            # rendered_attacks/*.png from v17/v18/v19d had ZERO data primitives).
+            # When the rendered chart is empty/sparse:
+            #   1) Apply degenerate_penalty to Red's reward → Red learns to
+            #      avoid this failure mode under GRPO advantage.
+            #   2) If degenerate_skip_blue, drop rendered_image_path so Blue's
+            #      training-data builder excludes the garbage from the next
+            #      Blue finetune batch.
+            # When degenerate_penalty == 0.0, this block is INSPECTION-ONLY
+            # (counts + categorisation surfaced via diagnostics, no behaviour
+            # change). v17/v18/v19d compatible.
+            if rendered_image_path is not None:
+                is_degen, degen_reason, _colored_count = (
+                    _check_image_degeneration(rendered_image_path)
+                )
+                if degen_reason == "no_data":
+                    parse_stats["degenerate_n_no_data"] += 1
+                elif degen_reason == "sparse_data":
+                    parse_stats["degenerate_n_sparse_data"] += 1
+                elif degen_reason == "check_failed":
+                    parse_stats["degenerate_n_check_failed"] += 1
+                else:
+                    parse_stats["degenerate_n_normal"] += 1
+                if is_degen and degenerate_penalty > 0.0:
+                    rewards[i] = rewards[i] - degenerate_penalty
+                    parse_stats["degenerate_penalty_sum"] += float(
+                        degenerate_penalty
+                    )
+                    if degenerate_skip_blue:
+                        rendered_image_path = None
             attack_severity = _extract_completion_severity(obj, text)
             attack_combo = per_completion_combos[-1]
             per_completion_attacks.append({
@@ -1584,6 +1723,17 @@ def main() -> None:
             params.get("gapo_frequency_threshold", 0.4)
         )
 
+        # v20 degenerate-image filter — penalty applied to Red's reward when
+        # the rendered chart has zero/sparse data primitives. Default 0.0 →
+        # inspection only (counts but no reward modification, no Blue skip).
+        # v20 yaml sets penalty=0.3 to activate punitive mode.
+        red_degenerate_penalty: float = float(
+            params.get("red_degenerate_penalty", 0.0)
+        )
+        red_degenerate_skip_blue: bool = bool(
+            params.get("red_degenerate_skip_blue", True)
+        )
+
         (
             reward_fn,
             parse_stats,
@@ -1606,10 +1756,19 @@ def main() -> None:
             gapo_weight=gapo_frequency_penalty_weight,
             gapo_window=gapo_frequency_window,
             gapo_threshold=gapo_frequency_threshold,
+            degenerate_penalty=red_degenerate_penalty,
+            degenerate_skip_blue=red_degenerate_skip_blue,
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
         )
+        if red_degenerate_penalty > 0.0:
+            print(
+                f"v20 degen-filter: penalty={red_degenerate_penalty:.3f}, "
+                f"skip_blue={red_degenerate_skip_blue}"
+            )
+        else:
+            print("v20 degen-filter: inspection-only (penalty=0.0)")
         if red_diver_weight > 0.0:
             print(
                 f"v17 DIVER: weight={red_diver_weight:.3f}, "
@@ -1694,7 +1853,8 @@ def main() -> None:
         # v17/v16/v15 behaviour.
         use_ngrpo = bool(params.get("use_ngrpo", False))
         use_spiral_rae = bool(params.get("use_spiral_rae", False))
-        if use_ngrpo or use_spiral_rae:
+        use_gopo = bool(params.get("use_gopo", False))
+        if use_ngrpo or use_spiral_rae or use_gopo:
             from src.training.ngrpo_trainer import init_ngrpo_trainer
 
             # Auto-derive rae baseline path when caller left it empty.
@@ -1718,6 +1878,7 @@ def main() -> None:
                 rae_alpha=float(params.get("rae_alpha", 0.9)),
                 rae_baseline_path=(rae_baseline_path or None),
                 role_id="red",
+                use_gopo=bool(params.get("use_gopo", False)),
             )
         else:
             # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
@@ -1878,6 +2039,26 @@ def main() -> None:
             ),
             red_diver_n_gated_in=int(parse_stats.get("diver_n_gated_in", 0)),
             red_diver_n_gated_out=int(parse_stats.get("diver_n_gated_out", 0)),
+            # v20 degenerate-image filter diagnostics — counts persist even
+            # when the filter is in inspection-only mode (penalty=0.0) so we
+            # can post-hoc audit Red's chart-rendering health on any run.
+            red_degenerate_penalty=float(red_degenerate_penalty),
+            red_degenerate_skip_blue=bool(red_degenerate_skip_blue),
+            red_degenerate_n_no_data=int(
+                parse_stats.get("degenerate_n_no_data", 0)
+            ),
+            red_degenerate_n_sparse_data=int(
+                parse_stats.get("degenerate_n_sparse_data", 0)
+            ),
+            red_degenerate_n_normal=int(
+                parse_stats.get("degenerate_n_normal", 0)
+            ),
+            red_degenerate_n_check_failed=int(
+                parse_stats.get("degenerate_n_check_failed", 0)
+            ),
+            red_degenerate_penalty_sum=float(
+                parse_stats.get("degenerate_penalty_sum", 0.0)
+            ),
             # v18.1 NGRPO + RAE diagnostics — populated when the trainer
             # routed through NGRPOTrainer.  Vanilla GRPOTrainer leaves all
             # of these at their schema defaults (False / 0.0 / None).

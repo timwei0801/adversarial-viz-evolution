@@ -271,6 +271,7 @@ def main() -> int:
         },
         "max_samples_arg": args.max_samples,
         "vllm_url": args.vllm_url,
+        "per_sample_predictions": result.per_sample_data,
     }
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
