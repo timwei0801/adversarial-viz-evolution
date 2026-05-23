@@ -703,5 +703,118 @@
       }
     ],
     "macro_f1_over_present_types": 0.0711
+  },
+  "blue-v22d": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 57,
+        "pred_count": 32,
+        "tp": 24,
+        "precision": 0.75,
+        "recall": 0.4211,
+        "f1": 0.5393
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 194,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "binning_manipulation",
+        "gt_count": 148,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "chart_type_mismatch",
+        "gt_count": 93,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 0,
+        "pred_count": 555,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "dual_axis_manipulation",
+        "gt_count": 64,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inconsistent_intervals",
+        "gt_count": 399,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 286,
+        "pred_count": 114,
+        "tp": 16,
+        "precision": 0.1404,
+        "recall": 0.0559,
+        "f1": 0.08
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 0,
+        "pred_count": 58,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misrepresentation",
+        "gt_count": 140,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 92,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 20,
+        "pred_count": 634,
+        "tp": 16,
+        "precision": 0.0252,
+        "recall": 0.8,
+        "f1": 0.0489
+      }
+    ],
+    "macro_f1_over_present_types": 0.0668
   }
 }
