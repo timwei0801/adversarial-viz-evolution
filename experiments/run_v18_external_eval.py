@@ -45,6 +45,9 @@ from src.evaluation.benchmarks.base import BenchmarkSample  # noqa: E402
 from src.evaluation.benchmarks.misleading_chartqa import (  # noqa: E402
     MisleadingChartQADataset,
 )
+from src.evaluation.benchmarks.misviz_synth import (  # noqa: E402
+    MisvizSynthDataset,
+)
 
 
 class _HTPImageDirDataset:
@@ -135,13 +138,15 @@ def main() -> int:
     )
     parser.add_argument(
         "--dataset",
-        choices=("chartqa", "htp"),
+        choices=("chartqa", "htp", "misviz"),
         default="chartqa",
         help=(
             "chartqa = MisleadingChartQA (305 all-positive misleading) — "
             "measures recall.  htp = HTP (n=500 extracted Plotly charts, "
             "all-negative) — measures FPR.  Together give a precision/recall "
-            "picture."
+            "picture.  misviz = Misviz-synth test split (Tonglet 2025, "
+            "n=2343, balanced 850 valid + 1493 misleading, matplotlib-"
+            "rendered — same renderer as Red attacks for W1 OOD eval)."
         ),
     )
     parser.add_argument(
@@ -209,6 +214,16 @@ def main() -> int:
         dataset = _HTPImageDirDataset(
             image_dir=str(img_dir), n_samples=n_load
         )
+    elif args.dataset == "misviz":
+        ds_root = args.dataset_root or Path("data/external/Misviz")
+        if not ds_root.exists():
+            logger.error(f"Misviz dataset root not found: {ds_root}")
+            return 1
+        dataset = MisvizSynthDataset(
+            root_dir=str(ds_root),
+            split="test",
+            max_samples=args.max_samples,
+        )
     else:
         raise ValueError(f"unknown dataset {args.dataset!r}")
 
@@ -245,7 +260,11 @@ def main() -> int:
     m = result.metrics
     out = {
         "adapter": args.adapter,
-        "dataset": "MisleadingChartQA" if args.dataset == "chartqa" else "HTP",
+        "dataset": (
+            "MisleadingChartQA" if args.dataset == "chartqa"
+            else "HTP" if args.dataset == "htp"
+            else "MisvizSynth"
+        ),
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "duration_seconds": round(elapsed, 1),
         "n_samples_total": result.n_samples,
