@@ -394,6 +394,15 @@ class TrainerConfig:
     # docs/analysis/2026-05-20-v20-phase1-degeneration-scan.md.
     red_degenerate_penalty: float = 0.0
     red_degenerate_skip_blue: bool = True
+    # W2 (2026-05-23) — when True, route the degen filter through the new
+    # src.training.render_validator (adds degenerate_axis check, all Critical
+    # per D3 lenient). Decouples from penalty: combining
+    # `red_render_gate_strict=true` + `red_degenerate_penalty=0.0` +
+    # `red_degenerate_skip_blue=true` gives the W2 "skip-blue-only" mode that
+    # cleans Blue's training data without biasing Red's reward (v20's penalty
+    # path collapsed Blue to constant-negative — see docs/analysis/
+    # 2026-05-20-v20-degenfilter-final-result.md).
+    red_render_gate_strict: bool = False
 
     # ---- v17 DIVER diversity-incentivized exploration (master spec v17) ----
     # Group-level Jaccard-based diversity bonus with Blue-conditional gating.
@@ -3625,6 +3634,13 @@ class AdversarialTrainer:
             ),
             "red_degenerate_skip_blue": bool(
                 self.config.red_degenerate_skip_blue
+            ),
+            # W2 (2026-05-23) — strict render gate using render_validator.py
+            # (no_data + sparse_data + degenerate_axis, all Critical per D3).
+            # Off by default → v17-v22c yamls keep v20's looser
+            # _check_image_degeneration filter.
+            "red_render_gate_strict": bool(
+                getattr(self.config, "red_render_gate_strict", False)
             ),
             # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
             # vanilla GRPO).  rae_baseline_path may be empty here; the worker

@@ -482,6 +482,12 @@ def create_trainer_config(
         red_degenerate_skip_blue=bool(
             reward.get("red_degenerate_skip_blue", True)
         ),
+        # W2 (2026-05-23) — strict render gate using new render_validator.py
+        # (no_data + sparse_data; degenerate_axis disabled due to choropleth FP).
+        # Default False keeps v17-v22c yamls bit-exact on v20's looser filter.
+        red_render_gate_strict=bool(
+            reward.get("red_render_gate_strict", False)
+        ),
         # ---- v18.1 NGRPO + SPIRAL RAE flags ----
         # Defaults DISABLED so v17/v16/v15 yamls preserve their vanilla
         # GRPO behaviour bit-exactly.  The v18 pilot yaml sets both True.

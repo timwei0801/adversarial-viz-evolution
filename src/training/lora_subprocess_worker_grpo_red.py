@@ -1179,6 +1179,7 @@ def _make_reward_fn(
     gapo_threshold: float = 0.4,
     degenerate_penalty: float = 0.0,
     degenerate_skip_blue: bool = True,
+    render_gate_strict: bool = False,
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -1378,22 +1379,47 @@ def _make_reward_fn(
             # (counts + categorisation surfaced via diagnostics, no behaviour
             # change). v17/v18/v19d compatible.
             if rendered_image_path is not None:
-                is_degen, degen_reason, _colored_count = (
-                    _check_image_degeneration(rendered_image_path)
-                )
+                # W2 (2026-05-23): when render_gate_strict, route through the
+                # new src.training.render_validator (Critical-only per D3 lenient).
+                # Falls back to v20's _check_image_degeneration when off, so
+                # v17/v18/v19d/v20 yamls keep bit-exact behaviour.
+                if render_gate_strict:
+                    try:
+                        from src.training.render_validator import (
+                            is_critical_failure,
+                        )
+                        is_degen, degen_reason, _colored_count = (
+                            is_critical_failure(rendered_image_path)
+                        )
+                    except Exception:
+                        is_degen, degen_reason, _colored_count = (
+                            _check_image_degeneration(rendered_image_path)
+                        )
+                else:
+                    is_degen, degen_reason, _colored_count = (
+                        _check_image_degeneration(rendered_image_path)
+                    )
                 if degen_reason == "no_data":
                     parse_stats["degenerate_n_no_data"] += 1
                 elif degen_reason == "sparse_data":
                     parse_stats["degenerate_n_sparse_data"] += 1
-                elif degen_reason == "check_failed":
+                elif degen_reason == "degenerate_axis":
+                    parse_stats["degenerate_n_axis"] = (
+                        parse_stats.get("degenerate_n_axis", 0) + 1
+                    )
+                elif degen_reason == "check_failed" or degen_reason == "decode_failed":
                     parse_stats["degenerate_n_check_failed"] += 1
                 else:
                     parse_stats["degenerate_n_normal"] += 1
-                if is_degen and degenerate_penalty > 0.0:
-                    rewards[i] = rewards[i] - degenerate_penalty
-                    parse_stats["degenerate_penalty_sum"] += float(
-                        degenerate_penalty
-                    )
+                # W2 decision D4: degenerate_skip_blue is decoupled from
+                # degenerate_penalty. Penalty=0 + skip_blue=True is now valid
+                # ("clean Blue training data without biasing Red's reward").
+                if is_degen:
+                    if degenerate_penalty > 0.0:
+                        rewards[i] = rewards[i] - degenerate_penalty
+                        parse_stats["degenerate_penalty_sum"] += float(
+                            degenerate_penalty
+                        )
                     if degenerate_skip_blue:
                         rendered_image_path = None
             attack_severity = _extract_completion_severity(obj, text)
@@ -1758,6 +1784,7 @@ def main() -> None:
             gapo_threshold=gapo_frequency_threshold,
             degenerate_penalty=red_degenerate_penalty,
             degenerate_skip_blue=red_degenerate_skip_blue,
+            render_gate_strict=bool(params.get("red_render_gate_strict", False)),
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
