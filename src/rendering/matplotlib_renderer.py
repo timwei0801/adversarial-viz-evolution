@@ -28,6 +28,86 @@ from .base import (
 matplotlib.use("Agg")
 
 
+# Q4 (2026-05-24) — Misviz parity helpers.
+def _apply_scale_warp(ax, *, axis: str, threshold: float, multiplier: float) -> None:
+    """Inject Misviz-style piecewise-multiplier scale warp on a matplotlib axis.
+
+    Mirrors the matplotlib call pattern found across MISREPRESENTATION_*.py
+    in the Misviz-synth code snippets (line 90-122 of canonical template).
+    Values >= threshold are visually multiplied by `multiplier`; values <
+    threshold are shown unchanged. The data itself is unchanged — this is
+    purely a visual distortion.
+    """
+    import numpy as np
+
+    def forward(values):
+        v = np.asarray(values, dtype=float)
+        return np.where(v < threshold, v, threshold + (v - threshold) * multiplier)
+
+    def backward(values):
+        v = np.asarray(values, dtype=float)
+        return np.where(v < threshold, v, threshold + (v - threshold) / multiplier)
+
+    try:
+        if axis == "y":
+            ax.set_yscale("function", functions=(forward, backward))
+        else:
+            ax.set_xscale("function", functions=(forward, backward))
+    except Exception:
+        # Older matplotlib without FuncScale — silently skip the warp.
+        pass
+
+
+def _apply_color_discretize(cmap, n_bins: int):
+    """Build a BoundaryNorm + discrete cmap for color-discretization attacks.
+
+    Mirrors Misviz DISCRETIZE_CONTINUOUS_VAR_*.py line 88
+    (BoundaryNorm with np.linspace(...n_bins+1)).
+    """
+    import numpy as np
+    import matplotlib as mpl
+
+    if hasattr(cmap, "resampled"):
+        new_cmap = cmap.resampled(max(2, n_bins))
+    else:
+        new_cmap = cmap
+    boundaries = np.linspace(0.0, 1.0, max(2, n_bins) + 1)
+    norm = mpl.colors.BoundaryNorm(boundaries=boundaries, ncolors=max(2, n_bins))
+    return new_cmap, norm
+
+
+def _apply_data_sort_order(df, sort_field: str | None, order: str | None):
+    """Reorder dataframe rows for `inappropriate_item_order` attacks.
+
+    Mirrors Misviz INAPPROPRIATE_ITEM_ORDER_*.py line 56 (df.sort_values).
+    """
+    if df is None or order is None or sort_field is None:
+        return df
+    if sort_field not in df.columns:
+        return df
+    try:
+        if order == "asc":
+            return df.sort_values(by=sort_field, ascending=True).reset_index(drop=True)
+        if order == "desc":
+            return df.sort_values(by=sort_field, ascending=False).reset_index(drop=True)
+        if order == "value_max_first":
+            srt = df.sort_values(by=sort_field, ascending=True).reset_index(drop=True)
+            if len(srt) <= 1:
+                return srt
+            return (
+                srt.iloc[[-1]]
+                .append(srt.iloc[:-1])
+                .reset_index(drop=True)
+                if hasattr(srt.iloc[:-1], "append")
+                else __import__("pandas").concat(
+                    [srt.iloc[[-1]], srt.iloc[:-1]], ignore_index=True
+                )
+            )
+    except Exception:
+        pass
+    return df
+
+
 class MatplotlibRenderer(BaseRenderer):
     """Matplotlib 渲染器
 
@@ -94,6 +174,17 @@ class MatplotlibRenderer(BaseRenderer):
 
             # 套用主題
             self._apply_theme(fig, ax, options.theme)
+
+            # Q4 (2026-05-24) — Misviz `inappropriate_item_order` template.
+            # Applied here so it affects EVERY chart-type renderer that
+            # follows. The sort field defaults to y_field (numeric) so
+            # the visual order changes; None values pass through unchanged.
+            sort_order = getattr(config, "data_sort_order", None)
+            if sort_order:
+                sort_field = config.y_field or (
+                    data.columns[1] if len(data.columns) > 1 else None
+                )
+                data = _apply_data_sort_order(data, sort_field, sort_order)
 
             # 根據圖表類型渲染
             chart_type = ChartType(config.chart_type)
@@ -614,6 +705,35 @@ class MatplotlibRenderer(BaseRenderer):
             # 對數刻度
             if config.y_axis.scale_type == ScaleType.LOG:
                 ax.set_yscale("log", base=config.y_axis.log_base)
+
+            # Q4 (2026-05-24) — Misviz `misrepresentation` template:
+            # piecewise scale warp via ax.set_yscale('function', (fwd, bwd)).
+            # When threshold is set, all values above it are visually
+            # multiplied by `multiplier` while the data itself is unchanged.
+            if (
+                getattr(config.y_axis, "scale_warp_threshold", None) is not None
+                and float(config.y_axis.scale_warp_multiplier) != 1.0
+                and config.y_axis.scale_type != ScaleType.LOG  # log + warp would compound
+            ):
+                _apply_scale_warp(
+                    ax,
+                    axis="y",
+                    threshold=float(config.y_axis.scale_warp_threshold),
+                    multiplier=float(config.y_axis.scale_warp_multiplier),
+                )
+
+        if config.x_axis:
+            if (
+                getattr(config.x_axis, "scale_warp_threshold", None) is not None
+                and float(config.x_axis.scale_warp_multiplier) != 1.0
+                and config.x_axis.scale_type != ScaleType.LOG
+            ):
+                _apply_scale_warp(
+                    ax,
+                    axis="x",
+                    threshold=float(config.x_axis.scale_warp_threshold),
+                    multiplier=float(config.x_axis.scale_warp_multiplier),
+                )
 
     def _configure_legend(self, ax: Any, config: ChartConfig) -> None:
         """設定圖例"""

@@ -343,6 +343,43 @@ class LLMVisionAnalyzer:
             logger.warning(f"Visual analysis failed: {e}")
             return VisualAnalysisResult(overall_assessment=f"Analysis failed: {str(e)}")
 
+    async def extract_yes_no_prob(
+        self,
+        image: Union[str, Path, Image.Image, bytes],
+    ) -> Optional[float]:
+        """Q3 (2026-05-24) — short two-pass vision call for calibrated P(misleading).
+
+        Runs an independent 1-token Yes/No vision query (CALIBRATION_PROMPT)
+        with logprobs enabled. Marginalises Yes/No synonyms over the top-K
+        logprobs and returns softmax P(misleading). Returns None if the
+        backend does not return logprobs or neither Yes/No synonym appears.
+
+        Cost: ~1 s per call (single token generation). Adds ~25% overhead
+        on top of the existing 4-s-per-sample analyze pipeline.
+        """
+        # Lazy import to avoid circular ref + keep module standalone
+        from .reasoner import CALIBRATION_PROMPT
+        from .calibration import extract_calibrated_prob
+
+        try:
+            response = await self.llm.generate_with_vision(
+                prompt=CALIBRATION_PROMPT,
+                images=[image],
+                temperature=0.0,
+                max_tokens=1,
+                logprobs=True,
+                top_logprobs=20,
+            )
+        except Exception as e:
+            logger.debug(f"calibration vision call failed: {e}")
+            return None
+
+        prob = extract_calibrated_prob(
+            response.first_token_logprobs,
+            temperature=getattr(self, "calibration_temperature", 1.0),
+        )
+        return prob
+
     async def analyze_axis(
         self,
         image: Union[str, Path, Image.Image, bytes],

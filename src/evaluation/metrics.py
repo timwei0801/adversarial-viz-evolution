@@ -167,6 +167,7 @@ class MetricsCalculator:
         gt_misleader_types: Optional[List[MisleaderType]] = None,
         per_issue_confidence: Optional[Dict[str, float]] = None,
         explanation: Optional[str] = None,
+        calibrated_confidence: Optional[float] = None,
     ) -> None:
         """
         Record a detection result.
@@ -205,6 +206,10 @@ class MetricsCalculator:
                 ),
                 "per_issue_confidence": per_issue_confidence or {},
                 "explanation": explanation,
+                # Q3 (2026-05-24): real Yes/No softmax probability for
+                # ROC / Brier / ECE analysis. None when reasoner did not
+                # return logprobs (fallback path, non-vLLM backend).
+                "calibrated_confidence": calibrated_confidence,
             }
         )
 

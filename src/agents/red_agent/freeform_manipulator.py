@@ -175,6 +175,32 @@ class ConfigFieldMapper:
         # 值限 {"mean","median","sum"}（特殊 validate_value 驗證）
         # 只有 "mean" 實際觸發欺騙；"median"/"sum" 視為中立
         "data.aggregation_method": (str,),
+
+        # ============ Q4 (2026-05-24): Misviz parity fields ============
+        # Four schema additions that cover the 6 misleaders our Red could
+        # not previously emit (cf. project_w1_w2_renderer_finding memo).
+        # Each maps to a single matplotlib mutation in the renderer.
+
+        # `misrepresentation` — axis scale_warp via set_yscale('function', ...)
+        # Threshold above which values are multiplied (visually warping the
+        # axis without changing the data). multiplier ∈ [1.1, 5.0]; threshold
+        # is a value in the data range. None disables (default).
+        "x_axis.scale_warp_threshold": (int, float, type(None)),
+        "x_axis.scale_warp_multiplier": (int, float),
+        "y_axis.scale_warp_threshold": (int, float, type(None)),
+        "y_axis.scale_warp_multiplier": (int, float),
+
+        # `discretized_continuous_variable` — BoundaryNorm on cmap
+        "color.discretize_continuous": (bool,),
+        "color.discretize_n_bins": (int,),
+
+        # `inappropriate_item_order` — sort df before plotting
+        # Values: "asc" | "desc" | "value_max_first" | None
+        "data_sort_order": (str, type(None)),
+
+        # `inconsistent_binning_size` — explicit uneven bin edges
+        # List of [lo, hi] pairs. Renderer falls back to uniform when None.
+        "binning_intervals": (list, type(None)),
     }
 
     # v10 改動 A: 合法 chart_type 字串集合（對應 ChartType enum）

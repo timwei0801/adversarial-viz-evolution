@@ -186,6 +186,10 @@ def evaluate_on_benchmark(
                 gt_misleader_types=sample.misleader_types,
                 per_issue_confidence=per_issue_conf,
                 explanation=explanation_capped,
+                # Q3 (2026-05-24) — pass through calibrated probability if present
+                calibrated_confidence=getattr(
+                    detection, "calibrated_confidence", None
+                ),
             )
         except _SampleTimeout:
             signal.alarm(0)

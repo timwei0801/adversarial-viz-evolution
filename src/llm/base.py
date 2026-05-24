@@ -53,6 +53,12 @@ class LLMResponse:
     output_tokens: int = 0
     finish_reason: Optional[str] = None
     raw_response: Optional[Any] = None
+    # Q3 (2026-05-24) calibrated-probability extension.
+    # `first_token_logprobs` is the top-K {token_str: logprob} dict at
+    # completion position 0, when the caller passed `logprobs=True` +
+    # `top_logprobs=K`. Populated by vllm_client.generate*; other backends
+    # leave it None.
+    first_token_logprobs: Optional[Any] = None
 
     @property
     def total_tokens(self) -> int:

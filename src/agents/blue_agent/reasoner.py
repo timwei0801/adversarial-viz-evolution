@@ -41,6 +41,11 @@ class ReasoningResult:
     recommended_action: str = ""  # 建議的行動
     reasoning_trace: str = ""  # 推理過程追蹤
     raw_response: Optional[Dict[str, Any]] = None
+    # Q3 (2026-05-24) — calibrated probability from first-token yes/no
+    # logit marginalisation. None when the reasoner did not request
+    # logprobs OR when neither yes/no synonym appeared in the top-K.
+    calibrated_confidence: Optional[float] = None
+    first_token_logprobs: Optional[Dict[str, float]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """轉換為字典"""
@@ -51,6 +56,7 @@ class ReasoningResult:
             "detected_issues": self.detected_issues,
             "recommended_action": self.recommended_action,
             "reasoning_trace": self.reasoning_trace,
+            "calibrated_confidence": self.calibrated_confidence,
         }
 
 
@@ -108,6 +114,34 @@ Respond with a JSON object:
 
 Be conservative - only flag as misleading if there is clear evidence.
 If no significant issues are found, set is_misleading to false.
+"""
+
+
+# Q3 (2026-05-24): standalone prompt for calibrated yes/no probability
+# extraction. Two-pass design — this is pass 1 (tiny, 1 token, vision),
+# the existing REASONING_PROMPT is pass 2 (unchanged). Prompt is detailed
+# enough that the v17-v22d LoRA adapters remain in-distribution; without
+# detail they default to "No" because the LoRAs were trained for JSON
+# output. Keeps trained behaviour intact while giving us real probabilities
+# for ROC/Brier/ECE.
+CALIBRATION_PROMPT = """You are an expert in data visualization analysis. Examine this chart image carefully and judge whether it is misleading.
+
+A chart is misleading if it has any of these issues:
+- Truncated axis (e.g. Y-axis not starting from zero on a bar chart)
+- Inverted axis (e.g. Y-axis goes from large to small)
+- Inappropriate axis range (axis range disconnects from actual data)
+- Inconsistent tick intervals (irregular spacing distorts perception)
+- Dual axis where two scales are visually compared
+- 3D effects that distort comparison
+- Misrepresentation (axis scale warping, non-linear without indication)
+- Inappropriate use of pie chart, line chart for non-time-series data, etc.
+- Discretization of continuous variables (binning continuous data badly)
+- Inappropriate item order (sorting that hides patterns)
+- Inconsistent binning size (uneven histogram bins)
+
+After your full analysis, answer the final question with exactly ONE word: Yes (if misleading) or No (if not misleading). Output nothing else — no JSON, no explanation, no preamble — just the single word.
+
+Is this chart misleading?
 """
 
 
@@ -174,6 +208,10 @@ class LLMReasoner:
         )
 
         try:
+            # Q3 (2026-05-24): the reasoning prompt is UNCHANGED (preserving
+            # v17-v22d trained behaviour). Calibrated probability is now
+            # extracted via a separate short vision call in BlueAgent.detect()
+            # using CALIBRATION_PROMPT — see vision_analyzer.extract_yes_no_prob().
             response = await self.llm.generate(
                 prompt=prompt,
                 system_prompt=REASONING_SYSTEM_PROMPT,
@@ -327,7 +365,12 @@ class LLMReasoner:
         )
 
     def _extract_json(self, content: str) -> Dict[str, Any]:
-        """從回應中提取 JSON"""
+        """從回應中提取 JSON
+
+        Q3 (2026-05-24): response now starts with "Yes" or "No" followed
+        by a newline and the JSON object. Strip the prefix before parsing.
+        Falls back to scanning for the first '{' if any other text leads.
+        """
         content = content.strip()
 
         # 移除 markdown code block
@@ -337,7 +380,13 @@ class LLMReasoner:
                 lines = lines[1:]
             if lines and lines[-1].strip() == "```":
                 lines = lines[:-1]
-            content = "\n".join(lines)
+            content = "\n".join(lines).strip()
+
+        # Q3: handle Yes/No prefix line(s) before the JSON
+        if content and not content.startswith("{"):
+            brace_idx = content.find("{")
+            if brace_idx > 0:
+                content = content[brace_idx:]
 
         return json.loads(content)
 

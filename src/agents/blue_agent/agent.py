@@ -69,6 +69,10 @@ class DetectionResult:
     issues: List[DetectionIssue] = field(default_factory=list)
     explanation: str = ""
     detection_mode: DetectionMode = DetectionMode.VISUAL_ONLY
+    # Q3 (2026-05-24) — calibrated P(misleading) from first-token yes/no
+    # softmax in the reasoner. None when reasoner did not provide it
+    # (e.g. fallback path, parse failure, non-vLLM backend).
+    calibrated_confidence: Optional[float] = None
 
     @property
     def num_issues(self) -> int:
@@ -359,6 +363,16 @@ class BlueAgent(BaseAgent):
             data_issues=data_issues,
         )
 
+        # Q3 (2026-05-24): second-pass calibrated probability extraction.
+        # Adds a short 1-token vision Yes/No call → softmax over logprobs.
+        # Result goes into DetectionResult.calibrated_confidence for
+        # downstream ROC/Brier/ECE analysis. The main pipeline behaviour
+        # (is_misleading, confidence, issues) is unchanged.
+        if final_result.calibrated_confidence is None:
+            cal = self._run_calibration_pass_sync(chart_image)
+            if cal is not None:
+                final_result.calibrated_confidence = float(cal)
+
         return final_result
 
     def detect_with_fusion(
@@ -531,6 +545,28 @@ class BlueAgent(BaseAgent):
             VisualAnalysisResult from LLM
         """
         return await self.vision_analyzer.analyze(image)
+
+    def _run_calibration_pass_sync(
+        self,
+        image: Union[Image.Image, str, Path],
+    ) -> Optional[float]:
+        """Q3 (2026-05-24) — sync wrapper for the short Yes/No vision call.
+
+        Returns P(misleading) in [0,1] from a 1-token vision query, or
+        None if the backend doesn't return logprobs or fails.
+        """
+        if self.vision_analyzer is None:
+            return None
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(
+                self.vision_analyzer.extract_yes_no_prob(image)
+            )
+        except Exception as e:
+            logger.debug(f"calibration pass skipped: {e}")
+            return None
+        finally:
+            loop.close()
 
     def _convert_visual_issues(
         self,
@@ -1520,6 +1556,9 @@ class BlueAgent(BaseAgent):
                     issues=unique_issues,
                     explanation=reasoning_result.explanation,
                     detection_mode=mode,
+                    calibrated_confidence=getattr(
+                        reasoning_result, "calibrated_confidence", None
+                    ),
                 )
             except Exception as e:
                 logger.warning(
