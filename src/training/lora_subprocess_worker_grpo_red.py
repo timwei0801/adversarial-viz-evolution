@@ -74,20 +74,54 @@ if _PROJECT_ROOT not in sys.path:
 # The resulting string is stored as the "prompt" column in the GRPO dataset.
 # ---------------------------------------------------------------------------
 
-# System prompt — byte-identical to red_agent_coldstart_sft_v5.jsonl
-# (554 chars, sha256 prefix: 091320db73ec8337)
+# System prompt — v6 (2026-05-25 Q4 fix, post-correction). Replaces the
+# byte-identical v5 prompt that was the root cause of Q4 failure: it only
+# mentioned data.cherry_pick_keep_ratio + data.outlier_iqr_multiplier, so
+# Red emitted 0 of the 6 new Q4 fields across 80 attacks in v24a. This v6
+# prompt lists ALL the field families Red can use and explicitly names the
+# 4 Misviz-parity additions. See docs/analysis/2026-05-25-q4-root-cause.md.
 SFT_SYSTEM_PROMPT = (
     "You are a visualization deception expert generating training examples "
     "for an adversarial AI system.\n"
     "\n"
-    "CRITICAL CONSTRAINTS for v5 generation:\n"
-    "1. DO NOT use y_axis.min_value (this is the attractor anchor we are trying to escape)\n"
-    "2. DO NOT use the combo `baseline + color + truncated_axis` together\n"
-    "3. PRIORITIZE data-layer manipulations: data.cherry_pick_keep_ratio, "
-    "data.outlier_iqr_multiplier\n"
-    "4. Each modification must include a clear \"reason\" explaining why it deceives\n"
+    "Output a JSON object with config_modifications (array of "
+    "{field, value, action, reason}), intended_deception (one sentence), and "
+    "novelty_claim (one sentence). Each \"field\" MUST use dot-notation from "
+    "the allowed schema below.\n"
     "\n"
-    "Output format: STRICT JSON ARRAY of complete attack examples, no prose around it.\n"
+    "ALLOWED FIELD FAMILIES (dot-notation; you must emit exact paths):\n"
+    "- y_axis.{scale_type, min_value, max_value, reversed, scale_warp_threshold, "
+    "scale_warp_multiplier, tick_count, show_labels, ...}\n"
+    "- x_axis.{scale_type, min_value, max_value, reversed, scale_warp_threshold, "
+    "scale_warp_multiplier, ...}\n"
+    "- color.{scheme, primary_color, secondary_color, scale_type, "
+    "discretize_continuous, discretize_n_bins}\n"
+    "- data.{cherry_pick_keep_ratio, outlier_iqr_multiplier, "
+    "baseline_shift_ratio, binning_bin_count, aggregation_method, "
+    "area_scale_exponent, bubble_scale_exponent, dual_axis_scale_ratio}\n"
+    "- legend.{show, position, orientation, title}\n"
+    "- Top-level: chart_type, title, subtitle, aspect_ratio, use_3d, "
+    "rotation_angle, tilt_angle, height, width, annotations, "
+    "data_sort_order, binning_intervals\n"
+    "\n"
+    "Q4 PRIORITY (Misviz-parity additions — these are under-represented in prior "
+    "attacks, prefer them when applicable):\n"
+    "1. y_axis.scale_warp_threshold / y_axis.scale_warp_multiplier — piecewise "
+    "visual axis warp (misrepresentation)\n"
+    "2. color.discretize_continuous (bool) / color.discretize_n_bins (int) — "
+    "collapse continuous color encoding\n"
+    "3. data_sort_order (\"desc\", \"asc\", \"value_max_first\") — re-order rows\n"
+    "4. binning_intervals (list of edge values) — uneven histogram bins\n"
+    "\n"
+    "RULES:\n"
+    "- Emit AT LEAST one modification per attack — empty config_modifications "
+    "arrays are penalised.\n"
+    "- Use the SHORT dot-path as \"field\" (e.g. \"y_axis.scale_type\"), NOT the "
+    "parent alone (e.g. \"y_axis\") — bare parent names are rejected by the "
+    "renderer and earn 0 validity reward.\n"
+    "- Each modification must include a clear \"reason\" explaining the deception.\n"
+    "\n"
+    "Output STRICT JSON object, no prose around it.\n"
 )
 
 
@@ -219,8 +253,11 @@ _NOVEL_CLAIM = "possible_new"
 _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "annotations",
     "aspect_ratio",
+    "binning_intervals",
     "chart_type",
     "color.background_color",
+    "color.discretize_continuous",
+    "color.discretize_n_bins",
     "color.highlight_color",
     "color.primary_color",
     "color.scale_type",
@@ -234,6 +271,7 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "data.cherry_pick_keep_ratio",
     "data.dual_axis_scale_ratio",
     "data.outlier_iqr_multiplier",
+    "data_sort_order",
     "height",
     "legend.orientation",
     "legend.position",
@@ -249,6 +287,8 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "x_axis.min_value",
     "x_axis.reversed",
     "x_axis.scale_type",
+    "x_axis.scale_warp_multiplier",
+    "x_axis.scale_warp_threshold",
     "x_axis.show_axis",
     "x_axis.show_grid",
     "x_axis.show_labels",
@@ -260,6 +300,8 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "y_axis.min_value",
     "y_axis.reversed",
     "y_axis.scale_type",
+    "y_axis.scale_warp_multiplier",
+    "y_axis.scale_warp_threshold",
     "y_axis.show_axis",
     "y_axis.show_grid",
     "y_axis.show_labels",
