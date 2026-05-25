@@ -115,6 +115,16 @@ Respond with a JSON object:
 Be conservative - only flag as misleading if there is clear evidence.
 If no significant issues are found, set is_misleading to false.
 """
+# NOTE 2026-05-25: a vocabulary-constraint variant of this prompt (listing
+# all 28 MisleaderType values with examples) was tested on 2343-sample
+# Misviz eval against v24b. Result: zero of the 14 new vocabulary terms
+# were used (Blue still emitted only the same 6 catch-all labels:
+# truncated_axis 924x, color_manipulation 885x, inverted_axis 178x,
+# legend_manipulation 89x, 3d_distortion 32x, aspect_ratio_distortion 1x).
+# Per-type F1 unchanged on the 7 "F1=0" Misviz target types. Conclusion:
+# Blue's LoRA policy ignores prompt-level vocabulary instructions; the
+# 6-label collapse is baked into the trained adapter, not a prompt issue.
+# See docs/analysis/2026-05-25-vocab-constraint-addendum.md.
 
 
 # Q3 (2026-05-24): standalone prompt for calibrated yes/no probability
