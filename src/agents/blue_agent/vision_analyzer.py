@@ -152,7 +152,7 @@ Respond with a JSON object containing your analysis:
     }},
     "issues_found": [
         {{
-            "type": "TRUNCATED_AXIS|INVERTED_AXIS|THREE_D_DISTORTION|ASPECT_RATIO_DISTORTION|INAPPROPRIATE_COLOR|MISSING_LEGEND|MISLEADING_ANNOTATION|OTHER",
+            "type": "<one of: TRUNCATED_AXIS, INVERTED_AXIS, DUAL_AXIS_MANIPULATION, NON_LINEAR_SCALE, INCONSISTENT_INTERVALS, MISSING_AXIS_LABELS, ASPECT_RATIO_DISTORTION, THREE_D_DISTORTION, AREA_SIZE_MANIPULATION, PERSPECTIVE_DISTORTION, BUBBLE_SIZE_SCALING, CHERRY_PICKING, BINNING_MANIPULATION, AGGREGATION_DECEPTION, OUTLIER_HIDING, BASELINE_MANIPULATION, COLOR_MANIPULATION, MISLEADING_ANNOTATION, CHART_TYPE_MISMATCH, LEGEND_MANIPULATION, CORRELATION_CAUSATION, CONTEXT_OMISSION, FRAMING_BIAS, COMPARISON_DISTORTION, MISREPRESENTATION, CONCEALED_UNCERTAINTY, MISSING_NORMALIZATION, CUMULATIVE_MISUSE>",
             "severity": 0.0-1.0,
             "confidence": 0.0-1.0,
             "location": "y-axis|x-axis|chart-area|legend|title|annotation",
@@ -160,6 +160,24 @@ Respond with a JSON object containing your analysis:
             "visual_evidence": "what visual elements indicate this issue"
         }}
     ],
+
+Pick the MOST SPECIFIC type label that matches the issue:
+- Y-axis not starting at zero -> TRUNCATED_AXIS
+- Y-axis goes large-to-small -> INVERTED_AXIS
+- Two y-axes compared visually -> DUAL_AXIS_MANIPULATION
+- Log/power scale without indication -> NON_LINEAR_SCALE
+- Tick spacing irregular / order broken -> INCONSISTENT_INTERVALS
+- Uneven histogram bin edges -> BINNING_MANIPULATION
+- Visual axis warped piecewise -> MISREPRESENTATION
+- Aggregation hides underlying detail -> AGGREGATION_DECEPTION
+- Inappropriate chart shape -> CHART_TYPE_MISMATCH
+- 3D effects distort comparison -> THREE_D_DISTORTION
+- Selective data filtering -> CHERRY_PICKING
+- Misleading color palette/gradient -> COLOR_MANIPULATION
+- Distorted aspect ratio -> ASPECT_RATIO_DISTORTION
+- Baseline shifted up to exaggerate differences -> BASELINE_MANIPULATION
+- Outliers removed to hide variation -> OUTLIER_HIDING
+
     "color_scheme": "sequential|diverging|categorical|unknown",
     "overall_assessment": "summary of findings"
 }}

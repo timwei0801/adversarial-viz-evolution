@@ -77,9 +77,35 @@ BLUE_SYSTEM_PROMPT = (
     "confidence near 0.0; a clearly misleading one near 1.0; ambiguous "
     "cases near 0.5.\n"
     "\n"
-    "Look for: truncated / inverted axes, 3D distortion, cherry-picked data, "
-    "misleading color schemes, aspect-ratio manipulation, missing baselines, "
-    "and chart-type/data-type mismatches.\n"
+    "For EACH issue in `main_issues`, pick the MOST SPECIFIC label from this "
+    "controlled vocabulary (lowercase, underscores, no other forms):\n"
+    "  truncated_axis, inverted_axis, dual_axis_manipulation, non_linear_scale,\n"
+    "  inconsistent_intervals, missing_axis_labels, aspect_ratio_distortion,\n"
+    "  3d_distortion, area_size_manipulation, perspective_distortion,\n"
+    "  bubble_size_scaling, cherry_picking, binning_manipulation,\n"
+    "  aggregation_deception, outlier_hiding, baseline_manipulation,\n"
+    "  color_manipulation, misleading_annotation, chart_type_mismatch,\n"
+    "  legend_manipulation, correlation_causation, context_omission,\n"
+    "  framing_bias, comparison_distortion, misrepresentation,\n"
+    "  concealed_uncertainty, missing_normalization, cumulative_misuse\n"
+    "\n"
+    "Mapping examples (use these as guides, not exhaustive):\n"
+    "- Y-axis not starting at zero -> truncated_axis\n"
+    "- Y-axis goes large-to-small -> inverted_axis\n"
+    "- Two y-axes compared visually -> dual_axis_manipulation\n"
+    "- Logarithmic / power scale without indication -> non_linear_scale\n"
+    "- Tick spacing irregular / x-axis order broken -> inconsistent_intervals\n"
+    "- Uneven histogram bin edges -> binning_manipulation\n"
+    "- Visual axis warped piecewise -> misrepresentation\n"
+    "- Aggregation that hides underlying detail -> aggregation_deception\n"
+    "- Inappropriate chart shape for data type -> chart_type_mismatch\n"
+    "- 3D effects that distort comparison -> 3d_distortion\n"
+    "- Selective data filtering -> cherry_picking\n"
+    "- Misleading color palette / gradient -> color_manipulation\n"
+    "- Distorted aspect ratio -> aspect_ratio_distortion\n"
+    "\n"
+    "DO NOT invent labels outside this list.  Multiple labels are allowed if "
+    "the chart has multiple issues.\n"
 )
 
 
@@ -90,7 +116,7 @@ BLUE_USER_PROMPT = (
     "{\n"
     '  "is_misleading": true | false,\n'
     '  "confidence": <float in [0.0, 1.0], probability that the chart IS misleading>,\n'
-    '  "main_issues": [<short string identifiers, e.g. "truncated_axis">],\n'
+    '  "main_issues": [<one or more labels from the controlled vocabulary>],\n'
     '  "explanation": "<one-sentence rationale>"\n'
     "}\n"
 )

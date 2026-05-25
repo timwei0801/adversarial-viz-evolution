@@ -101,6 +101,37 @@ Based on all findings above, determine:
 4. Provide a clear explanation for non-experts
 5. What action do you recommend?
 
+## Vocabulary constraint for "main_issues"
+For EACH issue in `main_issues`, pick the MOST SPECIFIC label from this
+controlled vocabulary (lowercase, underscores, no other forms):
+
+  truncated_axis, inverted_axis, dual_axis_manipulation, non_linear_scale,
+  inconsistent_intervals, missing_axis_labels, aspect_ratio_distortion,
+  3d_distortion, area_size_manipulation, perspective_distortion,
+  bubble_size_scaling, cherry_picking, binning_manipulation,
+  aggregation_deception, outlier_hiding, baseline_manipulation,
+  color_manipulation, misleading_annotation, chart_type_mismatch,
+  legend_manipulation, correlation_causation, context_omission,
+  framing_bias, comparison_distortion, misrepresentation,
+  concealed_uncertainty, missing_normalization, cumulative_misuse
+
+Mapping examples (use as guides, not exhaustive):
+- Y-axis not starting at zero -> truncated_axis
+- Y-axis goes large-to-small -> inverted_axis
+- Two y-axes compared visually -> dual_axis_manipulation
+- Logarithmic/power scale without indication -> non_linear_scale
+- Tick spacing irregular / x-axis order broken -> inconsistent_intervals
+- Uneven histogram bin edges -> binning_manipulation
+- Visual axis warped piecewise -> misrepresentation
+- Aggregation that hides underlying detail -> aggregation_deception
+- Inappropriate chart shape for data type -> chart_type_mismatch
+- 3D effects that distort comparison -> 3d_distortion
+- Selective data filtering -> cherry_picking
+- Misleading color palette/gradient -> color_manipulation
+- Distorted aspect ratio -> aspect_ratio_distortion
+
+DO NOT invent labels outside this list. Multiple labels allowed.
+
 ## Response Format
 Respond with a JSON object:
 {{
@@ -115,16 +146,19 @@ Respond with a JSON object:
 Be conservative - only flag as misleading if there is clear evidence.
 If no significant issues are found, set is_misleading to false.
 """
-# NOTE 2026-05-25: a vocabulary-constraint variant of this prompt (listing
-# all 28 MisleaderType values with examples) was tested on 2343-sample
-# Misviz eval against v24b. Result: zero of the 14 new vocabulary terms
-# were used (Blue still emitted only the same 6 catch-all labels:
-# truncated_axis 924x, color_manipulation 885x, inverted_axis 178x,
-# legend_manipulation 89x, 3d_distortion 32x, aspect_ratio_distortion 1x).
-# Per-type F1 unchanged on the 7 "F1=0" Misviz target types. Conclusion:
-# Blue's LoRA policy ignores prompt-level vocabulary instructions; the
-# 6-label collapse is baked into the trained adapter, not a prompt issue.
-# See docs/analysis/2026-05-25-vocab-constraint-addendum.md.
+# NOTE 2026-05-25: a prior vocabulary-constraint variant of this prompt was
+# tested at INFERENCE-only time (no Blue retraining) on 2343 Misviz samples
+# against the v24b adapter. Result: zero of the 14 new vocabulary terms
+# were used — Blue's LoRA had already been trained without vocab exposure
+# (Bug G: BLUE_SYSTEM_PROMPT in lora_subprocess_worker_grpo_blue.py only
+# named 7 issue categories + 1 example label "truncated_axis"). Per-type
+# F1 unchanged. The vocab constraint is now wired in BOTH the worker
+# (training-time, exp24c forward) and this prompt (inference-time); the
+# v24c+ adapters re-trained with the worker fix should produce the
+# diverse-label behaviour the reward function (main_issues_hit_rate)
+# always nominally rewarded but never actually got. See
+# docs/analysis/2026-05-25-vocab-constraint-addendum.md and
+# docs/analysis/2026-05-25-bug-g-blue-vocab.md.
 
 
 # Q3 (2026-05-24): standalone prompt for calibrated yes/no probability
