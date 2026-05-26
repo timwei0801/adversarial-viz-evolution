@@ -1295,5 +1295,145 @@
       }
     ],
     "macro_f1_over_present_types": 0.0701
+  },
+  "blue-v24d": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 57,
+        "pred_count": 1,
+        "tp": 1,
+        "precision": 1.0,
+        "recall": 0.0175,
+        "f1": 0.0345
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 194,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 0,
+        "pred_count": 8,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "baseline_manipulation",
+        "gt_count": 0,
+        "pred_count": 10,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "binning_manipulation",
+        "gt_count": 148,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "bubble_size_scaling",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "chart_type_mismatch",
+        "gt_count": 93,
+        "pred_count": 1,
+        "tp": 1,
+        "precision": 1.0,
+        "recall": 0.0108,
+        "f1": 0.0213
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 0,
+        "pred_count": 34,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "dual_axis_manipulation",
+        "gt_count": 64,
+        "pred_count": 35,
+        "tp": 33,
+        "precision": 0.9429,
+        "recall": 0.5156,
+        "f1": 0.6667
+      },
+      {
+        "type": "inconsistent_intervals",
+        "gt_count": 399,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 286,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misrepresentation",
+        "gt_count": 140,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 0,
+        "pred_count": 97,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 92,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 20,
+        "pred_count": 1319,
+        "tp": 20,
+        "precision": 0.0152,
+        "recall": 1.0,
+        "f1": 0.0299
+      }
+    ],
+    "macro_f1_over_present_types": 0.0752
   }
 }
