@@ -466,12 +466,14 @@ class LoRAFineTuner:
             f"(worker: {script_path})"
         )
 
+        # Tier 3.2 (2026-05-26): bumped from 3600 to 7200 for Blue cold-start
+        # on 3000-record Misviz-synth SFT (~561 steps @ ~10s = 93 min).
         proc = subprocess.run(
             [sys.executable, str(script_path), str(params_path), str(result_path)],
             env=env,
             capture_output=True,
             text=True,
-            timeout=3600,  # 1 hour max
+            timeout=7200,  # 2 hours max
         )
 
         # Log subprocess output
