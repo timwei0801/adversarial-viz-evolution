@@ -3988,6 +3988,72 @@ class AdversarialTrainer:
 
         return blue_training_data
 
+    def _load_misviz_valid_samples(self) -> List[Dict[str, Any]]:
+        """v24k (Bug K #2B refinement, 2026-05-28): load matplotlib-rendered
+        VALID samples from Misviz-synth `train_small` split for Active
+        Attacks injection.
+
+        Why this and not HTP photos: HTP charts are photographic-style
+        (different visual domain from Red's matplotlib attacks). Using HTP
+        as the "valid" class in AA SFT teaches Blue to discriminate by
+        STYLE (matplotlib → misleading, photo → valid), which collapses
+        the Misviz eval (all matplotlib) to over-flagger. Misviz train_small
+        valid samples ARE matplotlib-rendered, same domain as Red attacks,
+        so Blue must learn CONTENT discrimination instead.
+
+        Returns a list of {attack_image_path, ground_truth_label="valid",
+        ground_truth_misleader_types=[], ...} dicts ready to mix into
+        Active Attacks SFT records.
+        """
+        from pathlib import Path
+        manifest_path = (
+            Path("data/external/Misviz/extracted/data/misviz_synth")
+            / "misviz_synth.json"
+        )
+        if not manifest_path.exists():
+            logger.warning(
+                f"[v24k] Misviz manifest not found at {manifest_path}; "
+                f"Active Attacks valid-injection disabled for this run."
+            )
+            return []
+
+        try:
+            import json as _json
+            with open(manifest_path) as f:
+                all_records = _json.load(f)
+        except Exception as exc:
+            logger.warning(
+                f"[v24k] Failed to load Misviz manifest: {exc!r}"
+            )
+            return []
+
+        png_root = Path("data/external/Misviz/extracted")
+        valid_samples: List[Dict[str, Any]] = []
+        for r in all_records:
+            # Source: train_small split (disjoint from Misviz test set we
+            # eval on). Only valid records (empty misleader list).
+            if r.get("split") != "train_small":
+                continue
+            if r.get("misleader"):
+                continue
+            image_rel = r.get("image_path", "")
+            image_abs = png_root / image_rel
+            if not image_abs.exists():
+                continue
+            valid_samples.append({
+                "attack_image_path": str(image_abs.resolve()),
+                "ground_truth_label": "valid",
+                "ground_truth_severity": 0.0,
+                "ground_truth_misleader_types": [],
+                "_source": "misviz_valid",
+            })
+
+        logger.info(
+            f"[v24k] Loaded {len(valid_samples)} Misviz train_small valid "
+            f"samples for Active Attacks injection."
+        )
+        return valid_samples
+
     def _load_external_chart_samples(self) -> List[Dict[str, Any]]:
         """v21: scan ChartQA + HTP dirs once, return list of Blue-training schema samples.
 
@@ -4128,23 +4194,20 @@ class AdversarialTrainer:
             )
             return None
 
-        # Bug K fix #2B (v24i, 2026-05-28): inject valid-chart samples into
-        # Active Attacks SFT so Blue doesn't learn "everything is misleading".
-        # Previously Active Attacks only saw Red attacks (100% positive labels),
-        # which collapsed Blue to over-flagger every refresh — undoing GRPO's
-        # 50/50 balanced learning. Pull HTP valid samples from the external
-        # pool to match Red attacks 1:1.
+        # Bug K fix #2B (v24i+v24k, 2026-05-28): inject valid-chart samples
+        # into Active Attacks SFT so Blue doesn't learn "everything is
+        # misleading". v24j first used HTP photos (wrong domain — Blue
+        # learned matplotlib=misleading, photo=valid → over-flagger on
+        # matplotlib eval). v24k switches the pool to Misviz-synth valid
+        # samples (matplotlib-rendered, same domain as Red attacks AND
+        # Misviz test eval) so the SFT teaches CONTENT discrimination
+        # instead of STYLE discrimination.
         n_negatives_injected = 0
         if getattr(self.config, "active_attacks_inject_valid", True):
             ext_samples = self._active_attacks_external_valid_cache
             if ext_samples is None:
-                ext_samples = self._load_external_chart_samples()
-                # Cache HTP-only valid samples for reuse
-                htp_only = [
-                    s for s in ext_samples if s.get("_source") == "htp"
-                ]
-                self._active_attacks_external_valid_cache = htp_only
-                ext_samples = htp_only
+                ext_samples = self._load_misviz_valid_samples()
+                self._active_attacks_external_valid_cache = ext_samples
             if ext_samples:
                 n_target = len(combined)
                 n_take = min(n_target, len(ext_samples))
