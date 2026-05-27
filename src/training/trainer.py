@@ -216,6 +216,11 @@ class TrainerConfig:
     # Default True. Set False for ablation tests.
     blue_force_balanced_batch: bool = True
 
+    # v24j (2026-05-28, Bug K fix #2B): inject HTP valid samples into the
+    # Active Attacks SFT batch so Blue doesn't learn "everything is
+    # misleading" every refresh. Default True. Set False for ablation.
+    active_attacks_inject_valid: bool = True
+
     # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
     #
     # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
@@ -1156,6 +1161,8 @@ class AdversarialTrainer:
         )
         # Counter surfaced through trainer state for diagnostics.
         self._active_attacks_refresh_count: int = 0
+        # v24j Bug K #2B — cached HTP valid pool for Active Attacks injection
+        self._active_attacks_external_valid_cache: Optional[List[Dict[str, Any]]] = None
 
         # v15 Phase 4 — failure recovery state.
         # Counts consecutive epochs where either Red OR Blue training fully
@@ -4121,6 +4128,33 @@ class AdversarialTrainer:
             )
             return None
 
+        # Bug K fix #2B (v24i, 2026-05-28): inject valid-chart samples into
+        # Active Attacks SFT so Blue doesn't learn "everything is misleading".
+        # Previously Active Attacks only saw Red attacks (100% positive labels),
+        # which collapsed Blue to over-flagger every refresh — undoing GRPO's
+        # 50/50 balanced learning. Pull HTP valid samples from the external
+        # pool to match Red attacks 1:1.
+        n_negatives_injected = 0
+        if getattr(self.config, "active_attacks_inject_valid", True):
+            ext_samples = self._active_attacks_external_valid_cache
+            if ext_samples is None:
+                ext_samples = self._load_external_chart_samples()
+                # Cache HTP-only valid samples for reuse
+                htp_only = [
+                    s for s in ext_samples if s.get("_source") == "htp"
+                ]
+                self._active_attacks_external_valid_cache = htp_only
+                ext_samples = htp_only
+            if ext_samples:
+                n_target = len(combined)
+                n_take = min(n_target, len(ext_samples))
+                valid_picks = random.sample(ext_samples, n_take)
+                # Mark these so the SFT-record builder writes is_misleading=False
+                for v in valid_picks:
+                    v["_active_attacks_valid_marker"] = True
+                combined = list(combined) + valid_picks
+                n_negatives_injected = n_take
+
         # 4) Build SFT records.  Lazy import worker prompts so circular imports
         #    (trainer → worker → trainer) cannot fire.
         # Bug J (2026-05-27, v24g): previously emitted ONLY single-stage
@@ -4169,42 +4203,57 @@ class AdversarialTrainer:
         jsonl_path = out_dir / f"ep{epoch}.jsonl"
 
         n_written = 0
+        n_written_valid = 0
         with open(jsonl_path, "w") as f:
             for attack in combined:
-                image_path = attack.get("rendered_image_path")
+                # Bug K #2B (v24i): valid-chart samples injected from HTP pool
+                # carry the marker. They use a different image-path key
+                # (``attack_image_path``) and have gt_types == [].
+                is_valid_injection = bool(
+                    attack.get("_active_attacks_valid_marker")
+                )
+
+                if is_valid_injection:
+                    # Valid sample uses the same path key as Blue training data
+                    image_path = attack.get("attack_image_path")
+                else:
+                    image_path = attack.get("rendered_image_path")
                 if not isinstance(image_path, str) or not image_path:
                     continue
                 abs_image_path = str(Path(image_path).resolve())
 
-                # Derive gt_types via classifier when possible.
-                mods_raw = (
-                    attack.get("modifications")
-                    or attack.get("config_modifications")
-                    or []
-                )
-                gt_types: List[str] = []
-                if mods_raw and classifier is not None and ConfigModification is not None:
-                    try:
-                        matched: set = set()
-                        for m in mods_raw:
-                            if not isinstance(m, dict):
-                                continue
-                            field_path = m.get("field")
-                            if not isinstance(field_path, str) or not field_path:
-                                continue
-                            mod_obj = ConfigModification(
-                                field=field_path,
-                                value=m.get("value"),
-                                action=str(m.get("action", "set")),
-                                reason=str(m.get("reason", "")),
-                            )
-                            for mt in classifier._classify_single(mod_obj):
-                                matched.add(mt.value)
-                        gt_types = sorted(matched)
-                    except Exception:
-                        gt_types = list(attack.get("strategy_combo") or [])
+                if is_valid_injection:
+                    gt_types: List[str] = []
                 else:
-                    gt_types = list(attack.get("strategy_combo") or [])
+                    # Derive gt_types via classifier when possible.
+                    mods_raw = (
+                        attack.get("modifications")
+                        or attack.get("config_modifications")
+                        or []
+                    )
+                    gt_types = []
+                    if mods_raw and classifier is not None and ConfigModification is not None:
+                        try:
+                            matched: set = set()
+                            for m in mods_raw:
+                                if not isinstance(m, dict):
+                                    continue
+                                field_path = m.get("field")
+                                if not isinstance(field_path, str) or not field_path:
+                                    continue
+                                mod_obj = ConfigModification(
+                                    field=field_path,
+                                    value=m.get("value"),
+                                    action=str(m.get("action", "set")),
+                                    reason=str(m.get("reason", "")),
+                                )
+                                for mt in classifier._classify_single(mod_obj):
+                                    matched.add(mt.value)
+                            gt_types = sorted(matched)
+                        except Exception:
+                            gt_types = list(attack.get("strategy_combo") or [])
+                    else:
+                        gt_types = list(attack.get("strategy_combo") or [])
 
                 is_misleading = bool(gt_types)
                 confidence = 0.9 if is_misleading else 0.1
@@ -4266,6 +4315,8 @@ class AdversarialTrainer:
                 }
                 f.write(json.dumps(record_a) + "\n")
                 n_written += 1
+                if is_valid_injection:
+                    n_written_valid += 1
 
                 # ---- Format B: reasoner schema (main_issues lowercase)
                 # Synthesize the visual_findings text that the reasoner's
@@ -4354,7 +4405,10 @@ class AdversarialTrainer:
         logger.info(
             f"[v19d Active Attacks] Epoch {epoch}: wrote {n_written} SFT records "
             f"(current={n_current}, replay={len(replay_samples)}, "
-            f"replay_buffer_size={len(self._active_attacks_replay)}) to {jsonl_path}"
+            f"valid_inj={n_negatives_injected} "
+            f"[written={n_written_valid}], "
+            f"replay_buffer_size={len(self._active_attacks_replay)}) "
+            f"to {jsonl_path}"
         )
 
         # 5) Call Blue coldstart_finetune.  We don't pass active_attacks_lr
