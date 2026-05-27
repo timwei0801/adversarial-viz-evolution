@@ -204,6 +204,13 @@ class TrainerConfig:
     # Issue #49 Phase 1: Red Agent cold-start SFT data path
     red_coldstart_sft_path: Optional[str] = None
 
+    # v24g (2026-05-27): pre-trained Blue SFT adapter to use as the GRPO
+    # starting point instead of running a fresh Blue cold-start SFT. When set,
+    # `_train_phase1` populates `self.blue_lora_finetuner.coldstart_adapter_path`
+    # so `_resolve_prior_adapter("blue")` returns this adapter on the first
+    # epoch. Use case: Stage B GRPO-on-SFT (Bug I fix).
+    blue_coldstart_adapter_path: Optional[str] = None
+
     # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
     #
     # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
@@ -1368,6 +1375,30 @@ class AdversarialTrainer:
             else:
                 logger.warning(
                     f"Cold-start SFT data not found: {coldstart_path}"
+                )
+
+        # v24g (2026-05-27): hand off a pre-trained Blue SFT adapter to the
+        # GRPO loop without re-running SFT inside the trainer. Setting
+        # ``coldstart_adapter_path`` on the finetuner makes
+        # ``_resolve_prior_adapter("blue")`` return this path on the first
+        # epoch (see resolution order in that helper).
+        if (
+            self.config.blue_coldstart_adapter_path
+            and self.blue_lora_finetuner is not None
+            and getattr(self.blue_lora_finetuner, "coldstart_adapter_path", None)
+            is None
+        ):
+            blue_cs = Path(self.config.blue_coldstart_adapter_path)
+            if blue_cs.exists():
+                self.blue_lora_finetuner.coldstart_adapter_path = str(blue_cs)
+                logger.info(
+                    f"[v24g] Blue GRPO will start from pre-trained SFT "
+                    f"adapter: {blue_cs}"
+                )
+            else:
+                logger.warning(
+                    f"[v24g] blue_coldstart_adapter_path set but path missing: "
+                    f"{blue_cs}"
                 )
 
         results = {

@@ -704,6 +704,11 @@ def _compute_5dim_red_reward_with_breakdown(
     obj = _parse_completion_json(completion)
 
     # ---- R_validity ----
+    # Tier 2 (v24f, 2026-05-27): empty-list and malformed-items lowered from
+    # 0.5 → 0.3 so they are STRICTLY worse than 1-of-many rejected (still 0.5).
+    # Without this, Red got the same r_validity for "emitted nothing" and
+    # "emitted N proposals all rejected by whitelist", killing the gradient
+    # signal between commitment vs total non-commitment.
     r_validity = 0.0
     has_valid_mods = False
     mods_accepted = 0
@@ -716,9 +721,9 @@ def _compute_5dim_red_reward_with_breakdown(
                 r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
                 has_valid_mods = mods_accepted > 0
             else:
-                r_validity = 0.5
+                r_validity = 0.3  # malformed items (no field strings) — no usable mods
         elif isinstance(mods, list):
-            r_validity = 0.5
+            r_validity = 0.3  # empty list — strictly worse than 1-of-many rejected
         else:
             r_validity = 0.3
 
@@ -818,8 +823,16 @@ def _compute_5dim_red_reward_with_breakdown(
     elif render_success:
         r_severity = _infer_severity_from_text(completion)
 
+    # Tier 2 (v24f, 2026-05-27): r_diversity now gated on render_success.
+    # Previously Red could claim novelty without emitting any valid mods and
+    # still earn 1.0 — the gate forces novelty to be backed by a renderable
+    # attack so Red can't farm diversity reward on empty/malformed outputs.
     r_diversity = 0.0
-    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+    if (
+        render_success
+        and obj is not None
+        and obj.get("novelty_claim") == _NOVEL_CLAIM
+    ):
         r_diversity = 1.0
 
     weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
@@ -915,10 +928,14 @@ def _compute_5dim_red_reward(
 
     # ---- R_validity ----
     # Bug J fix (2026-05-15): score validity by per-mod whitelist acceptance
-    # so Red learns to emit legal field paths. Bands:
+    # so Red learns to emit legal field paths.
+    # Tier 2 (v24f, 2026-05-27): empty-list and malformed-items lowered from
+    # 0.5 → 0.3 so they are STRICTLY worse than 1-of-many rejected (still 0.5).
+    # Bands:
     #   no parse / non-dict        → 0.0
     #   parsed, no "config_modifications" key → 0.3
-    #   parsed, empty list          → 0.5
+    #   parsed, empty list          → 0.3 (was 0.5 pre-v24f)
+    #   parsed, list of malformed items (no field strings) → 0.3 (was 0.5)
     #   parsed, k accepted of N>0   → 0.5 + 0.5 * (k / N)  ∈ [0.5, 1.0]
     # has_valid_mods (gates R_learnability / R_severity) now requires k > 0:
     # if every proposed field is rejected by the whitelist the chart cannot
@@ -935,10 +952,10 @@ def _compute_5dim_red_reward(
                 r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
                 has_valid_mods = mods_accepted > 0
             else:
-                # list of non-mod entries (no field strings) — treat as empty
-                r_validity = 0.5
+                # list of non-mod entries (no field strings) — no usable mods
+                r_validity = 0.3
         elif isinstance(mods, list):
-            r_validity = 0.5  # parsed but empty
+            r_validity = 0.3  # parsed but empty — strictly worse than 1-of-many rejected
         else:
             r_validity = 0.3  # valid JSON but missing key
 
@@ -990,8 +1007,15 @@ def _compute_5dim_red_reward(
         r_severity = _infer_severity_from_text(completion)
 
     # R_diversity: novelty_claim field
+    # Tier 2 (v24f, 2026-05-27): gated on render_success — mirrors the change
+    # in _compute_5dim_red_reward_v17 so Red can't farm diversity reward on
+    # empty/malformed completions in either reward path.
     r_diversity = 0.0
-    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+    if (
+        render_success
+        and obj is not None
+        and obj.get("novelty_claim") == _NOVEL_CLAIM
+    ):
         r_diversity = 1.0
 
     # Dynamic weights

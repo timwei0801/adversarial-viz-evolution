@@ -319,6 +319,8 @@ def create_trainer_config(
         red_episode_collector_config=red_collector_config,
         red_lora_finetune_offset=config.get("red_lora_finetune_offset", 5),
         red_coldstart_sft_path=training.get("red_coldstart_sft_path"),
+        # v24g (2026-05-27): yaml-driven Blue SFT adapter for GRPO start
+        blue_coldstart_adapter_path=training.get("blue_coldstart_adapter_path"),
         # exp5d/5e: combo penalty (default 0.0 = disabled)
         red_combo_penalty_weight=reward.get("red_combo_penalty_weight", 0.0),
         red_combo_penalty_window=reward.get("red_combo_penalty_window", 50),
