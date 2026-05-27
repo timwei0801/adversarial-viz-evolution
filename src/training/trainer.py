@@ -4061,15 +4061,27 @@ class AdversarialTrainer:
 
         # 4) Build SFT records.  Lazy import worker prompts so circular imports
         #    (trainer → worker → trainer) cannot fire.
+        # Bug J (2026-05-27, v24g): previously emitted ONLY single-stage
+        # BLUE_USER_PROMPT records — that re-introduced Bug I (train/eval
+        # prompt mismatch) every active_attacks_every_k_epochs, undoing the
+        # dual-format SFT calibration that v24f relies on. We now emit each
+        # attack as TWO records (Format A vision_analyzer + Format B reasoner)
+        # to match the eval pipeline exactly, mirroring v24f's
+        # build_blue_misviz_sft_v3.py.
         try:
-            from .lora_subprocess_worker_grpo_blue import (
-                BLUE_SYSTEM_PROMPT,
-                BLUE_USER_PROMPT,
+            from ..agents.blue_agent.vision_analyzer import (
+                BLUE_AGENT_VISION_SYSTEM_PROMPT,
+                VISUAL_ANALYSIS_PROMPT,
             )
+            from ..agents.blue_agent.reasoner import (
+                REASONING_PROMPT,
+                REASONING_SYSTEM_PROMPT,
+            )
+            from ..data.misleader_types import MisleaderType as _MT
         except Exception as exc:  # pragma: no cover
             logger.warning(
                 f"[v19d Active Attacks] Epoch {epoch}: failed to import Blue "
-                f"prompts ({exc!r}) — skipping refresh."
+                f"eval-pipeline prompts ({exc!r}) — skipping refresh."
             )
             return None
 
@@ -4134,35 +4146,140 @@ class AdversarialTrainer:
 
                 is_misleading = bool(gt_types)
                 confidence = 0.9 if is_misleading else 0.1
+
+                # Map lowercase gt_types → UPPERCASE for Format A's issues_found.
+                # Falls back to the lowercase string if the enum lookup fails
+                # (defensive — every classifier output should round-trip).
+                upper_types: List[str] = []
+                for low in gt_types:
+                    try:
+                        upper_types.append(_MT(low).name)
+                    except Exception:
+                        upper_types.append(low.upper())
+
+                # ---- Format A: vision_analyzer schema (issues_found, UPPERCASE)
                 if is_misleading:
-                    explanation = (
-                        f"Chart exhibits {', '.join(gt_types)}."
+                    issues_found = [
+                        {
+                            "type": up,
+                            "severity": 0.7,
+                            "confidence": 0.85,
+                            "location": "chart-area",
+                            "description": f"{low.replace('_', ' ')} detected.",
+                            "visual_evidence": (
+                                f"Visual cues consistent with "
+                                f"{low.replace('_', ' ')}."
+                            ),
+                        }
+                        for low, up in zip(gt_types, upper_types)
+                    ]
+                    overall_a = (
+                        f"Chart exhibits {len(gt_types)} misleading design "
+                        f"pattern{'s' if len(gt_types) != 1 else ''}."
                     )
                 else:
-                    explanation = (
-                        "Chart shows no misleading design patterns."
-                    )
-                target = {
-                    "is_misleading": is_misleading,
-                    "confidence": confidence,
-                    "main_issues": gt_types,
-                    "explanation": explanation,
-                }
+                    issues_found = []
+                    overall_a = "Chart shows no misleading design patterns."
 
-                # Build text-only chatML messages; the vision SFT worker
-                # rebuilds the user content as [image, text] from the
-                # ``chart_image_path`` key (see lora_subprocess_worker_vision.py
-                # lines ~95-145).  We emit a flat string user content here so
-                # the worker's text-only fallback still produces valid SFT.
-                record = {
+                target_a = {
+                    "chart_type_detected": "unknown",
+                    "chart_elements": {
+                        "has_title": True,
+                        "has_x_axis_label": True,
+                        "has_y_axis_label": True,
+                        "has_legend": False,
+                        "has_grid": False,
+                    },
+                    "issues_found": issues_found,
+                    "color_scheme": "categorical",
+                    "overall_assessment": overall_a,
+                }
+                record_a = {
                     "messages": [
-                        {"role": "system", "content": BLUE_SYSTEM_PROMPT},
-                        {"role": "user", "content": BLUE_USER_PROMPT},
-                        {"role": "assistant", "content": json.dumps(target)},
+                        {"role": "system", "content": BLUE_AGENT_VISION_SYSTEM_PROMPT},
+                        {"role": "user", "content": VISUAL_ANALYSIS_PROMPT},
+                        {"role": "assistant", "content": json.dumps(target_a)},
                     ],
                     "chart_image_path": abs_image_path,
                 }
-                f.write(json.dumps(record) + "\n")
+                f.write(json.dumps(record_a) + "\n")
+                n_written += 1
+
+                # ---- Format B: reasoner schema (main_issues lowercase)
+                # Synthesize the visual_findings text that the reasoner's
+                # prompt template expects. Matches the v3 builder's logic
+                # so the SFT distribution stays consistent.
+                if is_misleading:
+                    lines = [
+                        "Chart type detected: unknown",
+                        f"Number of issues: {len(gt_types)}",
+                        "",
+                        "Issues found:",
+                    ]
+                    for i, low in enumerate(gt_types, 1):
+                        lines.append(
+                            f"  {i}. {low} (severity: 0.70, confidence: 0.85)"
+                        )
+                        lines.append(
+                            f"     Description: {low.replace('_', ' ')} detected."
+                        )
+                        lines.append("     Location: chart-area")
+                    lines.append("")
+                    lines.append(
+                        f"Overall assessment: Chart exhibits {len(gt_types)} "
+                        f"misleading design pattern"
+                        f"{'s' if len(gt_types) != 1 else ''}."
+                    )
+                    visual_text = "\n".join(lines)
+                    explanation_b = (
+                        f"The chart shows {len(gt_types)} misleading design "
+                        f"issue{'s' if len(gt_types) != 1 else ''}: "
+                        f"{', '.join(gt_types)}. "
+                        f"These distort the data's apparent meaning."
+                    )
+                    reasoning_b = (
+                        "The visual findings identify clear misleading "
+                        "patterns with non-trivial severity and confidence."
+                    )
+                    action_b = "Revise the chart to remove these patterns."
+                else:
+                    visual_text = (
+                        "Chart type detected: unknown\n"
+                        "No visual issues found.\n"
+                        "Overall assessment: Chart shows no misleading design patterns."
+                    )
+                    explanation_b = (
+                        "The chart appears clean with no misleading design "
+                        "patterns from the available findings."
+                    )
+                    reasoning_b = (
+                        "No findings indicate misleading design; "
+                        "the chart can be accepted as-is."
+                    )
+                    action_b = "Chart is acceptable; publish as-is."
+
+                user_b = REASONING_PROMPT.format(
+                    visual_findings=visual_text,
+                    config_findings="No configuration issues found.",
+                    data_findings="No data issues found.",
+                )
+                target_b = {
+                    "is_misleading": is_misleading,
+                    "confidence": confidence,
+                    "main_issues": gt_types,
+                    "explanation": explanation_b,
+                    "reasoning": reasoning_b,
+                    "recommended_action": action_b,
+                }
+                record_b = {
+                    "messages": [
+                        {"role": "system", "content": REASONING_SYSTEM_PROMPT},
+                        {"role": "user", "content": user_b},
+                        {"role": "assistant", "content": json.dumps(target_b)},
+                    ],
+                    "chart_image_path": abs_image_path,
+                }
+                f.write(json.dumps(record_b) + "\n")
                 n_written += 1
 
         if n_written == 0:
