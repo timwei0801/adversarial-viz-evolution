@@ -133,13 +133,61 @@ BLUE_USER_PROMPT = (
 _JSON_OBJ_RE = re.compile(r"\{[\s\S]*\}", re.MULTILINE)
 
 
-def parse_blue_prediction(completion_text: str) -> Dict[str, Any]:
+def _normalise_format_a_prediction(parsed: Dict[str, Any]) -> Dict[str, Any]:
+    """Convert Format A (vision_analyzer schema) to standard prediction dict.
+
+    Format A outputs ``{"issues_found": [{"type": "UPPERCASE", "confidence": ...},
+    ...], "chart_type_detected": ..., ...}``. compute_blue_reward expects
+    ``{"is_misleading", "confidence", "main_issues"}``. Convert in place.
+    """
+    issues = parsed.get("issues_found")
+    if not isinstance(issues, list):
+        return parsed  # not Format A — pass through
+
+    main_issues: List[str] = []
+    max_conf = 0.0
+    for iss in issues:
+        if not isinstance(iss, dict):
+            continue
+        t = iss.get("type")
+        if isinstance(t, str) and t:
+            main_issues.append(t.lower())
+        c = iss.get("confidence")
+        if isinstance(c, (int, float)):
+            max_conf = max(max_conf, float(c))
+
+    is_misleading = len(main_issues) > 0
+    # Confidence semantics in v16 reward = P(misleading). For Format A,
+    # if there are issues, use the highest issue confidence (which the
+    # model emitted); otherwise 0.1 (low P(misleading)).
+    if is_misleading:
+        confidence = max(max_conf, 0.5)
+    else:
+        confidence = 0.1
+
+    # Preserve original fields for logging; overlay v16 expected keys.
+    out = dict(parsed)
+    out.setdefault("is_misleading", is_misleading)
+    out.setdefault("confidence", confidence)
+    out.setdefault("main_issues", main_issues)
+    return out
+
+
+def parse_blue_prediction(
+    completion_text: str,
+    fmt: str = "legacy",
+) -> Dict[str, Any]:
     """Extract Blue's JSON prediction from a free-form completion.
 
     Robust to:
         * Markdown fences (```json ... ``` or just ``` ... ```)
         * Surrounding prose ("Here is my analysis: { ... }")
         * Trailing chat-template artifacts ("<|im_end|>")
+
+    Bug L (v24i): ``fmt="A"`` triggers the vision_analyzer schema
+    normalisation (issues_found → main_issues + is_misleading derivation).
+    ``fmt="B"`` and ``fmt="legacy"`` accept the parsed dict as-is — both
+    output ``{is_misleading, confidence, main_issues}`` natively.
 
     Returns the parsed dict on success, or ``{}`` on any parse failure.
     The empty-dict fallback flows into ``compute_blue_reward`` cleanly —
@@ -162,27 +210,36 @@ def parse_blue_prediction(completion_text: str) -> Dict[str, Any]:
         if trailer in text:
             text = text.split(trailer, 1)[0].strip()
 
+    parsed_dict: Optional[Dict[str, Any]] = None
+
     # Try direct json.loads first (fast path for clean output).
     try:
         parsed = json.loads(text)
         if isinstance(parsed, dict):
-            return parsed
-        if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
-            return parsed[0]
+            parsed_dict = parsed
+        elif isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+            parsed_dict = parsed[0]
     except (json.JSONDecodeError, ValueError):
         pass
 
     # Fall back to greedy first-{ to last-} extraction.
-    m = _JSON_OBJ_RE.search(text)
-    if m:
-        try:
-            parsed = json.loads(m.group(0))
-            if isinstance(parsed, dict):
-                return parsed
-        except (json.JSONDecodeError, ValueError):
-            pass
+    if parsed_dict is None:
+        m = _JSON_OBJ_RE.search(text)
+        if m:
+            try:
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed, dict):
+                    parsed_dict = parsed
+            except (json.JSONDecodeError, ValueError):
+                pass
 
-    return {}
+    if parsed_dict is None:
+        return {}
+
+    # Bug L (v24i): Format A schema → standard prediction conversion.
+    if fmt == "A":
+        return _normalise_format_a_prediction(parsed_dict)
+    return parsed_dict
 
 
 # ---------------------------------------------------------------------------
@@ -190,37 +247,103 @@ def parse_blue_prediction(completion_text: str) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def build_blue_chat_prompt(processor: Any) -> str:
-    """Build the Blue critique prompt string via the model's chat template.
+def build_blue_chat_prompt(
+    processor: Any,
+    fmt: str = "B",
+    visual_findings: Optional[str] = None,
+) -> str:
+    """Build a Blue critique prompt string via the model's chat template.
 
-    Image token is embedded via the standard Qwen2.5-VL multimodal format —
-    a ``{"type": "image"}`` placeholder in the user content list.  At runtime
-    the GRPOTrainer's data collator will substitute the actual image tensor.
+    Bug L (v24i, 2026-05-27): the worker now emits BOTH eval-pipeline
+    schemas so GRPO no longer destroys v24f's dual-format calibration.
 
-    Returns the rendered prompt string (system + user + assistant-cue),
-    ready to feed as the ``"prompt"`` column of the GRPO dataset.
+    ``fmt="A"`` — vision_analyzer schema. user prompt = VISUAL_ANALYSIS_PROMPT,
+      target output schema = ``{"chart_type_detected": ..., "issues_found": [...],
+      "color_scheme": ..., "overall_assessment": ...}`` (UPPERCASE types).
+    ``fmt="B"`` — reasoner schema. user prompt = REASONING_PROMPT.format(
+      visual_findings=..., config_findings=..., data_findings=...),
+      target output = ``{"is_misleading": ..., "main_issues": [...],
+      "confidence": ..., "explanation": ...}`` (lowercase types).
+    ``fmt="legacy"`` — original BLUE_USER_PROMPT (single-stage). Kept only for
+      backward-compat tests.
 
-    Note: ``tokenize=False`` and ``add_generation_prompt=True`` mirror the
-    Red worker's pattern.
+    visual_findings is required for fmt="B"; if None, synthesised as
+    "Chart visual content visible above" (Blue must look at the image).
     """
+    if fmt == "A":
+        from src.agents.blue_agent.vision_analyzer import (
+            BLUE_AGENT_VISION_SYSTEM_PROMPT,
+            VISUAL_ANALYSIS_PROMPT,
+        )
+        sys_prompt = BLUE_AGENT_VISION_SYSTEM_PROMPT
+        user_text = VISUAL_ANALYSIS_PROMPT
+    elif fmt == "B":
+        from src.agents.blue_agent.reasoner import (
+            REASONING_PROMPT,
+            REASONING_SYSTEM_PROMPT,
+        )
+        sys_prompt = REASONING_SYSTEM_PROMPT
+        if visual_findings is None:
+            visual_findings = "Chart visual content visible above."
+        user_text = REASONING_PROMPT.format(
+            visual_findings=visual_findings,
+            config_findings="No configuration issues found.",
+            data_findings="No data issues found.",
+        )
+    elif fmt == "legacy":
+        sys_prompt = BLUE_SYSTEM_PROMPT
+        user_text = BLUE_USER_PROMPT
+    else:
+        raise ValueError(f"build_blue_chat_prompt: unknown fmt {fmt!r}")
+
     messages = [
-        {"role": "system", "content": BLUE_SYSTEM_PROMPT},
+        {"role": "system", "content": sys_prompt},
         {
             "role": "user",
             "content": [
                 {"type": "image"},
-                {"type": "text", "text": BLUE_USER_PROMPT},
+                {"type": "text", "text": user_text},
             ],
         },
     ]
-    # Qwen2.5-VL processor exposes apply_chat_template; tokenizer alone may
-    # not handle the multimodal content list.  Both paths try in order.
     apply = getattr(processor, "apply_chat_template", None)
     if apply is None:
-        # Some unsloth wrappers expose the underlying tokenizer.
         tokenizer = getattr(processor, "tokenizer", processor)
         apply = tokenizer.apply_chat_template
     return apply(messages, tokenize=False, add_generation_prompt=True)
+
+
+def _synthesize_visual_findings(gt_types: List[str]) -> str:
+    """Build the visual_findings text Format B's prompt expects.
+
+    Mirrors `_active_attacks_refresh_blue`'s dual-format builder + the
+    v24f SFT v3 builder, so the GRPO step's Format B prompt is in-distribution
+    with what Blue learned at SFT cold-start time.
+    """
+    if not gt_types:
+        return (
+            "Chart type detected: unknown\n"
+            "No visual issues found.\n"
+            "Overall assessment: Chart shows no misleading design patterns."
+        )
+
+    lines = [
+        "Chart type detected: unknown",
+        f"Number of issues: {len(gt_types)}",
+        "",
+        "Issues found:",
+    ]
+    for i, low in enumerate(gt_types, 1):
+        lines.append(f"  {i}. {low} (severity: 0.70, confidence: 0.85)")
+        lines.append(f"     Description: {low.replace('_', ' ')} detected.")
+        lines.append("     Location: chart-area")
+    lines.append("")
+    lines.append(
+        f"Overall assessment: Chart exhibits {len(gt_types)} "
+        f"misleading design pattern"
+        f"{'s' if len(gt_types) != 1 else ''}."
+    )
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -298,7 +421,10 @@ def make_blue_reward_fn(
                 else {}
             )
 
-            prediction = parse_blue_prediction(text)
+            # Bug L (v24i): if metadata includes a fmt hint (set by
+            # build_blue_dataset's dual_format path), parse accordingly.
+            fmt = meta.get("fmt", "legacy") if isinstance(meta, dict) else "legacy"
+            prediction = parse_blue_prediction(text, fmt=fmt)
             parsed_ok = bool(prediction)
             if parsed_ok:
                 state["parse_stats"]["success"] += 1
@@ -349,26 +475,39 @@ def make_blue_reward_fn(
 def build_blue_dataset(
     prompts_with_metadata: List[Dict[str, Any]],
     processor: Any,
-) -> Any:
+    *,
+    dual_format: bool = True,
+) -> Tuple[Any, List[Dict[str, Any]]]:
     """Construct a HuggingFace ``Dataset`` for GRPOTrainer.
+
+    Bug L (v24i, 2026-05-27): when ``dual_format=True`` (the default), each
+    attack emits TWO records — one with the vision_analyzer prompt schema
+    (fmt="A") and one with the reasoner prompt schema (fmt="B"). This keeps
+    Blue's GRPO training in-distribution with v24f's dual-format SFT and the
+    two-stage eval pipeline.
+
+    When ``dual_format=False``, falls back to the legacy single-stage
+    BLUE_USER_PROMPT — kept for tests + ablation.
 
     Each record contains:
         * ``prompt``      — chat-templated string (system + user + image token)
-        * ``image``       — path to the attack PNG (loaded lazily by the collator)
+        * ``image``       — path to the attack PNG
+        * ``fmt``         — "A" | "B" | "legacy" (selects reward parser)
         * ``scenario_id`` — for traceback
 
-    Returns a ``datasets.Dataset`` ready to pass as ``train_dataset``.
+    Returns ``(dataset, expanded_metadata)`` where ``expanded_metadata``
+    matches the dataset row order so the reward_fn can pull gt by index.
 
-    Raises ValueError on empty input — the GRPO step would no-op otherwise.
+    Raises ValueError on empty input.
     """
     from datasets import Dataset
 
     if not prompts_with_metadata:
         raise ValueError("Blue worker: prompts_with_metadata is empty")
 
-    prompt_str = build_blue_chat_prompt(processor)
-
     records: List[Dict[str, Any]] = []
+    expanded_meta: List[Dict[str, Any]] = []
+
     for i, entry in enumerate(prompts_with_metadata):
         image_path = entry.get("attack_image_path")
         if not isinstance(image_path, str) or not image_path:
@@ -376,15 +515,59 @@ def build_blue_dataset(
                 f"Blue worker: entry {i} missing 'attack_image_path' "
                 f"(have keys: {list(entry.keys())})"
             )
-        records.append({
-            "prompt": prompt_str,
-            "image": image_path,
-            "scenario_id": entry.get(
-                "source_red_completion_id", f"blue_ep_{i}"
-            ),
-        })
 
-    return Dataset.from_list(records)
+        if dual_format:
+            # Derive lowercase gt types for Format B's visual_findings synth.
+            gt_types_raw = entry.get("ground_truth_misleader_types") or []
+            gt_types_low = [
+                str(t).lower() for t in gt_types_raw if isinstance(t, str)
+            ]
+
+            # Format A — vision_analyzer schema
+            prompt_a = build_blue_chat_prompt(processor, fmt="A")
+            records.append({
+                "prompt": prompt_a,
+                "image": image_path,
+                "fmt": "A",
+                "scenario_id": entry.get(
+                    "source_red_completion_id", f"blue_ep_{i}_A"
+                ),
+            })
+            meta_a = dict(entry)
+            meta_a["fmt"] = "A"
+            expanded_meta.append(meta_a)
+
+            # Format B — reasoner schema with synthesised visual_findings
+            visual_findings = _synthesize_visual_findings(gt_types_low)
+            prompt_b = build_blue_chat_prompt(
+                processor, fmt="B", visual_findings=visual_findings,
+            )
+            records.append({
+                "prompt": prompt_b,
+                "image": image_path,
+                "fmt": "B",
+                "scenario_id": entry.get(
+                    "source_red_completion_id", f"blue_ep_{i}_B"
+                ),
+            })
+            meta_b = dict(entry)
+            meta_b["fmt"] = "B"
+            expanded_meta.append(meta_b)
+        else:
+            prompt_str = build_blue_chat_prompt(processor, fmt="legacy")
+            records.append({
+                "prompt": prompt_str,
+                "image": image_path,
+                "fmt": "legacy",
+                "scenario_id": entry.get(
+                    "source_red_completion_id", f"blue_ep_{i}"
+                ),
+            })
+            meta = dict(entry)
+            meta["fmt"] = "legacy"
+            expanded_meta.append(meta)
+
+    return Dataset.from_list(records), expanded_meta
 
 
 # ---------------------------------------------------------------------------
@@ -448,8 +631,24 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         raise RuntimeError("Blue worker: no prompts_with_metadata provided")
 
     print(f"Building Blue dataset: {len(prompts_with_metadata)} prompts")
-    dataset = build_blue_dataset(prompts_with_metadata, tokenizer)
-    print(f"Dataset built: {len(dataset)} records")
+    # Bug L (v24i): dual_format defaults to True so each attack produces
+    # two GRPO records (vision_analyzer + reasoner schema), aligning Blue's
+    # GRPO step with the eval pipeline's two-stage calls. Set worker param
+    # ``blue_grpo_dual_format=False`` to revert to the legacy single-stage
+    # behaviour (for ablation tests only).
+    dual_format = bool(params.get("blue_grpo_dual_format", True))
+    n_attacks = len(prompts_with_metadata)
+    dataset, expanded_metadata = build_blue_dataset(
+        prompts_with_metadata, tokenizer, dual_format=dual_format,
+    )
+    print(
+        f"Dataset built: {len(dataset)} records "
+        f"(dual_format={dual_format}, attacks={n_attacks})"
+    )
+    # The reward_fn closes over the EXPANDED metadata so completion index
+    # modulo finds the right (attack, fmt) pair. Result's `num_prompts`
+    # still reports the original attack count for semantic consistency.
+    prompts_with_metadata = expanded_metadata
 
     # --- Step 3: Reward function ---
     # v16.4 wiring: prefer the 4-component v16 weights when the trainer
@@ -622,7 +821,7 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         lora_delta=lora_delta,
         vram_peak_gb=vram_peak_gb,
         model_name=model_name_used,
-        num_prompts=len(prompts_with_metadata),
+        num_prompts=n_attacks,
         max_steps=max_steps,
         group_size=group_size,
         reward_mode="brier_binary",

@@ -365,7 +365,18 @@ def compute_blue_reward(
     else:
         class_weight = float(class_weight_valid)
 
-    r_asymmetric = class_weight * r_classification
+    # Bug M (v24i, 2026-05-27): the original `class_weight * r_classification`
+    # multiplied zero by anything → asymmetric penalty for WRONG predictions
+    # was always 0. That made class_weight_valid > 1.0 a no-op for FPs and
+    # let the over-flagger attractor live on. The fix gives wrong predictions
+    # an explicit NEGATIVE contribution scaled by class_weight, so the
+    # constant "always predict misleading" policy scores below the perfect
+    # classifier in reward landscape (gap big enough to be visible to GRPO
+    # advantage even under collapsed groups).
+    if r_classification >= 0.5:  # correct
+        r_asymmetric = class_weight
+    else:  # wrong — explicit penalty scaled by class_weight
+        r_asymmetric = -0.5 * class_weight
     r_auxiliary = hit_rate
 
     reward_total = (

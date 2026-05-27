@@ -211,6 +211,11 @@ class TrainerConfig:
     # epoch. Use case: Stage B GRPO-on-SFT (Bug I fix).
     blue_coldstart_adapter_path: Optional[str] = None
 
+    # v24i (2026-05-27, Bug K fix #2A): force Blue training batch to be
+    # roughly 50/50 misleading/valid by up-sampling the minority class.
+    # Default True. Set False for ablation tests.
+    blue_force_balanced_batch: bool = True
+
     # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
     #
     # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
@@ -3916,6 +3921,63 @@ class AdversarialTrainer:
                 f"[v21 blue-mix] epoch {epoch}: red={red_count} + chartqa={len(picked_cq)}/{len(cq_pool)} "
                 f"+ htp={len(picked_htp)}/{len(htp_pool)} = {len(blue_training_data)} total"
             )
+
+        # Bug K fix (v24i, 2026-05-27): force ~50/50 misleading/valid balance.
+        # Red attacks are all misleading by construction; even after blue_mix
+        # the batch is 85/15 misleading-heavy → GRPO converges to over-flagger.
+        # If yaml sets ``blue_force_balanced_batch=true`` (default), this block
+        # up-samples the minority class (with replacement on HTP for negatives,
+        # without replacement on Red attacks for positives) until the batch
+        # is at least within 60/40 of each label.
+        if getattr(self.config, "blue_force_balanced_batch", True):
+            import random as _random
+            mis_samples = [
+                s for s in blue_training_data
+                if str(s.get("ground_truth_label", "")).lower() == "misleading"
+            ]
+            val_samples = [
+                s for s in blue_training_data
+                if str(s.get("ground_truth_label", "")).lower() == "valid"
+            ]
+            n_mis = len(mis_samples)
+            n_val = len(val_samples)
+            total = n_mis + n_val
+
+            if total >= 4 and (n_mis == 0 or n_val == 0 or
+                               max(n_mis, n_val) / total > 0.60):
+                # Up-sample minority (with replacement; if no minority pool
+                # exists at all, pull additional HTP samples from external_samples).
+                if n_val == 0 and external_samples:
+                    htp_pool_extra = [
+                        s for s in external_samples if s.get("_source") == "htp"
+                    ]
+                    if htp_pool_extra:
+                        val_samples = _random.sample(
+                            htp_pool_extra, min(n_mis, len(htp_pool_extra))
+                        )
+                        n_val = len(val_samples)
+                if n_mis == 0 or n_val == 0:
+                    logger.warning(
+                        f"[v24i balance] Epoch {epoch}: cannot balance "
+                        f"(mis={n_mis}, val={n_val}) — keeping unbalanced batch."
+                    )
+                else:
+                    target_each = max(n_mis, n_val)
+                    if n_mis < target_each:
+                        mis_samples = mis_samples + _random.choices(
+                            mis_samples, k=target_each - n_mis
+                        )
+                    if n_val < target_each:
+                        val_samples = val_samples + _random.choices(
+                            val_samples, k=target_each - n_val
+                        )
+                    blue_training_data = mis_samples + val_samples
+                    _random.shuffle(blue_training_data)
+                    logger.info(
+                        f"[v24i balance] Epoch {epoch}: rebalanced to "
+                        f"mis={len(mis_samples)}, val={len(val_samples)} "
+                        f"(total={len(blue_training_data)})"
+                    )
 
         return blue_training_data
 
