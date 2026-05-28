@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "checks": {
+    "extract_returns_tensor": true,
+    "train_step_loss_finite": true,
+    "grad_norm_positive": true,
+    "post_eval_balacc_in_bracket": true,
+    "roundtrip_delta_below_1e-4": true
+  },
+  "rows": {
+    "extract": {
+      "elapsed_sec": 5.129,
+      "shape": [
+        4,
+        3584
+      ],
+      "dtype": "torch.float32",
+      "device": "cuda:0"
+    },
+    "baseline_eval": {
+      "balacc": 0.6248827863362357,
+      "youden_j": 0.24976557267247157,
+      "recall": 0.9497655726724715,
+      "fpr": 0.7,
+      "precision": 0.704421261798311,
+      "tp": 1418,
+      "fp": 595,
+      "tn": 255,
+      "fn": 75,
+      "max_score_mean": 0.7590368390083313,
+      "max_score_std": 0.23105356097221375,
+      "max_score_middle_frac": 0.26034997865983783,
+      "n_samples": 2343,
+      "threshold": 0.5
+    },
+    "train_step": {
+      "loss": 0.06659157574176788,
+      "n_samples": 8,
+      "grad_norm": 1.417173399498964,
+      "elapsed_sec": 0.148
+    },
+    "post_step_eval": {
+      "balacc": 0.6340845514361138,
+      "youden_j": 0.2681691028722273,
+      "recall": 0.926992632283992,
+      "fpr": 0.6588235294117647,
+      "precision": 0.7119341563786008,
+      "tp": 1384,
+      "fp": 560,
+      "tn": 290,
+      "fn": 109,
+      "max_score_mean": 0.735565721988678,
+      "max_score_std": 0.24074558913707733,
+      "max_score_middle_frac": 0.3034571062740077,
+      "n_samples": 2343,
+      "threshold": 0.5
+    },
+    "roundtrip": {
+      "fresh_balacc": 0.6340845514361138,
+      "delta_to_in_process_post_eval": 0.0
+    }
+  }
+}

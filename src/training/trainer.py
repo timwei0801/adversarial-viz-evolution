@@ -514,9 +514,39 @@ class TrainerConfig:
     blue_head_checkpoint_path: Optional[str] = None
     # When True, skip the Blue GRPO + Active Attacks SFT branches of
     # ``_run_dual_grpo_epoch`` entirely. Used for Option A Step 1 to verify
-    # the head-based reward path with NO Blue training. (Step 2 will replace
-    # this with online BCE updates to the head.)
+    # the head-based reward path with NO Blue training. (Step 2 enables
+    # online head BCE separately via blue_head_train_online below.)
     blue_skip_training: bool = False
+
+    # Option A Step 2 (2026-05-29) — online BCE updates on the v25cls
+    # classifier head per dual-GRPO epoch. Only meaningful when
+    # blue_critique_backend == "classifier_head". When True, after each
+    # Red phase the trainer extracts vision features from Red's rendered
+    # attacks, mixes them with a sample from a Misviz `train_small`
+    # cached-features pool, runs one BCE gradient step on the head, hot-
+    # swaps the head weights in-process, and (optionally) runs a quick
+    # eval on a cached test split. Replaces the legacy Blue GRPO step in
+    # this backend.
+    blue_head_train_online: bool = False
+    # Learning rate for the per-epoch single BCE step on the head.
+    blue_head_lr: float = 1e-4
+    # AdamW weight decay for the head update.
+    blue_head_weight_decay: float = 1e-4
+    # Ratio of Misviz samples to Red samples in each BCE batch. 1.0 =
+    # equal counts; 2.0 = twice as many Misviz as Red. The Misviz pool
+    # preserves type coverage of categories Red doesn't explore.
+    blue_head_misviz_mix_ratio: float = 1.0
+    # Path to a torch-saved {features, gt_types, is_misleading} dict
+    # (output of experiments/v25cls_extract_features.py on train_small).
+    # When set, the trainer caches it once per run and samples from it
+    # for the Misviz mix. When unset, only Red attacks train the head.
+    blue_head_train_features_cache: Optional[str] = None
+    # Optional eval cache (Misviz test split features). When set, after
+    # each BCE update the trainer runs head.eval_on_cached_features and
+    # logs per-epoch BalAcc / Youden J trajectory.
+    blue_head_eval_features_cache: Optional[str] = None
+    # Directory to write per-epoch head checkpoints to (head_ep{N}.pt).
+    blue_head_save_dir: Optional[str] = None
 
 
 @dataclass
@@ -4110,6 +4140,307 @@ class AdversarialTrainer:
         )
         return valid_samples
 
+    # ------------------------------------------------------------------
+    # Option A Step 2 — online head training helpers (2026-05-29)
+    # ------------------------------------------------------------------
+
+    def _load_head_train_pool(self) -> Optional[Dict[str, Any]]:
+        """Load the cached Misviz `train_small` feature tensor once per run.
+
+        Returns the same dict shape as ``experiments/v25cls_train_head.
+        load_cached`` produces (features tensor, labels tensor (N, N_TYPES),
+        actuals tensor (N,)). Returns None when the path is unset or the
+        file is missing — caller falls back to Red-only training.
+        """
+        if getattr(self, "_head_train_pool_cache", None) is not None:
+            return self._head_train_pool_cache
+
+        path = getattr(self.config, "blue_head_train_features_cache", None)
+        if not path:
+            self._head_train_pool_cache = None
+            return None
+        p = Path(path)
+        if not p.exists():
+            logger.warning(
+                f"[Option A Step 2] blue_head_train_features_cache path "
+                f"missing: {path} — falling back to Red-only head training."
+            )
+            self._head_train_pool_cache = None
+            return None
+
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        blob = torch.load(p, weights_only=False)
+        n = blob["features"].shape[0]
+        type_to_idx = {n_: i for i, n_ in enumerate(MisleaderClassifierHead.TYPE_NAMES)}
+        labels = torch.zeros(
+            (n, MisleaderClassifierHead.N_TYPES), dtype=torch.float32
+        )
+        for i, gts in enumerate(blob["gt_types"]):
+            for g in gts:
+                j = type_to_idx.get(g)
+                if j is not None:
+                    labels[i, j] = 1.0
+        self._head_train_pool_cache = {
+            "features": blob["features"],
+            "labels": labels,
+            "n_samples": n,
+            "hidden_dim": blob["hidden_dim"],
+        }
+        logger.info(
+            f"[Option A Step 2] Loaded Misviz head-train pool: {n} samples, "
+            f"hidden_dim={blob['hidden_dim']} (cache={path})"
+        )
+        return self._head_train_pool_cache
+
+    def _load_head_eval_pool(self) -> Optional[Dict[str, Any]]:
+        """Load the cached Misviz test feature tensor once per run.
+
+        Used for per-epoch quick eval to track BalAcc trajectory across
+        the 10-ep Step 2 pilot.
+        """
+        if getattr(self, "_head_eval_pool_cache", None) is not None:
+            return self._head_eval_pool_cache
+
+        path = getattr(self.config, "blue_head_eval_features_cache", None)
+        if not path:
+            self._head_eval_pool_cache = None
+            return None
+        p = Path(path)
+        if not p.exists():
+            logger.warning(
+                f"[Option A Step 2] blue_head_eval_features_cache missing: "
+                f"{path} — per-epoch eval disabled."
+            )
+            self._head_eval_pool_cache = None
+            return None
+
+        import torch
+        import numpy as np
+
+        blob = torch.load(p, weights_only=False)
+        actuals = torch.from_numpy(np.array(blob["is_misleading"], dtype=np.int64))
+        self._head_eval_pool_cache = {
+            "features": blob["features"],
+            "actuals": actuals,
+            "n_samples": int(blob["features"].shape[0]),
+            "hidden_dim": int(blob["hidden_dim"]),
+        }
+        logger.info(
+            f"[Option A Step 2] Loaded Misviz head-eval pool: "
+            f"{self._head_eval_pool_cache['n_samples']} samples "
+            f"(cache={path})"
+        )
+        return self._head_eval_pool_cache
+
+    def _build_head_red_targets(
+        self,
+        red_attacks: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """Filter Red attacks to those with rendered images AND derive
+        canonical misleader-type labels via the trainer's NoveltyClassifier.
+
+        Returns a list of {"image_path", "gt_types"} dicts. Mirrors the
+        labelling path used by ``_build_blue_training_data`` (v16.3) so
+        the head sees the same label schema as the legacy Blue would
+        have.
+        """
+        try:
+            from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+            from src.agents.red_agent.freeform_manipulator import (
+                ConfigModification,
+            )
+            classifier = NoveltyClassifier()
+        except Exception as exc:
+            logger.warning(
+                f"[Option A Step 2] NoveltyClassifier import failed: {exc!r}; "
+                f"falling back to attack['strategy_combo']."
+            )
+            classifier = None
+            ConfigModification = None  # type: ignore[assignment]
+
+        out: List[Dict[str, Any]] = []
+        for attack in red_attacks:
+            img_path = attack.get("rendered_image_path")
+            if not isinstance(img_path, str) or not img_path:
+                continue
+            mods_raw = (
+                attack.get("modifications")
+                or attack.get("config_modifications")
+                or []
+            )
+            gt_types: List[str] = []
+            if mods_raw and classifier is not None and ConfigModification is not None:
+                try:
+                    matched: set = set()
+                    for m in mods_raw:
+                        if not isinstance(m, dict):
+                            continue
+                        f = m.get("field")
+                        if not isinstance(f, str) or not f:
+                            continue
+                        mod_obj = ConfigModification(
+                            field=f,
+                            value=m.get("value"),
+                            action=str(m.get("action", "set")),
+                            reason=str(m.get("reason", "")),
+                        )
+                        for mt in classifier._classify_single(mod_obj):
+                            matched.add(mt.value)
+                    gt_types = sorted(matched)
+                except Exception:
+                    gt_types = list(attack.get("strategy_combo") or [])
+            else:
+                gt_types = list(attack.get("strategy_combo") or [])
+            out.append({"image_path": img_path, "gt_types": gt_types})
+        return out
+
+    def _train_head_step_online(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        head_server: Any,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """One BCE gradient step on the classifier head — Option A Step 2.
+
+        Pipeline:
+          1. Filter Red attacks to those with rendered images and derive
+             GT misleader-type labels.
+          2. Extract vision features online via the head server's frozen
+             encoder.
+          3. Sample a Misviz mix from the cached `train_small` pool to
+             preserve type coverage (mix ratio configurable).
+          4. Run a single BCEWithLogitsLoss + AdamW step on the head.
+          5. Save the new head checkpoint under
+             ``blue_head_save_dir/head_ep{epoch}.pt``.
+
+        The head weights are mutated in place so subsequent ``/critique``
+        calls see the new policy without a server restart.
+        """
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        report: Dict[str, Any] = {
+            "epoch": epoch,
+            "n_red_used": 0,
+            "n_misviz_mixed": 0,
+            "loss": None,
+            "grad_norm": None,
+            "checkpoint_path": None,
+            "error": None,
+        }
+
+        # 1. Filter + label Red attacks.
+        red_records = self._build_head_red_targets(red_attacks)
+        if not red_records:
+            report["error"] = "no_red_attacks_with_images"
+            logger.warning(
+                f"[Option A Step 2] Epoch {epoch}: no Red attacks with rendered "
+                f"images — skipping head update this epoch."
+            )
+            return report
+
+        # 2. Extract Red features online (encoder forward).
+        try:
+            red_features = head_server.extract_features_from_images(
+                [r["image_path"] for r in red_records]
+            )
+        except Exception as exc:
+            report["error"] = f"red_feature_extract_failed: {exc!r}"
+            logger.warning(f"[Option A Step 2] {report['error']}")
+            return report
+        red_targets = MisleaderClassifierHead.build_targets(
+            [r["gt_types"] for r in red_records],
+            device=red_features.device,
+        )
+        report["n_red_used"] = int(red_features.shape[0])
+
+        # 3. Misviz mix.
+        pool = self._load_head_train_pool()
+        if pool is not None and float(self.config.blue_head_misviz_mix_ratio) > 0.0:
+            mix_n = max(
+                1,
+                int(round(
+                    report["n_red_used"]
+                    * float(self.config.blue_head_misviz_mix_ratio)
+                )),
+            )
+            mix_n = min(mix_n, pool["n_samples"])
+            # Sample WITHOUT replacement each epoch (with-replacement across
+            # epochs — the pool is large vs the per-epoch sample).
+            import random as _random
+            idxs = _random.sample(range(pool["n_samples"]), mix_n)
+            idxs_t = torch.tensor(idxs, dtype=torch.long)
+            mix_features = pool["features"][idxs_t].to(red_features.device)
+            mix_targets = pool["labels"][idxs_t].to(red_features.device)
+            features = torch.cat([red_features, mix_features], dim=0)
+            targets = torch.cat([red_targets, mix_targets], dim=0)
+            report["n_misviz_mixed"] = int(mix_features.shape[0])
+        else:
+            features = red_features
+            targets = red_targets
+
+        # 4. BCE step.
+        try:
+            step_metrics = head_server.train_step(
+                features=features,
+                targets=targets,
+                lr=float(self.config.blue_head_lr),
+                weight_decay=float(self.config.blue_head_weight_decay),
+            )
+        except Exception as exc:
+            report["error"] = f"train_step_failed: {exc!r}"
+            logger.warning(f"[Option A Step 2] {report['error']}")
+            return report
+        report["loss"] = step_metrics["loss"]
+        report["grad_norm"] = step_metrics["grad_norm"]
+        report["n_total_batch"] = step_metrics["n_samples"]
+
+        # 5. Save checkpoint (best-effort).
+        save_dir = self.config.blue_head_save_dir
+        if save_dir:
+            ckpt_path = str(Path(save_dir) / f"head_ep{epoch}.pt")
+            try:
+                head_server.save_head(ckpt_path)
+                report["checkpoint_path"] = ckpt_path
+            except Exception as exc:
+                logger.warning(
+                    f"[Option A Step 2] save_head failed at {ckpt_path}: "
+                    f"{exc!r}"
+                )
+
+        # 6. Quick eval (optional).
+        eval_pool = self._load_head_eval_pool()
+        if eval_pool is not None:
+            try:
+                eval_metrics = head_server.eval_on_cached_features(
+                    features=eval_pool["features"],
+                    actuals=eval_pool["actuals"],
+                    threshold=0.5,
+                )
+                report["quick_eval"] = eval_metrics
+                logger.info(
+                    f"[Option A Step 2] Epoch {epoch}: head quick-eval "
+                    f"BalAcc={eval_metrics['balacc']:.4f} "
+                    f"J={eval_metrics['youden_j']:+.4f} "
+                    f"recall={eval_metrics['recall']:.3f} "
+                    f"FPR={eval_metrics['fpr']:.3f} "
+                    f"mid_frac={eval_metrics['max_score_middle_frac']:.3f}"
+                )
+            except Exception as exc:
+                logger.warning(
+                    f"[Option A Step 2] quick-eval failed: {exc!r}"
+                )
+
+        logger.info(
+            f"[Option A Step 2] Epoch {epoch}: BCE step "
+            f"loss={report['loss']:.4f} grad_norm={report['grad_norm']:.4f} "
+            f"red={report['n_red_used']} mix={report['n_misviz_mixed']} "
+            f"ckpt={report['checkpoint_path']!r}"
+        )
+        return report
+
     def _load_external_chart_samples(self) -> List[Dict[str, Any]]:
         """v21: scan ChartQA + HTP dirs once, return list of Blue-training schema samples.
 
@@ -4934,6 +5265,30 @@ class AdversarialTrainer:
                 "adapter_path": None,
                 "skipped_reason": "blue_skip_training",
             }
+
+            # Option A Step 2 (2026-05-29) — online BCE on the head.
+            # Replaces the legacy Blue GRPO step entirely for the
+            # classifier_head backend. Mutates the live head in place so
+            # next epoch's Red rollouts see the updated policy without
+            # a server restart.
+            if (
+                getattr(self.config, "blue_head_train_online", False)
+                and str(getattr(self.config, "blue_critique_backend", "")).lower()
+                == "classifier_head"
+            ):
+                head_server = manager._current_server
+                if head_server is None:
+                    logger.warning(
+                        f"[Option A Step 2] Epoch {epoch}: head server not "
+                        f"running — cannot run online head update."
+                    )
+                else:
+                    head_report = self._train_head_step_online(
+                        red_attacks=red_attacks,
+                        head_server=head_server,
+                        epoch=epoch,
+                    )
+                    blue_result["head_train_report"] = head_report
         else:
             blue_training_data = self._build_blue_training_data(red_attacks, epoch, external_samples=external_samples)
             if not blue_training_data:

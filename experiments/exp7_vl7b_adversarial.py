@@ -539,6 +539,21 @@ def create_trainer_config(
         ),
         blue_head_checkpoint_path=training.get("blue_head_checkpoint_path"),
         blue_skip_training=bool(training.get("blue_skip_training", False)),
+        # Option A Step 2 — online head BCE training (defaults preserve
+        # Step 1 behaviour bit-exactly).
+        blue_head_train_online=bool(training.get("blue_head_train_online", False)),
+        blue_head_lr=float(training.get("blue_head_lr", 1e-4)),
+        blue_head_weight_decay=float(training.get("blue_head_weight_decay", 1e-4)),
+        blue_head_misviz_mix_ratio=float(
+            training.get("blue_head_misviz_mix_ratio", 1.0)
+        ),
+        blue_head_train_features_cache=training.get(
+            "blue_head_train_features_cache"
+        ),
+        blue_head_eval_features_cache=training.get(
+            "blue_head_eval_features_cache"
+        ),
+        blue_head_save_dir=training.get("blue_head_save_dir"),
     )
 
     # Log EPO status

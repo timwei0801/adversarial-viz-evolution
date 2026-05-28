@@ -232,6 +232,203 @@ class HeadInferenceServer:
     def detection_threshold(self) -> float:
         return self._detection_threshold
 
+    @property
+    def device(self) -> Any:
+        """Torch device the head + encoder live on (None before start())."""
+        return self._device
+
+    @property
+    def head(self) -> Any:
+        """Underlying ``MisleaderClassifierHead`` (None before start())."""
+        return self._head
+
+    # ------------------------------------------------------------------
+    # Step 2 (online BCE training): in-process gradient updates
+    # ------------------------------------------------------------------
+
+    def extract_features_from_images(
+        self,
+        image_paths: list,
+    ) -> Any:
+        """Run the frozen encoder on a list of image paths; return (N, hidden_dim)
+        mean-pooled feature tensor on the head's device.
+
+        Mirrors ``experiments/v25cls_extract_features.py`` exactly so the
+        online-extracted Red features are distributionally consistent with
+        the cached Misviz features the head was SFT'd on.
+        """
+        if self._encoder is None or self._processor is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+
+        import torch
+        from PIL import Image
+
+        feats = []
+        for p in image_paths:
+            image = Image.open(p).convert("RGB")
+            inputs = self._processor(
+                text=[self._chat_template],
+                images=[image],
+                return_tensors="pt",
+                padding=True,
+            ).to(self._device)
+            with torch.no_grad():
+                out = self._encoder(
+                    **inputs,
+                    output_hidden_states=True,
+                    return_dict=True,
+                )
+                pooled = out.hidden_states[-1].mean(dim=1).float()  # (1, hidden_dim)
+            feats.append(pooled.squeeze(0))
+        return torch.stack(feats, dim=0)
+
+    def train_step(
+        self,
+        features: Any,
+        targets: Any,
+        lr: float = 1e-4,
+        weight_decay: float = 1e-4,
+        pos_weight: Any = None,
+    ) -> dict:
+        """Single BCEWithLogitsLoss gradient step on the head.
+
+        Args:
+            features: ``(N, hidden_dim)`` tensor.
+            targets:  ``(N, N_TYPES)`` tensor of {0, 1}.
+            lr: learning rate for the one-step AdamW update.
+            weight_decay: AdamW weight decay.
+            pos_weight: optional per-class positive weight (passed to
+                ``nn.BCEWithLogitsLoss``). When None, uniform BCE is used.
+
+        Returns:
+            Dict with ``loss``, ``n_samples``, ``grad_norm``.
+
+        Notes:
+            - This builds a *fresh* AdamW each call. That mirrors GRPO's
+              one-step-per-epoch contract and keeps the optimizer state
+              from drifting across very different batches (Red attacks
+              vs Misviz mix). If we later want EMA / persistent state,
+              wire it through ``self._optimizer``.
+            - Single-threaded: callers must not interleave /critique
+              requests with this method (the dual-GRPO loop runs them
+              strictly sequentially).
+        """
+        if self._head is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+
+        import torch
+        from torch import nn
+
+        head = self._head
+        device = self._device
+
+        features = features.to(device)
+        targets = targets.to(device)
+
+        head.train()
+        if pos_weight is not None:
+            loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))
+        else:
+            loss_fn = nn.BCEWithLogitsLoss()
+
+        optimizer = torch.optim.AdamW(
+            head.parameters(), lr=lr, weight_decay=weight_decay
+        )
+        optimizer.zero_grad()
+        logits = head.forward_logits(features)
+        loss = loss_fn(logits, targets)
+        loss.backward()
+        grad_norm = float(
+            sum(
+                p.grad.detach().pow(2).sum().item()
+                for p in head.parameters()
+                if p.grad is not None
+            )
+            ** 0.5
+        )
+        optimizer.step()
+        head.eval()
+
+        return {
+            "loss": float(loss.detach().item()),
+            "n_samples": int(features.shape[0]),
+            "grad_norm": grad_norm,
+        }
+
+    def save_head(self, path: str) -> None:
+        """Save the current head state dict + meta to ``path``.
+
+        Same schema as ``v25cls_train_head.py`` writes — re-loadable by
+        the existing eval scripts (``v25cls_eval.py``) and by
+        ``HeadInferenceServer`` itself if needed for a process restart.
+        """
+        if self._head is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+
+        import torch
+
+        out = {
+            "head_state_dict": self._head.state_dict(),
+            "hidden_dim": self._head.hidden_dim,
+            "mlp_dim": self._head.mlp_dim,
+            "p_dropout": getattr(self._head.dropout, "p", 0.1),
+        }
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        torch.save(out, path)
+        logger.info(f"[HeadServer] Saved head checkpoint → {path}")
+
+    def eval_on_cached_features(
+        self,
+        features: Any,
+        actuals: Any,
+        threshold: float = 0.5,
+    ) -> dict:
+        """Run head forward on a (N, hidden_dim) feature tensor and compute
+        binary balanced accuracy / Youden J / per-class score distribution.
+
+        Used for the per-epoch quick-eval hook. Mirrors
+        ``v25cls_train_head.evaluate_head`` (kept duplicated here so the
+        server is self-contained and doesn't import from experiments/).
+        """
+        if self._head is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+
+        import torch
+        import numpy as np
+
+        head = self._head
+        head.eval()
+        with torch.no_grad():
+            probs = head.forward(features.to(self._device)).cpu()
+        max_scores = probs.max(dim=1).values
+        pred_bin = (max_scores >= threshold).to(torch.int64)
+        actual_bin = actuals.to(torch.int64).cpu()
+        tp = int(((pred_bin == 1) & (actual_bin == 1)).sum())
+        fp = int(((pred_bin == 1) & (actual_bin == 0)).sum())
+        tn = int(((pred_bin == 0) & (actual_bin == 0)).sum())
+        fn = int(((pred_bin == 0) & (actual_bin == 1)).sum())
+        n_pos = tp + fn
+        n_neg = tn + fp
+        recall = tp / n_pos if n_pos > 0 else 0.0
+        fpr = fp / n_neg if n_neg > 0 else 0.0
+        balacc = (recall + 1 - fpr) / 2
+        ys = recall - fpr
+        max_np = max_scores.numpy()
+        middle_frac = float(((max_np >= 0.2) & (max_np < 0.7)).sum() / max(1, len(max_np)))
+        return {
+            "balacc": balacc,
+            "youden_j": ys,
+            "recall": recall,
+            "fpr": fpr,
+            "precision": tp / (tp + fp) if (tp + fp) > 0 else 0.0,
+            "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "max_score_mean": float(max_scores.mean()),
+            "max_score_std": float(max_scores.std()),
+            "max_score_middle_frac": middle_frac,
+            "n_samples": int(features.shape[0]),
+            "threshold": float(threshold),
+        }
+
     # ------------------------------------------------------------------
     # Lifecycle
     # ------------------------------------------------------------------
