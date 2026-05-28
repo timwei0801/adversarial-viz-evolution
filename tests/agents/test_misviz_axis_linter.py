@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 from src.agents.blue_agent.misviz_axis_linter import (
+    detect_axis_inversion_method,
     detect_choropleth_discretization,
     detect_dual_axis,
     detect_inverted_axis,
+    detect_inverted_colormap,
     detect_line_chart_value_sort,
     detect_non_linear_scale,
+    detect_pie_slice_removal,
+    detect_positional_ylim,
     detect_three_d_projection,
     detect_truncated_axis,
     lint_misviz_sample,
@@ -134,6 +138,49 @@ class TestLineChartValueSort:
     def test_none_inputs_no_fire(self):
         assert detect_line_chart_value_sort(None, "line chart") is False
         assert detect_line_chart_value_sort("sort_values", None) is False
+
+
+class TestInvertedColormap:
+    def test_fires_on_reversed(self):
+        assert detect_inverted_colormap("cmap = cmap.reversed()") is True
+        assert detect_inverted_colormap("cmap.reversed()") is True
+
+    def test_no_fire(self):
+        assert detect_inverted_colormap("cmap = plt.get_cmap('BuGn')") is False
+        assert detect_inverted_colormap(None) is False
+
+
+class TestPositionalYlim:
+    def test_positional_fires(self):
+        assert detect_positional_ylim("ax.set_ylim(0, 9500.0)") is True
+        assert detect_positional_ylim("ax.set_ylim(0, 100)") is True
+
+    def test_keyword_no_fire(self):
+        assert detect_positional_ylim("ax.set_ylim(bottom=0, top=47.5)") is False
+
+    def test_none_input(self):
+        assert detect_positional_ylim(None) is False
+
+
+class TestAxisInversionMethod:
+    def test_yaxis_fires(self):
+        assert detect_axis_inversion_method("ax.invert_yaxis()") is True
+
+    def test_xaxis_fires(self):
+        assert detect_axis_inversion_method("plt.gca().invert_xaxis()") is True
+
+    def test_no_fire(self):
+        assert detect_axis_inversion_method("ax.invert_yaxes()") is False  # typo
+        assert detect_axis_inversion_method(None) is False
+
+
+class TestPieSliceRemoval:
+    def test_fires_on_pop(self):
+        assert detect_pie_slice_removal("slice_data.pop(idx)") is True
+
+    def test_no_fire(self):
+        assert detect_pie_slice_removal("slice_data = df['col']") is False
+        assert detect_pie_slice_removal(None) is False
 
 
 class TestLintMisvizSample:

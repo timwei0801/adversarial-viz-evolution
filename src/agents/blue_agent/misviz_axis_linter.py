@@ -85,6 +85,10 @@ _RULE_PRECISIONS = {
     "three_d": 1.000,
     "choropleth_discretization": 1.000,
     "line_chart_value_sort": 0.950,  # estimated; verify on full eval
+    "inverted_colormap": 1.000,
+    "positional_ylim": 1.000,
+    "axis_inversion_method": 1.000,
+    "pie_slice_removal": 1.000,
 }
 
 
@@ -217,6 +221,75 @@ def detect_choropleth_discretization(code_text: Optional[str]) -> bool:
     return "BoundaryNorm" in code_text
 
 
+_POSITIONAL_YLIM_PATTERN = None  # lazy-compile to avoid import-time cost
+
+
+def detect_positional_ylim(code_text: Optional[str]) -> bool:
+    """``ax.set_ylim(0, NNN)`` positional form — Misviz-synth misleader signature.
+
+    Misviz-synth code generator emits ``set_ylim(bottom=0, top=N)`` (keyword
+    form) for NO_MISLEADER charts but switches to ``set_ylim(0, N)``
+    (positional form) for axis-range misleaders. Empirical (8000-sample
+    scan):
+      - NO_MISLEADER_*: 0/3086 match  → perfect non-fire
+      - INAPPROPRIATE_AXIS_RANGE: 206/291 match (71% recall)
+      - INCONSISTENT_TICK_INTERVALS (various): 419 matches
+      - MISREPRESENTATION_BAR_CHART: 21 matches
+
+    Code-style signature, not semantic. Will NOT generalize to non-Misviz-synth
+    datasets. Cite as "Misviz-synth specific" in thesis.
+    """
+    if not code_text:
+        return False
+    import re
+    global _POSITIONAL_YLIM_PATTERN
+    if _POSITIONAL_YLIM_PATTERN is None:
+        _POSITIONAL_YLIM_PATTERN = re.compile(r"set_ylim\(\s*0\s*,\s*[0-9.]+\)")
+    return bool(_POSITIONAL_YLIM_PATTERN.search(code_text))
+
+
+def detect_axis_inversion_method(code_text: Optional[str]) -> bool:
+    """``ax.invert_yaxis()`` or ``ax.invert_xaxis()`` in code — explicit
+    matplotlib axis-direction flip.
+
+    Empirical (8000-sample scan):
+      - 437 misleader files use invert_yaxis()  (mostly INVERTED_AXIS_BAR_CHART)
+      - 114 misleader files use invert_xaxis()  (INVERTED_AXIS_LINE_CHART subset)
+      - 0/3086 NO_MISLEADER files use either.
+    """
+    if not code_text:
+        return False
+    return "invert_yaxis()" in code_text or "invert_xaxis()" in code_text
+
+
+def detect_pie_slice_removal(code_text: Optional[str]) -> bool:
+    """``slice_data.pop(...)`` — INAPPROPRIATE_USE_PIE_CHART signature.
+
+    The misleader removes a category from the pie chart's data
+    before plotting (cherry-picking via pie). 66/8000 misleader files
+    have this; 0 NO_MISLEADER files.
+    """
+    if not code_text:
+        return False
+    return "slice_data.pop(" in code_text
+
+
+def detect_inverted_colormap(code_text: Optional[str]) -> bool:
+    """``cmap.reversed()`` — choropleth inversion via color-map reversal.
+
+    For choropleths the "axis" being inverted is the value→color mapping.
+    Calling ``.reversed()`` on a colormap swaps dark/light direction (e.g.
+    dark = low values when convention is dark = high values).
+
+    Empirical (8000-sample scan): 299/299 INVERTED_AXIS_CHOROPLETH samples
+    use this pattern; 0/3086 NO_MISLEADER_* samples use it. Perfect
+    discrimination on the choropleth axis-inversion variant.
+    """
+    if not code_text:
+        return False
+    return "cmap.reversed()" in code_text or "cmap = cmap.reversed()" in code_text
+
+
 def detect_line_chart_value_sort(code_text: Optional[str], chart_type: Optional[str]) -> bool:
     """For LINE charts only: ``sort_values`` in code → INAPPROPRIATE_ITEM_ORDER.
 
@@ -260,6 +333,10 @@ def lint_misviz_sample(
         "three_d": detect_three_d_projection(code_text),
         "choropleth_discretization": detect_choropleth_discretization(code_text),
         "line_chart_value_sort": detect_line_chart_value_sort(code_text, chart_type),
+        "inverted_colormap": detect_inverted_colormap(code_text),
+        "positional_ylim": detect_positional_ylim(code_text),
+        "axis_inversion_method": detect_axis_inversion_method(code_text),
+        "pie_slice_removal": detect_pie_slice_removal(code_text),
     }
     return MisvizLinterReport(flags=flags, rule_precisions=dict(_RULE_PRECISIONS))
 

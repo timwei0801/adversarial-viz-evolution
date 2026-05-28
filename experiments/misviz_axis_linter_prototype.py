@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -170,6 +171,37 @@ def detect_choropleth_discretization(code_text: Optional[str]) -> bool:
     return "BoundaryNorm" in code_text
 
 
+def detect_inverted_colormap(code_text: Optional[str]) -> bool:
+    """cmap.reversed() — choropleth color-axis inversion."""
+    if not code_text:
+        return False
+    return "cmap.reversed()" in code_text
+
+
+_POSITIONAL_YLIM_RE = re.compile(r"set_ylim\(\s*0\s*,\s*[0-9.]+\)")
+
+
+def detect_positional_ylim(code_text: Optional[str]) -> bool:
+    """set_ylim(0, N) positional form — Misviz-synth misleader code signature."""
+    if not code_text:
+        return False
+    return bool(_POSITIONAL_YLIM_RE.search(code_text))
+
+
+def detect_axis_inversion_method(code_text: Optional[str]) -> bool:
+    """ax.invert_yaxis() or invert_xaxis() — explicit axis flip."""
+    if not code_text:
+        return False
+    return "invert_yaxis()" in code_text or "invert_xaxis()" in code_text
+
+
+def detect_pie_slice_removal(code_text: Optional[str]) -> bool:
+    """slice_data.pop() — INAPPROPRIATE_USE_PIE_CHART signature."""
+    if not code_text:
+        return False
+    return "slice_data.pop(" in code_text
+
+
 def detect_line_chart_value_sort(code_text: Optional[str], chart_type: Optional[str]) -> bool:
     """For LINE charts only: sort_values → INAPPROPRIATE_ITEM_ORDER."""
     if not code_text or not chart_type:
@@ -188,6 +220,10 @@ def lint_one(axis_data: dict, chart_type: Optional[str], code_text: Optional[str
         "three_d": detect_3d_projection(code_text),
         "choropleth_discretization": detect_choropleth_discretization(code_text),
         "line_chart_value_sort": detect_line_chart_value_sort(code_text, chart_type),
+        "inverted_colormap": detect_inverted_colormap(code_text),
+        "positional_ylim": detect_positional_ylim(code_text),
+        "axis_inversion_method": detect_axis_inversion_method(code_text),
+        "pie_slice_removal": detect_pie_slice_removal(code_text),
     }
 
 
@@ -324,7 +360,7 @@ def evaluate(eval_path: Path) -> None:
     # Per-rule breakdown
     print()
     print("  Per-rule firing on actual-positives vs actual-negatives:")
-    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent", "three_d", "choropleth_discretization", "line_chart_value_sort"]:
+    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent", "three_d", "choropleth_discretization", "line_chart_value_sort", "inverted_colormap", "positional_ylim", "axis_inversion_method", "pie_slice_removal"]:
         fires = np.array([1 if r.get("flags", {}).get(rule, False) else 0 for r in per_sample])
         pos_fires = int(((fires == 1) & (actuals == 1)).sum())
         neg_fires = int(((fires == 1) & (actuals == 0)).sum())
