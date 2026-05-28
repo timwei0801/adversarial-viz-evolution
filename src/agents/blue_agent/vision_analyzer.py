@@ -364,6 +364,7 @@ class LLMVisionAnalyzer:
     async def extract_yes_no_prob(
         self,
         image: Union[str, Path, Image.Image, bytes],
+        model_override: Optional[str] = None,
     ) -> Optional[float]:
         """Q3 (2026-05-24) — short two-pass vision call for calibrated P(misleading).
 
@@ -374,6 +375,14 @@ class LLMVisionAnalyzer:
 
         Cost: ~1 s per call (single token generation). Adds ~25% overhead
         on top of the existing 4-s-per-sample analyze pipeline.
+
+        2026-05-28 — added ``model_override`` (audit Rank-2 path). When set,
+        the calibration query is routed through that vLLM model name instead
+        of the LoRA adapter the analyzer is wired to. Use ``model_override``
+        = ``"Qwen/Qwen2.5-VL-7B-Instruct"`` (base model name) to recover
+        wider Yes/No probability range — LoRA-tuned Blue's P(Yes) is crammed
+        in [1e-4, 1.5e-2] because it was trained on JSON, not Yes/No.
+        See ``docs/analysis/2026-05-28-synthesis-target-exceeded.md`` §7.
         """
         # Lazy import to avoid circular ref + keep module standalone
         from .reasoner import CALIBRATION_PROMPT
@@ -387,6 +396,7 @@ class LLMVisionAnalyzer:
                 max_tokens=1,
                 logprobs=True,
                 top_logprobs=20,
+                model=model_override,  # None → use self.llm.model (default)
             )
         except Exception as e:
             logger.debug(f"calibration vision call failed: {e}")
