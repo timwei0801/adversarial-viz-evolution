@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "n_samples": 5,
+  "discovered_hidden_dim": 3584,
+  "head_n_types": 28,
+  "head_param_count": 3699740,
+  "probs_range": [
+    0.20823386311531067,
+    0.851044237613678
+  ],
+  "logits_range": [
+    -1.3356043100357056,
+    1.7428151369094849
+  ],
+  "untrained_loss": 0.7237200736999512,
+  "fc2_grad_norm": 312.0982971191406,
+  "per_sample_top3": [
+    {
+      "label": "clean",
+      "gt_types": [],
+      "top3_preds": [
+        [
+          "3d_distortion",
+          0.7755917310714722
+        ],
+        [
+          "correlation_causation",
+          0.7365120649337769
+        ],
+        [
+          "missing_normalization",
+          0.694912850856781
+        ]
+      ]
+    },
+    {
+      "label": "truncated_axis",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "top3_preds": [
+        [
+          "3d_distortion",
+          0.8401303887367249
+        ],
+        [
+          "correlation_causation",
+          0.7914289832115173
+        ],
+        [
+          "comparison_distortion",
+          0.6605119705200195
+        ]
+      ]
+    },
+    {
+      "label": "dual_axis",
+      "gt_types": [
+        "dual_axis_manipulation"
+      ],
+      "top3_preds": [
+        [
+          "3d_distortion",
+          0.851044237613678
+        ],
+        [
+          "correlation_causation",
+          0.8084814548492432
+        ],
+        [
+          "context_omission",
+          0.6950662732124329
+        ]
+      ]
+    },
+    {
+      "label": "3d_distortion",
+      "gt_types": [
+        "3d_distortion"
+      ],
+      "top3_preds": [
+        [
+          "3d_distortion",
+          0.8326352834701538
+        ],
+        [
+          "correlation_causation",
+          0.7651959657669067
+        ],
+        [
+          "missing_normalization",
+          0.6880688071250916
+        ]
+      ]
+    },
+    {
+      "label": "inverted_choropleth",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "top3_preds": [
+        [
+          "3d_distortion",
+          0.8163962960243225
+        ],
+        [
+          "correlation_causation",
+          0.7722364068031311
+        ],
+        [
+          "missing_normalization",
+          0.7354385852813721
+        ]
+      ]
+    }
+  ]
+}
