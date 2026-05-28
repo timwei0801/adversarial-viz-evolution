@@ -15,7 +15,7 @@ import numpy as np
 from sklearn.metrics import roc_curve
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from experiments.misviz_axis_linter_prototype import load_axis_data, lint_one, linter_score
+from experiments.misviz_axis_linter_prototype import load_axis_data, load_code_text, lint_one, linter_score
 from src.evaluation.benchmarks.base import EXTERNAL_MISLEADER_MAP
 
 MANIFEST_PATH = Path("data/external/Misviz/arxiv2025-misviz/data/misviz_synth/misviz_synth.json")
@@ -83,11 +83,14 @@ def process(path: Path):
         if rec is None:
             lf.append(0); lscore.append(0); continue
         ad = load_axis_data(rec)
-        if ad is None:
+        code = load_code_text(rec)
+        if ad is None and code is None:
             lf.append(0); lscore.append(0); continue
+        if ad is None:
+            ad = {"axis": [], "label": [], "relative_position": []}
         cts = rec.get("chart_type", [])
         ct = cts[0] if cts else None
-        flags = lint_one(ad, ct)
+        flags = lint_one(ad, ct, code)
         sc = linter_score(flags)
         lf.append(1 if sc > 0 else 0); lscore.append(sc)
     actuals = np.array(actuals); binary = np.array(binary)

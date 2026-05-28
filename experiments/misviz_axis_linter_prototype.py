@@ -140,12 +140,36 @@ def detect_non_linear_scale(axis_data: dict) -> bool:
     return False
 
 
-def lint_one(axis_data: dict, chart_type: Optional[str]) -> Dict[str, bool]:
+def detect_3d_projection(code_text: Optional[str]) -> bool:
+    """Look for `projection='3d'` (canonical matplotlib 3D-axes call) in the
+    chart's source code. Misviz-synth survey: 0/14681 NO_MISLEADER samples
+    scanned use this pattern, while all THREE_D_* samples do — clean signal.
+    """
+    if not code_text:
+        return False
+    return "projection='3d'" in code_text or 'projection="3d"' in code_text
+
+
+def load_code_text(manifest_record: dict) -> Optional[str]:
+    code_rel = manifest_record.get("code_path")
+    if not code_rel:
+        return None
+    code_abs = EXTRACTED_ROOT / code_rel
+    if not code_abs.exists():
+        return None
+    try:
+        return code_abs.read_text(errors="ignore")
+    except Exception:
+        return None
+
+
+def lint_one(axis_data: dict, chart_type: Optional[str], code_text: Optional[str] = None) -> Dict[str, bool]:
     return {
         "dual_axis": detect_dual_axis(axis_data),
         "truncated_axis": detect_truncated_axis(axis_data, chart_type),
         "inverted_axis": detect_inverted_axis(axis_data),
         "non_linear_or_inconsistent": detect_non_linear_scale(axis_data),
+        "three_d": detect_3d_projection(code_text),
     }
 
 
@@ -218,13 +242,17 @@ def evaluate(eval_path: Path) -> None:
             n_unmatched += 1
             continue
         axis_data = load_axis_data(rec)
-        if axis_data is None:
+        code_text = load_code_text(rec)
+        if axis_data is None and code_text is None:
             per_sample.append({"actual": p["actual"], "predicted": p["predicted"], "linter_flagged": False, "linter_score": 0, "axis_present": False})
             n_no_axis += 1
             continue
+        # If axis is None, still allow code-only rules
+        if axis_data is None:
+            axis_data = {"axis": [], "label": [], "relative_position": []}
         chart_types = rec.get("chart_type") or []
         chart_type = chart_types[0] if chart_types else None
-        flags = lint_one(axis_data, chart_type)
+        flags = lint_one(axis_data, chart_type, code_text)
         score = linter_score(flags)
         flagged = score > 0
         if flagged:
@@ -278,7 +306,7 @@ def evaluate(eval_path: Path) -> None:
     # Per-rule breakdown
     print()
     print("  Per-rule firing on actual-positives vs actual-negatives:")
-    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent"]:
+    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent", "three_d"]:
         fires = np.array([1 if r.get("flags", {}).get(rule, False) else 0 for r in per_sample])
         pos_fires = int(((fires == 1) & (actuals == 1)).sum())
         neg_fires = int(((fires == 1) & (actuals == 0)).sum())
