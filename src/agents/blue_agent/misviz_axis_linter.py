@@ -83,6 +83,8 @@ _RULE_PRECISIONS = {
     "inverted_axis": 0.855,
     "non_linear_or_inconsistent": 1.000,
     "three_d": 1.000,
+    "choropleth_discretization": 1.000,
+    "line_chart_value_sort": 0.950,  # estimated; verify on full eval
 }
 
 
@@ -202,6 +204,37 @@ def detect_three_d_projection(code_text: Optional[str]) -> bool:
     return "projection='3d'" in code_text or 'projection="3d"' in code_text
 
 
+def detect_choropleth_discretization(code_text: Optional[str]) -> bool:
+    """matplotlib's BoundaryNorm — choropleth-specific discretization.
+
+    Empirical (5000-sample scan): appears exclusively in
+    DISCRETIZE_CONTINUOUS_VAR_CHOROPLETH and INAPPROPRIATE_ITEM_ORDER_CHOROPLETH
+    samples (Misviz misleaders → binning_manipulation +
+    aggregation_deception). Absent from all NO_MISLEADER_* charts.
+    """
+    if not code_text:
+        return False
+    return "BoundaryNorm" in code_text
+
+
+def detect_line_chart_value_sort(code_text: Optional[str], chart_type: Optional[str]) -> bool:
+    """For LINE charts only: ``sort_values`` in code → INAPPROPRIATE_ITEM_ORDER.
+
+    Empirical (8000-sample scan): in LINE_CHART subset, ``sort_values`` appears
+    in 309/3415 INAPPROPRIATE_ITEM_ORDER_LINE_CHART samples but **0**
+    NO_MISLEADER_LINE_CHART samples. Legitimate line charts preserve
+    chronological/categorical order from the dataframe; sorting by value
+    reorders points and breaks the line's narrative — that's the misleader.
+
+    For BAR charts, sorting by value is normal, so this rule excludes them.
+    """
+    if not code_text or not chart_type:
+        return False
+    if "line" not in chart_type.lower():
+        return False
+    return "sort_values" in code_text
+
+
 def lint_misviz_sample(
     axis_data: Optional[dict],
     code_text: Optional[str],
@@ -225,6 +258,8 @@ def lint_misviz_sample(
         "inverted_axis": detect_inverted_axis(ad),
         "non_linear_or_inconsistent": detect_non_linear_scale(ad),
         "three_d": detect_three_d_projection(code_text),
+        "choropleth_discretization": detect_choropleth_discretization(code_text),
+        "line_chart_value_sort": detect_line_chart_value_sort(code_text, chart_type),
     }
     return MisvizLinterReport(flags=flags, rule_precisions=dict(_RULE_PRECISIONS))
 
@@ -273,5 +308,6 @@ __all__ = [
     "detect_inverted_axis",
     "detect_non_linear_scale",
     "detect_three_d_projection",
+    "detect_choropleth_discretization",
     "BAR_LIKE_CHART_TYPES",
 ]

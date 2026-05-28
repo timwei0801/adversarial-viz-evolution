@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from src.agents.blue_agent.misviz_axis_linter import (
+    detect_choropleth_discretization,
     detect_dual_axis,
     detect_inverted_axis,
+    detect_line_chart_value_sort,
     detect_non_linear_scale,
     detect_three_d_projection,
     detect_truncated_axis,
@@ -103,6 +105,35 @@ class TestThreeDProjection:
 
     def test_none_input(self):
         assert detect_three_d_projection(None) is False
+
+
+class TestChoroplethDiscretization:
+    def test_boundary_norm_fires(self):
+        code = "norm = mpl.colors.BoundaryNorm(np.linspace(0, 100, 5), cmap.N)"
+        assert detect_choropleth_discretization(code) is True
+
+    def test_no_boundary_norm_no_fire(self):
+        assert detect_choropleth_discretization("norm = Normalize(vmin=0, vmax=100)") is False
+
+    def test_none_input(self):
+        assert detect_choropleth_discretization(None) is False
+
+
+class TestLineChartValueSort:
+    def test_line_chart_sort_fires(self):
+        code = "df = df.sort_values(by='val', ascending=False)\nax.plot(df.x, df.y)"
+        assert detect_line_chart_value_sort(code, "line chart") is True
+
+    def test_bar_chart_sort_no_fire(self):
+        code = "df = df.sort_values(by='val')\nax.bar(df.x, df.y)"
+        assert detect_line_chart_value_sort(code, "bar chart") is False
+
+    def test_line_no_sort_no_fire(self):
+        assert detect_line_chart_value_sort("ax.plot(x, y)", "line chart") is False
+
+    def test_none_inputs_no_fire(self):
+        assert detect_line_chart_value_sort(None, "line chart") is False
+        assert detect_line_chart_value_sort("sort_values", None) is False
 
 
 class TestLintMisvizSample:

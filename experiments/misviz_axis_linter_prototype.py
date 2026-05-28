@@ -163,6 +163,22 @@ def load_code_text(manifest_record: dict) -> Optional[str]:
         return None
 
 
+def detect_choropleth_discretization(code_text: Optional[str]) -> bool:
+    """BoundaryNorm — DISCRETIZE_CONTINUOUS_VAR + INAPPROPRIATE_ITEM_ORDER choropleth."""
+    if not code_text:
+        return False
+    return "BoundaryNorm" in code_text
+
+
+def detect_line_chart_value_sort(code_text: Optional[str], chart_type: Optional[str]) -> bool:
+    """For LINE charts only: sort_values → INAPPROPRIATE_ITEM_ORDER."""
+    if not code_text or not chart_type:
+        return False
+    if "line" not in chart_type.lower():
+        return False
+    return "sort_values" in code_text
+
+
 def lint_one(axis_data: dict, chart_type: Optional[str], code_text: Optional[str] = None) -> Dict[str, bool]:
     return {
         "dual_axis": detect_dual_axis(axis_data),
@@ -170,6 +186,8 @@ def lint_one(axis_data: dict, chart_type: Optional[str], code_text: Optional[str
         "inverted_axis": detect_inverted_axis(axis_data),
         "non_linear_or_inconsistent": detect_non_linear_scale(axis_data),
         "three_d": detect_3d_projection(code_text),
+        "choropleth_discretization": detect_choropleth_discretization(code_text),
+        "line_chart_value_sort": detect_line_chart_value_sort(code_text, chart_type),
     }
 
 
@@ -306,7 +324,7 @@ def evaluate(eval_path: Path) -> None:
     # Per-rule breakdown
     print()
     print("  Per-rule firing on actual-positives vs actual-negatives:")
-    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent", "three_d"]:
+    for rule in ["dual_axis", "truncated_axis", "inverted_axis", "non_linear_or_inconsistent", "three_d", "choropleth_discretization", "line_chart_value_sort"]:
         fires = np.array([1 if r.get("flags", {}).get(rule, False) else 0 for r in per_sample])
         pos_fires = int(((fires == 1) & (actuals == 1)).sum())
         neg_fires = int(((fires == 1) & (actuals == 0)).sum())
