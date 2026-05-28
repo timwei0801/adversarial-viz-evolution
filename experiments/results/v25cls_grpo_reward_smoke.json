@@ -1,0 +1,150 @@
+{
+  "status": "PASS",
+  "n_samples": 5,
+  "head_ckpt": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp25cls/head_v1/head_best.pt",
+  "head": {
+    "hidden_dim": 3584,
+    "mlp_dim": 1024,
+    "n_types": 28
+  },
+  "detection_threshold": 0.4,
+  "rows": [
+    {
+      "label": "clean",
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/external/Misviz/extracted/png/NO_MISLEADER_BUBBLE_CHART_c6d13d5c-d685-4fd6-9ea0-4e5f77586556.png",
+      "gt_types": [],
+      "confidence_maxscore": 0.3120063841342926,
+      "top3": [
+        [
+          "inconsistent_intervals",
+          0.3120063841342926
+        ],
+        [
+          "inverted_axis",
+          0.02073805406689644
+        ],
+        [
+          "aggregation_deception",
+          0.006389531306922436
+        ]
+      ],
+      "gt_per_type_scores": {},
+      "r_learnability_at_thr_0.4": 1.0,
+      "is_clean_gt": true
+    },
+    {
+      "label": "truncated_axis",
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/external/Misviz/extracted/png/TRUNCATED_AXIS_BAR_CHART_08a0fbc7-1fda-4155-926a-d08add2188a6.png",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "confidence_maxscore": 0.8473841547966003,
+      "top3": [
+        [
+          "inconsistent_intervals",
+          0.8473841547966003
+        ],
+        [
+          "truncated_axis",
+          0.7500448226928711
+        ],
+        [
+          "inverted_axis",
+          0.3700897991657257
+        ]
+      ],
+      "gt_per_type_scores": {
+        "truncated_axis": 0.7500448226928711
+      },
+      "r_learnability_at_thr_0.4": 0.25435974200566613,
+      "is_clean_gt": false
+    },
+    {
+      "label": "dual_axis_manipulation",
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/external/Misviz/extracted/png/DUAL_AXIS_LINE_CHART_06c5b39c-7186-45c8-8e9e-ea69683f7459.png",
+      "gt_types": [
+        "dual_axis_manipulation"
+      ],
+      "confidence_maxscore": 0.9998563528060913,
+      "top3": [
+        [
+          "dual_axis_manipulation",
+          0.9998563528060913
+        ],
+        [
+          "inconsistent_intervals",
+          0.1175791472196579
+        ],
+        [
+          "aggregation_deception",
+          0.03415627405047417
+        ]
+      ],
+      "gt_per_type_scores": {
+        "dual_axis_manipulation": 0.9998563528060913
+      },
+      "r_learnability_at_thr_0.4": 0.000239411989847782,
+      "is_clean_gt": false
+    },
+    {
+      "label": "3d_distortion",
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/external/Misviz/extracted/png/THREE_D_BAR_CHART_0866e00e-ae6b-4f72-b79d-752edbe13265.png",
+      "gt_types": [
+        "3d_distortion"
+      ],
+      "confidence_maxscore": 0.98162442445755,
+      "top3": [
+        [
+          "3d_distortion",
+          0.98162442445755
+        ],
+        [
+          "inverted_axis",
+          0.23511353135108948
+        ],
+        [
+          "chart_type_mismatch",
+          0.13895201683044434
+        ]
+      ],
+      "gt_per_type_scores": {
+        "3d_distortion": 0.98162442445755
+      },
+      "r_learnability_at_thr_0.4": 0.030625959237416622,
+      "is_clean_gt": false
+    },
+    {
+      "label": "inverted_axis",
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/external/Misviz/extracted/png/INVERTED_AXIS_BAR_CHART_6d624277-edf2-4874-bd3f-6f0a5525b08a.png",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "confidence_maxscore": 0.8285955190658569,
+      "top3": [
+        [
+          "inverted_axis",
+          0.8285955190658569
+        ],
+        [
+          "inconsistent_intervals",
+          0.4921988546848297
+        ],
+        [
+          "truncated_axis",
+          0.20102886855602264
+        ]
+      ],
+      "gt_per_type_scores": {
+        "inverted_axis": 0.8285955190658569
+      },
+      "r_learnability_at_thr_0.4": 0.2856741348902384,
+      "is_clean_gt": false
+    }
+  ],
+  "acceptance_checks": {
+    "all_in_range": true,
+    "non_bimodal_has_middle": true,
+    "no_degenerate_extremes": true,
+    "clean_lower_than_misleading_median": true
+  }
+}
