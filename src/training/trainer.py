@@ -500,6 +500,24 @@ class TrainerConfig:
     adapter_swap_startup_timeout: float = 120.0
     adapter_swap_gpu_release_timeout: float = 30.0
 
+    # Option A (v25grpo, 2026-05-29): Blue critique backend selector.
+    #   "generative"      — legacy BlueInferenceServer wrapping a Blue LoRA
+    #                       VLM (v17-v24m default).
+    #   "classifier_head" — HeadInferenceServer wrapping the v25cls
+    #                       classifier head on frozen Qwen2.5-VL-7B vision
+    #                       encoder. Read by ``_ensure_adapter_swap_manager``
+    #                       to pick the server_factory branch.
+    # Default preserves all v17-v24m yamls bit-identical.
+    blue_critique_backend: str = "generative"
+    # Path to a v25cls head .pt (head_state_dict + hidden_dim + mlp_dim).
+    # Required when blue_critique_backend == "classifier_head".
+    blue_head_checkpoint_path: Optional[str] = None
+    # When True, skip the Blue GRPO + Active Attacks SFT branches of
+    # ``_run_dual_grpo_epoch`` entirely. Used for Option A Step 1 to verify
+    # the head-based reward path with NO Blue training. (Step 2 will replace
+    # this with online BCE updates to the head.)
+    blue_skip_training: bool = False
+
 
 @dataclass
 class TrainingState:
@@ -3362,18 +3380,56 @@ class AdversarialTrainer:
         from .blue_inference_server import BlueInferenceServer
 
         blue_agent_ref = self.blue_agent
+        backend = str(getattr(self.config, "blue_critique_backend", "generative")).lower()
+        head_ckpt_path = getattr(self.config, "blue_head_checkpoint_path", None)
 
-        def _factory(*, adapter_path: Optional[str] = None) -> Any:
-            # NB: BlueInferenceServer's constructor doesn't currently load
-            # an adapter — adapter loading is the caller's responsibility
-            # (the v14b path runs Blue with its already-loaded weights).
-            # In dual_grpo the Blue weights are swapped externally via
-            # ``_switch_blue_agent_model`` (which itself is short-circuited
-            # in v15 mode).  The adapter_path arg is captured for telemetry
-            # and downstream Phase 4 checkpoint use.
-            server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
-            server.adapter_path = adapter_path  # type: ignore[attr-defined]
-            return server
+        if backend == "classifier_head":
+            if not head_ckpt_path:
+                raise ValueError(
+                    "blue_critique_backend='classifier_head' requires "
+                    "blue_head_checkpoint_path to be set in the yaml."
+                )
+            from .blue_inference_server_head import HeadInferenceServer
+
+            # Resolve the GPU id the same way as the generative path
+            # (VLLM_GPU_ID env var, default 0). The head + frozen
+            # encoder live there for the lifetime of each spawned server.
+            try:
+                head_gpu_id = int(os.environ.get("VLLM_GPU_ID", "0"))
+            except (TypeError, ValueError):
+                head_gpu_id = 0
+
+            head_ckpt_resolved = str(head_ckpt_path)
+            head_threshold = float(getattr(
+                self.config,
+                "red_learnability_detection_threshold",
+                0.4,
+            ))
+
+            def _factory(*, adapter_path: Optional[str] = None) -> Any:
+                # adapter_path is ignored — head is fixed at construction.
+                # The arg is preserved so AdapterSwapManager's contract
+                # (server_factory(adapter_path=...)) holds unchanged.
+                server = HeadInferenceServer(
+                    head_checkpoint_path=head_ckpt_resolved,
+                    detection_threshold=head_threshold,
+                    port=0,
+                    gpu_id=head_gpu_id,
+                )
+                server.adapter_path = adapter_path  # type: ignore[attr-defined]
+                return server
+        else:
+            def _factory(*, adapter_path: Optional[str] = None) -> Any:
+                # NB: BlueInferenceServer's constructor doesn't currently load
+                # an adapter — adapter loading is the caller's responsibility
+                # (the v14b path runs Blue with its already-loaded weights).
+                # In dual_grpo the Blue weights are swapped externally via
+                # ``_switch_blue_agent_model`` (which itself is short-circuited
+                # in v15 mode).  The adapter_path arg is captured for telemetry
+                # and downstream Phase 4 checkpoint use.
+                server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
+                server.adapter_path = adapter_path  # type: ignore[attr-defined]
+                return server
 
         # BlueServer's vLLM runs on whatever GPU exp15 yaml's ``vllm.gpu_id``
         # selected — read via env var set by ``_inject_vllm_env_settings``.
@@ -4750,9 +4806,44 @@ class AdversarialTrainer:
         red_grpo_cfg["prior_adapter_path"] = prior_red_adapter
         red_grpo_cfg["epoch"] = epoch  # worker uses for attack file naming
 
+        # Option A (2026-05-29): wire the live BlueServer (head or generative)
+        # URL through to the Red worker so its r_learnability sees real Blue
+        # confidence instead of falling back to the keyword heuristic. Legacy
+        # v15-v24m dual-GRPO never set this — Red was silently keyword-only.
+        # When the head backend is selected we pre-start the server here
+        # because the prior loop only spun it up after Step 4 of the FIRST
+        # epoch, leaving epoch-0 Red with no critic.
+        if (
+            getattr(self.config, "blue_critique_backend", "generative").lower()
+            == "classifier_head"
+        ):
+            current_url = manager.get_current_server_url()
+            if current_url is None:
+                pre_start_target = str(self.config.blue_head_checkpoint_path or "")
+                pre_start_result = manager.start_server(
+                    adapter_path=pre_start_target or "head_only",
+                )
+                if not pre_start_result.get("success"):
+                    logger.warning(
+                        f"[v15 dual-GRPO] Pre-start of HeadServer failed: "
+                        f"{pre_start_result.get('error')!r} — Red worker will "
+                        f"fall back to keyword heuristic this epoch."
+                    )
+                current_url = manager.get_current_server_url()
+            if current_url is not None:
+                red_grpo_cfg["blue_server_url"] = current_url
+        else:
+            # Generative backend: BlueServer may already be up (epoch > 0)
+            # — pass through the URL when available. Leave undefined when
+            # not (matches legacy keyword-fallback behaviour for epoch 0).
+            current_url = manager.get_current_server_url()
+            if current_url is not None:
+                red_grpo_cfg["blue_server_url"] = current_url
+
         logger.info(
             f"[v15 dual-GRPO] Step 1: Red phase "
-            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)})"
+            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)}, "
+            f"blue_server_url={red_grpo_cfg.get('blue_server_url', 'KEYWORD-FALLBACK')!r})"
         )
 
         # Default empty Red result for the "Red crashed before producing
@@ -4799,8 +4890,18 @@ class AdversarialTrainer:
         # Only stop if we're actually going to train Blue this epoch.  If
         # Red was skipped there are no new attacks → Blue is auto-skipped
         # → no need to disturb BlueServer.
+        # Option A Step 1 (2026-05-29): when blue_skip_training=True we
+        # also leave BlueServer running — there is no Blue training to
+        # make room for, and stopping the head server would just waste
+        # GPU release / reload time. See docs/analysis/2026-05-28-option-a-step0-design.md.
+        blue_skip_training = bool(getattr(self.config, "blue_skip_training", False))
+        if blue_skip_training and not red_skipped:
+            logger.info(
+                f"[v15 dual-GRPO] Epoch {epoch}: blue_skip_training=True — "
+                f"keeping BlueServer up and skipping Blue GRPO + Active Attacks."
+            )
         stop_result: Dict[str, Any] = {"success": True, "elapsed_sec": 0.0}
-        if not red_skipped:
+        if not red_skipped and not blue_skip_training:
             logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
             try:
                 stop_result = manager.stop_server()
@@ -4824,6 +4925,15 @@ class AdversarialTrainer:
                 f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
                 f"upstream Red phase was skipped (no attacks to train on)"
             )
+        elif blue_skip_training:
+            blue_skipped = True
+            blue_error = "blue_skip_training"
+            blue_result = {
+                "success": True,
+                "error": None,
+                "adapter_path": None,
+                "skipped_reason": "blue_skip_training",
+            }
         else:
             blue_training_data = self._build_blue_training_data(red_attacks, epoch, external_samples=external_samples)
             if not blue_training_data:
@@ -4873,8 +4983,11 @@ class AdversarialTrainer:
             self._blue_grpo_last_adapter_path = new_blue_adapter_path
 
         # v19d Active Attacks: supervised Blue refresh every K epochs
+        # (Option A: never runs when blue_skip_training=True regardless of
+        # active_attacks_enabled — defensive belt-and-braces.)
         if (
             self.config.active_attacks_enabled
+            and not blue_skip_training
             and epoch > 0
             and epoch % int(self.config.active_attacks_every_k_epochs) == 0
         ):
@@ -4898,14 +5011,16 @@ class AdversarialTrainer:
         # If Red was skipped, BlueServer was never stopped, so we don't
         # need to start it either — but we DO need to mark the start
         # result as success so health tracking stays consistent.
+        # Option A Step 1: when blue_skip_training=True we also never
+        # stopped BlueServer, so the existing health = True; skip start.
         start_result: Dict[str, Any] = {
-            "success": True if red_skipped else False,
+            "success": True if (red_skipped or blue_skip_training) else False,
             "elapsed_sec": 0.0,
             "vram_peak_during_start_gb": 0.0,
         }
         swap_failure_recovery_needed = False
 
-        if not red_skipped:
+        if not red_skipped and not blue_skip_training:
             start_target = (
                 new_blue_adapter_path or self._resolve_prior_adapter("blue")
             )
@@ -4957,7 +5072,15 @@ class AdversarialTrainer:
         #   Red or Blue (or both) failed → increment by 1
         # AdapterSwapManager start_server failure does NOT count (infra,
         # not training).
-        if red_skipped or blue_skipped:
+        # Option A: intentional blue_skip_training is NOT a failure (we
+        # deliberately bypass Blue training in Step 1 to measure Red's
+        # head-driven reward distribution in isolation).
+        blue_skip_was_intentional = (
+            blue_skipped
+            and blue_skip_training
+            and blue_error == "blue_skip_training"
+        )
+        if (red_skipped or blue_skipped) and not blue_skip_was_intentional:
             self._consecutive_dual_grpo_failures += 1
             logger.warning(
                 f"[v15 dual-GRPO] Epoch {epoch}: consecutive failure count "

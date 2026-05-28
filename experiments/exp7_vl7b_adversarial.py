@@ -531,6 +531,14 @@ def create_trainer_config(
         adapter_swap_gpu_release_timeout=float(
             adapter_swap_section.get("gpu_release_timeout_sec", 30.0)
         ),
+        # Option A (v25grpo, 2026-05-29): Blue critique backend selector +
+        # head checkpoint + Step-1 training-skip flag. Defaults preserve all
+        # v17-v24m yamls bit-identical.
+        blue_critique_backend=str(
+            training.get("blue_critique_backend", "generative")
+        ),
+        blue_head_checkpoint_path=training.get("blue_head_checkpoint_path"),
+        blue_skip_training=bool(training.get("blue_skip_training", False)),
     )
 
     # Log EPO status

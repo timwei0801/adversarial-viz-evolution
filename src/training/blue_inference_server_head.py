@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""Head-based critique server (Option A, 2026-05-29).
+
+Sibling of :mod:`blue_inference_server` that scores Red completions using
+the v25cls classifier head instead of the generative Blue LoRA. The HTTP
+schema (``/critique``, ``/health``, ``/shutdown``) is identical so Red's
+worker (``lora_subprocess_worker_grpo_red.py::_request_real_blue_critique``)
+needs no changes.
+
+Pipeline per ``/critique`` POST:
+  1. Reuse :func:`blue_inference_server.render_attack_image` to parse the
+     Red completion, apply ``ConfigModification``\\s and render an image.
+  2. Run the frozen Qwen2.5-VL-7B vision encoder (4-bit, unsloth) on the
+     rendered image to produce a (3584,) mean-pooled feature vector — same
+     recipe as ``experiments/v25cls_extract_features.py``.
+  3. Forward through :class:`MisleaderClassifierHead` to obtain a 28-dim
+     sigmoid probability vector.
+  4. Return ``{confidence = max(s), detected = confidence >= threshold,
+     render_success, parse_success, fallback}``.
+
+On render or encoder failure the server returns the same keyword-fallback
+response as the generative path so Red workers never block.
+
+See ``docs/analysis/2026-05-28-option-a-step0-design.md`` for the full
+design memo.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from typing import Any, Callable, Dict, Optional
+
+from loguru import logger
+
+# Reuse all of the parse / apply / render plumbing from the generative
+# server so the two backends produce byte-identical images on the same
+# Red completion (avoids Bug I/J/L-class divergences).
+from .blue_inference_server import (
+    _keyword_fallback_confidence,
+    render_attack_image,
+)
+
+
+# ---------------------------------------------------------------------------
+# HTTP handler — mirrors blue_inference_server._CritiqueHandler structure
+# ---------------------------------------------------------------------------
+
+class _HeadCritiqueHandler(BaseHTTPRequestHandler):
+    """HTTP handler that routes /critique to a head-scorer callable."""
+
+    # Injected by HeadInferenceServer.start() — class-level (mirrors the
+    # generative server's pattern).
+    _scorer: Optional[Callable[..., Dict[str, Any]]] = None
+    _stats: Dict[str, int] = {}
+    _shutdown_event: Optional[threading.Event] = None
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        logger.debug(f"[HeadServer] {format % args}")
+
+    def do_POST(self) -> None:  # noqa: N802
+        if self.path == "/critique":
+            self._handle_critique()
+        elif self.path == "/shutdown":
+            self._send_json({"status": "shutting down"})
+            if self._shutdown_event is not None:
+                self._shutdown_event.set()
+        else:
+            self._send_json({"error": f"Unknown path: {self.path}"}, status=404)
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path == "/health":
+            self._send_json(
+                {"status": "ok", "calls": self._stats.get("total", 0)}
+            )
+        else:
+            self._send_json({"error": "Not found"}, status=404)
+
+    def _send_json(self, data: Dict[str, Any], status: int = 200) -> None:
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_body(self) -> Optional[Dict[str, Any]]:
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length)
+            return json.loads(raw.decode("utf-8"))
+        except Exception as exc:
+            logger.warning(f"[HeadServer] Failed to parse request body: {exc}")
+            return None
+
+    def _handle_critique(self) -> None:
+        self._stats["total"] = self._stats.get("total", 0) + 1
+
+        body = self._read_body()
+        if body is None:
+            self._send_json({"error": "Invalid JSON body"}, status=400)
+            return
+
+        completion_text: str = body.get("completion_text", "")
+        baseline_config_dict: Optional[Dict[str, Any]] = body.get("baseline_config")
+        epoch: int = int(body.get("epoch", 0))
+        input_chart_type: str = body.get("input_chart_type", "bar")
+
+        # Access via the class (NOT self.) to avoid Python's descriptor
+        # protocol auto-binding the callable as a method (which would
+        # silently inject the handler instance as a positional self arg
+        # and break the keyword-only signature of the scorer closure).
+        scorer = type(self)._scorer
+        if scorer is None:
+            logger.error("[HeadServer] _scorer not injected — fallback")
+            self._stats["errors"] = self._stats.get("errors", 0) + 1
+            fb = _keyword_fallback_confidence(completion_text)
+            self._send_json({
+                "confidence": fb,
+                "detected": fb >= 0.4,
+                "render_success": False,
+                "parse_success": False,
+                "fallback": True,
+                "error": "scorer_missing",
+            })
+            return
+
+        try:
+            result = scorer(
+                completion_text=completion_text,
+                baseline_config_dict=baseline_config_dict,
+                input_chart_type=input_chart_type,
+                epoch=epoch,
+            )
+            self._stats["success"] = self._stats.get("success", 0) + 1
+            self._send_json(result)
+        except Exception as exc:
+            logger.error(f"[HeadServer] Scorer error: {exc!r}")
+            self._stats["errors"] = self._stats.get("errors", 0) + 1
+            fb = _keyword_fallback_confidence(completion_text)
+            self._send_json({
+                "confidence": fb,
+                "detected": fb >= 0.4,
+                "render_success": False,
+                "parse_success": False,
+                "fallback": True,
+                "error": str(exc),
+            })
+
+
+# ---------------------------------------------------------------------------
+# HeadInferenceServer
+# ---------------------------------------------------------------------------
+
+class HeadInferenceServer:
+    """HTTP server that scores Red attacks via the v25cls classifier head.
+
+    Loads the frozen Qwen2.5-VL-7B vision encoder (4-bit, unsloth) and the
+    :class:`MisleaderClassifierHead` checkpoint at construction. The model
+    objects stay resident in GPU memory for the lifetime of the server;
+    ``stop()`` releases them.
+
+    Args:
+        head_checkpoint_path: Path to a .pt file containing ``head_state_dict``
+            + ``hidden_dim`` + ``mlp_dim`` keys (matches the schema used by
+            ``experiments/v25cls_train_head.py``).
+        encoder_model_id: HF / unsloth identifier for the frozen vision
+            backbone. Defaults to the same 4-bit checkpoint v25cls trained on.
+        detection_threshold: Cutoff applied to ``confidence = max(s)`` to
+            populate the ``detected`` boolean in the response (matches Red
+            worker default ``0.4``).
+        host / port: HTTP bind address. ``port=0`` lets the OS choose.
+        gpu_id: CUDA device index to load the encoder + head on. ``None``
+            uses ``CUDA_VISIBLE_DEVICES`` default. When set, this method
+            mutates ``CUDA_VISIBLE_DEVICES`` IF AND ONLY IF unsloth has
+            not yet been imported in this process; otherwise it logs a
+            warning. (We rely on the trainer launcher to pre-set the env.)
+    """
+
+    def __init__(
+        self,
+        head_checkpoint_path: str,
+        encoder_model_id: str = "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit",
+        detection_threshold: float = 0.4,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        gpu_id: Optional[int] = None,
+    ) -> None:
+        self._head_checkpoint_path = str(Path(head_checkpoint_path).resolve())
+        if not Path(self._head_checkpoint_path).exists():
+            raise FileNotFoundError(
+                f"head_checkpoint_path does not exist: {self._head_checkpoint_path}"
+            )
+        self._encoder_model_id = encoder_model_id
+        self._detection_threshold = float(detection_threshold)
+        self._host = host
+        self._port = port
+        self._gpu_id = gpu_id
+
+        # Loaded by start()
+        self._encoder: Any = None
+        self._processor: Any = None
+        self._chat_template: Optional[str] = None
+        self._head: Any = None
+        self._device: Any = None
+
+        self._server: Optional[HTTPServer] = None
+        self._thread: Optional[threading.Thread] = None
+        self._shutdown_event = threading.Event()
+        self._stats: Dict[str, int] = {}
+        self._started = False
+
+    @property
+    def port(self) -> int:
+        if self._server is not None:
+            return self._server.server_address[1]
+        return self._port
+
+    @property
+    def url(self) -> str:
+        return f"http://{self._host}:{self.port}"
+
+    @property
+    def stats(self) -> Dict[str, int]:
+        return dict(self._stats)
+
+    @property
+    def detection_threshold(self) -> float:
+        return self._detection_threshold
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
+
+    def _load_models(self) -> None:
+        """Load the frozen vision encoder + classifier head onto GPU."""
+        if self._gpu_id is not None:
+            os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(self._gpu_id))
+
+        import torch
+        from unsloth import FastVisionModel
+
+        from src.agents.blue_agent.classifier_head import (
+            MisleaderClassifierHead,
+        )
+
+        logger.info(
+            f"[HeadServer] Loading encoder {self._encoder_model_id!r} "
+            f"(4-bit, gpu_id={self._gpu_id})..."
+        )
+        model, processor = FastVisionModel.from_pretrained(
+            self._encoder_model_id,
+            load_in_4bit=True,
+            use_gradient_checkpointing="unsloth",
+        )
+        model.eval()
+        self._encoder = model
+        self._processor = processor
+        self._device = model.device
+
+        user_msg = [
+            {"role": "user", "content": [
+                {"type": "image"},
+                {"type": "text", "text": "Describe this chart."},
+            ]}
+        ]
+        self._chat_template = processor.apply_chat_template(
+            user_msg, add_generation_prompt=True
+        )
+
+        logger.info(
+            f"[HeadServer] Loading head checkpoint {self._head_checkpoint_path!r}..."
+        )
+        blob = torch.load(
+            self._head_checkpoint_path, weights_only=False, map_location="cpu"
+        )
+        head = MisleaderClassifierHead(
+            hidden_dim=blob["hidden_dim"],
+            mlp_dim=blob["mlp_dim"],
+            p_dropout=blob.get("p_dropout", 0.1),
+        )
+        head.load_state_dict(blob["head_state_dict"])
+        head.eval()
+        head.to(self._device)
+        self._head = head
+
+        logger.info(
+            f"[HeadServer] Models ready on {self._device}: "
+            f"encoder={type(model).__name__} "
+            f"head(hidden_dim={blob['hidden_dim']}, mlp_dim={blob['mlp_dim']}, "
+            f"n_types={head.N_TYPES})"
+        )
+
+    def _score_callable(self) -> Callable[..., Dict[str, Any]]:
+        """Build the scorer closure handed to the HTTP handler.
+
+        Heavy refs (encoder, processor, head) live on ``self``; the closure
+        captures ``self`` only.
+        """
+        threshold = self._detection_threshold
+
+        def _scorer(
+            *,
+            completion_text: str,
+            baseline_config_dict: Optional[Dict[str, Any]],
+            input_chart_type: str,
+            epoch: int,
+        ) -> Dict[str, Any]:
+            chart_image, parse_success, render_success = render_attack_image(
+                completion_text=completion_text,
+                baseline_config_dict=baseline_config_dict,
+                input_chart_type=input_chart_type,
+            )
+
+            if not render_success or chart_image is None:
+                fb = _keyword_fallback_confidence(completion_text)
+                logger.info(
+                    f"[HeadServer] /critique: parse={parse_success}, "
+                    f"render={render_success}, conf={fb:.3f}, "
+                    f"detected={fb >= threshold}, fallback=True, "
+                    f"epoch={epoch} (no image to score)"
+                )
+                return {
+                    "confidence": fb,
+                    "detected": fb >= threshold,
+                    "render_success": render_success,
+                    "parse_success": parse_success,
+                    "fallback": True,
+                }
+
+            import torch
+            try:
+                inputs = self._processor(
+                    text=[self._chat_template],
+                    images=[chart_image],
+                    return_tensors="pt",
+                    padding=True,
+                ).to(self._device)
+                with torch.no_grad():
+                    out = self._encoder(
+                        **inputs,
+                        output_hidden_states=True,
+                        return_dict=True,
+                    )
+                    pooled = out.hidden_states[-1].mean(dim=1).float()
+                    probs = self._head.forward(pooled).squeeze(0).cpu()
+                max_idx = int(probs.argmax().item())
+                confidence = float(probs[max_idx].item())
+                top_type = self._head.type_names[max_idx]
+                logger.info(
+                    f"[HeadServer] /critique: parse={parse_success}, "
+                    f"render=True, conf={confidence:.3f}, "
+                    f"top_type={top_type}, detected={confidence >= threshold}, "
+                    f"fallback=False, epoch={epoch}"
+                )
+                return {
+                    "confidence": confidence,
+                    "detected": confidence >= threshold,
+                    "render_success": True,
+                    "parse_success": parse_success,
+                    "fallback": False,
+                    "top_type": top_type,
+                }
+            except Exception as exc:
+                logger.warning(f"[HeadServer] head scoring failed: {exc!r}")
+                fb = _keyword_fallback_confidence(completion_text)
+                return {
+                    "confidence": fb,
+                    "detected": fb >= threshold,
+                    "render_success": render_success,
+                    "parse_success": parse_success,
+                    "fallback": True,
+                    "error": str(exc),
+                }
+
+        return _scorer
+
+    def start(self) -> None:
+        if self._started:
+            logger.warning("[HeadServer] Already started — ignoring duplicate start()")
+            return
+
+        if self._encoder is None or self._head is None:
+            self._load_models()
+
+        _HeadCritiqueHandler._scorer = self._score_callable()
+        _HeadCritiqueHandler._stats = self._stats
+        _HeadCritiqueHandler._shutdown_event = self._shutdown_event
+
+        self._server = HTTPServer((self._host, self._port), _HeadCritiqueHandler)
+        actual_port = self._server.server_address[1]
+
+        self._thread = threading.Thread(
+            target=self._serve_until_shutdown,
+            daemon=True,
+            name=f"head-inference-server-{actual_port}",
+        )
+        self._thread.start()
+        self._started = True
+        logger.info(
+            f"[HeadServer] Started on {self.url} "
+            f"head={Path(self._head_checkpoint_path).name} "
+            f"threshold={self._detection_threshold}"
+        )
+
+    def stop(self, timeout: float = 5.0) -> None:
+        if not self._started:
+            return
+        logger.info("[HeadServer] Stopping...")
+        self._shutdown_event.set()
+        if self._server is not None:
+            self._server.shutdown()
+        if self._thread is not None:
+            self._thread.join(timeout=timeout)
+        self._started = False
+        # Free GPU memory (encoder + head). Best-effort; if torch isn't
+        # imported here we silently let the GC handle it later.
+        try:
+            import torch
+            self._encoder = None
+            self._head = None
+            self._processor = None
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+        logger.info(f"[HeadServer] Stopped. Stats: {self._stats}")
+
+    def __enter__(self) -> "HeadInferenceServer":
+        self.start()
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        self.stop()
+
+    def _serve_until_shutdown(self) -> None:
+        assert self._server is not None
+        try:
+            self._server.serve_forever()
+        except Exception as exc:
+            logger.error(f"[HeadServer] Server thread error: {exc}")
+
+
+__all__ = ["HeadInferenceServer"]

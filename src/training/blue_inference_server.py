@@ -47,7 +47,7 @@ import io
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from loguru import logger
 
@@ -203,23 +203,25 @@ def _keyword_fallback_confidence(completion_text: str) -> float:
     return min(0.3 + 0.5 * severity, 1.0)
 
 
-def _run_critique(
-    blue_agent: Optional["BlueAgent"],
+def render_attack_image(
     completion_text: str,
     baseline_config_dict: Optional[Dict[str, Any]],
-    baseline_image_path: Optional[str],
-    epoch: int,
     input_chart_type: str,
-) -> Dict[str, Any]:
-    """
-    Core critique pipeline: parse completion → apply mods → render → Blue detect.
+) -> Tuple[Optional[Any], bool, bool]:
+    """Shared parse → apply → render pipeline used by both the generative
+    Blue backend and the classifier-head backend (Option A, 2026-05-28).
 
-    Returns a dict matching the /critique response schema.
-    Falls back to keyword heuristic at each step where a real call cannot proceed.
+    Returns ``(chart_image, parse_success, render_success)``.
+
+    Extracted from the body of :func:`_run_critique` so the head-based
+    critique server in :mod:`blue_inference_server_head` can reuse the
+    *exact* same rendering — any future divergence would silently produce
+    different ``confidence`` distributions and would re-introduce the
+    train/eval schema-mismatch family of bugs (I/J/L).
     """
     # Step 1 — Parse completion JSON to extract config_modifications
     parse_success = False
-    modifications_raw = []
+    modifications_raw: list = []
     try:
         obj = _parse_completion_json(completion_text)
         if obj is not None and isinstance(obj.get("config_modifications"), list):
@@ -228,24 +230,19 @@ def _run_critique(
     except Exception as exc:
         logger.debug(f"[BlueServer] JSON parse failed: {exc}")
 
-    # Step 2 — Reconstruct ChartConfig from baseline dict + apply modifications
+    chart_image: Optional[Any] = None
     render_success = False
-    chart_image = None
 
     if baseline_config_dict is not None and parse_success:
         try:
-            from src.data.chart_config import ChartConfig
             from src.agents.red_agent.freeform_manipulator import (
                 ConfigFieldMapper,
                 ConfigModification,
             )
             from src.rendering import render_chart
-            import pandas as pd
 
-            # Deserialise baseline ChartConfig
             baseline_config = _dict_to_chart_config(baseline_config_dict)
 
-            # Convert raw mod dicts → ConfigModification objects
             mods = [
                 ConfigModification(
                     field=str(m.get("field", "")),
@@ -264,8 +261,6 @@ def _run_critique(
             else:
                 modified_config = baseline_config
 
-            # Render modified config to image
-            # We need sample data — use minimal synthetic data matching chart type
             data = _build_minimal_data(modified_config, input_chart_type)
             render_result = render_chart(
                 data=data,
@@ -278,17 +273,35 @@ def _run_critique(
                 chart_image = Image.open(io.BytesIO(render_result.data))
                 render_success = True
             else:
-                # Bug J diagnostic (2026-05-15): promoted to INFO so the
-                # render-failure reason surfaces in pilot logs.
-                # Bug K fix: RenderResult attribute is `error_message`, not
-                # `error` — old getattr always returned the default 'unknown'
-                # and hid the real failure.
                 logger.info(
                     f"[BlueServer] Render failed: "
                     f"{getattr(render_result, 'error_message', 'unknown')}"
                 )
         except Exception as exc:
             logger.info(f"[BlueServer] Render pipeline error: {exc}")
+
+    return chart_image, parse_success, render_success
+
+
+def _run_critique(
+    blue_agent: Optional["BlueAgent"],
+    completion_text: str,
+    baseline_config_dict: Optional[Dict[str, Any]],
+    baseline_image_path: Optional[str],
+    epoch: int,
+    input_chart_type: str,
+) -> Dict[str, Any]:
+    """
+    Core critique pipeline: parse completion → apply mods → render → Blue detect.
+
+    Returns a dict matching the /critique response schema.
+    Falls back to keyword heuristic at each step where a real call cannot proceed.
+    """
+    chart_image, parse_success, render_success = render_attack_image(
+        completion_text=completion_text,
+        baseline_config_dict=baseline_config_dict,
+        input_chart_type=input_chart_type,
+    )
 
     # Step 3 — Run Blue agent detect() on the rendered image
     if render_success and chart_image is not None and blue_agent is not None:
