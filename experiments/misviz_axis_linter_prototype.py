@@ -104,6 +104,15 @@ def detect_inverted_axis(axis_data: dict) -> bool:
     return False
 
 
+# NOTE on inverted_axis FPs (2026-05-28 spot-check): all 37 FPs on n=2343 v24f
+# were NO_MISLEADER_BAR_CHART_* with year labels on Y-axis decreasing (a common
+# horizontal-bar-chart convention — newest year at top). A naive year-axis
+# skip filter removes the FPs but also drops 91 genuine TPs (charts where a
+# year-labelled axis IS the inverted misleader). The current rule prefers
+# higher recall (precision 0.855) over perfect precision; the 37 FPs are absorbed
+# cleanly by the Blue OR Linter ensemble step (Blue also flags them).
+
+
 def detect_non_linear_scale(axis_data: dict) -> bool:
     ticks = _y1_ticks(axis_data)
     if len(ticks) < 3:
