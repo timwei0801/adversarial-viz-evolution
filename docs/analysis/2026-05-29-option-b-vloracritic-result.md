@@ -121,6 +121,39 @@ frozen.
   (negative control) → Step3 (vision-LoRA breaks ceiling) → fusion 0.8328 → B
   (healthy co-evolution with the stronger critic) is a complete story.
 
+## 5a. B-offline-iterate harvest (executed) — too small to move the ceiling
+
+Per the user's choice, harvested this run's blind-spot attacks
+([harvest_red_blindspots.py](../../experiments/harvest_red_blindspots.py)): walk
+the per-epoch `grpo_result.json` (`per_completion_attacks` + `per_completion_combos`),
+re-score each rendered image with the frozen LoRA critic, keep conf < 0.4
+(critic-missed) with a non-empty head-vocab label.
+
+Result (`data/red_blindspots_vloracritic.jsonl`):
+- 52 distinct rendered attacks; critic conf mean 0.494 / std 0.399 / range
+  [0.001, 1.000] (reproduces the in-run 0.515/0.372).
+- **Blind spots (conf<0.4): 26/52 (50%); 25 with a trainable label.**
+- Type mix is Red's **strategy** types, NOT the Misviz-test axis-structural types:
+  baseline_manipulation 19, color_manipulation 16, outlier_hiding 10,
+  cherry_picking 7, legend_manipulation 6, 3d_distortion 5, aspect_ratio 4 …
+  inverted_axis 2, inconsistent_intervals 2.
+
+**Verdict on retraining this harvest: not worth it.** 25 positives = **0.45%**
+augmentation of the 5522-sample Step-3 set, skewed toward types the Misviz test
+barely measures → a ~5h retrain would be a near-certain **null result on the
+0.8328 Misviz ceiling**. Also two caveats: (a) the labels are Red's
+`_classify_completion_combo` strategy tags, not visually-verified misleaders, so
+adding them risks teaching the critic to over-flag those strategies; (b) Red's
+renders differ from Misviz-test renders (the W1/W2 renderer-shift finding), so
+even at scale the gain would land on *Red-distribution robustness* (a real
+co-evolution result) more than on the Misviz benchmark.
+
+**To make offline-iterate impactful** you'd scale Red generation to hundreds of
+attacks (reuse the pilot's GRPO'd Red adapter as a misleading-chart generator) +
+a visual-misleadingness label oracle, then retrain. That is a larger build with
+payoff concentrated on robustness-vs-Red, not the benchmark number. The harvest
+tool + loop are built and validated; the decision to scale is the user's.
+
 ## 6. Artifacts
 
 - Config: `experiments/configs/exp25grpo_vloracritic_pilot.yaml`
