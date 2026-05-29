@@ -512,6 +512,11 @@ class TrainerConfig:
     # Path to a v25cls head .pt (head_state_dict + hidden_dim + mlp_dim).
     # Required when blue_critique_backend == "classifier_head".
     blue_head_checkpoint_path: Optional[str] = None
+    # Option A Step 3 (做法1): optional vision-tower LoRA adapter dir to load
+    # on the frozen encoder (the HeadInferenceServer loads base + this LoRA and
+    # runs its forward under bf16 autocast). Pair with the matching LoRA-trained
+    # head in blue_head_checkpoint_path. None = frozen base (Step 1/2 behaviour).
+    blue_head_encoder_adapter_path: Optional[str] = None
     # When True, skip the Blue GRPO + Active Attacks SFT branches of
     # ``_run_dual_grpo_epoch`` entirely. Used for Option A Step 1 to verify
     # the head-based reward path with NO Blue training. (Step 2 enables
@@ -3430,6 +3435,9 @@ class AdversarialTrainer:
                 head_gpu_id = 0
 
             head_ckpt_resolved = str(head_ckpt_path)
+            # Option A Step 3: optional vision-tower LoRA adapter on the encoder.
+            _enc_adapter = getattr(self.config, "blue_head_encoder_adapter_path", None)
+            encoder_adapter_resolved = str(_enc_adapter) if _enc_adapter else None
             head_threshold = float(getattr(
                 self.config,
                 "red_learnability_detection_threshold",
@@ -3437,11 +3445,12 @@ class AdversarialTrainer:
             ))
 
             def _factory(*, adapter_path: Optional[str] = None) -> Any:
-                # adapter_path is ignored — head is fixed at construction.
-                # The arg is preserved so AdapterSwapManager's contract
-                # (server_factory(adapter_path=...)) holds unchanged.
+                # adapter_path is ignored — head + encoder LoRA are fixed at
+                # construction. The arg is preserved so AdapterSwapManager's
+                # contract (server_factory(adapter_path=...)) holds unchanged.
                 server = HeadInferenceServer(
                     head_checkpoint_path=head_ckpt_resolved,
+                    encoder_adapter_path=encoder_adapter_resolved,
                     detection_threshold=head_threshold,
                     port=0,
                     gpu_id=head_gpu_id,

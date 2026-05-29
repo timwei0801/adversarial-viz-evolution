@@ -538,6 +538,7 @@ def create_trainer_config(
             training.get("blue_critique_backend", "generative")
         ),
         blue_head_checkpoint_path=training.get("blue_head_checkpoint_path"),
+        blue_head_encoder_adapter_path=training.get("blue_head_encoder_adapter_path"),
         blue_skip_training=bool(training.get("blue_skip_training", False)),
         # Option A Step 2 — online head BCE training (defaults preserve
         # Step 1 behaviour bit-exactly).

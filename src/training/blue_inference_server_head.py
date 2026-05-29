@@ -185,6 +185,7 @@ class HeadInferenceServer:
         self,
         head_checkpoint_path: str,
         encoder_model_id: str = "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit",
+        encoder_adapter_path: Optional[str] = None,
         detection_threshold: float = 0.4,
         host: str = "127.0.0.1",
         port: int = 0,
@@ -196,6 +197,20 @@ class HeadInferenceServer:
                 f"head_checkpoint_path does not exist: {self._head_checkpoint_path}"
             )
         self._encoder_model_id = encoder_model_id
+        # Option A Step 3 (做法1): optional vision-tower LoRA adapter on the
+        # encoder. When set, the encoder is loaded from the adapter dir
+        # (Unsloth loads base + applies the saved LoRA) and the forward runs
+        # under bf16 autocast (the fp32 LoRA path otherwise collides with the
+        # bf16 base merger weights). When None the behaviour is byte-identical
+        # to Step 1/2 (frozen base, no autocast).
+        self._encoder_adapter_path = (
+            str(Path(encoder_adapter_path).resolve()) if encoder_adapter_path else None
+        )
+        if self._encoder_adapter_path and not Path(self._encoder_adapter_path).exists():
+            raise FileNotFoundError(
+                f"encoder_adapter_path does not exist: {self._encoder_adapter_path}"
+            )
+        self._use_autocast = self._encoder_adapter_path is not None
         self._detection_threshold = float(detection_threshold)
         self._host = host
         self._port = port
@@ -242,6 +257,20 @@ class HeadInferenceServer:
         """Underlying ``MisleaderClassifierHead`` (None before start())."""
         return self._head
 
+    def _autocast_ctx(self):
+        """bf16 autocast context when a vision LoRA is attached.
+
+        With a LoRA the adapter path is fp32 and would collide with the bf16
+        base merger weights; autocast resolves it (and matches the Step 3
+        training recipe). When no adapter is set this is a no-op, so the Step
+        1/2 frozen-base forward stays byte-identical.
+        """
+        import contextlib
+        import torch
+        if self._use_autocast:
+            return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+        return contextlib.nullcontext()
+
     # ------------------------------------------------------------------
     # Step 2 (online BCE training): in-process gradient updates
     # ------------------------------------------------------------------
@@ -272,7 +301,7 @@ class HeadInferenceServer:
                 return_tensors="pt",
                 padding=True,
             ).to(self._device)
-            with torch.no_grad():
+            with torch.no_grad(), self._autocast_ctx():
                 out = self._encoder(
                     **inputs,
                     output_hidden_states=True,
@@ -445,15 +474,31 @@ class HeadInferenceServer:
             MisleaderClassifierHead,
         )
 
+        src = self._encoder_adapter_path or self._encoder_model_id
         logger.info(
-            f"[HeadServer] Loading encoder {self._encoder_model_id!r} "
-            f"(4-bit, gpu_id={self._gpu_id})..."
+            f"[HeadServer] Loading encoder {src!r} "
+            f"(4-bit, gpu_id={self._gpu_id}, "
+            f"vision_lora={'yes' if self._encoder_adapter_path else 'no'})..."
         )
         model, processor = FastVisionModel.from_pretrained(
-            self._encoder_model_id,
+            src,
             load_in_4bit=True,
             use_gradient_checkpointing="unsloth",
         )
+        if self._encoder_adapter_path:
+            n_lora = sum(
+                p.numel() for n, p in model.named_parameters() if "lora" in n.lower()
+            )
+            if n_lora == 0:
+                raise RuntimeError(
+                    "encoder_adapter_path set but NO LoRA params attached: "
+                    f"{self._encoder_adapter_path}"
+                )
+            logger.info(f"[HeadServer] vision LoRA attached: {n_lora:,} params")
+            try:
+                FastVisionModel.for_inference(model)
+            except Exception as exc:  # pragma: no cover - best effort
+                logger.warning(f"[HeadServer] for_inference failed (continuing): {exc!r}")
         model.eval()
         self._encoder = model
         self._processor = processor
@@ -537,7 +582,7 @@ class HeadInferenceServer:
                     return_tensors="pt",
                     padding=True,
                 ).to(self._device)
-                with torch.no_grad():
+                with torch.no_grad(), self._autocast_ctx():
                     out = self._encoder(
                         **inputs,
                         output_hidden_states=True,
