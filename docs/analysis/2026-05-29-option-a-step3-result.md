@@ -164,6 +164,35 @@ gate. Options to discuss:
   head as the now-stronger critic, and let Red co-evolve against it.
 - **C. Proceed to Phase 2** with the improved critic.
 
+## 6a. Option A executed — fusion with the 11-rule linter (NEW PROJECT CEILING)
+
+Per the user's choice (A), re-ran the post-hoc fusion
+([run_full_fusion_ablation.py](../../experiments/run_full_fusion_ablation.py):
+`norm(calib_conf) + norm(n_detected) + 11-rule linter_flag`, threshold-swept for
+best Youden) on the improved LoRA head, vs the frozen v25cls head (autocast
+control), vs the historic cached `head_best`:
+
+| head (n=2343) | Base | Linter alone | B∪L | Calib-RS | **Fused (Calib+Linter)** |
+|---|---:|---:|---:|---:|---:|
+| head_best (cached — historic) | 0.6249 | 0.8091 | 0.6343 | 0.7242 | 0.8255 / +0.651 |
+| frozen head (autocast control) | 0.6225 | 0.8091 | 0.6320 | 0.7221 | 0.8238 / +0.648 |
+| **LoRA ep8** | 0.6820 | 0.8091 | **0.7051** | 0.7394 | **0.8328 / +0.666** |
+
+- Historic ceiling (0.8255) reproduced **exactly**; autocast control matches within
+  0.17pp → the comparison is clean.
+- **LoRA head fused = 0.8328 BalAcc / Youden J +0.666 — new project ceiling
+  (+0.73pp over the prior 0.8255).**
+- The lift is modest because the fused score is **linter-dominated** (linter alone
+  = 0.8091, deterministic + adapter-independent). But the better head adds genuine,
+  consistent value at *every* fusion stage: **B∪L +7.1pp** (0.6343→0.7051),
+  Calib-RS +1.5pp, fused +0.73pp. The big B∪L jump shows the LoRA head's binary
+  predictions are now much more complementary to the linter (it catches semantic
+  misleaders the metadata linter can't see).
+- Net Step-3 story: the vision-LoRA improves **both** the standalone critic
+  (best-Youden 0.7037→0.7223, AUC 0.776→0.801) **and** the fused ceiling
+  (0.8255→0.8328) — well above the project's 0.65 target and the Misviz paper's
+  0.749 standalone-linter baseline.
+
 ## 7. Artifacts
 
 - LoRA adapter + head: `outputs/exp25cls_vlora/epoch_best/` (→ epoch_8;
@@ -175,5 +204,8 @@ gate. Options to discuss:
 
 ## 8. Status
 
-**STRONG PASS — frozen-encoder ceiling broken.** Pausing for user decision among
-§6 A/B/C. Not auto-proceeding to fusion / dual-GRPO / Phase 2 / 做法2.
+**STRONG PASS — frozen-encoder ceiling broken (model-only) AND fused ceiling
+raised.** Step 3: model-only best-Youden BalAcc 0.7037→0.7223, AUC 0.776→0.801,
+mid_frac healthy. Option A (fusion, §6a): fused ceiling 0.8255→**0.8328** / J
++0.666. 做法2 not needed. Pausing for user decision on §6 B (dual-GRPO re-attach)
+/ C (Phase 2) — or stop and write up, since the 0.65 target is exceeded by 18pp.
