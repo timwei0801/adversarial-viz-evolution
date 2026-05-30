@@ -455,6 +455,13 @@ def create_trainer_config(
         red_learnability_trap_catch_min=float(
             reward.get("red_learnability_trap_catch_min", -2.0)
         ),
+        # v25-oracle: input-relative severity gate on r_learnability.
+        red_vuln_oracle_enabled=bool(
+            reward.get("red_vuln_oracle_enabled", False)
+        ),
+        red_vuln_gate_floor=float(
+            reward.get("red_vuln_gate_floor", 0.0)
+        ),
         blue_reward_aux_trap_weighting=bool(
             reward.get("blue_reward_aux_trap_weighting", False)
         ),

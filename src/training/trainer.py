@@ -374,6 +374,18 @@ class TrainerConfig:
     red_learnability_trap_fool_max: float = 2.0
     red_learnability_trap_catch_min: float = -2.0
 
+    # ---- v25-oracle: input-relative severity gate on r_learnability ----
+    # When True, the Red worker multiplies r_learnability by the oracle severity
+    # (src.evaluation.input_relative_severity) of Red's emitted attack for THIS
+    # chart's data range + type. Makes a fixed attack score differently per input
+    # (eta^2(input)>0) -> breaks Red's cross-input mode collapse. Multiplicative
+    # (NOT additive — additive repeats v9c/v17). Default False keeps v17-v24
+    # numerics byte-identical. Floor adds a non-zero base multiplier for
+    # applicable-but-low-severity attacks (0.0 = pure gate, hard x0 still applies
+    # to chart-type-inapplicable attacks via the oracle's applicability gate).
+    red_vuln_oracle_enabled: bool = False
+    red_vuln_gate_floor: float = 0.0
+
     # ---- v22c Blue aux trap-weighting (Phase C co-evolution recovery) ----
     # Default False preserves v17-v22b numerics. When True, weight Blue's
     # main_issues_hit_rate by detection_difficulty/5.0 — catching a
@@ -2160,6 +2172,13 @@ class AdversarialTrainer:
                     # reconstruct chat-template prompt byte-identical to SFT training.
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    # v25-oracle: input-relative severity gate on r_learnability.
+                    "red_vuln_oracle_enabled": bool(
+                        getattr(self.config, "red_vuln_oracle_enabled", False)
+                    ),
+                    "red_vuln_gate_floor": float(
+                        getattr(self.config, "red_vuln_gate_floor", 0.0)
+                    ),
                 })
             except Exception as e:
                 logger.warning(f"[GRPO] Prompt building failed: {e}")
@@ -5374,6 +5393,13 @@ class AdversarialTrainer:
                     ),
                     "red_learnability_trap_catch_min": float(
                         getattr(self.config, "red_learnability_trap_catch_min", -2.0)
+                    ),
+                    # v25-oracle: input-relative severity gate on r_learnability.
+                    "red_vuln_oracle_enabled": bool(
+                        getattr(self.config, "red_vuln_oracle_enabled", False)
+                    ),
+                    "red_vuln_gate_floor": float(
+                        getattr(self.config, "red_vuln_gate_floor", 0.0)
                     ),
                 })
             except Exception as e:

@@ -835,11 +835,40 @@ def _compute_5dim_red_reward_with_breakdown(
     ):
         r_diversity = 1.0
 
+    # ---- r_vuln: input-relative severity gate on r_learnability (v25-oracle) ----
+    # The oracle (src.evaluation.input_relative_severity) reads THIS chart's data
+    # range + chart type, so a FIXED attack scores differently per input — the
+    # eta^2(input)>0 signal Red's reward has always lacked. It acts as a
+    # MULTIPLICATIVE gate on r_learnability (NOT an additive bonus — additive
+    # repeats the v9c/v17 failure where a flat scalar got swamped). A hard x0 for
+    # attacks inapplicable to the chart type (e.g. truncation on a pie) forces
+    # Red to branch its attack by input_chart_type. Neutral (r_vuln=1.0) when
+    # disabled or on any error, so v17-v24 numerics stay byte-identical with the
+    # flag off.
+    oracle_enabled = bool(reward_metadata.get("red_vuln_oracle_enabled", False))
+    r_vuln = 1.0
+    if oracle_enabled and render_success and obj is not None:
+        try:
+            from src.evaluation.input_relative_severity import combo_severity
+            _mods_vuln = obj.get("config_modifications")
+            if isinstance(_mods_vuln, list):
+                _sev = combo_severity(
+                    _mods_vuln,
+                    reward_metadata.get("data_stats"),
+                    reward_metadata.get("input_chart_type"),
+                    n_points=reward_metadata.get("n_data_points"),
+                )
+                _floor = float(reward_metadata.get("red_vuln_gate_floor", 0.0))
+                r_vuln = _floor + (1.0 - _floor) * float(_sev.severity)
+        except Exception:  # fail-safe: never crash training on the oracle
+            r_vuln = 1.0
+    r_learnability_eff = (r_learnability * r_vuln) if oracle_enabled else r_learnability
+
     weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
 
     total = (
         weights["validity"] * r_validity
-        + weights["learnability"] * r_learnability
+        + weights["learnability"] * r_learnability_eff
         + weights["severity"] * r_severity
         + weights["diversity"] * r_diversity
     )
@@ -873,6 +902,11 @@ def _compute_5dim_red_reward_with_breakdown(
         "r_diversity": float(r_diversity),
         "r_input_aware": float(r_input_aware),
         "r_mod_count": float(r_mod_count),
+        # v25-oracle: input-relative severity gate + the gated learnability it
+        # produced (raw r_learnability above is kept for back-compat / GATE-2
+        # fake-win detection — compare r_vuln vs post-render severity).
+        "r_vuln": float(r_vuln),
+        "r_learnability_eff": float(r_learnability_eff),
     }
 
     # v22c-B (trap_aware) allows r_learnability ∈ [-2.0, +2.0], so the
