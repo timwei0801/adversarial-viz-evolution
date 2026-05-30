@@ -1451,6 +1451,46 @@ def _make_reward_fn(
             # _FIELD_TYPE_SIGNATURES is expanded.
             per_completion_fields.append(_extract_completion_fields(obj))
 
+            # v25-oracle GATE-2 side-channel: when the r_vuln gate is on, append a
+            # per-rollout record (chart_type, combo, r_vuln, mods) to a JSONL next
+            # to rendered_attacks/. Written directly (NOT via the worker->trainer
+            # result bridge, which has historically dropped new fields) so the
+            # cross-input attack distribution + fake-win check survive intact.
+            if ((meta.get("red_vuln_oracle_enabled")
+                 or os.environ.get("RVULN_LOG_ALWAYS") == "1")
+                    and attacks_output_dir is not None):
+                try:
+                    _mods_log = []
+                    if obj is not None and isinstance(obj.get("config_modifications"), list):
+                        for _m in obj["config_modifications"]:
+                            if isinstance(_m, dict):
+                                _mods_log.append({"field": _m.get("field"),
+                                                  "value": _m.get("value")})
+                    _ds = meta.get("data_stats") or {}
+                    _col = next(iter(_ds), None)
+                    _rec = {
+                        "epoch": int(epoch),
+                        "step": int(step_counter[0]),
+                        "meta_idx": int(meta_idx),
+                        "input_chart_type": meta.get("input_chart_type"),
+                        "combo": per_completion_combos[-1],
+                        "r_vuln": float(dim_breakdown.get("r_vuln", 1.0)),
+                        "r_learnability": float(dim_breakdown.get("r_learnability", 0.0)),
+                        "r_learnability_eff": float(dim_breakdown.get("r_learnability_eff", 0.0)),
+                        "blue_conf": (float(real_blue_result["confidence"])
+                                      if real_blue_result and "confidence" in real_blue_result
+                                      else None),
+                        "n_mods": len(_mods_log),
+                        "mods": _mods_log,
+                        "data_range": ([_ds[_col].get("min"), _ds[_col].get("max")]
+                                       if _col else None),
+                    }
+                    _log_path = Path(attacks_output_dir).parent / "rvuln_rollouts.jsonl"
+                    with open(_log_path, "a") as _f:
+                        _f.write(json.dumps(_rec) + "\n")
+                except Exception:  # logging must never break training
+                    pass
+
             # v15 Phase 3: render the attack to disk + record metadata so the
             # next-step Blue worker can train on Red's actual outputs.  Save
             # path is None on failure → trainer filters those out before
