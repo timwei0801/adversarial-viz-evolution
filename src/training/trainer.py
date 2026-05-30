@@ -574,6 +574,15 @@ class TrainerConfig:
     # Guard 3: AUC baseline (Step-3 frozen) + patience for the regress early-stop.
     blue_head_auc_baseline: float = 0.8007
     blue_head_auc_regress_patience: int = 3
+    # Step 1b: when True, ignore the static blue_head_auc_baseline and instead
+    # calibrate Guard 3 to the FROZEN critic's AUC on the SAME eval subset
+    # (computed once at the first online step, before any update) — fixes the
+    # subset-vs-full-test mismatch that made Guard 3 over-eager in Step 1.
+    blue_head_auc_baseline_dynamic: bool = True
+    # Step 1b: graceful early-stop — stop when best-Youden BalAcc has not improved
+    # for this many epochs (lets a healthy run reach ep8-10 instead of an
+    # over-eager abort, while still closing a plateaued/regressing run).
+    blue_head_earlystop_patience: int = 4
 
     # Red-freeze ("等效"): when True, after the dual-GRPO Red phase do NOT advance
     # _red_grpo_last_adapter_path, so Red keeps generating from the fixed
@@ -1577,7 +1586,7 @@ class AdversarialTrainer:
                     )
                     break
 
-                # B-online Step 1 guards (joint head+vision-LoRA online only).
+                # B-online Step 1b guards (joint head+vision-LoRA online only).
                 if getattr(
                     self.config, "blue_head_train_vision_lora_online", False
                 ):
@@ -1586,6 +1595,7 @@ class AdversarialTrainer:
                     if _qe:
                         _mf = float(_qe.get("max_score_middle_frac", 1.0))
                         _auc = float(_qe.get("auc", 1.0))
+                        _bj = float(_qe.get("best_balacc", 0.0))
                         # Guard 2 — bimodal relapse.
                         if _mf < float(
                             getattr(self.config, "blue_head_mid_frac_abort", 0.15)
@@ -1597,13 +1607,17 @@ class AdversarialTrainer:
                             )
                             self._bonline_abort = "guard2_mid_frac"
                             break
-                        # Guard 3 — AUC below baseline AND falling for patience epochs.
+                        # Step 1b: calibrated Guard-3 baseline = frozen-critic-on-
+                        # subset AUC if available, else the static config value.
+                        _base = getattr(self, "_bonline_auc_baseline_dynamic", None)
+                        if _base is None:
+                            _base = float(
+                                getattr(self.config, "blue_head_auc_baseline", 0.8007)
+                            )
+                        # Guard 3 — AUC below the calibrated baseline AND falling.
                         _hist = getattr(self, "_bonline_auc_hist", [])
                         _hist.append(_auc)
                         self._bonline_auc_hist = _hist
-                        _base = float(
-                            getattr(self.config, "blue_head_auc_baseline", 0.8007)
-                        )
                         _pat = int(
                             getattr(self.config, "blue_head_auc_regress_patience", 3)
                         )
@@ -1617,12 +1631,28 @@ class AdversarialTrainer:
                             if _below and _falling:
                                 logger.error(
                                     f"[B-online Guard 3] Epoch {epoch}: AUC "
-                                    f"{[round(a, 4) for a in _recent]} below baseline "
-                                    f"{_base} and falling {_pat} epochs — online "
-                                    f"regress. ABORT."
+                                    f"{[round(a, 4) for a in _recent]} below CALIBRATED "
+                                    f"baseline {_base:.4f} and falling {_pat} epochs — "
+                                    f"online regress. ABORT."
                                 )
                                 self._bonline_abort = "guard3_auc_regress"
                                 break
+                        # Step 1b: best-checkpoint early-stop on best-Youden BalAcc.
+                        if _bj > getattr(self, "_bonline_best_bj", -1.0) + 1e-4:
+                            self._bonline_best_bj = _bj
+                            self._bonline_best_epoch = epoch
+                        _espat = int(
+                            getattr(self.config, "blue_head_earlystop_patience", 4)
+                        )
+                        _bep = getattr(self, "_bonline_best_epoch", epoch)
+                        if (epoch - _bep) >= _espat:
+                            logger.error(
+                                f"[B-online early-stop] Epoch {epoch}: best-Youden "
+                                f"BalAcc {getattr(self, '_bonline_best_bj', 0.0):.4f} "
+                                f"@ep{_bep}, no improvement for {_espat} epochs — STOP."
+                            )
+                            self._bonline_abort = "earlystop_no_improve"
+                            break
             elif training_mode == "grpo":
                 epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
             else:
@@ -4623,6 +4653,29 @@ class AdversarialTrainer:
             "loss": None, "lora_grad_norm": None, "head_grad_norm": None,
             "checkpoint_path": None, "error": None, "quick_eval": None,
         }
+
+        # 0. Step 1b — dynamic Guard-3 baseline. On the FIRST call (epoch 0,
+        # BEFORE any online update → critic is still the frozen Step-3 critic),
+        # eval it on the SAME eval subset so Guard 3 compares subset-AUC vs
+        # subset-AUC (fixes the Step-1 subset-vs-full-test 0.8007 mismatch).
+        if (getattr(self.config, "blue_head_auc_baseline_dynamic", True)
+                and getattr(self, "_bonline_auc_baseline_dynamic", None) is None):
+            _ep0 = self._load_head_eval_image_pool()
+            if _ep0:
+                try:
+                    _bqm = head_server.eval_live(
+                        [r["image_path"] for r in _ep0],
+                        [int(r["is_misleading"]) for r in _ep0], threshold=0.5)
+                    self._bonline_auc_baseline_dynamic = float(_bqm["auc"])
+                    self._bonline_bestj_baseline_dynamic = float(_bqm["best_balacc"])
+                    logger.info(
+                        f"[B-online step1b] dynamic guard baseline (FROZEN critic on "
+                        f"{len(_ep0)}-img subset): AUC={_bqm['auc']:.4f} "
+                        f"bestJ_BalAcc={_bqm['best_balacc']:.4f} mid_frac="
+                        f"{_bqm.get('max_score_middle_frac', float('nan')):.3f} "
+                        f"(full-test frozen ref = AUC 0.8007 / bestJ 0.7223)")
+                except Exception as _exc:
+                    logger.warning(f"[B-online step1b] baseline eval failed: {_exc!r}")
 
         # 1. Red attack image records.
         red_records = [

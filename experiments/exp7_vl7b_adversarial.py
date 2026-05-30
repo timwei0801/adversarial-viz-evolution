@@ -578,6 +578,12 @@ def create_trainer_config(
         blue_head_auc_regress_patience=int(
             training.get("blue_head_auc_regress_patience", 3)
         ),
+        blue_head_auc_baseline_dynamic=bool(
+            training.get("blue_head_auc_baseline_dynamic", True)
+        ),
+        blue_head_earlystop_patience=int(
+            training.get("blue_head_earlystop_patience", 4)
+        ),
         red_freeze=bool(training.get("red_freeze", False)),
     )
 
