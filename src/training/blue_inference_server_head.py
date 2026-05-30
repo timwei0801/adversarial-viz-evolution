@@ -228,6 +228,9 @@ class HeadInferenceServer:
         self._shutdown_event = threading.Event()
         self._stats: Dict[str, int] = {}
         self._started = False
+        # B-online Step 1: persistent AdamW for the joint head+vision-LoRA
+        # online step (built lazily on first train_step_joint_live call).
+        self._online_optimizer: Any = None
 
     @property
     def port(self) -> int:
@@ -384,6 +387,167 @@ class HeadInferenceServer:
             "grad_norm": grad_norm,
         }
 
+    def train_step_joint_live(
+        self,
+        image_paths: list,
+        targets: Any,
+        vision_lr: float = 1e-5,
+        head_lr: float = 1e-4,
+        weight_decay: float = 1e-4,
+        grad_clip: float = 1.0,
+        pos_weight: Any = None,
+    ) -> dict:
+        """One joint head + vision-LoRA BCE step on LIVE-forwarded images.
+
+        B-online Step 1. Unlike :meth:`train_step` (head-only, cached features),
+        this forwards each image live through the encoder + LoRA WITH grad
+        (gradient checkpointing OFF + bf16 autocast — the Step 3 fix that lets
+        grad reach the vision LoRA) and backprops into BOTH the head and the
+        vision-tower LoRA. Requires a LoRA to be attached (encoder_adapter_path).
+
+        Args:
+            image_paths: list[str] length N.
+            targets: (N, N_TYPES) float {0,1} tensor.
+            vision_lr / head_lr: per-group AdamW LRs (fixed at first call).
+            pos_weight: optional (N_TYPES,) BCE positive weight.
+        Returns: {loss, n_samples, lora_grad_norm, head_grad_norm}.
+
+        Invariant: the CALLER must guarantee no ``/critique`` request is in
+        flight — this flips process-global ``for_training``/``for_inference``
+        state + env vars and is NOT thread-safe. The dual-GRPO loop runs the Red
+        phase (which issues /critique) strictly before this Blue step, so the
+        server thread is idle here.
+        """
+        if self._encoder is None or self._head is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+        if not self._use_autocast:
+            raise RuntimeError(
+                "train_step_joint_live requires a vision LoRA "
+                "(encoder_adapter_path); use train_step for head-only updates."
+            )
+
+        import torch
+        from torch import nn
+        from PIL import Image
+        from unsloth import FastVisionModel
+
+        device = self._device
+        head = self._head
+        N = len(image_paths)
+        if N == 0:
+            return {"loss": 0.0, "n_samples": 0,
+                    "lora_grad_norm": 0.0, "head_grad_norm": 0.0}
+
+        # Encoder → trainable, NO gradient checkpointing (else hidden_states are
+        # detached under Unsloth ckpt and the LoRA gets zero grad — Step 3).
+        FastVisionModel.for_training(self._encoder, use_gradient_checkpointing=False)
+        lora_params = [
+            p for n, p in self._encoder.named_parameters() if "lora" in n.lower()
+        ]
+        for p in lora_params:
+            p.requires_grad_(True)
+        head.train()
+
+        # Persistent optimizer (momentum carries across the 10 online steps).
+        if self._online_optimizer is None:
+            self._online_optimizer = torch.optim.AdamW(
+                [
+                    {"params": lora_params, "lr": vision_lr},
+                    {"params": list(head.parameters()), "lr": head_lr},
+                ],
+                weight_decay=weight_decay,
+            )
+        optimizer = self._online_optimizer
+
+        loss_fn = (
+            nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))
+            if pos_weight is not None else nn.BCEWithLogitsLoss()
+        )
+        targets = targets.to(device)
+        optimizer.zero_grad()
+        total_loss = 0.0
+        used = 0
+        for i, path in enumerate(image_paths):
+            try:
+                image = Image.open(path).convert("RGB")
+            except Exception:
+                continue
+            inputs = self._processor(
+                text=[self._chat_template], images=[image],
+                return_tensors="pt", padding=True,
+            ).to(device)
+            with self._autocast_ctx():
+                out = self._encoder(
+                    **inputs, output_hidden_states=True, return_dict=True)
+                # Read out.hidden_states (populated by output_hidden_states=True
+                # regardless of UNSLOTH_RETURN_HIDDEN_STATES) — NOT out.logits.
+                h = out.hidden_states[-1]
+                mask = inputs["attention_mask"].unsqueeze(-1).to(h.dtype)
+                pooled = (h * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
+            logits = head.forward_logits(pooled.float())
+            loss = loss_fn(logits, targets[i:i + 1]) / N
+            loss.backward()
+            total_loss += float(loss.detach()) * N
+            used += 1
+        lora_gn = float(torch.nn.utils.clip_grad_norm_(lora_params, grad_clip))
+        head_gn = float(torch.nn.utils.clip_grad_norm_(head.parameters(), grad_clip))
+        optimizer.step()
+        optimizer.zero_grad()
+
+        head.eval()
+        FastVisionModel.for_inference(self._encoder)
+        return {
+            "loss": total_loss / max(1, used),
+            "n_samples": used,
+            "lora_grad_norm": lora_gn,
+            "head_grad_norm": head_gn,
+        }
+
+    def eval_live(self, image_paths: list, actuals: Any,
+                  threshold: float = 0.5) -> dict:
+        """Live forward eval: encoder(+LoRA) on images → head → binary metrics.
+
+        Needed once the vision-LoRA updates online (cached test features are
+        frozen-encoder → stale). Mirrors :meth:`eval_on_cached_features` plus
+        AUC / best-Youden using the max-score logic of ``v25cls_eval.py``.
+        """
+        if self._encoder is None or self._head is None:
+            raise RuntimeError("HeadInferenceServer not started — call .start() first")
+        import numpy as np
+        import torch
+
+        feats = self.extract_features_from_images(list(image_paths))  # no_grad+autocast
+        head = self._head
+        head.eval()
+        with torch.no_grad():
+            probs = head.forward(feats.to(self._device)).cpu().numpy()
+        max_scores = probs.max(axis=1)
+        actuals = np.asarray(actuals, dtype=np.int64)
+        pred = (max_scores >= threshold).astype(np.int64)
+        tp = int(((pred == 1) & (actuals == 1)).sum())
+        fp = int(((pred == 1) & (actuals == 0)).sum())
+        tn = int(((pred == 0) & (actuals == 0)).sum())
+        fn = int(((pred == 0) & (actuals == 1)).sum())
+        rec = tp / (tp + fn) if (tp + fn) else 0.0
+        fpr = fp / (tn + fp) if (tn + fp) else 0.0
+        mid = float(((max_scores >= 0.2) & (max_scores < 0.7)).mean())
+        try:
+            from sklearn.metrics import roc_curve
+            fa, ta, _ = roc_curve(actuals, max_scores)
+            auc = float(np.trapz(ta, fa)) if fa[0] < fa[-1] else float(np.trapz(ta[::-1], fa[::-1]))
+            j = ta - fa
+            bi = int(j.argmax())
+            best_balacc = float((ta[bi] + 1 - fa[bi]) / 2)
+            best_j = float(ta[bi] - fa[bi])
+        except Exception:
+            auc = best_balacc = best_j = 0.0
+        return {
+            "balacc": (rec + 1 - fpr) / 2, "auc": auc, "best_balacc": best_balacc,
+            "best_j": best_j, "youden_j": rec - fpr, "recall": rec, "fpr": fpr,
+            "max_score_middle_frac": mid, "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "n_samples": int(len(actuals)),
+        }
+
     def save_head(self, path: str) -> None:
         """Save the current head state dict + meta to ``path``.
 
@@ -405,6 +569,23 @@ class HeadInferenceServer:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         torch.save(out, path)
         logger.info(f"[HeadServer] Saved head checkpoint → {path}")
+
+    def save_adapter(self, path: str) -> None:
+        """Save the current (online-updated) vision-LoRA adapter dir.
+
+        No-op when no LoRA is attached. Used by the B-online loop to persist the
+        per-epoch encoder so the best checkpoint can be canonically re-evaluated.
+        """
+        if self._encoder is None or not self._use_autocast:
+            return
+        Path(path).mkdir(parents=True, exist_ok=True)
+        try:
+            self._encoder.save_pretrained(path)
+            if self._processor is not None:
+                self._processor.save_pretrained(path)
+            logger.info(f"[HeadServer] Saved vision-LoRA adapter → {path}")
+        except Exception as exc:  # pragma: no cover - best effort
+            logger.warning(f"[HeadServer] save_adapter failed at {path}: {exc!r}")
 
     def eval_on_cached_features(
         self,

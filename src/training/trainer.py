@@ -553,6 +553,34 @@ class TrainerConfig:
     # Directory to write per-epoch head checkpoints to (head_ep{N}.pt).
     blue_head_save_dir: Optional[str] = None
 
+    # === B-online Step 1 (2026-05-30) — joint head + vision-LoRA online ===
+    # When True (and a vision LoRA is attached via blue_head_encoder_adapter_path)
+    # the per-epoch online step forwards Red + Misviz IMAGES live and backprops
+    # into the head AND the vision-tower LoRA (vs blue_head_train_online alone,
+    # which is head-only on cached features). Requires the Misviz manifest split
+    # below for the live anchor.
+    blue_head_train_vision_lora_online: bool = False
+    # AdamW LR for the vision-LoRA group in the joint online step (head uses
+    # blue_head_lr). Step 3 validated 1e-5; do NOT use Step 2-B's 5e-4.
+    blue_head_vision_lora_lr: float = 1e-5
+    # Misviz split used to build the live anchor IMAGE pool (paths + labels).
+    blue_head_misviz_image_split: str = "train_small"
+    # Misviz split used for the per-epoch live quick-eval; subset size capped.
+    blue_head_eval_image_split: str = "test"
+    blue_head_eval_image_n: int = 256
+    # --- Guards ---
+    # Guard 2: abort if any epoch's live mid_frac drops below this (bimodal relapse).
+    blue_head_mid_frac_abort: float = 0.15
+    # Guard 3: AUC baseline (Step-3 frozen) + patience for the regress early-stop.
+    blue_head_auc_baseline: float = 0.8007
+    blue_head_auc_regress_patience: int = 3
+
+    # Red-freeze ("等效"): when True, after the dual-GRPO Red phase do NOT advance
+    # _red_grpo_last_adapter_path, so Red keeps generating from the fixed
+    # cold-start adapter every epoch (only Blue learns). dual_grpo still requires
+    # enable_red_lora_finetune=True; this gates the adapter chain, not the assert.
+    red_freeze: bool = False
+
 
 @dataclass
 class TrainingState:
@@ -1548,6 +1576,53 @@ class AdversarialTrainer:
                         f"dual-GRPO training. Manual intervention required."
                     )
                     break
+
+                # B-online Step 1 guards (joint head+vision-LoRA online only).
+                if getattr(
+                    self.config, "blue_head_train_vision_lora_online", False
+                ):
+                    _rep = getattr(self, "_last_head_online_report", None)
+                    _qe = _rep.get("quick_eval") if isinstance(_rep, dict) else None
+                    if _qe:
+                        _mf = float(_qe.get("max_score_middle_frac", 1.0))
+                        _auc = float(_qe.get("auc", 1.0))
+                        # Guard 2 — bimodal relapse.
+                        if _mf < float(
+                            getattr(self.config, "blue_head_mid_frac_abort", 0.15)
+                        ):
+                            logger.error(
+                                f"[B-online Guard 2] Epoch {epoch}: mid_frac "
+                                f"{_mf:.3f} < {self.config.blue_head_mid_frac_abort} "
+                                f"— bimodal relapse. ABORT."
+                            )
+                            self._bonline_abort = "guard2_mid_frac"
+                            break
+                        # Guard 3 — AUC below baseline AND falling for patience epochs.
+                        _hist = getattr(self, "_bonline_auc_hist", [])
+                        _hist.append(_auc)
+                        self._bonline_auc_hist = _hist
+                        _base = float(
+                            getattr(self.config, "blue_head_auc_baseline", 0.8007)
+                        )
+                        _pat = int(
+                            getattr(self.config, "blue_head_auc_regress_patience", 3)
+                        )
+                        if len(_hist) >= _pat:
+                            _recent = _hist[-_pat:]
+                            _below = all(a < _base for a in _recent)
+                            _falling = all(
+                                _recent[k] <= _recent[k - 1]
+                                for k in range(1, len(_recent))
+                            )
+                            if _below and _falling:
+                                logger.error(
+                                    f"[B-online Guard 3] Epoch {epoch}: AUC "
+                                    f"{[round(a, 4) for a in _recent]} below baseline "
+                                    f"{_base} and falling {_pat} epochs — online "
+                                    f"regress. ABORT."
+                                )
+                                self._bonline_abort = "guard3_auc_regress"
+                                break
             elif training_mode == "grpo":
                 epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
             else:
@@ -4450,6 +4525,197 @@ class AdversarialTrainer:
         )
         return report
 
+    # ------------------------------------------------------------------
+    # B-online Step 1 — joint head + vision-LoRA online (live forward)
+    # ------------------------------------------------------------------
+
+    def _build_misviz_image_records(self, split: str) -> List[Dict[str, Any]]:
+        """Manifest → [{image_path, gt_types, is_misleading}] for a Misviz split.
+
+        Mirrors experiments/v25cls_extract_features.py (same manifest, IMG_ROOT,
+        EXTERNAL_MISLEADER_MAP, dedupe) so the live anchor/eval images live in the
+        same distribution the head was trained on.
+        """
+        import json as _json
+        from src.evaluation.benchmarks.base import EXTERNAL_MISLEADER_MAP
+
+        root = Path(__file__).resolve().parent.parent.parent
+        manifest_path = (
+            root
+            / "data/external/Misviz/arxiv2025-misviz/data/misviz_synth/misviz_synth.json"
+        )
+        img_root = root / "data/external/Misviz/extracted"
+        if not manifest_path.exists():
+            logger.warning(f"[B-online] Misviz manifest missing: {manifest_path}")
+            return []
+        manifest = _json.loads(manifest_path.read_text())
+        recs: List[Dict[str, Any]] = []
+        for rec in manifest:
+            if rec.get("split") != split:
+                continue
+            ip = img_root / rec.get("image_path", "")
+            if not ip.exists():
+                continue
+            raw = rec.get("misleader") or []
+            seen: set = set()
+            gt: List[str] = []
+            for r in raw:
+                mt = EXTERNAL_MISLEADER_MAP.get(r)
+                if mt is not None and mt.value not in seen:
+                    seen.add(mt.value)
+                    gt.append(mt.value)
+            recs.append({
+                "image_path": str(ip),
+                "gt_types": gt,
+                "is_misleading": bool(raw) and bool(gt),
+            })
+        return recs
+
+    def _load_head_train_image_pool(self) -> Optional[List[Dict[str, Any]]]:
+        """Misviz IMAGE anchor pool (paths + labels) for the live vision-LoRA
+        update. Cached once per run. None when the manifest is missing."""
+        if getattr(self, "_head_train_image_pool", None) is not None:
+            return self._head_train_image_pool or None
+        split = getattr(self.config, "blue_head_misviz_image_split", "train_small")
+        pool = self._build_misviz_image_records(split)
+        self._head_train_image_pool = pool
+        if pool:
+            logger.info(
+                f"[B-online] Misviz anchor image pool: {len(pool)} {split} images"
+            )
+        return pool or None
+
+    def _load_head_eval_image_pool(self) -> Optional[List[Dict[str, Any]]]:
+        """Deterministic Misviz eval IMAGE subset for the per-epoch live eval.
+
+        Random subset (manifest is class-ordered → first-N would be all-positive).
+        """
+        if getattr(self, "_head_eval_image_pool", None) is not None:
+            return self._head_eval_image_pool or None
+        split = getattr(self.config, "blue_head_eval_image_split", "test")
+        n = int(getattr(self.config, "blue_head_eval_image_n", 256))
+        recs = self._build_misviz_image_records(split)
+        if recs and n and n < len(recs):
+            import random as _r
+            recs = _r.Random(42).sample(recs, n)
+        self._head_eval_image_pool = recs
+        if recs:
+            n_pos = sum(1 for r in recs if r["is_misleading"])
+            logger.info(
+                f"[B-online] Misviz eval image subset: {len(recs)} {split} "
+                f"images (pos={n_pos})"
+            )
+        return recs or None
+
+    def _train_head_step_online_joint(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        head_server: Any,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """B-online Step 1: one joint head + vision-LoRA BCE step (live), with the
+        live Misviz-image anchor (Guard 1) and a live quick-eval (Guards 2/3)."""
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        report: Dict[str, Any] = {
+            "epoch": epoch, "n_red_used": 0, "n_misviz_mixed": 0,
+            "loss": None, "lora_grad_norm": None, "head_grad_norm": None,
+            "checkpoint_path": None, "error": None, "quick_eval": None,
+        }
+
+        # 1. Red attack image records.
+        red_records = [
+            r for r in self._build_head_red_targets(red_attacks)
+            if r.get("image_path") and Path(r["image_path"]).exists()
+        ]
+        n_red = len(red_records)
+        report["n_red_used"] = n_red
+
+        # 2. Misviz anchor — Guard 1: ratio >= 1.0 (hard enforced).
+        ratio = float(getattr(self.config, "blue_head_misviz_mix_ratio", 1.0))
+        if ratio < 1.0:
+            raise ValueError(
+                f"[B-online Guard 1] blue_head_misviz_mix_ratio={ratio} < 1.0 "
+                f"— Misviz anchor must not be cut (Step 2-B lesson)."
+            )
+        pool = self._load_head_train_image_pool()
+        mix_records: List[Dict[str, Any]] = []
+        if pool and n_red > 0:
+            import random as _r
+            mix_n = min(len(pool), max(1, int(round(n_red * ratio))))
+            mix_records = _r.Random(1000 + epoch).sample(pool, mix_n)
+        report["n_misviz_mixed"] = len(mix_records)
+
+        # 3. Joint live BCE step on Red + Misviz images.
+        all_records = red_records + mix_records
+        if all_records:
+            image_paths = [r["image_path"] for r in all_records]
+            targets = MisleaderClassifierHead.build_targets(
+                [r["gt_types"] for r in all_records], device="cpu")
+            pos_weight = None
+            if pool:
+                plabels = MisleaderClassifierHead.build_targets(
+                    [r["gt_types"] for r in pool], device="cpu")
+                pos = plabels.sum(dim=0)
+                neg = plabels.shape[0] - pos
+                pos_weight = torch.where(
+                    pos > 0, neg / pos.clamp(min=1.0), torch.tensor(1.0)
+                ).clamp(1.0, 50.0)
+            try:
+                step = head_server.train_step_joint_live(
+                    image_paths=image_paths,
+                    targets=targets,
+                    vision_lr=float(self.config.blue_head_vision_lora_lr),
+                    head_lr=float(self.config.blue_head_lr),
+                    weight_decay=float(self.config.blue_head_weight_decay),
+                    pos_weight=pos_weight,
+                )
+                report["loss"] = step["loss"]
+                report["lora_grad_norm"] = step["lora_grad_norm"]
+                report["head_grad_norm"] = step["head_grad_norm"]
+            except Exception as exc:
+                report["error"] = f"joint_step_failed: {exc!r}"
+                logger.warning(f"[B-online] {report['error']}")
+        else:
+            report["error"] = "no_training_images"
+            logger.warning(f"[B-online] Epoch {epoch}: no Red+Misviz images to train on.")
+
+        # 4. Save per-epoch head + adapter.
+        save_dir = self.config.blue_head_save_dir
+        if save_dir:
+            try:
+                ck = str(Path(save_dir) / f"head_ep{epoch}.pt")
+                head_server.save_head(ck)
+                head_server.save_adapter(str(Path(save_dir) / f"adapter_ep{epoch}"))
+                report["checkpoint_path"] = ck
+            except Exception as exc:
+                logger.warning(f"[B-online] save failed: {exc!r}")
+
+        # 5. Live quick-eval (Guards 2/3 read this).
+        eval_pool = self._load_head_eval_image_pool()
+        if eval_pool:
+            try:
+                qm = head_server.eval_live(
+                    [r["image_path"] for r in eval_pool],
+                    [int(r["is_misleading"]) for r in eval_pool],
+                    threshold=0.5,
+                )
+                report["quick_eval"] = qm
+                logger.info(
+                    f"[B-online] Epoch {epoch}: live-eval "
+                    f"BalAcc={qm['balacc']:.4f} AUC={qm['auc']:.4f} "
+                    f"bestJ_BalAcc={qm['best_balacc']:.4f} "
+                    f"mid_frac={qm['max_score_middle_frac']:.3f} "
+                    f"rec={qm['recall']:.3f} FPR={qm['fpr']:.3f} | "
+                    f"red={n_red} mix={len(mix_records)} "
+                    f"lora_gn={report['lora_grad_norm']} "
+                    f"head_gn={report['head_grad_norm']} loss={report['loss']}"
+                )
+            except Exception as exc:
+                logger.warning(f"[B-online] live-eval failed: {exc!r}")
+        return report
+
     def _load_external_chart_samples(self) -> List[Dict[str, Any]]:
         """v21: scan ChartQA + HTP dirs once, return list of Blue-training schema samples.
 
@@ -5223,8 +5489,20 @@ class AdversarialTrainer:
                     f"Check Red worker schema + chart render pipeline."
                 )
 
-            if red_result.get("success") and red_result.get("adapter_path"):
+            if (
+                red_result.get("success")
+                and red_result.get("adapter_path")
+                and not getattr(self.config, "red_freeze", False)
+            ):
                 self._red_grpo_last_adapter_path = red_result["adapter_path"]
+            elif getattr(self.config, "red_freeze", False):
+                # B-online Step 1: do NOT chain to the GRPO-updated adapter —
+                # Red keeps generating from the fixed cold-start adapter so only
+                # Blue learns. (The GRPO subprocess ran but its output is ignored.)
+                logger.info(
+                    f"[B-online red_freeze] Epoch {epoch}: discarding Red GRPO "
+                    f"adapter update — Red stays frozen at the cold-start adapter."
+                )
 
         # === Step 2: BlueServer stop (frees GPU for Blue worker GPU sharing) ===
         # Only stop if we're actually going to train Blue this epoch.  If
@@ -5292,12 +5570,23 @@ class AdversarialTrainer:
                         f"running — cannot run online head update."
                     )
                 else:
-                    head_report = self._train_head_step_online(
-                        red_attacks=red_attacks,
-                        head_server=head_server,
-                        epoch=epoch,
-                    )
+                    if getattr(
+                        self.config, "blue_head_train_vision_lora_online", False
+                    ):
+                        # B-online Step 1: joint head + vision-LoRA live update.
+                        head_report = self._train_head_step_online_joint(
+                            red_attacks=red_attacks,
+                            head_server=head_server,
+                            epoch=epoch,
+                        )
+                    else:
+                        head_report = self._train_head_step_online(
+                            red_attacks=red_attacks,
+                            head_server=head_server,
+                            epoch=epoch,
+                        )
                     blue_result["head_train_report"] = head_report
+                    self._last_head_online_report = head_report
         else:
             blue_training_data = self._build_blue_training_data(red_attacks, epoch, external_samples=external_samples)
             if not blue_training_data:

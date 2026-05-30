@@ -555,6 +555,30 @@ def create_trainer_config(
             "blue_head_eval_features_cache"
         ),
         blue_head_save_dir=training.get("blue_head_save_dir"),
+        # B-online Step 1
+        blue_head_train_vision_lora_online=bool(
+            training.get("blue_head_train_vision_lora_online", False)
+        ),
+        blue_head_vision_lora_lr=float(
+            training.get("blue_head_vision_lora_lr", 1e-5)
+        ),
+        blue_head_misviz_image_split=str(
+            training.get("blue_head_misviz_image_split", "train_small")
+        ),
+        blue_head_eval_image_split=str(
+            training.get("blue_head_eval_image_split", "test")
+        ),
+        blue_head_eval_image_n=int(training.get("blue_head_eval_image_n", 256)),
+        blue_head_mid_frac_abort=float(
+            training.get("blue_head_mid_frac_abort", 0.15)
+        ),
+        blue_head_auc_baseline=float(
+            training.get("blue_head_auc_baseline", 0.8007)
+        ),
+        blue_head_auc_regress_patience=int(
+            training.get("blue_head_auc_regress_patience", 3)
+        ),
+        red_freeze=bool(training.get("red_freeze", False)),
     )
 
     # Log EPO status
