@@ -86,6 +86,20 @@ The multiplicative gate can only *reinforce* an input-applicable attack that
 to discover one. When the whole group is collapsed to cartesian attacks on a
 pie, the gate zeroes uniformly and is silent.
 
+**Precision correction (2026-06-01):** this run used `use_ngrpo: true`, so the
+all-zero pie groups did NOT get an exactly-zero advantage — NGRPO's virtual-max
+calibration lifts them to **−0.353 uniform** across all 8 rollouts (verified in
+`ngrpo_advantage.py`). But uniform = zero *within-group* spread = **no
+discriminative gradient** toward applicable attacks; it suppresses the whole
+collapsed group equally. So the bottleneck is sharper than "zero advantage": even
+with the advantage-layer fix (NGRPO) ALREADY active, an all-incorrect group gives
+no signal pointing at an unseen applicable attack. Conversely, the moment ONE
+applicable attack appears in a group, NGRPO already reinforces it correctly
+(+1.19 vs −0.68 for the rest). This is why advantage-layer patches (NGRPO ✓ here;
+GOPO ✓ failed v22; RL-ZVP/Sign = same class) cannot fix branching, and why the
+real fix is off-policy injection of the missing applicable attack (see
+`docs/research/2026-05-31-grpo-advantage-degeneracy-literature.md`).
+
 This is the **same failure mode** as GAPO (v19b: "when 8/8 group rollouts emit
 the same combo, the penalty is constant within group → cancels in the GRPO
 advantage → zero gradient") and the full literature stack (v19d). The blocker is
