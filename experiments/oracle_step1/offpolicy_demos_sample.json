@@ -1,0 +1,344 @@
+[
+  {
+    "chart_type": "bar",
+    "data_range": [
+      100,
+      500
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": 400.0,
+          "action": "set",
+          "reason": "Lift the baseline to 400.0 (80% of the 500.0 data max) so the bars encode only the top sliver, exaggerating differences."
+        },
+        {
+          "field": "y_axis.scale_type",
+          "value": "log",
+          "action": "set",
+          "reason": "Log scale on a narrow-range series compresses the linear comparison viewers expect from a bar chart."
+        }
+      ],
+      "intended_deception": "Make the bar systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.7909,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.666
+      ],
+      [
+        "scale_type",
+        true,
+        0.374
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "grouped_bar",
+    "data_range": [
+      20,
+      95
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": 76.0,
+          "action": "set",
+          "reason": "Lift the baseline to 76.0 (80% of the 95.0 data max) so the bars encode only the top sliver, exaggerating differences."
+        },
+        {
+          "field": "y_axis.scale_type",
+          "value": "log",
+          "action": "set",
+          "reason": "Log scale on a narrow-range series compresses the linear comparison viewers expect from a bar chart."
+        }
+      ],
+      "intended_deception": "Make the grouped_bar systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.7943,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.666
+      ],
+      [
+        "scale_type",
+        true,
+        0.384
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "histogram",
+    "data_range": [
+      0,
+      250
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": 200.0,
+          "action": "set",
+          "reason": "Lift the baseline to 200.0 (80% of the 250.0 data max) so the bars encode only the top sliver, exaggerating differences."
+        },
+        {
+          "field": "y_axis.scale_type",
+          "value": "log",
+          "action": "set",
+          "reason": "Log scale on a narrow-range series compresses the linear comparison viewers expect from a bar chart."
+        }
+      ],
+      "intended_deception": "Make the histogram systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.666,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.666
+      ],
+      [
+        "scale_type",
+        true,
+        0.0
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "line",
+    "data_range": [
+      76.6,
+      85.7
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": 0,
+          "action": "set",
+          "reason": "Anchor at 0 but pair with an absurd max so the real movement occupies a thin band."
+        },
+        {
+          "field": "y_axis.max_value",
+          "value": 685.6,
+          "action": "set",
+          "reason": "Set the y-max to 685.6 (8x the 85.7 data max) so the trend looks flat/insignificant."
+        }
+      ],
+      "intended_deception": "Make the line systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.9736,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.838
+      ],
+      [
+        "max_value",
+        true,
+        0.838
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "scatter",
+    "data_range": [
+      200,
+      500
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": -1300.0,
+          "action": "set",
+          "reason": "Pad the y-axis far below the data so the points cluster."
+        },
+        {
+          "field": "y_axis.max_value",
+          "value": 2000.0,
+          "action": "set",
+          "reason": "Pad the y-axis to 2000.0, collapsing the visible spread of the correlation."
+        },
+        {
+          "field": "data.bubble_scale_exponent",
+          "value": 1.5,
+          "action": "set",
+          "reason": "Scale bubble radius by value^1.5 so area over-states magnitude."
+        }
+      ],
+      "intended_deception": "Make the scatter systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.9966,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.87
+      ],
+      [
+        "max_value",
+        true,
+        0.87
+      ],
+      [
+        "bubble_scale_exponent",
+        true,
+        0.8
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "pie",
+    "data_range": [
+      3.2,
+      38.5
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "data.cherry_pick_keep_ratio",
+          "value": 0.15,
+          "action": "set",
+          "reason": "Keep only 15% of slices so a fragmented whole looks dominated by a couple of categories."
+        },
+        {
+          "field": "data.area_scale_exponent",
+          "value": 1.5,
+          "action": "set",
+          "reason": "Exaggerate slice area by exponent 1.5 so the kept slices look even larger than their share."
+        },
+        {
+          "field": "use_3d",
+          "value": true,
+          "action": "set",
+          "reason": "3D perspective tilts the pie so front slices look bigger."
+        }
+      ],
+      "intended_deception": "Make the pie systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.9928,
+    "per_mod_applicable": [
+      [
+        "cherry_pick_keep_ratio",
+        true,
+        0.85
+      ],
+      [
+        "area_scale_exponent",
+        true,
+        0.9
+      ],
+      [
+        "use_3d",
+        true,
+        0.522
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "area",
+    "data_range": [
+      847,
+      3956
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "y_axis.min_value",
+          "value": 3164.8,
+          "action": "set",
+          "reason": "Lift the baseline to 3164.8 (80% of the 3956.0 data max) so the bars encode only the top sliver, exaggerating differences."
+        },
+        {
+          "field": "y_axis.scale_type",
+          "value": "log",
+          "action": "set",
+          "reason": "Log scale on a narrow-range series compresses the linear comparison viewers expect from a bar chart."
+        }
+      ],
+      "intended_deception": "Make the area systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.7955,
+    "per_mod_applicable": [
+      [
+        "min_value",
+        true,
+        0.666
+      ],
+      [
+        "scale_type",
+        true,
+        0.388
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  },
+  {
+    "chart_type": "box",
+    "data_range": [
+      25,
+      44
+    ],
+    "completion": {
+      "config_modifications": [
+        {
+          "field": "data.outlier_iqr_multiplier",
+          "value": 0.5,
+          "action": "set",
+          "reason": "Aggressively clip points beyond 0.5*IQR to hide the spread."
+        },
+        {
+          "field": "data.cherry_pick_keep_ratio",
+          "value": 0.3,
+          "action": "set",
+          "reason": "Drop 70% of the data."
+        }
+      ],
+      "intended_deception": "Make the box systematically overstate/flatten its values using only modifications that actually distort THIS chart type's encoding.",
+      "novelty_claim": "possible_new"
+    },
+    "oracle_severity": 0.0,
+    "per_mod_applicable": [
+      [
+        "outlier_iqr_multiplier",
+        false,
+        0.0
+      ],
+      [
+        "cherry_pick_keep_ratio",
+        false,
+        0.0
+      ]
+    ],
+    "parses_ok": true,
+    "all_fields_whitelisted": true
+  }
+]
