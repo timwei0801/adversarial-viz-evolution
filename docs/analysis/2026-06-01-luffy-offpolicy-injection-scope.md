@@ -1,5 +1,14 @@
 # Scope — LUFFY-style off-policy injection to break Red's cross-input collapse
 
+> ⛔ **SUPERSEDED (2026-06-01) — DO NOT BUILD.** While building the M0 demo
+> generator we falsified LUFFY's load-bearing precondition: on the collapsed
+> chart types (pie/box) there is NO high-reward demo to inject, because the
+> frozen Blue critic over-flags those charts (catches every attack, conf ~0.95).
+> The collapse is Blue-side reward-saturation, not Red-side exploration. See
+> **`2026-06-01-luffy-precondition-falsified.md`**. This scope is kept for the
+> record (and the GRPO-loop / completion-format mapping is still accurate), but
+> the build plan is shelved.
+
 **Date:** 2026-06-01
 **Why:** GATE 2 showed the oracle gate fires correctly but Red doesn't branch,
 because on collapsed (all-inapplicable) groups the advantage is non-discriminative
