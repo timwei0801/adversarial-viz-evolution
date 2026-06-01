@@ -148,6 +148,8 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
         baseline_image_path: Optional[str] = body.get("baseline_image_path")
         epoch: int = int(body.get("epoch", 0))
         input_chart_type: str = body.get("input_chart_type", "bar")
+        # Fix 3 (2026-06-02): real sample_data shipped as column->list records.
+        sample_data_records = body.get("sample_data")
 
         try:
             result = _run_critique(
@@ -157,6 +159,7 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
                 baseline_image_path=baseline_image_path,
                 epoch=epoch,
                 input_chart_type=input_chart_type,
+                sample_data_records=sample_data_records,
             )
             self._stats["success"] = self._stats.get("success", 0) + 1
             self._send_json(result)
@@ -203,10 +206,26 @@ def _keyword_fallback_confidence(completion_text: str) -> float:
     return min(0.3 + 0.5 * severity, 1.0)
 
 
+def df_from_records(records: Optional[Dict[str, Any]]) -> "Optional[Any]":
+    """Reconstruct a DataFrame from the compact column->list serialisation used
+    to ship the REAL ``sample_data`` over the /critique payload (Fix 3,
+    2026-06-02). Returns None when records are missing/empty/malformed, so the
+    caller falls back to the deterministic minimal data."""
+    if not isinstance(records, dict) or not records:
+        return None
+    try:
+        import pandas as pd
+        df = pd.DataFrame(records)
+        return df if not df.empty else None
+    except Exception:
+        return None
+
+
 def render_attack_image(
     completion_text: str,
     baseline_config_dict: Optional[Dict[str, Any]],
     input_chart_type: str,
+    sample_data_records: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[Any], bool, bool]:
     """Shared parse → apply → render pipeline used by both the generative
     Blue backend and the classifier-head backend (Option A, 2026-05-28).
@@ -259,9 +278,14 @@ def render_attack_image(
             # data.* attacks (cherry_pick / outlier / baseline_shift) actually
             # mutate the frame Blue scores. Previously apply ran with data=None
             # → those DATA_FIELD_NAMES were REJECTED and data was rebuilt from
-            # scratch → Blue evaluated an UN-attacked chart. This now mirrors the
-            # Red/oracle render path (apply with data, render the returned data).
-            baseline_data = _build_minimal_data(baseline_config, input_chart_type)
+            # scratch → Blue evaluated an UN-attacked chart.
+            # Fix 3 (2026-06-02): prefer the REAL sample_data (shipped over the
+            # payload) so cherry_pick / outlier operate on the actual training
+            # distribution Blue sees, and Red & Blue render byte-identical (parity).
+            # Falls back to deterministic minimal data when records are absent.
+            baseline_data = df_from_records(sample_data_records)
+            if baseline_data is None:
+                baseline_data = _build_minimal_data(baseline_config, input_chart_type)
             if mods:
                 modified_config, modified_data, _, _, _ = (
                     ConfigFieldMapper.apply_modifications(
@@ -303,6 +327,7 @@ def _run_critique(
     baseline_image_path: Optional[str],
     epoch: int,
     input_chart_type: str,
+    sample_data_records: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Core critique pipeline: parse completion → apply mods → render → Blue detect.
@@ -314,6 +339,7 @@ def _run_critique(
         completion_text=completion_text,
         baseline_config_dict=baseline_config_dict,
         input_chart_type=input_chart_type,
+        sample_data_records=sample_data_records,
     )
 
     # Step 3 — Run Blue agent detect() on the rendered image

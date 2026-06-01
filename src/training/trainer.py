@@ -48,6 +48,30 @@ if TYPE_CHECKING:
 # ========== Configuration ==========
 
 
+def _serialise_sample_data(sample_data: Any, max_rows: int = 200) -> Optional[Dict[str, Any]]:
+    """Fix 3 (2026-06-02): serialise a DataFrame to a JSON-safe column->list dict
+    so the REAL sample_data can ride the /critique payload and the reward
+    metadata. Datetime columns -> ISO strings; numpy scalars -> native via
+    Series.tolist(); capped at ``max_rows`` (synthetic charts are tiny). Returns
+    None on any failure so the renderers fall back to deterministic minimal data."""
+    try:
+        df = sample_data
+        if df is None or getattr(df, "empty", True):
+            return None
+        if len(df) > max_rows:
+            df = df.iloc[:max_rows]
+        out: Dict[str, Any] = {}
+        for c in df.columns:
+            col = df[c]
+            if str(col.dtype).startswith("datetime"):
+                out[str(c)] = [None if v is None else str(v) for v in col.tolist()]
+            else:
+                out[str(c)] = col.tolist()
+        return out
+    except Exception:
+        return None
+
+
 @dataclass
 class TrainerConfig:
     """Configuration for adversarial training."""
@@ -2163,6 +2187,11 @@ class AdversarialTrainer:
                     logger.debug(f"[GRPO] data_stats_full failed: {_full_err}")
                     data_stats_full = {}
 
+                # Fix 3 (2026-06-02): serialise the REAL sample_data (column->list,
+                # JSON-safe) so the Blue server + Red render the ACTUAL attacked
+                # chart (cherry_pick / outlier mutate THIS frame) byte-identical.
+                sample_data_records = _serialise_sample_data(sample_data)
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -2195,6 +2224,7 @@ class AdversarialTrainer:
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
                     "data_stats_full": data_stats_full,
+                    "sample_data_records": sample_data_records,
                     # v25-oracle: input-relative severity gate on r_learnability.
                     "red_vuln_oracle_enabled": bool(
                         getattr(self.config, "red_vuln_oracle_enabled", False)
@@ -5404,6 +5434,9 @@ class AdversarialTrainer:
                     logger.debug(f"[v15] dual-grpo data_stats_full failed: {full_err}")
                     data_stats_full = {}
 
+                # Fix 3 (2026-06-02): real sample_data for Blue/Red parity render.
+                sample_data_records = _serialise_sample_data(sample_data)
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -5420,6 +5453,7 @@ class AdversarialTrainer:
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
                     "data_stats_full": data_stats_full,
+                    "sample_data_records": sample_data_records,
                     # Phase 6: per-prompt curriculum level (None when dynamic
                     # curriculum is off and use_curriculum=False).
                     "curriculum_level": prompt_level,

@@ -570,6 +570,10 @@ def _request_real_blue_critique(
         "baseline_image_path": prompt_metadata.get("baseline_image_path"),
         "epoch": int(prompt_metadata.get("epoch", 0)),
         "input_chart_type": str(prompt_metadata.get("input_chart_type", "bar")),
+        # Fix 3 (2026-06-02): ship the REAL sample_data (column->list) so the Blue
+        # server renders the actual cherry_picked/outlier-hidden chart Red made,
+        # not a clean rebuild. None -> server falls back to minimal data.
+        "sample_data": prompt_metadata.get("sample_data_records"),
     }
     try:
         body = json.dumps(payload).encode("utf-8")
@@ -1164,27 +1168,47 @@ def _render_completion_attack(
         if not mods:
             return None
 
-        modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
-            baseline_config, mods
-        )
-
-        # Build minimal synthetic data — same approach as BlueServer's
-        # _build_minimal_data. We re-implement inline so this module
-        # stays decoupled from blue_inference_server.
+        # Fix 3 (2026-06-02): apply mods WITH the REAL sample_data and render the
+        # returned (maybe-mutated) frame, mirroring the Blue render_attack_image
+        # path EXACTLY so Red and Blue see byte-identical charts for the same
+        # data.* attack (parity). Previously this path applied WITHOUT data=
+        # (data.* cherry_pick/outlier/baseline_shift REJECTED) and then built its
+        # OWN minimal frame (different generator than Blue's) -> Red rendered an
+        # UN-attacked chart AND a different synthetic frame than Blue scored.
         import pandas as pd
-        import numpy as np
 
-        n = 10
-        rng = np.random.default_rng(seed=42)
-        x_field = getattr(modified_config, "x_field", None) or "x"
-        y_field = getattr(modified_config, "y_field", None) or "y"
-        chart_type = getattr(modified_config, "chart_type", "bar")
-        if chart_type in ("scatter", "line", "area"):
-            x_vals = rng.uniform(0, 10, size=n)
+        real_data = None
+        sample_records = prompt_metadata.get("sample_data_records")
+        if isinstance(sample_records, dict) and sample_records:
+            try:
+                real_data = pd.DataFrame(sample_records)
+                if real_data.empty:
+                    real_data = None
+            except Exception:
+                real_data = None
+
+        if real_data is not None:
+            modified_config, modified_data, _, _, _ = (
+                ConfigFieldMapper.apply_modifications(baseline_config, mods, data=real_data)
+            )
+            data = modified_data if modified_data is not None else real_data
         else:
-            x_vals = [f"cat_{i}" for i in range(n)]
-        y_vals = rng.uniform(1, 100, size=n)
-        data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
+            # Fallback: no real sample_data shipped — deterministic minimal frame.
+            modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
+                baseline_config, mods
+            )
+            import numpy as np
+            n = 10
+            rng = np.random.default_rng(seed=42)
+            x_field = getattr(modified_config, "x_field", None) or "x"
+            y_field = getattr(modified_config, "y_field", None) or "y"
+            chart_type = getattr(modified_config, "chart_type", "bar")
+            if chart_type in ("scatter", "line", "area"):
+                x_vals = rng.uniform(0, 10, size=n)
+            else:
+                x_vals = [f"cat_{i}" for i in range(n)]
+            y_vals = rng.uniform(1, 100, size=n)
+            data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
 
         render_result = render_chart(data=data, config=modified_config, dpi=96)
         if not (render_result.success and render_result.data):

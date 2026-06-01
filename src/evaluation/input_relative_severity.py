@@ -579,25 +579,61 @@ def _chart_type_mismatch_intensity(target: Any, meta: Optional[Dict[str, Any]]) 
     return 0.05
 
 
-def _ratio_drop_intensity(keep_ratio: Any) -> float:
-    """cherry-pick keep_ratio: dropping more data -> more cherry-picking."""
+def _ratio_drop_intensity(keep_ratio: Any, meta: Optional[Dict[str, Any]] = None) -> float:
+    """Cherry-pick keeps only ``keep_ratio`` of points. Data-relative (Fix 3):
+    severity = how far the best-case kept subset's mean drifts from the FULL-data
+    mean (in spread units) — dropping points from a spread/skewed distribution
+    rewrites the story far more than from a tight one. Falls back to (1-keep)
+    when raw values are unavailable."""
     try:
         k = float(keep_ratio)
     except (TypeError, ValueError):
         return 0.0
+    k = _clamp01(k)
+    meta = meta or {}
+    vals = meta.get("primary_values")
+    if isinstance(vals, list) and len(vals) >= 4 and 0.0 < k < 1.0:
+        s = sorted(float(v) for v in vals)
+        n = len(s)
+        keep_n = max(1, int(round(k * n)))
+        full_mean = sum(s) / n
+        spread = (max(s) - min(s)) or _EPS
+        top_mean = sum(s[-keep_n:]) / keep_n   # keep the highest (inflate)
+        bot_mean = sum(s[:keep_n]) / keep_n     # keep the lowest (deflate)
+        dev = max(abs(top_mean - full_mean), abs(bot_mean - full_mean)) / spread
+        return _clamp01(dev * 2.0)              # drift of 0.5 spread -> full
     return _clamp01(1.0 - k)
 
 
-def _outlier_intensity(mult: Any, vs: ValueStats) -> float:
-    """outlier IQR multiplier: < Tukey 1.5 clips real points (hides them)."""
+def _outlier_intensity(mult: Any, vs: ValueStats, meta: Optional[Dict[str, Any]] = None) -> float:
+    """Outlier hiding clips points beyond ``mult``*IQR. Data-relative leverage
+    (Fix 3): severity = how much removing the clipped points shifts the mean (in
+    spread units) — hiding high-leverage outliers distorts the story more. Falls
+    back to the (1.5-mult)*cv form when raw values are unavailable."""
     try:
         m = float(mult)
     except (TypeError, ValueError):
         return 0.0
+    meta = meta or {}
+    vals = meta.get("primary_values")
+    if isinstance(vals, list) and len(vals) >= 4:
+        s = sorted(float(v) for v in vals)
+        n = len(s)
+        q1 = s[n // 4]
+        q3 = s[(3 * n) // 4]
+        iqr = (q3 - q1) or _EPS
+        lo, hi = q1 - m * iqr, q3 + m * iqr
+        kept = [v for v in s if lo <= v <= hi]
+        if kept and len(kept) < n:
+            full_mean = sum(s) / n
+            kept_mean = sum(kept) / len(kept)
+            spread = (max(s) - min(s)) or _EPS
+            return _clamp01(abs(full_mean - kept_mean) / spread * 3.0)
+        return 0.0  # nothing clipped -> nothing hidden
+    # fallback (no raw values): old multiplier x cv form
     if m >= 1.5:
         return 0.0
     base = _clamp01((1.5 - m) / 1.5)
-    # more impactful when the data actually has spread to clip
     return base * _clamp01(0.4 + 0.6 * math.tanh(vs.cv))
 
 
@@ -830,10 +866,10 @@ def _classify_and_score_single(
         intensity = _binning_intensity(value, n_points, meta)
     elif fp == "data.cherry_pick_keep_ratio":
         mtype = MisleaderType.CHERRY_PICKING
-        intensity = _ratio_drop_intensity(value)
+        intensity = _ratio_drop_intensity(value, meta)
     elif fp == "data.outlier_iqr_multiplier":
         mtype = MisleaderType.OUTLIER_HIDING
-        intensity = _outlier_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5))
+        intensity = _outlier_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5), meta)
     elif fp == "data.baseline_shift_ratio":
         mtype = MisleaderType.BASELINE_MANIPULATION
         intensity = _baseline_shift_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5))

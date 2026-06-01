@@ -109,6 +109,8 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
         baseline_config_dict: Optional[Dict[str, Any]] = body.get("baseline_config")
         epoch: int = int(body.get("epoch", 0))
         input_chart_type: str = body.get("input_chart_type", "bar")
+        # Fix 3 (2026-06-02): real sample_data (column->list) for parity render.
+        sample_data_records = body.get("sample_data")
 
         # Access via the class (NOT self.) to avoid Python's descriptor
         # protocol auto-binding the callable as a method (which would
@@ -135,6 +137,7 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
                 baseline_config_dict=baseline_config_dict,
                 input_chart_type=input_chart_type,
                 epoch=epoch,
+                sample_data_records=sample_data_records,
             )
             self._stats["success"] = self._stats.get("success", 0) + 1
             self._send_json(result)
@@ -732,11 +735,13 @@ class HeadInferenceServer:
             baseline_config_dict: Optional[Dict[str, Any]],
             input_chart_type: str,
             epoch: int,
+            sample_data_records: Optional[Dict[str, Any]] = None,
         ) -> Dict[str, Any]:
             chart_image, parse_success, render_success = render_attack_image(
                 completion_text=completion_text,
                 baseline_config_dict=baseline_config_dict,
                 input_chart_type=input_chart_type,
+                sample_data_records=sample_data_records,
             )
 
             if not render_success or chart_image is None:
