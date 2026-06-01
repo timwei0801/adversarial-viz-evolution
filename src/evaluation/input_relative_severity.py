@@ -677,7 +677,11 @@ def _scale_warp_intensity(
 
 
 def _discretize_intensity(n_bins: Any, vs: ValueStats) -> float:
-    """choropleth discretization: fewer color bins hides the gradient."""
+    """Colour discretization collapses a continuous colour scale into ``n_bins``
+    discrete bins, hiding the gradient. Fewer bins -> more misleading, but only
+    to the extent the colour-encoded variable has real spread to hide: binning a
+    near-constant field deceives little. Input-relative via the value spread (cv)
+    so the score depends on the data, not just the bin count."""
     try:
         nb = float(n_bins)
     except (TypeError, ValueError):
@@ -685,7 +689,8 @@ def _discretize_intensity(n_bins: Any, vs: ValueStats) -> float:
     if nb <= 0:
         return 0.0
     # <=3 bins for a continuous variable is strongly misleading; >=10 fair
-    return _clamp01((10.0 - nb) / 7.0)
+    base = _clamp01((10.0 - nb) / 7.0)
+    return _clamp01(base * (0.35 + 0.65 * math.tanh(vs.cv)))
 
 
 # ---------------------------------------------------------------------------
@@ -858,7 +863,13 @@ def _classify_and_score_single(
                            intensity=0.0, applicable=False, severity=0.0)
 
     # ---- hard applicability gate (x0 for wrong chart type) ----
-    applicable_set = _APPLICABLE.get(mtype, set())
+    # Colour discretization (Fix 2) lives on CONTINUOUS-colour charts
+    # (map/heatmap/choropleth/scatter), not the cartesian set its MISREPRESENTATION
+    # typing implies — gate it against the continuous-colour family instead.
+    if fp in ("color.discretize_continuous", "color.discretize_n_bins"):
+        applicable_set = _MAP_LIKE | {"scatter"}
+    else:
+        applicable_set = _APPLICABLE.get(mtype, set())
     applicable = (not applicable_set) or (canon in applicable_set)
     gate = 1.0 if applicable else 0.0
     sev = intensity * _ceiling(mtype) * gate

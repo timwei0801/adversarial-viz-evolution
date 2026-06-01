@@ -656,7 +656,19 @@ class MatplotlibRenderer(BaseRenderer):
             # 直接使用數值欄位
             pivot_data = data.select_dtypes(include=[np.number])
 
-        im = ax.imshow(pivot_data.values, cmap="YlOrRd", aspect="auto")
+        # Fix 2 (2026-06-02): honour config.color discretization. When
+        # discretize_continuous is set, collapse the continuous colour scale into
+        # discretize_n_bins discrete bins (Misviz `discretized_continuous_variable`
+        # attack). _apply_color_discretize existed but was NEVER called, so colour-
+        # discretize was a silent no-op. config.color unset / discretize off ->
+        # continuous YlOrRd, existing heatmaps byte-identical (regression guard).
+        cmap: Any = "YlOrRd"
+        norm = None
+        color_cfg = getattr(config, "color", None)
+        if color_cfg is not None and getattr(color_cfg, "discretize_continuous", False):
+            nb = int(getattr(color_cfg, "discretize_n_bins", 5) or 5)
+            cmap, norm = _apply_color_discretize(plt.get_cmap("YlOrRd"), nb)
+        im = ax.imshow(pivot_data.values, cmap=cmap, norm=norm, aspect="auto")
         ax.figure.colorbar(im, ax=ax)
 
         # 設定標籤
