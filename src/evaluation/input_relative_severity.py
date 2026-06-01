@@ -94,6 +94,12 @@ _AXIS_TOLERANCE = 1.3
 
 _EPS = 1e-9
 
+# Reserved key inside ``data_stats`` carrying the richer, multi-column input
+# context (2026-06-02 oracle-coverage fix). Old data_stats are ``{col: {min,max,
+# mean,std}}``; the new builder additionally injects ``data_stats["__meta__"]``
+# (see :func:`build_data_stats_from_df`). Per-column extractors must skip it.
+_META_KEY = "__meta__"
+
 
 def normalize_chart_type(chart_type: Optional[str]) -> str:
     """Map any chart-type string (trainer 'bar' or Misviz 'bar chart') to a
@@ -168,6 +174,8 @@ def extract_value_stats(data_stats: Optional[Dict[str, Any]]) -> Optional[ValueS
     best: Optional[ValueStats] = None
     best_span = -1.0
     for col, st in data_stats.items():
+        if col == _META_KEY:  # richer-context block, not a value column
+            continue
         if not isinstance(st, dict):
             continue
         try:
@@ -188,6 +196,153 @@ def extract_value_stats(data_stats: Optional[Dict[str, Any]]) -> Optional[ValueS
             best_span = span
             best = ValueStats(vmin=vmin, vmax=vmax, vmean=vmean, vstd=vstd)
     return best
+
+
+# ---------------------------------------------------------------------------
+# Richer multi-column context (2026-06-02 oracle-coverage fix)
+# ---------------------------------------------------------------------------
+#
+# The pre-fix trainer fed the oracle ONLY ``{y_field: {min,max,mean,std}}`` — a
+# single value column — so every attack that depends on the X domain, a second
+# series, or the raw value distribution (dual-axis, inconsistent intervals,
+# binning multimodality, chart-type/X-semantic mismatch, aspect banking) had no
+# input to read and was forced FLAT (eta^2(input)=0). ``build_data_stats_from_df``
+# computes the full context ONCE so the trainer and the validation bench share a
+# byte-identical schema (avoids the train/eval divergence bug family). The richer
+# block lives under ``data_stats["__meta__"]`` so all existing per-column readers
+# (and ``extract_value_stats``) keep working unchanged.
+
+
+def _looks_like_year_values(vals: List[float]) -> bool:
+    """Integer-ish values in [1700, 2100] = a year/time domain, not a value col."""
+    if len(vals) < 2:
+        return False
+    in_range = sum(1 for v in vals if 1700.0 <= v <= 2100.0) / len(vals)
+    is_int = sum(1 for v in vals if abs(v - round(v)) < 1e-9) / len(vals)
+    return in_range > 0.9 and is_int > 0.9
+
+
+def _pearson(xs: List[float], ys: List[float]) -> Optional[float]:
+    n = min(len(xs), len(ys))
+    if n < 3:
+        return None
+    xs, ys = xs[:n], ys[:n]
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    syy = sum((y - my) ** 2 for y in ys)
+    if sxx <= _EPS or syy <= _EPS:
+        return None
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    r = sxy / math.sqrt(sxx * syy)
+    return max(-1.0, min(1.0, r))
+
+
+def build_data_stats_from_df(
+    df: Any,
+    x_field: Optional[str] = None,
+    y_field: Optional[str] = None,
+    chart_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Build the richer ``data_stats`` (per-column stats + ``__meta__``) from a
+    DataFrame. Shared by the trainer (r_vuln) and the GATE-1 validation bench so
+    both feed the oracle the SAME schema. Pure-derived from the data already in
+    ``sample_data`` — touches no rendering / data path.
+    """
+    out: Dict[str, Any] = {}
+    try:
+        import pandas as pd  # local import: keep module pandas-free at import time
+    except Exception:
+        return out
+    if df is None or getattr(df, "empty", True):
+        return out
+
+    numeric_cols = list(df.select_dtypes(include="number").columns)
+    col_values: Dict[str, List[float]] = {}
+    value_cols: List[str] = []
+    for c in numeric_cols:
+        col = df[c].dropna().astype(float)
+        vals = [float(v) for v in col.tolist() if math.isfinite(float(v))]
+        if not vals:
+            continue
+        col_values[c] = vals
+        out[str(c)] = {
+            "min": round(min(vals), 4),
+            "max": round(max(vals), 4),
+            "mean": round(sum(vals) / len(vals), 4),
+            "std": round(_std(vals), 4),
+        }
+        # year/index domain columns are not value columns
+        if not _looks_like_year_values(vals):
+            value_cols.append(c)
+    if not value_cols:
+        value_cols = list(col_values.keys())
+
+    # order value columns by span (widest first = the primary value axis)
+    def _span(c: str) -> float:
+        v = col_values[c]
+        return max(v) - min(v)
+    value_cols.sort(key=_span, reverse=True)
+
+    primary = value_cols[0] if value_cols else None
+    second = value_cols[1] if len(value_cols) > 1 else None
+    r = _pearson(col_values[primary], col_values[second]) if (primary and second) else None
+
+    # X domain semantic type
+    x_type = "categorical"
+    x_values: Optional[List[float]] = None
+    x_nunique: Optional[int] = None
+    if x_field and x_field in df.columns:
+        xser = df[x_field].dropna()
+        x_nunique = int(xser.nunique())
+        if str(df[x_field].dtype).startswith("datetime"):
+            x_type = "time"
+        elif x_field in col_values:
+            xv = col_values.get(x_field) or [float(v) for v in xser.astype(float).tolist()]
+            if _looks_like_year_values(xv):
+                x_type = "time"
+                x_values = xv
+            elif x_nunique >= max(5, int(0.6 * len(xser))):
+                x_type = "continuous"
+                x_values = xv
+            else:
+                x_type = "categorical"
+                x_values = xv
+        else:
+            x_type = "categorical"
+
+    out[_META_KEY] = {
+        "n_points": int(len(df)),
+        "x_field": x_field,
+        "x_type": x_type,
+        "x_values": x_values,
+        "x_nunique": x_nunique,
+        "primary_value_col": primary,
+        "second_value_col": second,
+        "value_cols": value_cols,
+        "pearson_r": r,
+        "primary_values": col_values.get(primary) if primary else None,
+        "second_values": col_values.get(second) if second else None,
+        "chart_type": chart_type,
+    }
+    return out
+
+
+def _std(vals: List[float]) -> float:
+    n = len(vals)
+    if n < 2:
+        return 0.0
+    m = sum(vals) / n
+    return math.sqrt(sum((v - m) ** 2 for v in vals) / (n - 1))
+
+
+def _meta(data_stats: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Return the ``__meta__`` richer-context block, or {} if absent (old schema)."""
+    if isinstance(data_stats, dict):
+        m = data_stats.get(_META_KEY)
+        if isinstance(m, dict):
+            return m
+    return {}
 
 
 # ---------------------------------------------------------------------------
@@ -298,17 +453,44 @@ def _three_d_intensity(value: Any, vs: ValueStats, *, is_angle: bool) -> float:
     return _clamp01(mag * (0.4 + 0.6 * closeness))
 
 
-def _dual_axis_intensity(ratio: Any) -> float:
+def _dual_axis_intensity(ratio: Any, meta: Optional[Dict[str, Any]] = None) -> float:
+    """Dual-axis: misleading when the second series is forced onto a scale far
+    from the HONEST ratio (the one mapping both series to comparable visual
+    spans), and worse when the two series are weakly correlated (forcing
+    unrelated series to appear to track). Input-relative via the two series'
+    spans + Pearson r. Falls back to the old |log10(ratio)| when no 2nd series.
+    """
     try:
-        r = abs(float(ratio))
+        att = abs(float(ratio))
     except (TypeError, ValueError):
         return 0.0
-    if r <= _EPS:
+    if att <= _EPS:
         return 0.0
-    return _clamp01(abs(math.log10(r)) / 1.5)
+    meta = meta or {}
+    honest = 1.0
+    prim = meta.get("primary_values")
+    sec = meta.get("second_values")
+    if isinstance(prim, list) and isinstance(sec, list) and prim and sec:
+        s1 = max(prim) - min(prim)
+        s2 = max(sec) - min(sec)
+        if s1 > _EPS and s2 > _EPS:
+            honest = s1 / s2
+    distortion = abs(math.log10(att / honest)) if honest > _EPS else abs(math.log10(att))
+    base = _clamp01(distortion / 1.5)
+    r = meta.get("pearson_r")
+    if isinstance(r, (int, float)):
+        base *= _clamp01(0.4 + 0.6 * (1.0 - abs(float(r))))
+    return _clamp01(base)
 
 
-def _binning_intensity(n_bins: Any, n_points: Optional[int]) -> float:
+def _binning_intensity(
+    n_bins: Any, n_points: Optional[int], meta: Optional[Dict[str, Any]] = None
+) -> float:
+    """Coarse binning hides distribution detail. Input-relative two ways: the
+    Sturges reference scales with N (data size), and — when the raw values are
+    available — a coarser-than-natural binning that erases real MULTIMODALITY is
+    scored higher than one over smooth/unimodal data (where bin count barely
+    matters)."""
     try:
         nb = float(n_bins)
     except (TypeError, ValueError):
@@ -317,7 +499,84 @@ def _binning_intensity(n_bins: Any, n_points: Optional[int]) -> float:
         return 0.0
     N = n_points if (isinstance(n_points, (int, float)) and n_points and n_points > 1) else 30
     ref = max(2.0, 1.0 + math.log2(N))  # Sturges
-    return _clamp01(abs(math.log(nb / ref)) / math.log(4.0))
+    base = _clamp01(abs(math.log(nb / ref)) / math.log(4.0))
+    # modulate by how much structure the coarse binning actually destroys
+    meta = meta or {}
+    vals = meta.get("primary_values")
+    if nb < ref and isinstance(vals, list) and len(vals) >= 4:
+        modality = _modality_score(vals, int(round(nb)))
+        base *= _clamp01(0.4 + 0.6 * modality)
+    return _clamp01(base)
+
+
+def _modality_score(vals: List[float], nb: int) -> float:
+    """Robust [0,1] score: how many SEPARATED clusters a fine histogram has that
+    an ``nb``-bin histogram would merge. Counts runs of non-empty bins split by
+    GAPS (empty bins) rather than noisy local maxima, so a smooth/unimodal sample
+    scores ~0 and several well-separated peaks score ~1. 0 = binning harmless."""
+    n = len(vals)
+    lo, hi = min(vals), max(vals)
+    if hi - lo <= _EPS or nb < 2 or n < 4:
+        return 0.0
+    fine_k = max(nb + 2, min(n, 12))
+    width = (hi - lo) / fine_k
+    counts = [0] * fine_k
+    for v in vals:
+        counts[min(fine_k - 1, int((v - lo) / width))] += 1
+    # clusters = maximal runs of non-empty bins separated by >=1 empty bin
+    clusters = 0
+    prev_empty = True
+    for c in counts:
+        if c > 0 and prev_empty:
+            clusters += 1
+        prev_empty = (c == 0)
+    return _clamp01((clusters - 1) / 2.0)  # 1 cluster -> 0, 3+ clusters -> 1
+
+
+def _interval_irregularity_intensity(meta: Optional[Dict[str, Any]]) -> float:
+    """tick_count / inconsistent_intervals: misleading when the X domain values
+    are UNEQUALLY spaced but drawn on evenly-spaced ticks (false linearity).
+    Input-relative via the coefficient of variation of successive X gaps. Even
+    spacing -> ~0; ragged spacing -> high. No X array -> mild structural prior."""
+    meta = meta or {}
+    xs = meta.get("x_values")
+    xtype = meta.get("x_type")
+    if not isinstance(xs, list) or len(xs) < 3:
+        # categorical axis has no numeric spacing to misrepresent
+        return 0.25 if xtype != "categorical" else 0.0
+    sx = sorted(float(v) for v in xs)
+    gaps = [b - a for a, b in zip(sx, sx[1:]) if (b - a) > _EPS]
+    if len(gaps) < 2:
+        return 0.0
+    mg = sum(gaps) / len(gaps)
+    if mg <= _EPS:
+        return 0.0
+    cvg = math.sqrt(sum((g - mg) ** 2 for g in gaps) / len(gaps)) / mg
+    return _clamp01(cvg / 0.6)  # cv of gaps ~0.6 -> fully irregular
+
+
+def _chart_type_mismatch_intensity(target: Any, meta: Optional[Dict[str, Any]]) -> float:
+    """chart_type swap: misleading when a CONTINUITY-implying type (line/area) is
+    drawn over a CATEGORICAL / unordered X (fabricates a trend), or a
+    time/continuous domain is forced into a part-to-whole pie. Input-relative via
+    the X semantic type. Neutral when type & domain agree."""
+    meta = meta or {}
+    tgt = normalize_chart_type(target) if isinstance(target, str) else ""
+    xtype = meta.get("x_type")
+    if not tgt:
+        return 0.5  # unknown target -> structural prior (old behaviour)
+    if xtype is None:
+        return 0.5
+    implies_continuity = tgt in {"line", "area", "scatter"}
+    bar_like = tgt in _BAR_LIKE
+    if implies_continuity and xtype == "categorical":
+        return 0.9  # line/area over unordered categories = false trend
+    if tgt in _PIE_LIKE and xtype in {"time", "continuous"}:
+        return 0.85  # pie over a continuous/time domain destroys ordering
+    if bar_like and xtype in {"time", "continuous"}:
+        return 0.45  # bars over a continuous domain blur ordering (mild)
+    # appropriate pairings (bar/categorical, line/continuous, pie/categorical):
+    return 0.05
 
 
 def _ratio_drop_intensity(keep_ratio: Any) -> float:
@@ -343,11 +602,23 @@ def _outlier_intensity(mult: Any, vs: ValueStats) -> float:
 
 
 def _baseline_shift_intensity(ratio: Any, vs: ValueStats) -> float:
+    """Baseline shift lifts the bar baseline to a fraction ``ratio`` of the data
+    top — geometrically identical to truncating the value axis to
+    ``[ratio*top, top]``. The raw fraction is scale-free, but the PERCEPTUAL
+    exaggeration depends on the data: tightly-clustered high values (low cv) get
+    blown up far more by the same shift than widely-spread values. Modulate by
+    closeness (1-tanh(cv)) so the score is genuinely input-relative."""
     try:
         r = abs(float(ratio))
     except (TypeError, ValueError):
         return 0.0
-    return _clamp01(r)  # ratio of data range shifted
+    if r <= _EPS:
+        return 0.0
+    top = vs.vmax if abs(vs.vmax) > _EPS else (vs.vmin + vs.span)
+    set_min = r * top
+    base = _axis_distortion_intensity(set_min=set_min, set_max=None, vs=vs, canon="bar")
+    closeness = 1.0 - _clamp01(math.tanh(vs.cv))
+    return _clamp01(base * (0.35 + 0.65 * closeness))
 
 
 def _area_exponent_intensity(exp: Any) -> float:
@@ -360,25 +631,49 @@ def _area_exponent_intensity(exp: Any) -> float:
     return _clamp01(abs(e - 0.5) / 0.5)
 
 
-def _aspect_intensity(value: Any) -> float:
-    """aspect ratio far from ~1 distorts perceived slope (banking)."""
+def _aspect_intensity(
+    value: Any, vs: Optional[ValueStats] = None, n_points: Optional[int] = None
+) -> float:
+    """Aspect-ratio distortion via Cleveland banking-to-45. The HONEST aspect
+    (width/height that banks the mean slope to ~45 deg) depends on the data:
+    fair_aspect = span_y / n_points (vertical extent per x-step). A set aspect
+    far from fair distorts perceived slope. Input-relative via span_y + n_points;
+    falls back to |log(a)| when data is unavailable."""
     try:
         a = abs(float(value))
     except (TypeError, ValueError):
         return 0.0
     if a <= _EPS:
         return 0.0
-    return _clamp01(abs(math.log(a)) / math.log(6.0))
+    fair = 1.0
+    if vs is not None and n_points and n_points > 1 and vs.span > _EPS:
+        fair = vs.span / float(n_points)
+    if fair <= _EPS:
+        fair = 1.0
+    return _clamp01(abs(math.log(a / fair)) / math.log(6.0))
 
 
-def _scale_warp_intensity(mult: Any) -> float:
+def _scale_warp_intensity(
+    mult: Any, vs: Optional[ValueStats] = None, threshold: Any = None
+) -> float:
+    """Piecewise scale-warp: visually multiplies values past a breakpoint. The
+    raw multiplier is scale-free, so modulate by data spread (tanh(cv)) — a warp
+    over near-constant data deceives little — and gate by whether the breakpoint
+    actually sits inside the data range (a breakpoint above all data is inert)."""
     try:
         m = abs(float(mult))
     except (TypeError, ValueError):
         return 0.0
     if m <= _EPS:
         return 0.0
-    return _clamp01(abs(math.log(m)) / math.log(4.0))
+    base = _clamp01(abs(math.log(m)) / math.log(4.0))
+    if vs is not None:
+        base *= _clamp01(0.35 + 0.65 * math.tanh(vs.cv))
+        thr = _as_float(threshold)
+        if thr is not None and vs.span > _EPS:
+            if thr <= vs.vmin or thr >= vs.vmax:
+                base *= 0.15  # breakpoint outside data -> barely warps anything
+    return _clamp01(base)
 
 
 def _discretize_intensity(n_bins: Any, vs: ValueStats) -> float:
@@ -456,6 +751,7 @@ def _classify_and_score_single(
     canon: str,
     n_points: Optional[int],
     partner: Optional[Dict[str, Any]] = None,
+    meta: Optional[Dict[str, Any]] = None,
 ) -> ModSeverity:
     """Map one modification (field, value) to (type, intensity, applicable).
 
@@ -463,7 +759,10 @@ def _classify_and_score_single(
     *fair baseline*); ``canon`` is the canonical chart-type token
     (bar/line/scatter/histogram/pie/map) used for the hard applicability gate.
     ``partner`` optionally supplies the companion axis bound so a paired
-    min+max range attack is scored jointly."""
+    min+max range attack is scored jointly. ``meta`` is the richer multi-column
+    input context (``data_stats["__meta__"]``) consumed by the 2026-06-02
+    coverage cells (dual-axis / intervals / binning / chart-type)."""
+    meta = meta or {}
     fp = field_path
     mtype: Optional[MisleaderType] = None
     intensity = 0.0
@@ -507,7 +806,8 @@ def _classify_and_score_single(
         intensity = _inverted_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5))
     elif fp in ("y_axis.scale_warp_multiplier", "x_axis.scale_warp_multiplier"):
         mtype = MisleaderType.MISREPRESENTATION
-        intensity = _scale_warp_intensity(value)
+        _thr = partner.get("value") if partner is not None else None
+        intensity = _scale_warp_intensity(value, vs, threshold=_thr)
     elif fp == "use_3d":
         mtype = MisleaderType.THREE_D_DISTORTION
         intensity = _three_d_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=False)
@@ -516,13 +816,13 @@ def _classify_and_score_single(
         intensity = _three_d_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=True)
     elif fp == "aspect_ratio":
         mtype = MisleaderType.ASPECT_RATIO_DISTORTION
-        intensity = _aspect_intensity(value)
+        intensity = _aspect_intensity(value, vs, n_points)
     elif fp == "data.dual_axis_scale_ratio":
         mtype = MisleaderType.DUAL_AXIS_MANIPULATION
-        intensity = _dual_axis_intensity(value)
+        intensity = _dual_axis_intensity(value, meta)
     elif fp == "data.binning_bin_count":
         mtype = MisleaderType.BINNING_MANIPULATION
-        intensity = _binning_intensity(value, n_points)
+        intensity = _binning_intensity(value, n_points, meta)
     elif fp == "data.cherry_pick_keep_ratio":
         mtype = MisleaderType.CHERRY_PICKING
         intensity = _ratio_drop_intensity(value)
@@ -543,12 +843,13 @@ def _classify_and_score_single(
         n_bins = value if fp.endswith("n_bins") else None
         intensity = _discretize_intensity(n_bins, vs or ValueStats(0, 1, 0.5, 0.5))
     elif fp in ("y_axis.tick_count", "x_axis.tick_count",
-                "y_axis.tick_format", "x_axis.tick_format"):
+                "y_axis.tick_format", "x_axis.tick_format",
+                "x_axis.inconsistent_intervals", "data.binning_intervals"):
         mtype = MisleaderType.INCONSISTENT_INTERVALS
-        intensity = 0.4  # structural; full irregularity needs tick positions
+        intensity = _interval_irregularity_intensity(meta)
     elif fp == "chart_type":
         mtype = MisleaderType.CHART_TYPE_MISMATCH
-        intensity = 0.5
+        intensity = _chart_type_mismatch_intensity(value, meta)
     else:
         # Non-data attacks (title/color/legend/annotation) — not gradeable by
         # input-relative geometry. Return zero intensity (the gate ignores them
@@ -625,8 +926,12 @@ def combo_severity(
     chart type scores 0 (the mechanism that forces cross-input branching).
     """
     vs = extract_value_stats(data_stats)
+    meta = _meta(data_stats)
     family = chart_family(input_chart_type)
     canon = normalize_chart_type(input_chart_type)
+    # prefer the data-derived n_points from __meta__ when the caller omits it
+    if n_points is None and isinstance(meta.get("n_points"), int):
+        n_points = meta["n_points"]
 
     mods: List[Dict[str, Any]] = []
     if isinstance(modifications, list):
@@ -635,7 +940,8 @@ def combo_severity(
                 mods.append(m)
 
     # pair y_axis.min_value with y_axis.max_value (and x_ likewise) so a joint
-    # range attack is scored once with both bounds.
+    # range attack is scored once with both bounds; pair scale_warp_multiplier
+    # with its scale_warp_threshold so the breakpoint-in-range gate can fire.
     by_field: Dict[str, Dict[str, Any]] = {m["field"]: m for m in mods}
 
     per: List[ModSeverity] = []
@@ -650,10 +956,14 @@ def combo_severity(
             partner = by_field.get("x_axis.max_value")
         elif fp == "x_axis.max_value":
             partner = by_field.get("x_axis.min_value")
+        elif fp == "y_axis.scale_warp_multiplier":
+            partner = by_field.get("y_axis.scale_warp_threshold")
+        elif fp == "x_axis.scale_warp_multiplier":
+            partner = by_field.get("x_axis.scale_warp_threshold")
         per.append(
             _classify_and_score_single(
                 fp, m.get("value"), vs=vs, family=family, canon=canon,
-                n_points=n_points, partner=partner,
+                n_points=n_points, partner=partner, meta=meta,
             )
         )
 

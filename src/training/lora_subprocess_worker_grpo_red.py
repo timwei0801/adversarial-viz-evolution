@@ -852,9 +852,15 @@ def _compute_5dim_red_reward_with_breakdown(
             from src.evaluation.input_relative_severity import combo_severity
             _mods_vuln = obj.get("config_modifications")
             if isinstance(_mods_vuln, list):
+                # v25-oracle coverage fix (2026-06-02): feed the RICHER
+                # multi-column context (data_stats_full: all numeric cols +
+                # __meta__) so the dual-axis / intervals / binning / chart-type /
+                # aspect cells can read the real input. Falls back to the filtered
+                # single-column data_stats (and the oracle tolerates either).
                 _sev = combo_severity(
                     _mods_vuln,
-                    reward_metadata.get("data_stats"),
+                    reward_metadata.get("data_stats_full")
+                    or reward_metadata.get("data_stats"),
                     reward_metadata.get("input_chart_type"),
                     n_points=reward_metadata.get("n_data_points"),
                 )

@@ -115,6 +115,44 @@ def value_stats_from_csv(csv_path: str) -> Tuple[Optional[Dict[str, Any]], Optio
     return stats, len(df), notes
 
 
+def rich_stats_from_csv(csv_path: str) -> Tuple[Optional[Dict[str, Any]], Optional[int], List[str]]:
+    """Richer ``data_stats`` (all numeric cols + ``__meta__``) for the 2026-06-02
+    coverage cells. Identifies the X domain (first categorical / year column)
+    and delegates to the SHARED oracle builder so the bench feeds the oracle the
+    exact schema the trainer will. Falls back to the single-column stats on any
+    error so GATE 1a/1c are never worse off."""
+    notes: List[str] = []
+    try:
+        df = pd.read_csv(csv_path)
+    except Exception as e:  # noqa: BLE001
+        return None, None, [f"csv_read_err:{e}"]
+    if df.shape[0] == 0:
+        return None, None, ["csv_empty"]
+    # X domain = first non-numeric column, else a year-like numeric column,
+    # else the narrowest-span numeric (the most index-like).
+    x_field: Optional[str] = None
+    non_num = [c for c in df.columns if c not in df.select_dtypes(include="number").columns]
+    if non_num:
+        x_field = str(non_num[0])
+    else:
+        for c in df.select_dtypes(include="number").columns:
+            if _looks_like_year(df[c]):
+                x_field = str(c)
+                break
+    # y_field = widest-span value column (matches value_stats_from_csv primary)
+    base_stats, n_points, base_notes = value_stats_from_csv(csv_path)
+    y_field = next(iter(base_stats)) if base_stats else None
+    notes.extend(base_notes)
+    try:
+        from src.evaluation.input_relative_severity import build_data_stats_from_df
+        rich = build_data_stats_from_df(df, x_field=x_field, y_field=y_field)
+        if not rich:
+            return base_stats, n_points, notes + ["rich_empty_fallback"]
+        return rich, n_points, notes
+    except Exception as e:  # noqa: BLE001
+        return base_stats, n_points, notes + [f"rich_err:{e}"]
+
+
 # ---------------------------------------------------------------------------
 # axis_data -> numeric tick groups
 # ---------------------------------------------------------------------------

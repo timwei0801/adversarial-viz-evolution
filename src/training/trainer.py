@@ -2141,6 +2141,28 @@ class AdversarialTrainer:
                     logger.debug(f"[GRPO] data_stats computation failed: {_stats_err}")
                     data_stats = {}
 
+                # v25-oracle coverage fix (2026-06-02): build the RICHER
+                # multi-column context for the oracle ONLY. The filtered
+                # single-column ``data_stats`` above stays byte-identical for the
+                # SFT prompt (build_sft_aligned_user_message); ``data_stats_full``
+                # carries all numeric cols + __meta__ (X domain/type, 2nd series +
+                # Pearson r, raw value arrays) so the dual-axis / intervals /
+                # binning / chart-type / aspect cells can read the real input
+                # instead of a single value column. Pure-derived from sample_data.
+                try:
+                    from src.evaluation.input_relative_severity import (
+                        build_data_stats_from_df,
+                    )
+                    data_stats_full = build_data_stats_from_df(
+                        sample_data,
+                        x_field=getattr(baseline_chart, "x_field", None),
+                        y_field=y_field_local,
+                        chart_type=chart_type,
+                    )
+                except Exception as _full_err:
+                    logger.debug(f"[GRPO] data_stats_full failed: {_full_err}")
+                    data_stats_full = {}
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -2172,6 +2194,7 @@ class AdversarialTrainer:
                     # reconstruct chat-template prompt byte-identical to SFT training.
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    "data_stats_full": data_stats_full,
                     # v25-oracle: input-relative severity gate on r_learnability.
                     "red_vuln_oracle_enabled": bool(
                         getattr(self.config, "red_vuln_oracle_enabled", False)
@@ -5365,6 +5388,22 @@ class AdversarialTrainer:
                     )
                     data_stats = {}
 
+                # v25-oracle coverage fix (2026-06-02): richer oracle context
+                # (filtered data_stats above is unchanged for the SFT prompt).
+                try:
+                    from src.evaluation.input_relative_severity import (
+                        build_data_stats_from_df,
+                    )
+                    data_stats_full = build_data_stats_from_df(
+                        sample_data,
+                        x_field=getattr(baseline_chart, "x_field", None),
+                        y_field=y_field_local,
+                        chart_type=chart_type,
+                    )
+                except Exception as full_err:
+                    logger.debug(f"[v15] dual-grpo data_stats_full failed: {full_err}")
+                    data_stats_full = {}
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -5380,6 +5419,7 @@ class AdversarialTrainer:
                     "baseline_image_path": image_path,
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    "data_stats_full": data_stats_full,
                     # Phase 6: per-prompt curriculum level (None when dynamic
                     # curriculum is off and use_curriculum=False).
                     "curriculum_level": prompt_level,
