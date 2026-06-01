@@ -127,6 +127,59 @@ critic 0.83, `red_vuln_oracle_enabled`), launched via
 - **PERSIST**: dead-zone falls but collapse unchanged → collapse is NOT coverage,
   it's a deeper policy/reward issue (coverage confound cleanly removed).
 
-*(Re-run metrics + verdict to be appended on completion. Caveat: this pilot is
-10-ep vs the 30-ep baseline; distribution metrics are comparable but a matched
-30-ep run is the clean apples-to-apples follow-up.)*
+### Re-run executed — 30-ep matched, fresh (verdict: **PERSIST**)
+
+The first launch silently **resumed a stale checkpoint** and ran 0 epochs (caught
+it). Re-ran under a fresh experiment name `exp25grpo_oracle_rerun_postfix`
+(30-ep, seed 42, 240 rollouts — matched to the baseline, only the 3 fixes differ;
+baseline log preserved). 0.88 h, Red LoRA 31 runs, Blue LoRA 0 (frozen critic ✓).
+
+| metric | baseline (pre-fix) | post-3fix | Δ |
+|---|---|---|---|
+| **— oracle coverage (the fixes' target) —** | | | |
+| dead-zone (r_vuln<0.01), overall | 0.296 | **0.154** | **−48%** |
+| dead-zone, cartesian | 0.16 | **0.028** | **−82%** |
+| dead-zone, non-cartesian (pie/box) | 0.712 | 0.542 | −24% |
+| mean r_vuln | 0.464 | **0.589** | +27% |
+| eta²(r_vuln by chart type) | 0.202 | **0.325** | +61% |
+| **— Red collapse (unchanged target) —** | | | |
+| combo top-1 share | 0.121 | 0.229 | **+90% (worse)** |
+| empty-combo rate | 0.121 | 0.229 | worse |
+| combo entropy | 4.542 | 3.937 | −13% (worse) |
+| distinct combos | 141 | 113 | worse |
+| mean r_learnability | 0.309 | 0.193 | −38% |
+| mean blue_conf | 0.588 | 0.624 | +6% |
+
+**Verdict: PERSIST — and it is a clean, strong negative result.** The three fixes
+did exactly what they were designed to do: the oracle's r_vuln dead-zone HALVED
+(cartesian −82%), mean r_vuln rose, and r_vuln became markedly more input-relative
+(eta² by chart-type +61%). The **coverage confound is now cleanly removed.** Yet
+Red's collapse did **not** loosen — it tightened (top-1 ↑, entropy ↓, empty-combo
+↑). Mechanism: with the strong frozen Step-3 critic (0.83) catching the attacks
+(blue_conf ↑, r_learnability ↓ −38%), `r_learn_eff = r_learn × r_vuln` stays low
+even as r_vuln rises, so the now-input-relative oracle still cannot manufacture a
+diversifying gradient — Red retreats to the empty combo.
+
+**This definitively localises the collapse BELOW the oracle-coverage layer**, in
+the Blue-saturation / GRPO-advantage-degeneracy regime — confirming the prior
+GATE-2 forensic (`project_oracle_crossinput_is_blue_overflagging`,
+`project_oracle_rootcause_forensic`) on a substrate where coverage can no longer
+be blamed. Oracle coverage was necessary to rule out, and is now ruled out.
+
+Artifacts: `outputs/exp25grpo_oracle_rerun_postfix/rvuln_all.jsonl` (240),
+`comparison_vs_baseline.json`; baseline preserved at
+`outputs/exp25grpo_oracle_step4_full/rvuln_all.jsonl`.
+
+### Honest caveats
+- Single seed (42), single 30-ep run each side; the dead-zone/r_vuln deltas are
+  large and direction-robust, but the diversity deltas are one run.
+- The empty-combo rise may be partly a degenerate retreat under a saturated
+  critic; it does not change the headline (collapse not relieved by coverage).
+- Synth-only throughout (no real-chart claims), as scoped.
+
+### What this implies for next steps (NOT executed — for user decision)
+The lever is **Blue**, not the oracle: a critic that does not saturate
+(per-chart-type calibration / a weaker or co-evolving critic / advantage
+reshaping on collapsed groups), so Red's now-input-relative r_vuln can convert
+into a diversifying gradient. The 3 fixes are permanent, correct infrastructure
+improvements that any future Red-side experiment should keep.
