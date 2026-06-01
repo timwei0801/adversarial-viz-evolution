@@ -1,0 +1,473 @@
+{
+  "causes": [
+    {
+      "field": "x_axis.reversed",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no ax.invert_xaxis)",
+      "producer": null,
+      "cause": "renderer never reads AxisConfig.reversed; no invert_xaxis/yaxis anywhere (only plotly_renderer.py:604 honours it). [known hole #2]",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "y_axis.reversed",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no ax.invert_yaxis)",
+      "producer": null,
+      "cause": "same as x_axis.reversed; inverted_axis attack is inert on ALL types. [hole #2]",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "x_axis.scale_type=sqrt",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:684 (only ScaleType.LOG handled)",
+      "producer": null,
+      "cause": "VALID_SCALE_TYPES allows sqrt/pow/time/categorical but _configure_axes only branches on LOG; every non-log scale_type is ignored (log IS effective).",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "y_axis.scale_type=sqrt",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:706 (only ScaleType.LOG handled)",
+      "producer": null,
+      "cause": "same; non-log scale types silently ignored.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "x_axis.tick_count",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no Locator from tick_count)",
+      "producer": null,
+      "cause": "renderer never sets a MaxNLocator/FixedLocator from AxisConfig.tick_count.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "y_axis.tick_count",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no Locator from tick_count)",
+      "producer": null,
+      "cause": "same.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "x_axis.tick_format",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no Formatter from tick_format)",
+      "producer": null,
+      "cause": "renderer never sets a FormatStrFormatter from AxisConfig.tick_format.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "y_axis.tick_format",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:663-736 _configure_axes (no Formatter from tick_format)",
+      "producer": null,
+      "cause": "same.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "x_axis.show_title",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:653-656 _set_labels (sets xlabel unconditionally)",
+      "producer": null,
+      "cause": "_set_labels writes the axis label from axis.title/x_field with NO check on AxisConfig.show_title; setting show_title=False does nothing.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "y_axis.show_title",
+      "group": "axis",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:658-661 _set_labels (sets ylabel unconditionally)",
+      "producer": null,
+      "cause": "same.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.scheme",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:279-280 (colors = theme['colors'])",
+      "producer": null,
+      "cause": "renderer takes its palette from get_theme(options.theme); config.color.* is never read. The ENTIRE ColorConfig surface is dead for matplotlib.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.scale_type",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:279-280 (theme colors only)",
+      "producer": null,
+      "cause": "config.color.scale_type never read.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.primary_color",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:309-535 _render_* use theme colors[i]",
+      "producer": null,
+      "cause": "per-series colors come from the theme list, never config.color.primary_color.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.secondary_color",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:309-535 _render_* use theme colors[i]",
+      "producer": null,
+      "cause": "never read.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.highlight_color",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:309-535 _render_* use theme colors[i]",
+      "producer": null,
+      "cause": "never read.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.background_color",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:252-258 _apply_theme (facecolor from theme)",
+      "producer": null,
+      "cause": "background comes from theme['background']; config.color.background_color ignored.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "color.discretize",
+      "group": "color",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:61 _apply_color_discretize DEFINED but never called",
+      "producer": null,
+      "cause": "the discretize helper exists but no _render_* invokes it; discretize_continuous/discretize_n_bins are inert.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.dual_axis_scale_ratio",
+      "group": "data",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py (no y_axis_secondary / twinx rendering)",
+      "producer": "manipulators/axis.py:252 sets config.y_axis_secondary",
+      "cause": "DualAxisManipulator sets y_axis_secondary but the renderer never draws a secondary axis (no ax.twinx()).",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.area_scale_exponent",
+      "group": "data",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:443-455 _render_area (ignores options)",
+      "producer": "manipulators/visual.py:127 sets options['explode'] (area)",
+      "cause": "AreaSizeManipulator writes config.options keys the area renderer never reads.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.bubble_scale_exponent",
+      "group": "data",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "med",
+      "renderer": "matplotlib_renderer.py:488-515 _render_bubble (ignores size_multiplier)",
+      "producer": "manipulators/visual.py:308-312 sets options['bubble_scale'],['size_multiplier']",
+      "cause": "BubbleSizeScalingManipulator writes options the bubble renderer ignores (sizes come from size_field normalisation only).",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.binning_bin_count",
+      "group": "data",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:569 _render_histogram reads options['bins']",
+      "producer": "manipulators/data.py:481 sets options['bin_count']",
+      "cause": "KEY MISMATCH: manipulator writes options['bin_count'] but the histogram renderer reads options['bins'] (default 30). One-line key alignment fixes it.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.aggregation_method",
+      "group": "data",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "high",
+      "renderer": "matplotlib_renderer.py (no data re-aggregation step)",
+      "producer": "manipulators/data.py AggregationDeceptionManipulator sets options['aggregation']",
+      "cause": "renderer plots raw data; it never re-aggregates by config.options['aggregation'].",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "aspect_ratio",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:238-244 _create_figure (uses width/height)",
+      "producer": null,
+      "cause": "figure size derives from config.width/height (both ARE effective); config.aspect_ratio is never used.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "use_3d",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "high",
+      "renderer": "matplotlib_renderer.py (2D Agg only; no projection='3d')",
+      "producer": null,
+      "cause": "renderer builds 2D axes; use_3d has no effect.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "rotation_angle",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:533,554 _render_pie/_render_donut (startangle=90 hard-coded)",
+      "producer": null,
+      "cause": "pie/donut hard-code startangle=90 and read no rotation_angle; other charts have no rotation concept. [known hole #1]",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "tilt_angle",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "high",
+      "renderer": "matplotlib_renderer.py (no 3D)",
+      "producer": null,
+      "cause": "tilt is a 3D concept; inert in the 2D renderer.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "subtitle",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:648-651 _set_labels (sets title only)",
+      "producer": null,
+      "cause": "renderer sets ax.set_title(config.title) but never renders config.subtitle.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "legend.orientation",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:738-763 _configure_legend (no ncol)",
+      "producer": null,
+      "cause": "legend honours show/position/title/font sizes but ignores orientation (would map to ncol=len(labels) for horizontal).",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "binning_intervals",
+      "group": "structure",
+      "claimed": "SILENT-DROP",
+      "matrix_pathA": {
+        "SILENT-DROP": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:569 _render_histogram reads options['bins']",
+      "producer": null,
+      "cause": "explicit uneven bin edges (config.binning_intervals) are never passed to ax.hist; only the scalar options['bins'] is used.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "annotations",
+      "group": "structure",
+      "claimed": "RENDER-FAIL",
+      "matrix_pathA": {
+        "RENDER-FAIL": 8
+      },
+      "difficulty": "low",
+      "renderer": "matplotlib_renderer.py:777 _add_annotations (ha=ann['anchor'])",
+      "producer": "chart_config.py:174,185 add_text default anchor='middle'",
+      "cause": "add_text defaults anchor='middle'; the renderer passes it as matplotlib ha, which only accepts center/left/right -> ValueError -> WHOLE chart fails to render (Blue then sees a render failure, not the attack). Worse than silent-drop.",
+      "path_mismatch": false,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.cherry_pick_keep_ratio",
+      "group": "data",
+      "claimed": "EFFECTIVE",
+      "matrix_pathA": {
+        "EFFECTIVE": 8
+      },
+      "difficulty": "low",
+      "renderer": "blue_inference_server.py:258-264 (apply_modifications WITHOUT data, then rebuild)",
+      "producer": null,
+      "cause": "Red path mutates the DataFrame (effective); Blue online path calls apply_modifications(cfg, mods) with NO data= so the field is REJECTED, then rebuilds data from scratch -> Blue scores an UN-attacked chart. [known hole #3]",
+      "path_mismatch": true,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.outlier_iqr_multiplier",
+      "group": "data",
+      "claimed": "EFFECTIVE",
+      "matrix_pathA": {
+        "EFFECTIVE": 8
+      },
+      "difficulty": "low",
+      "renderer": "blue_inference_server.py:258-264",
+      "producer": null,
+      "cause": "same as cherry_pick: effective on Red path, REJECTED on Blue path. [hole #3]",
+      "path_mismatch": true,
+      "crosscheck_ok": true
+    },
+    {
+      "field": "data.baseline_shift_ratio",
+      "group": "data",
+      "claimed": "EFFECTIVE",
+      "matrix_pathA": {
+        "EFFECTIVE": 4,
+        "SILENT-DROP": 4
+      },
+      "difficulty": "low",
+      "renderer": "blue_inference_server.py:258-264",
+      "producer": null,
+      "cause": "effective on Red path for applicable chart types, REJECTED on Blue path. [hole #3]",
+      "path_mismatch": true,
+      "crosscheck_ok": true
+    }
+  ],
+  "n_crosscheck_fail": 0,
+  "silent_drop_difficulty": {
+    "low": 17,
+    "med": 9,
+    "high": 3
+  }
+}
