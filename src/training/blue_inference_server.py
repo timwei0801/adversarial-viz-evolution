@@ -254,14 +254,27 @@ def render_attack_image(
                 if isinstance(m, dict) and m.get("field")
             ]
 
+            # Render-audit fix #3 (2026-06-01): build the baseline DataFrame
+            # BEFORE applying mods and thread it through apply_modifications so
+            # data.* attacks (cherry_pick / outlier / baseline_shift) actually
+            # mutate the frame Blue scores. Previously apply ran with data=None
+            # → those DATA_FIELD_NAMES were REJECTED and data was rebuilt from
+            # scratch → Blue evaluated an UN-attacked chart. This now mirrors the
+            # Red/oracle render path (apply with data, render the returned data).
+            baseline_data = _build_minimal_data(baseline_config, input_chart_type)
             if mods:
-                modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
-                    baseline_config, mods
+                modified_config, modified_data, _, _, _ = (
+                    ConfigFieldMapper.apply_modifications(
+                        baseline_config, mods, data=baseline_data
+                    )
                 )
             else:
                 modified_config = baseline_config
+                modified_data = None
 
-            data = _build_minimal_data(modified_config, input_chart_type)
+            # apply_modifications returns a non-None frame only when a data.*
+            # mod mutated it; otherwise fall back to the baseline frame.
+            data = modified_data if modified_data is not None else baseline_data
             render_result = render_chart(
                 data=data,
                 config=modified_config,

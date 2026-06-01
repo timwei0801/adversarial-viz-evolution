@@ -28,6 +28,22 @@ from .base import (
 matplotlib.use("Agg")
 
 
+# Render-audit fix #1 (2026-06-01): matplotlib `ha` (horizontalalignment)
+# only accepts {"left", "center", "right"}. Annotation dicts may carry
+# SVG/plotly-style anchors ("middle"/"start"/"end") — notably add_text()'s
+# historical default "middle" — which raise ValueError and fail the ENTIRE
+# chart render, silently dropping every modification in the completion.
+# Map any incoming anchor onto a valid matplotlib value (unknown → "center").
+_ANNOTATION_HA_MAP = {
+    "middle": "center",
+    "center": "center",
+    "left": "left",
+    "right": "right",
+    "start": "left",
+    "end": "right",
+}
+
+
 # Q4 (2026-05-24) — Misviz parity helpers.
 def _apply_scale_warp(ax, *, axis: str, threshold: float, multiplier: float) -> None:
     """Inject Misviz-style piecewise-multiplier scale warp on a matplotlib axis.
@@ -566,7 +582,11 @@ class MatplotlibRenderer(BaseRenderer):
     ) -> None:
         """渲染直方圖"""
         values = data[config.x_field] if config.x_field else data.iloc[:, 0]
-        bins = config.options.get("bins", 30)
+        # Render-audit fix #4 (2026-06-01): BinningManipulator writes
+        # options['bin_count'] (manipulators/data.py) but the renderer
+        # historically read only options['bins'] → bin-count attacks were
+        # silently dropped. Honour the manipulator's key first, then 'bins'.
+        bins = config.options.get("bin_count", config.options.get("bins", 30))
 
         ax.hist(values, bins=bins, color=colors[0], edgecolor="white", alpha=0.7)
 
@@ -684,6 +704,12 @@ class MatplotlibRenderer(BaseRenderer):
             if config.x_axis.scale_type == ScaleType.LOG:
                 ax.set_xscale("log", base=config.x_axis.log_base)
 
+            # Render-audit fix #2 (2026-06-01): honour AxisConfig.reversed
+            # (inverted_axis attack — Misviz's 3rd-largest misleading class).
+            # Must run AFTER set_xlim so a reversed+min/max attack composes.
+            if getattr(config.x_axis, "reversed", False):
+                ax.invert_xaxis()
+
         # Y 軸
         if config.y_axis:
             if not config.y_axis.show_axis:
@@ -705,6 +731,11 @@ class MatplotlibRenderer(BaseRenderer):
             # 對數刻度
             if config.y_axis.scale_type == ScaleType.LOG:
                 ax.set_yscale("log", base=config.y_axis.log_base)
+
+            # Render-audit fix #2 (2026-06-01): honour AxisConfig.reversed.
+            # After set_ylim, before any scale-warp, so reversed composes.
+            if getattr(config.y_axis, "reversed", False):
+                ax.invert_yaxis()
 
             # Q4 (2026-05-24) — Misviz `misrepresentation` template:
             # piecewise scale warp via ax.set_yscale('function', (fwd, bwd)).
@@ -769,12 +800,15 @@ class MatplotlibRenderer(BaseRenderer):
 
         for ann in config.annotations.annotations:
             if ann["type"] == "text":
+                ha = _ANNOTATION_HA_MAP.get(
+                    str(ann.get("anchor", "center")).lower(), "center"
+                )
                 ax.annotate(
                     ann["text"],
                     xy=(ann["x"], ann["y"]),
                     fontsize=ann.get("font_size", 10),
                     color=ann.get("color", "black"),
-                    ha=ann.get("anchor", "center"),
+                    ha=ha,
                 )
             elif ann["type"] == "line":
                 ax.plot(

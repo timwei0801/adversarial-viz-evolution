@@ -171,9 +171,15 @@ class AnnotationConfig:
         y: Union[float, str],
         font_size: int = 12,
         color: str = "black",
-        anchor: str = "middle",
+        anchor: str = "center",
     ) -> None:
-        """Add a text annotation."""
+        """Add a text annotation.
+
+        Render-audit fix #1 (2026-06-01): default anchor is "center", not
+        "middle". "middle" is invalid for matplotlib `ha` AND plotly `xanchor`
+        (both accept left/center/right); the old default crashed the whole
+        matplotlib render and dropped every mod in the completion.
+        """
         self.annotations.append(
             {
                 "type": "text",
