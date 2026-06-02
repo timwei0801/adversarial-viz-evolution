@@ -1,3 +1,16 @@
+> **⚠️ AUDIT CORRECTION (2026-06-03, [stepE2-ceiling-real-or-data.md](2026-06-03-stepE2-ceiling-real-or-data.md)):**
+> The headline **"CEILING / capacity limit"** verdict below is **OVER-CLAIMED** and is downgraded to
+> **UNCERTAIN-NEEDS-EXPERIMENT, leaning DATA-BOTTLENECK.** The *online* stall is a **training-volume /
+> online-dynamics** floor, not a model-capacity ceiling: online gave the vision-LoRA **10 optimizer steps**
+> vs offline's **~5,528** (552.8× gap), and the **same recipe run offline reached 0.8007 > online's 0.78**,
+> which logically refutes a capacity ceiling at 0.78. The online curve is **undertrained-drift** (peak-then-
+> 100%-monotone-decline, FPR 0.698→0.816, BCE loss never converging), not a saturation plateau.
+> **Factual fix:** offline ran **8 epochs (44,176 image-passes)**, *not* the "12 ep / 66,264" stated below;
+> and offline 0.8007 was reached with only **12% (5,522/46,164)** of the available `train` data while *still
+> rising*, so it is a stop-point, not a demonstrated ceiling. The **narrow** claim that online *ties-but-
+> cannot-exceed its frozen-live baseline* **survives** and is kept. See the audit for the decisive experiment
+> (warm-start HOLD-vs-REGRESS, ~1 GPU-h) that would settle capacity-vs-volume.
+
 # Red Combo Evolution — Step E2: online vision-LoRA co-evolution result
 
 **Date:** 2026-06-03
@@ -23,14 +36,14 @@ All rows use the same `v25cls_eval.py` metric definitions. `bestY-BalAcc` = bala
 | **exp28 ep0** (peak) | **0.7814** | **0.7058** | 0.6315 | 0.948 | 0.685 | 0.287 |
 | **exp28 ep2** | 0.7783 | 0.7042 | 0.6339 | 0.943 | — | 0.310 |
 | **exp28 ep9** (final) | 0.7156 | 0.6672 | 0.5677 | 0.952 | **0.816** | 0.268 |
-| *offline Step-3 eyes (full train_small, 12 ep) — known ceiling* | *0.8007* | *0.7223* | — | — | — | — |
+| *offline Step-3 eyes (full train_small, 8 ep [~~12 ep~~ — audit fix]) — stop-point not ceiling* | *0.8007* | *0.7223* | — | — | — | — |
 
 **Live path validated:** frozen-live (fresh δ-0 LoRA, `lora_B=0`) reproduces the frozen baseline to within 0.002 (AUC 0.7742 vs cached 0.7764; bestY 0.7051 vs 0.7037) — so the online evals isolate the LoRA's effect with no cached-vs-live confound.
 
 ### The decisive reads
 - **best-Youden BalAcc never rises:** 0.7051 → 0.7058 (peak, +0.0007) → 0.6672 (ep9). The optimal operating point's discrimination is unmoved at the peak and degrades after. A breakthrough must raise this; it does not. The +0.0072 AUC at ep0 is re-ranking in ROC regions that don't move the optimal threshold = **cosmetic recalibration, not new separability**.
 - **The peak is winner's-curse + doesn't sustain:** ep0 0.7814 is the *max* of a monotonically-declining curve, statistically indistinguishable from ep2 (paired p≈0.28), and by ep9 AUC has fallen to 0.7156 — **below frozen (−0.059) and below Step E ep9 (−0.047)**.
-- **Online < offline:** moving the eyes *online* (peak 0.7814 / 0.7058) lands ~0.019 AUC and ~0.017 bestY **below** moving them *offline* (0.8007 / 0.7223). The online budget — only **8 Red + 8 Misviz images per epoch (160 total)** — is the binding capacity constraint, not the algorithm. Offline reached 0.8007 with ~5522 images × 12 epochs.
+- **Online < offline:** moving the eyes *online* (peak 0.7814 / 0.7058) lands ~0.019 AUC and ~0.017 bestY **below** moving them *offline* (0.8007 / 0.7223). The online budget — only **8 Red + 8 Misviz images per epoch (158 total / 10 optimizer steps)** — is the binding **training-volume** constraint, not the algorithm *and not model capacity* [audit: this sentence IS the DATA-BOTTLENECK argument — it contradicts the verdict's "capacity" label]. Offline reached 0.8007 with ~5522 images × **8** epochs (~~12~~ — audit fix) = 44,176 image-passes / ~5,528 optimizer steps (552.8× the online steps).
 
 ## Subset per-epoch trajectory (live, fixed 256-img test subset; frozen-on-subset baseline AUC 0.7299 / bestY 0.6697 / mid 0.277)
 
