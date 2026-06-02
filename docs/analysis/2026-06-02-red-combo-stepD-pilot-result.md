@@ -5,9 +5,9 @@
 **Config:** `experiments/configs/exp26_redcombo_pilot.yaml` (dual-GRPO, `red_action_space=combo`, `red_data_source=misviz_pool`, oracle on, **frozen base v25cls head** critic, `blue_skip_training=true`)
 **Run:** `exp7_vl7b_adversarial.py --config exp26_redcombo_pilot.yaml --seed 42`, GPU1 (head + Red finetune), ~41 min for 10 epochs.
 
-## TL;DR — PASS (integration + dynamics)
+## TL;DR — PASS (integration + dynamics), **3-seed confirmed**
 
-The red-combo line trains cleanly and **does not mode-collapse**. Red emits valid structured `{"attacks":[…]}` decisions (100% parse), the fixed `RedComboPipeline` executes them (guaranteed-correct labels, only the 12 usable manipulators), the **frozen head scores every rendered attack** (real gradient), and Red **adaptively converges on the head's blind spots using multi-type combos** — the exact behaviour the two-layer design was built for. This is a sharp contrast to the freeform line's chronic collapse to `combo_top1_share=1.0`.
+The red-combo line trains cleanly and **does not mode-collapse**, and this is **robust across seeds 42/123/456** (not a seed-42 artifact). Red emits valid structured `{"attacks":[…]}` decisions (100% parse), the fixed `RedComboPipeline` executes them (guaranteed-correct labels, only the 12 usable manipulators), the **frozen head scores every rendered attack** (real gradient), and Red **adaptively converges on the head's blind spots using multi-type combos** — the exact behaviour the two-layer design was built for. This is a sharp contrast to the freeform line's chronic collapse to `combo_top1_share=1.0`.
 
 Caveat (honest): the critic is **frozen** (per the chosen scope), so this is a *one-sided* arms race — Red adapts to a fixed head; the head can't counter-adapt. `blue_accuracy=0` throughout is expected (Blue isn't trained/evaluated here; the head only supplies Red's reward). True co-evolution needs an online/refreshed Blue (a later step). What this pilot establishes is the foundational result: **the combo training loop is correct, stable, and escapes the binary mode-collapse pathology.**
 
@@ -41,6 +41,21 @@ The 1-epoch smoke caught that the head's `/critique` re-renders the attack from 
 `aspect_ratio_distortion` 42 · `framing_bias` 37 · `misleading_annotation` 24 · `inverted_axis` 14 (early only) · `chart_type_mismatch` 8 · `cherry_picking` 8 · `baseline_manipulation` 3 · `outlier_hiding` 3 · `truncated_axis` 1 · `aggregation_deception` 1.
 
 Read: Red starts broad, briefly concentrates on `aspect_ratio+misleading_annotation` (ep4/6, top1 0.62), then **re-diversifies into 2–3-manipulator combos** (e.g. `aspect_ratio+cherry_picking+framing_bias`), dropping `inverted_axis` once the head reliably catches it. The combo action space is being used as intended.
+
+## 3-seed confirmation (seeds 42 / 123 / 456, 10 epochs each)
+
+Per the project standard (don't claim from one seed — see the exp18 multiseed lesson), the pilot was repeated on seeds 123 and 456 (both exit 0, ~41–44 min each).
+
+| metric (3-seed mean ± std) | value |
+|---|---|
+| parse_rate | **1.000 ± 0.000** |
+| head queried (blue_real) | **0.996 ± 0.006** |
+| mean combo_top1_share | **0.400 ± 0.018** |
+| **MAX combo_top1_share (collapse check)** | **0.667 ± 0.059** (peak 0.75; never approaches 1.0 on any seed) |
+| multi-type fraction | 0.537 ± 0.181 |
+| reward_mean | 0.916 ± 0.013 |
+
+Per-seed final reward: 42→0.97, 123→0.93, 456→0.95. **Blind-spot convergence is seed-robust:** all three seeds rank `aspect_ratio_distortion` #1 (42/39/44 uses) and favor the same visual/cognitive cluster (aspect_ratio · framing_bias · chart_type_mismatch · misleading_annotation), all dropping `inverted_axis` after early epochs (the head catches it at 0.92–0.99). The no-collapse + multi-type + adaptive-blind-spot result is **not** a seed-42 outlier.
 
 ## What this means
 
