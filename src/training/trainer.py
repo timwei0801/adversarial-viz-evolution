@@ -410,6 +410,15 @@ class TrainerConfig:
     red_vuln_oracle_enabled: bool = False
     red_vuln_gate_floor: float = 0.0
 
+    # ---- Step D: red-combo two-layer attack (2026-06-02) ----
+    # red_action_space "freeform" (default, byte-identical to v17-v25) | "combo".
+    # In "combo" mode Red emits {attacks:[{misleader_type, severity}]} executed by
+    # the fixed RedComboPipeline (guaranteed-correct labels, only the 12 Step-C
+    # usable manipulators). red_data_source "toy" (default 4 generators) |
+    # "misviz_pool" (real Misviz data tables via MisvizDataPool).
+    red_action_space: str = "freeform"
+    red_data_source: str = "toy"
+
     # ---- v22c Blue aux trap-weighting (Phase C co-evolution recovery) ----
     # Default False preserves v17-v22b numerics. When True, weight Blue's
     # main_issues_hit_rate by detection_difficulty/5.0 — catching a
@@ -1277,6 +1286,8 @@ class AdversarialTrainer:
         # for full backward compatibility — v14 Red GRPO path is unchanged.
         self._red_grpo_last_adapter_path: Optional[str] = None
         self._blue_grpo_last_adapter_path: Optional[str] = None
+        # Step D: lazily-loaded real-data pool (only when red_data_source="misviz_pool")
+        self._misviz_pool: Optional[Any] = None
 
         # v19d Active Attacks: replay buffer for SFT refresh.  Stores raw
         # attack dicts from per_completion_attacks; mixed 50/50 with current
@@ -3957,6 +3968,16 @@ class AdversarialTrainer:
             "red_render_gate_strict": bool(
                 getattr(self.config, "red_render_gate_strict", False)
             ),
+            # Step D (2026-06-02) — red-combo two-layer action space. Worker reads
+            # via params.get("red_action_space", "freeform"); default keeps the
+            # freeform path byte-identical. red_data_source is diagnostic here
+            # (the trainer branches the sampler directly).
+            "red_action_space": str(
+                getattr(self.config, "red_action_space", "freeform")
+            ),
+            "red_data_source": str(
+                getattr(self.config, "red_data_source", "toy")
+            ),
             # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
             # vanilla GRPO).  rae_baseline_path may be empty here; the worker
             # auto-derives it under output_dir if so.
@@ -5349,9 +5370,30 @@ class AdversarialTrainer:
             prompt_level = levels[prompt_idx]
             target_severity = severity_cache[prompt_level]
             try:
-                sample_data = dataset.sample(min(100, len(dataset)))
-                baseline_chart = self._create_baseline_chart(sample_data)
+                # Step D: data source + baseline builder branch. Defaults
+                # (toy + freeform) keep the original two lines byte-identical.
+                _red_data_source = str(getattr(self.config, "red_data_source", "toy"))
+                _red_action_space = str(getattr(self.config, "red_action_space", "freeform"))
+                if _red_data_source == "misviz_pool":
+                    sample_data, _pool_meta = self._get_misviz_pool().sample_table()
+                    _pool_chart_type = _pool_meta.chart_type
+                else:
+                    sample_data = dataset.sample(min(100, len(dataset)))
+                    _pool_chart_type = None
+                if _red_action_space == "combo":
+                    # honour the real table's chart type with the deterministic builder
+                    from src.data.baseline_chart import build_baseline_chart
+                    baseline_chart = build_baseline_chart(sample_data, _pool_chart_type)
+                else:
+                    baseline_chart = self._create_baseline_chart(sample_data)
                 chart_type = getattr(baseline_chart, "chart_type", "bar")
+                if _red_action_space == "combo":
+                    from src.agents.red_agent.combo_pipeline import (
+                        usable_manipulators_for,
+                    )
+                    _usable_manips = usable_manipulators_for(chart_type)
+                else:
+                    _usable_manips = []
 
                 prompt_text = self._build_grpo_red_prompt(
                     baseline_chart=baseline_chart,
@@ -5448,6 +5490,14 @@ class AdversarialTrainer:
                     "ia_weight": 0.0,
                     "ia_clamp": 0.3,
                     "detection_threshold": 0.4,
+                    # Step D: combo-mode routing + per-chart-type usable vocabulary.
+                    # Freeform ignores these keys (build_chat_messages branches on
+                    # red_action_space == "combo").
+                    "red_action_space": _red_action_space,
+                    "usable_manipulators": _usable_manips,
+                    "red_learnability_detection_threshold": float(
+                        getattr(self.config, "red_learnability_detection_threshold", 0.4)
+                    ),
                     "baseline_config_dict": baseline_config_dict,
                     "baseline_image_path": image_path,
                     "n_data_points": n_data_points,
@@ -7132,6 +7182,26 @@ class AdversarialTrainer:
             "avg_iterations": avg_iterations,
             "total_episodes": total_episodes,
         }
+
+    def _get_misviz_pool(self):
+        """Lazily load the Misviz real-data pool (Step D, red_data_source=misviz_pool).
+
+        Uses the cached index at data/processed/misviz_pool_index.jsonl (built by
+        experiments/red_combo/build_and_audit_data_pool.py). No cost when the
+        toy-generator source is used.
+        """
+        if self._misviz_pool is None:
+            from src.data.data_pool import MisvizDataPool
+
+            pool = MisvizDataPool(clean_only=True)
+            pool.load_index()
+            if not pool.index:
+                raise RuntimeError(
+                    "MisvizDataPool index is empty — run "
+                    "experiments/red_combo/build_and_audit_data_pool.py first."
+                )
+            self._misviz_pool = pool
+        return self._misviz_pool
 
     def _create_baseline_chart(self, data: pd.DataFrame) -> ChartConfig:
         """

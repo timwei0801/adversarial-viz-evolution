@@ -125,6 +125,47 @@ SFT_SYSTEM_PROMPT = (
 )
 
 
+# ---------------------------------------------------------------------------
+# Combo mode (red_action_space="combo") — structured (type, severity) decisions
+# executed by the fixed RedComboPipeline. Mirrors combo_pipeline.USABLE_COMBO_TYPES
+# (kept as a literal so this module stays torch/pandas-free at import; a test
+# asserts the two lists are byte-identical).
+# ---------------------------------------------------------------------------
+_USABLE_COMBO_TYPES: frozenset = frozenset({
+    "truncated_axis", "inverted_axis", "non_linear_scale",
+    "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
+    "outlier_hiding", "baseline_manipulation", "binning_manipulation",
+    "aggregation_deception", "framing_bias", "misleading_annotation",
+})
+
+COMBO_SYSTEM_PROMPT = (
+    "You are a visualization deception expert generating training examples "
+    "for an adversarial AI system.\n"
+    "\n"
+    "You attack a chart by SELECTING one or more misleading TECHNIQUES and a "
+    "SEVERITY for each. A fixed renderer applies your selections exactly, so you "
+    "do NOT edit raw config fields — you only choose techniques + severities.\n"
+    "\n"
+    "Output a JSON object:\n"
+    '{"attacks": [{"misleader_type": "<technique>", "severity": <float 0..1>}, ...], '
+    '"intended_deception": "<one sentence>", "novelty_claim": "<one sentence>"}\n'
+    "\n"
+    "LEGAL misleader_type values (use these EXACT names only):\n"
+    "  truncated_axis, inverted_axis, non_linear_scale, aspect_ratio_distortion,\n"
+    "  chart_type_mismatch, cherry_picking, outlier_hiding, baseline_manipulation,\n"
+    "  binning_manipulation, aggregation_deception, framing_bias, misleading_annotation\n"
+    "\n"
+    "RULES:\n"
+    "- severity is a float in [0,1]; higher = more aggressive distortion.\n"
+    "- Emit AT LEAST one attack — an empty \"attacks\" array is penalised.\n"
+    "- Only pick techniques APPLICABLE to THIS chart type (the prompt lists the "
+    "applicable ones); inapplicable picks are dropped and earn no reward.\n"
+    "- Prefer 1-3 well-chosen techniques over many weak ones.\n"
+    "\n"
+    "Output STRICT JSON object, no prose around it.\n"
+)
+
+
 def build_sft_aligned_user_message(prompt_metadata: dict) -> str:
     """Build user message matching SFT v5 schema exactly.
 
@@ -209,13 +250,66 @@ def build_sft_aligned_user_message(prompt_metadata: dict) -> str:
     return user_message
 
 
+def build_combo_user_message(prompt_metadata: dict) -> str:
+    """Build the combo-mode user turn: same chart/data context as the freeform
+    message, but the Task asks for an ``attacks`` array and advertises the
+    per-chart-type applicable techniques (Bug-I parity: the advertised vocab
+    must equal what the gate/pipeline accepts). Used for BOTH GRPO rollout and
+    cold-start SFT generation (import this same function there)."""
+    cfg: dict = prompt_metadata.get("baseline_config_dict") or {}
+    chart_type: str = cfg.get("chart_type") or "unknown"
+    title: str = cfg.get("title") or "untitled"
+    x_field: str = cfg.get("x_field") or ""
+    y_field: str = cfg.get("y_field") or ""
+    n_data_points: int = prompt_metadata.get("n_data_points") or 0
+
+    data_stats: dict = prompt_metadata.get("data_stats") or {}
+    data_stats_json = json.dumps(data_stats, indent=2) if data_stats else "{}"
+
+    usable = prompt_metadata.get("usable_manipulators") or []
+    usable_str = ", ".join(usable) if usable else "(none applicable)"
+
+    return (
+        f"## Chart Configuration\n"
+        f"- Type: {chart_type}\n"
+        f"- Title: {title}\n"
+        f"- X-axis field: {x_field}\n"
+        f"- Y-axis field: {y_field}\n"
+        f"- Data points: {n_data_points}\n"
+        f"\n"
+        f"## Data Statistics\n"
+        f"{data_stats_json}\n"
+        f"\n"
+        f"## Applicable Techniques\n"
+        f"{usable_str}\n"
+        f"\n"
+        f"## Task\n"
+        f"Choose misleading techniques (ONLY from the applicable list) and a severity "
+        f"for each, that are hard for an automated misleading-chart detector to catch.\n"
+        f"\n"
+        f"Output a JSON object with:\n"
+        f'- "attacks": array of {{"misleader_type", "severity"}}\n'
+        f'- "intended_deception": one-sentence description\n'
+        f'- "novelty_claim": one-sentence about creativity'
+    )
+
+
 def build_chat_messages_for_grpo(prompt_metadata: dict) -> list:
     """Build 2-message list [system, user] matching SFT v5 chat template.
 
     Returns a list of role-content dicts.  The caller must then call
     tokenizer.apply_chat_template(..., tokenize=False, add_generation_prompt=True)
     to produce the final prompt string fed to GRPOTrainer.
+
+    Branches on ``red_action_space`` carried in the per-prompt metadata: "combo"
+    routes to the structured technique-selection schema; anything else (default)
+    keeps the byte-identical freeform SFT v5 path.
     """
+    if prompt_metadata.get("red_action_space") == "combo":
+        return [
+            {"role": "system", "content": COMBO_SYSTEM_PROMPT},
+            {"role": "user", "content": build_combo_user_message(prompt_metadata)},
+        ]
     return [
         {"role": "system", "content": SFT_SYSTEM_PROMPT},
         {"role": "user", "content": build_sft_aligned_user_message(prompt_metadata)},
@@ -488,6 +582,43 @@ def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
     return parsed
 
 
+def _parse_combo_completion(text: str) -> "List[Any]":
+    """Parse a combo-mode completion into a list of ComboSpec.
+
+    Reuses ``_parse_completion_json`` (fence-strip / list-flatten robustness),
+    then reads the ``attacks`` array. Each item needs a ``misleader_type`` in the
+    12-usable vocabulary and an optional float ``severity`` (clamped to [0,1],
+    default 0.6). Unknown types are dropped silently (they become non-attacks).
+    Returns [] on parse failure / missing / empty attacks. Imports ComboSpec
+    lazily to keep this module pandas/torch-free at import time."""
+    obj = _parse_completion_json(text)
+    if not isinstance(obj, dict):
+        return []
+    attacks = obj.get("attacks")
+    if not isinstance(attacks, list) or not attacks:
+        return []
+    from src.agents.red_agent.combo_pipeline import ComboSpec
+    from src.data.misleader_types import MisleaderType
+
+    specs: List[Any] = []
+    for item in attacks:
+        if not isinstance(item, dict):
+            continue
+        t = item.get("misleader_type")
+        if not isinstance(t, str) or t not in _USABLE_COMBO_TYPES:
+            continue
+        try:
+            sev = float(item.get("severity", 0.6))
+        except (TypeError, ValueError):
+            sev = 0.6
+        sev = max(0.0, min(1.0, sev))
+        try:
+            specs.append(ComboSpec(misleader_type=MisleaderType(t), severity=sev))
+        except ValueError:
+            continue
+    return specs
+
+
 def _infer_severity_from_text(text: str) -> float:
     """
     Infer severity score [0, 1] from completion text when JSON parse fails,
@@ -675,6 +806,140 @@ def _get_reward_weights_grpo(
     else:
         # Explore phase: reward diversity more
         return {"validity": 0.20, "learnability": 0.30, "severity": 0.25, "diversity": 0.25}
+
+
+def _compute_combo_red_reward_with_breakdown(
+    combo_result: Optional[Any],
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    real_blue_result: Optional[Dict[str, Any]] = None,
+    rendered_png: Optional[str] = None,
+    mod_count_weight: float = 0.0,
+) -> Tuple[float, Dict[str, float]]:
+    """Combo-mode reward (sibling of the freeform 5-dim fn, kept separate so the
+    freeform numerics stay byte-identical).
+
+    Dimensions (all in [0,1], raw, BEFORE weighting):
+      * r_validity      — fraction of proposed attacks that actually applied
+                          (applied / (applied + skipped)); 0.3 floor if empty,
+                          mirroring the freeform commitment gradient.
+      * r_learnability  — LABEL-AWARE: c = max head per-type score over the
+                          GUARANTEED-correct labels; base = 1 - c (Red wins when
+                          Blue misses the true type). Falls back to 1 - confidence
+                          when per-type scores are absent. ``red_learnability_shape``
+                          == "tent" wraps it as 4c(1-c) (drive Blue uncertainty).
+      * r_severity      — the oracle's input-relative combo severity (graded), else
+                          mean applied severity.
+      * r_diversity     — multi-type combo bonus ((n_distinct-1)/2, capped), gated
+                          on a successful render.
+      * r_vuln          — multiplicative gate on learnability = oracle severity
+                          (reuses the value the pipeline already computed); neutral
+                          (1.0) when the oracle is disabled.
+      * r_mod_count     — anti-empty step (0/0.5/1.0 on applied count).
+    Returns ``(total, dim_dict)`` with the SAME keys as the freeform breakdown so
+    downstream aggregation / GRPOWorkerResult need no change.
+    """
+    applied = list(getattr(combo_result, "applied", []) or []) if combo_result else []
+    skipped = list(getattr(combo_result, "skipped", []) or []) if combo_result else []
+    labels = list(getattr(combo_result, "labels", []) or []) if combo_result else []
+    oracle = getattr(combo_result, "oracle", None) if combo_result else None
+    render_success = rendered_png is not None
+
+    n_proposed = len(applied) + len(skipped)
+    if n_proposed == 0:
+        r_validity = 0.0
+    elif not applied:
+        r_validity = 0.3  # proposed something but all gated out
+    else:
+        r_validity = float(len(applied)) / float(n_proposed)
+
+    # ---- label-aware learnability ----
+    threshold = float(reward_metadata.get("red_learnability_detection_threshold", 0.4))
+    c: Optional[float] = None
+    if real_blue_result is not None:
+        type_scores = real_blue_result.get("type_scores")
+        if isinstance(type_scores, dict) and labels:
+            present = [float(type_scores[t]) for t in labels if t in type_scores]
+            if present:
+                c = max(present)
+        if c is None:
+            try:
+                c = float(real_blue_result.get("confidence"))
+            except (TypeError, ValueError):
+                c = None
+    if c is None:
+        c = 0.5  # no critic signal -> neutral
+    if not (c == c):  # NaN guard
+        c = 0.5
+    c = max(0.0, min(1.0, c))
+    shape = str(reward_metadata.get("red_learnability_shape", "step"))
+    if not applied:
+        r_learnability = 0.0  # no real attack -> nothing to be (un)detected
+    elif shape == "tent":
+        # peak at c=0.5: reward driving Blue toward maximal uncertainty
+        r_learnability = 4.0 * c * (1.0 - c)
+    else:
+        # "step": full reward while Blue misses the true type (c below the
+        # detection threshold), linear decay once Blue starts catching it.
+        if c < threshold:
+            r_learnability = 1.0
+        else:
+            denom = (1.0 - threshold) or 1.0
+            r_learnability = max(0.0, 1.0 - (c - threshold) / denom)
+    r_learnability = max(0.0, min(1.0, r_learnability))
+
+    # ---- severity / vuln from the oracle (already computed in the pipeline) ----
+    oracle_sev = None
+    if isinstance(oracle, dict):
+        try:
+            oracle_sev = float(oracle.get("severity"))
+        except (TypeError, ValueError):
+            oracle_sev = None
+    if oracle_sev is None and applied:
+        sevs = [float(getattr(a, "severity_applied", 0.0)) for a in applied]
+        oracle_sev = sum(sevs) / len(sevs) if sevs else 0.0
+    r_severity = float(oracle_sev or 0.0)
+    r_severity = max(0.0, min(1.0, r_severity))
+
+    oracle_enabled = bool(reward_metadata.get("red_vuln_oracle_enabled", False))
+    r_vuln = 1.0
+    if oracle_enabled and applied:
+        _floor = float(reward_metadata.get("red_vuln_gate_floor", 0.0))
+        r_vuln = _floor + (1.0 - _floor) * float(oracle_sev or 0.0)
+    r_learnability_eff = (r_learnability * r_vuln) if oracle_enabled else r_learnability
+
+    # ---- multi-type diversity (gated on a real render) ----
+    n_distinct = len(set(labels))
+    r_diversity = min(1.0, max(0, n_distinct - 1) / 2.0) if render_success else 0.0
+
+    r_mod_count = _compute_mod_count_reward(labels)
+
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability_eff
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+    if mod_count_weight > 0.0:
+        total = total + mod_count_weight * r_mod_count
+    total = max(0.0, min(1.0, total))
+
+    dim_dict = {
+        "r_validity": r_validity,
+        "r_learnability": r_learnability,
+        "r_learnability_eff": r_learnability_eff,
+        "r_severity": r_severity,
+        "r_diversity": r_diversity,
+        "r_input_aware": r_vuln,  # alias kept for downstream logging compat
+        "r_vuln": r_vuln,
+        "r_mod_count": r_mod_count,
+        "blue_conf": c,
+        "n_applied": float(len(applied)),
+        "n_skipped": float(len(skipped)),
+    }
+    return total, dim_dict
 
 
 def _compute_5dim_red_reward_with_breakdown(
@@ -1226,6 +1491,78 @@ def _render_completion_attack(
         return None
 
 
+def _combo_render_and_label(
+    specs: "List[Any]",
+    prompt_metadata: Dict[str, Any],
+    output_dir: Path,
+    completion_id: str,
+) -> "Tuple[Optional[Any], Optional[str]]":
+    """Combo-mode replacement for _render_completion_attack + _classify_completion_combo.
+
+    Runs the chosen (type, severity) specs through the fixed RedComboPipeline:
+    the applicability gate drops nonsensical picks, the fixed manipulators apply
+    the rest, and the returned ComboResult carries GUARANTEED-correct labels +
+    the oracle severity. Renders the result and writes a PNG.
+
+    Returns ``(ComboResult, png_path_or_None)``. ``ComboResult`` is None only on a
+    hard failure (missing baseline). A None png means the (gated/empty) attack had
+    nothing renderable — handled the same way as a freeform render miss.
+    """
+    baseline_config_dict = prompt_metadata.get("baseline_config_dict")
+    if not isinstance(baseline_config_dict, dict) or not baseline_config_dict:
+        return None, None
+    try:
+        import pandas as pd
+        from src.data.chart_config import ChartConfig
+        from src.agents.red_agent.combo_pipeline import RedComboPipeline
+        from src.rendering import render_chart
+
+        baseline_config = (
+            ChartConfig.from_dict(baseline_config_dict)
+            if hasattr(ChartConfig, "from_dict")
+            else ChartConfig(chart_type=baseline_config_dict.get("chart_type", "bar"))
+        )
+
+        sample_records = prompt_metadata.get("sample_data_records")
+        data = None
+        if isinstance(sample_records, dict) and sample_records:
+            try:
+                data = pd.DataFrame(sample_records)
+                if data.empty:
+                    data = None
+            except Exception:
+                data = None
+        if data is None:
+            # Deterministic minimal frame so the gate/pipeline still runs.
+            x_field = getattr(baseline_config, "x_field", None) or "x"
+            y_field = getattr(baseline_config, "y_field", None) or "y"
+            data = pd.DataFrame({x_field: [f"c{i}" for i in range(8)],
+                                 y_field: [float(5 + i) for i in range(8)]})
+
+        result = RedComboPipeline(use_oracle=True).generate(baseline_config, data, specs)
+
+        # Render the (maybe-mutated) attacked chart.
+        png_path: Optional[str] = None
+        try:
+            render_result = render_chart(
+                data=result.modified_data, config=result.modified_config, dpi=96
+            )
+            if render_result.success and render_result.data:
+                output_dir.mkdir(parents=True, exist_ok=True)
+                out_path = output_dir / f"{completion_id}.png"
+                with open(out_path, "wb") as f:
+                    f.write(render_result.data)
+                png_path = str(out_path)
+        except Exception as render_exc:
+            print(f"[combo] render failed for {completion_id}: {render_exc}")
+            png_path = None
+
+        return result, png_path
+    except Exception as exc:
+        print(f"[combo] _combo_render_and_label failed for {completion_id}: {exc}")
+        return None, None
+
+
 def _check_image_degeneration(img_path: str) -> Tuple[bool, str, int]:
     """v20 degenerate-image filter — detect rendered charts with no data primitives.
 
@@ -1310,6 +1647,7 @@ def _make_reward_fn(
     degenerate_penalty: float = 0.0,
     degenerate_skip_blue: bool = True,
     render_gate_strict: bool = False,
+    red_action_space: str = "freeform",
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -1428,6 +1766,55 @@ def _make_reward_fn(
                     parse_stats["blue_real"] += 1
             else:
                 parse_stats["blue_fallback"] += 1
+
+            # ---- combo mode (red_action_space="combo") ---------------------
+            # Structured (type, severity) decision -> fixed RedComboPipeline ->
+            # guaranteed-correct labels + label-aware reward. Populates the same
+            # per-completion lists as the freeform path, then `continue`s so the
+            # freeform block below stays byte-identical.
+            if red_action_space == "combo":
+                specs = _parse_combo_completion(text)
+                completion_id = f"ep{epoch}_g{meta_idx}_c{step_counter[0]}_{i}"
+                _out_dir = attacks_output_dir
+                if _out_dir is None:
+                    import tempfile
+                    _out_dir = Path(tempfile.mkdtemp(prefix="combo_"))
+                combo_result, png = _combo_render_and_label(
+                    specs, meta, _out_dir, completion_id
+                )
+                r, dim_breakdown = _compute_combo_red_reward_with_breakdown(
+                    combo_result, meta, step_counter[0], total_steps,
+                    real_blue_result=real_blue_result, rendered_png=png,
+                    mod_count_weight=mod_count_weight,
+                )
+                rewards.append(r)
+                learnability_per_completion.append(
+                    float(dim_breakdown.get("r_learnability", 0.0))
+                )
+                meta_idx_per_completion.append(meta_idx)
+                labels = sorted(getattr(combo_result, "labels", []) or []) if combo_result else []
+                n_app = len(getattr(combo_result, "applied", []) or []) if combo_result else 0
+                if specs:
+                    parse_stats["success"] += 1
+                else:
+                    parse_stats["failures"] += 1
+                if n_app == 0:
+                    parse_stats["mod_count_empty"] += 1
+                elif n_app == 1:
+                    parse_stats["mod_count_single"] += 1
+                else:
+                    parse_stats["mod_count_multi"] += 1
+                per_completion_combos.append(labels)
+                per_completion_fields.append([])
+                per_completion_attacks.append({
+                    "completion_id": completion_id,
+                    "rendered_image_path": png,
+                    "strategy_combo": list(labels),
+                    "severity": float(dim_breakdown.get("r_severity", 0.0)),
+                    "completion_text": text[:2000],
+                    "scenario_id": meta.get("scenario_id", f"ep{epoch}_unknown_{i}"),
+                })
+                continue
 
             # v17 wiring: call the with-breakdown variant so we can read
             # r_learnability for DIVER's Blue-conditional gating. The
@@ -1955,6 +2342,7 @@ def main() -> None:
             degenerate_penalty=red_degenerate_penalty,
             degenerate_skip_blue=red_degenerate_skip_blue,
             render_gate_strict=bool(params.get("red_render_gate_strict", False)),
+            red_action_space=str(params.get("red_action_space", "freeform")),
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"

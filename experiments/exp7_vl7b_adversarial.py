@@ -497,6 +497,11 @@ def create_trainer_config(
         red_render_gate_strict=bool(
             reward.get("red_render_gate_strict", False)
         ),
+        # ---- Step D (2026-06-02): red-combo two-layer action space ----
+        # Defaults ("freeform"/"toy") keep every prior yaml byte-identical.
+        # exp26 sets red_action_space="combo" + red_data_source="misviz_pool".
+        red_action_space=str(reward.get("red_action_space", "freeform")),
+        red_data_source=str(reward.get("red_data_source", "toy")),
         # ---- v18.1 NGRPO + SPIRAL RAE flags ----
         # Defaults DISABLED so v17/v16/v15 yamls preserve their vanilla
         # GRPO behaviour bit-exactly.  The v18 pilot yaml sets both True.

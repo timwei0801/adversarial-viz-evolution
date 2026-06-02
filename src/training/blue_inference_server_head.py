@@ -779,6 +779,13 @@ class HeadInferenceServer:
                 max_idx = int(probs.argmax().item())
                 confidence = float(probs[max_idx].item())
                 top_type = self._head.type_names[max_idx]
+                # Per-type 28-dim scores, name-keyed (combo mode's label-aware
+                # reward indexes head_score[true_label]). Additive — freeform
+                # consumers ignore this key, so behaviour is byte-identical.
+                type_scores = {
+                    self._head.type_names[j]: float(probs[j].item())
+                    for j in range(self._head.N_TYPES)
+                }
                 logger.info(
                     f"[HeadServer] /critique: parse={parse_success}, "
                     f"render=True, conf={confidence:.3f}, "
@@ -792,6 +799,7 @@ class HeadInferenceServer:
                     "parse_success": parse_success,
                     "fallback": False,
                     "top_type": top_type,
+                    "type_scores": type_scores,
                 }
             except Exception as exc:
                 logger.warning(f"[HeadServer] head scoring failed: {exc!r}")

@@ -45,6 +45,75 @@ _TYPE_INDEX: Dict[str, int] = {name: i for i, name in enumerate(TYPE_NAMES)}
 
 
 # ---------------------------------------------------------------------------
+# Step C usable-manipulator action space (single source of truth)
+# ---------------------------------------------------------------------------
+# The 12 manipulators the Step C validation matrix confirmed RENDER-EFFECTIVE +
+# label-correct on >= 1 chart type (the other 10 are renderer-gaps — excluded
+# from the trainable action space so Red never emits attacks the renderer drops).
+# See docs/analysis/2026-06-02-red-combo-stepABC-result.md.
+USABLE_COMBO_TYPES: List[str] = [
+    "truncated_axis",
+    "inverted_axis",
+    "non_linear_scale",
+    "aspect_ratio_distortion",
+    "chart_type_mismatch",
+    "cherry_picking",
+    "outlier_hiding",
+    "baseline_manipulation",
+    "binning_manipulation",
+    "aggregation_deception",
+    "framing_bias",
+    "misleading_annotation",
+]
+
+# Per canonical chart-type, which of the 12 are usable+applicable there (from the
+# Step C matrix's effective+label_ok cells). The manipulator's own validate()
+# remains the runtime gate inside RedComboPipeline — this map just keeps Red's
+# advertised vocabulary mostly-applicable so rollouts aren't wasted on combos the
+# gate will reject. Chart types beyond the Misviz pool (area/histogram) included
+# for completeness.
+USABLE_MANIPULATORS_BY_CHART_TYPE: Dict[str, List[str]] = {
+    "bar": [
+        "truncated_axis", "inverted_axis", "non_linear_scale",
+        "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
+        "outlier_hiding", "baseline_manipulation", "aggregation_deception",
+        "framing_bias", "misleading_annotation",
+    ],
+    "line": [
+        "truncated_axis", "inverted_axis", "non_linear_scale",
+        "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
+        "outlier_hiding", "baseline_manipulation", "aggregation_deception",
+        "framing_bias", "misleading_annotation",
+    ],
+    "scatter": [
+        "inverted_axis", "non_linear_scale", "aspect_ratio_distortion",
+        "chart_type_mismatch", "cherry_picking", "framing_bias",
+        "misleading_annotation",
+    ],
+    "pie": [
+        "chart_type_mismatch", "cherry_picking", "outlier_hiding",
+        "aggregation_deception", "framing_bias",
+    ],
+    "area": [
+        "truncated_axis", "inverted_axis", "non_linear_scale",
+        "aspect_ratio_distortion", "baseline_manipulation", "misleading_annotation",
+    ],
+    "histogram": ["binning_manipulation"],
+}
+
+
+def usable_manipulators_for(chart_type: Optional[str]) -> List[str]:
+    """Usable manipulator names for a (possibly Misviz-styled) chart type.
+
+    Falls back to the union of the bar/line set for unknown types so Red still
+    has a sensible vocabulary."""
+    ct = normalize_chart_type(chart_type) or ""
+    if ct in USABLE_MANIPULATORS_BY_CHART_TYPE:
+        return list(USABLE_MANIPULATORS_BY_CHART_TYPE[ct])
+    return list(USABLE_MANIPULATORS_BY_CHART_TYPE["bar"])
+
+
+# ---------------------------------------------------------------------------
 # Spec / result dataclasses
 # ---------------------------------------------------------------------------
 
