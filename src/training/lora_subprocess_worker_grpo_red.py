@@ -673,6 +673,7 @@ def _request_real_blue_critique(
     prompt_metadata: Dict[str, Any],
     blue_server_url: str,
     timeout: float = 30.0,
+    attack_image_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     POST to the local Blue inference server and return the critique result.
@@ -705,6 +706,11 @@ def _request_real_blue_critique(
         # server renders the actual cherry_picked/outlier-hidden chart Red made,
         # not a clean rebuild. None -> server falls back to minimal data.
         "sample_data": prompt_metadata.get("sample_data_records"),
+        # Step D combo mode: the worker already rendered the (guaranteed-correct)
+        # attack via RedComboPipeline. Pass that PNG so the head scores THAT image
+        # directly instead of re-parsing the combo schema with the freeform
+        # renderer (which can't read {"attacks":[...]} -> "no image to score").
+        "attack_image_path": attack_image_path,
     }
     try:
         body = json.dumps(payload).encode("utf-8")
@@ -1751,21 +1757,24 @@ def _make_reward_fn(
             meta_idx = i % n_prompts if n_prompts > 0 else 0
             meta = prompts_metadata[meta_idx] if meta_idx < len(prompts_metadata) else {}
 
-            # v14 upgrade: call real Blue server if configured
+            # v14 upgrade: call real Blue server if configured.
+            # Combo mode does its OWN critique AFTER rendering (it must pass the
+            # already-rendered attack image), so skip the freeform critique here.
             real_blue_result: Optional[Dict[str, Any]] = None
-            if _use_real_blue and blue_server_url:
-                real_blue_result = _request_real_blue_critique(
-                    completion_text=text,
-                    prompt_metadata=meta,
-                    blue_server_url=blue_server_url,
-                    timeout=blue_server_timeout,
-                )
-                if real_blue_result.get("fallback", True):
-                    parse_stats["blue_fallback"] += 1
+            if red_action_space != "combo":
+                if _use_real_blue and blue_server_url:
+                    real_blue_result = _request_real_blue_critique(
+                        completion_text=text,
+                        prompt_metadata=meta,
+                        blue_server_url=blue_server_url,
+                        timeout=blue_server_timeout,
+                    )
+                    if real_blue_result.get("fallback", True):
+                        parse_stats["blue_fallback"] += 1
+                    else:
+                        parse_stats["blue_real"] += 1
                 else:
-                    parse_stats["blue_real"] += 1
-            else:
-                parse_stats["blue_fallback"] += 1
+                    parse_stats["blue_fallback"] += 1
 
             # ---- combo mode (red_action_space="combo") ---------------------
             # Structured (type, severity) decision -> fixed RedComboPipeline ->
@@ -1782,6 +1791,22 @@ def _make_reward_fn(
                 combo_result, png = _combo_render_and_label(
                     specs, meta, _out_dir, completion_id
                 )
+                # Critique the ALREADY-rendered attack image (the head scores
+                # THIS png directly — no freeform re-render of the combo schema).
+                if _use_real_blue and blue_server_url and png is not None:
+                    real_blue_result = _request_real_blue_critique(
+                        completion_text=text,
+                        prompt_metadata=meta,
+                        blue_server_url=blue_server_url,
+                        timeout=blue_server_timeout,
+                        attack_image_path=png,
+                    )
+                    if real_blue_result.get("fallback", True):
+                        parse_stats["blue_fallback"] += 1
+                    else:
+                        parse_stats["blue_real"] += 1
+                else:
+                    parse_stats["blue_fallback"] += 1
                 r, dim_breakdown = _compute_combo_red_reward_with_breakdown(
                     combo_result, meta, step_counter[0], total_steps,
                     real_blue_result=real_blue_result, rendered_png=png,

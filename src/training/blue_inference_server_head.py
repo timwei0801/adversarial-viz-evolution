@@ -111,6 +111,8 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
         input_chart_type: str = body.get("input_chart_type", "bar")
         # Fix 3 (2026-06-02): real sample_data (column->list) for parity render.
         sample_data_records = body.get("sample_data")
+        # Step D combo mode: pre-rendered attack image to score directly.
+        attack_image_path = body.get("attack_image_path")
 
         # Access via the class (NOT self.) to avoid Python's descriptor
         # protocol auto-binding the callable as a method (which would
@@ -138,6 +140,7 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
                 input_chart_type=input_chart_type,
                 epoch=epoch,
                 sample_data_records=sample_data_records,
+                attack_image_path=attack_image_path,
             )
             self._stats["success"] = self._stats.get("success", 0) + 1
             self._send_json(result)
@@ -736,13 +739,37 @@ class HeadInferenceServer:
             input_chart_type: str,
             epoch: int,
             sample_data_records: Optional[Dict[str, Any]] = None,
+            attack_image_path: Optional[str] = None,
         ) -> Dict[str, Any]:
-            chart_image, parse_success, render_success = render_attack_image(
-                completion_text=completion_text,
-                baseline_config_dict=baseline_config_dict,
-                input_chart_type=input_chart_type,
-                sample_data_records=sample_data_records,
-            )
+            # Step D combo mode: the caller already rendered the (guaranteed-correct)
+            # attack and passes its PNG path — score THAT image directly instead of
+            # re-rendering from completion_text (the freeform renderer can't parse
+            # the {"attacks":[...]} combo schema). Falls back to the freeform render
+            # path when no image path is supplied (byte-identical for freeform).
+            chart_image = None
+            parse_success = False
+            render_success = False
+            if attack_image_path:
+                try:
+                    import os as _os
+                    from PIL import Image as _Image
+                    if _os.path.exists(attack_image_path):
+                        chart_image = _Image.open(attack_image_path).convert("RGB")
+                        parse_success = True
+                        render_success = True
+                except Exception as _img_exc:
+                    logger.warning(
+                        f"[HeadServer] failed to load attack_image_path "
+                        f"{attack_image_path!r}: {_img_exc!r}"
+                    )
+                    chart_image = None
+            if chart_image is None:
+                chart_image, parse_success, render_success = render_attack_image(
+                    completion_text=completion_text,
+                    baseline_config_dict=baseline_config_dict,
+                    input_chart_type=input_chart_type,
+                    sample_data_records=sample_data_records,
+                )
 
             if not render_success or chart_image is None:
                 fb = _keyword_fallback_confidence(completion_text)
