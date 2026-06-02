@@ -1,0 +1,62 @@
+{
+  "audit": "C_concurrent_session",
+  "snapshot_time": "2026-06-03 01:27:31 +0800",
+  "live_exp28_processes": [
+    "1846657     370 Ss   /bin/bash -c source /mnt/nfs/maokao_3/.claude/shell-snapshots/snapshot-bash-1780419976968-xm1sp7.sh 2>/dev/null || true && shopt -u extglob 2>/dev/null || true && eval 'cd /mnt/nfs/maokao_3/adversarial-viz-evolution mkdir -p logs/exp28_smoke PY=/mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python PYTHONUNBUFFERED=1 $PY experiments/exp7_vl7b_adversarial.py \\   --config experiments/configs/exp28_redcombo_vlora_online.yaml \\   --seed 42 --no-wandb --max-epochs 1 \\   > logs/exp28_smoke/smoke.log 2>&1 echo \"SMOKE EXIT CODE: $?\"' < /dev/null && pwd -P >| /tmp/claude-9c5a-cwd",
+    "1847261     369 Sl   /mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python experiments/exp7_vl7b_adversarial.py --config experiments/configs/exp28_redcombo_vlora_online.yaml --seed 42 --no-wandb --max-epochs 1",
+    "1847482     363 Sl   /mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python /mnt/nfs/maokao_3/adversarial-viz-evolution/src/training/lora_subprocess_worker.py outputs/exp28_redcombo_vlora_online/red-agent-evolved_lora_checkpoints_seed42/coldstart_v1/subprocess_params.json outputs/exp28_redcombo_vlora_online/red-agent-evolved_lora_checkpoints_seed42/coldstart_v1/subprocess_result.json"
+  ],
+  "smoke_test_still_running": true,
+  "exp28_artifact_timeline": [
+    "2026-06-03 01:17:30.172079168 +0800  ./experiments/configs/exp28_redcombo_vlora_online.yaml",
+    "2026-06-03 01:19:14.078925230 +0800  ./outputs/exp28_fresh_vision_lora",
+    "2026-06-03 01:19:56.450454673 +0800  ./experiments/assert_exp28_wiring.py",
+    "2026-06-03 01:21:23.639486394 +0800  ./logs/exp28_smoke",
+    "2026-06-03 01:21:28.784429257 +0800  ./outputs/exp28_redcombo_vlora_online",
+    "2026-06-03 01:21:28.785429246 +0800  ./checkpoints/exp28_redcombo_vlora_online_seed42",
+    "2026-06-03 01:21:28.785429246 +0800  ./outputs/exp28_redcombo_vlora_online_seed42",
+    "2026-06-03 01:21:28.786429235 +0800  ./logs/exp28_redcombo_vlora_online_seed42"
+  ],
+  "smoke_log": {
+    "line_count": "43 /mnt/nfs/maokao_3/adversarial-viz-evolution/logs/exp28_smoke/smoke.log",
+    "tail": [
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:__init__:1207 - Blue LoRA fine-tuning enabled: every 1 epochs",
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:__init__:1220 - Red LoRA fine-tuning enabled: every 1 epochs (offset=0)",
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:__init__:1342 - [v15] Blue LoRA fine-tuner initialised for dual_grpo (separate from v14b Blue SFT lora_finetuner)",
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:__init__:1354 - Adversarial Trainer initialized",
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:train_phase1_only:1467 - Starting Phase 1 only training",
+      "2026-06-03 01:21:28 | INFO     | src.training.trainer:_train_phase1:1496 - Cold-starting Red Agent with SFT data: data/red_combo_coldstart_sft.jsonl",
+      "2026-06-03 01:21:28 | INFO     | src.training.lora_finetuner:coldstart_finetune:324 - === Cold-start LoRA Fine-tuning #1 from data/red_combo_coldstart_sft.jsonl ===",
+      "2026-06-03 01:21:29 | INFO     | src.training.lora_finetuner:_finetune_in_subprocess:464 - Launching LoRA subprocess on GPU 1 (worker: /mnt/nfs/maokao_3/adversarial-viz-evolution/src/training/lora_subprocess_worker.py)"
+    ],
+    "reached_any_epoch_or_eval_or_AUC": false
+  },
+  "deliverables_present": {
+    "exp28_result_json": "NONE",
+    "memo_2026_06_03": "NONE",
+    "run_dir_file_counts": [
+      "outputs/exp28_redcombo_vlora_online: 1 files",
+      "outputs/exp28_redcombo_vlora_online_seed42: 0 files",
+      "checkpoints/exp28_redcombo_vlora_online_seed42: 0 files"
+    ],
+    "git_tracked_exp28": "NONE (all exp28 paths untracked)"
+  },
+  "concurrent_session_evidence": {
+    "session_jsonl_recently_modified": [
+      "2026-06-03 01:27:30.168557091 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/1fbd1aaf-4d8f-497b-8088-4d20901098c7.jsonl",
+      "2026-06-03 01:26:12.609360156 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/76a9fdab-5b0d-42fa-934b-69abe2f56df2.jsonl",
+      "2026-06-03 01:05:38.247989966 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/1dfd3f46-5557-4334-9d6a-bea1f5efaac1.jsonl",
+      "2026-06-03 01:03:06.010688199 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/1327238f-0192-4988-b437-b83b070fa056.jsonl",
+      "2026-06-03 01:03:04.785701864 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/f66c5d62-51fc-4a01-812c-270243da9f12.jsonl",
+      "2026-06-03 01:03:03.726713678 +0800  /mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/8a759d06-5284-4c87-9d1a-26b32baf2888.jsonl"
+    ],
+    "note": "This audit's own session jsonl is 1fbd1aaf...; a DIFFERENT jsonl (e.g. 76a9fdab...) modified at the same minute = a separate live session is the author of the exp28 scaffold."
+  },
+  "verdict": {
+    "audit_target_exists_as_completed_result": false,
+    "what_actually_exists": "a config (both signatures present), a pre-flight fresh zero-init vision-LoRA, a wiring-assert script, and a 1-epoch smoke in/just-past Red coldstart \u2014 authored by a concurrent session minutes ago",
+    "result_json": true,
+    "memo": true,
+    "CONCLUSION": "PREMATURE / NOT-YET-RUN: the 'online vision-LoRA co-evolution RESULT' the task asks us to verify has not been produced. No completed run, no AUC, no memo exist. Any 'AUC 0.78+ breakthrough' claim is unsupported because the run has not happened. Re-audit once the concurrent session produces a real result JSON + memo."
+  }
+}
