@@ -596,6 +596,12 @@ def create_trainer_config(
         blue_head_earlystop_patience=int(
             training.get("blue_head_earlystop_patience", 4)
         ),
+        blue_head_online_anchor_n=int(
+            training.get("blue_head_online_anchor_n", 0)
+        ),
+        blue_head_online_minibatch=int(
+            training.get("blue_head_online_minibatch", 0)
+        ),
         red_freeze=bool(training.get("red_freeze", False)),
     )
 

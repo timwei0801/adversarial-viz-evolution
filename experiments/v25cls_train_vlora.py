@@ -64,6 +64,10 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--lora-alpha", type=int, default=16)
     ap.add_argument("--lora-dropout", type=float, default=0.0)
     ap.add_argument("--max-train", type=int, default=None, help="Cap train (micro-pilot).")
+    ap.add_argument("--train-split", type=str, default="train_small",
+                    choices=("train", "train_small"),
+                    help="Training split. Default train_small (5522). EXP-3 absolute-"
+                         "capacity probe uses 'train' (full 46,164, 8.4x more data).")
     ap.add_argument("--max-val", type=int, default=512, help="Val subset for per-epoch eval.")
     ap.add_argument("--mid-frac-abort", type=float, default=0.10,
                     help="Abort if val mid_frac drops below this (bimodal relapse).")
@@ -305,7 +309,7 @@ def main() -> int:
     print(f"[head] warm-started from {args.head_init} "
           f"(hidden={blob['hidden_dim']} mlp={blob['mlp_dim']} ep={blob.get('epoch')})", flush=True)
 
-    train_recs = build_records("train_small", args.max_train, cap_seed=args.seed)
+    train_recs = build_records(args.train_split, args.max_train, cap_seed=args.seed)
     val_recs = build_records("val", args.max_val, cap_seed=args.seed)
 
     # pos_weight from train labels (== v25cls_train_head.compute_pos_weights).

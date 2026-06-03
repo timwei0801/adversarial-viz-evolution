@@ -402,6 +402,7 @@ class HeadInferenceServer:
         weight_decay: float = 1e-4,
         grad_clip: float = 1.0,
         pos_weight: Any = None,
+        minibatch_size: int = 0,
     ) -> dict:
         """One joint head + vision-LoRA BCE step on LIVE-forwarded images.
 
@@ -470,9 +471,26 @@ class HeadInferenceServer:
             if pos_weight is not None else nn.BCEWithLogitsLoss()
         )
         targets = targets.to(device)
+        # EXP-2: minibatch_size>0 => one optimizer.step() every `mb` images
+        # (many steps/epoch); 0 => the original single full-batch step over all N.
+        mb = int(minibatch_size) if (minibatch_size and minibatch_size > 0) else N
         optimizer.zero_grad()
         total_loss = 0.0
         used = 0
+        in_mb = 0
+        n_steps = 0
+        lora_gn = 0.0
+        head_gn = 0.0
+
+        def _opt_step():
+            nonlocal lora_gn, head_gn, n_steps, in_mb
+            lora_gn = float(torch.nn.utils.clip_grad_norm_(lora_params, grad_clip))
+            head_gn = float(torch.nn.utils.clip_grad_norm_(head.parameters(), grad_clip))
+            optimizer.step()
+            optimizer.zero_grad()
+            n_steps += 1
+            in_mb = 0
+
         for i, path in enumerate(image_paths):
             try:
                 image = Image.open(path).convert("RGB")
@@ -491,20 +509,22 @@ class HeadInferenceServer:
                 mask = inputs["attention_mask"].unsqueeze(-1).to(h.dtype)
                 pooled = (h * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
             logits = head.forward_logits(pooled.float())
-            loss = loss_fn(logits, targets[i:i + 1]) / N
+            loss = loss_fn(logits, targets[i:i + 1]) / mb
             loss.backward()
-            total_loss += float(loss.detach()) * N
+            total_loss += float(loss.detach()) * mb
             used += 1
-        lora_gn = float(torch.nn.utils.clip_grad_norm_(lora_params, grad_clip))
-        head_gn = float(torch.nn.utils.clip_grad_norm_(head.parameters(), grad_clip))
-        optimizer.step()
-        optimizer.zero_grad()
+            in_mb += 1
+            if in_mb >= mb:
+                _opt_step()
+        if in_mb > 0:                       # flush trailing partial minibatch
+            _opt_step()
 
         head.eval()
         FastVisionModel.for_inference(self._encoder)
         return {
             "loss": total_loss / max(1, used),
             "n_samples": used,
+            "n_opt_steps": n_steps,
             "lora_grad_norm": lora_gn,
             "head_grad_norm": head_gn,
         }

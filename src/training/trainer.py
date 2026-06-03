@@ -613,6 +613,16 @@ class TrainerConfig:
     # Misviz split used for the per-epoch live quick-eval; subset size capped.
     blue_head_eval_image_split: str = "test"
     blue_head_eval_image_n: int = 256
+    # === EXP-2 (volume-matched online climb, 2026-06-03) ===
+    # When >0, draw exactly this many live Misviz anchor images per online epoch
+    # (overrides the n_red*mix_ratio default of ~8). Lets the online BCE see
+    # offline-scale data per epoch — the knob that tests whether a FRESH delta-0
+    # online critic can CLIMB to 0.80 once given the optimizer steps exp28 lacked.
+    blue_head_online_anchor_n: int = 0
+    # When >0, the joint live BCE step takes one optimizer.step() every this many
+    # images (multiple steps/epoch) instead of one full-batch step — so a large
+    # anchor yields hundreds of optimizer steps, not a single giant-batch step.
+    blue_head_online_minibatch: int = 0
     # --- Guards ---
     # Guard 2: abort if any epoch's live mid_frac drops below this (bimodal relapse).
     blue_head_mid_frac_abort: float = 0.15
@@ -4789,12 +4799,26 @@ class AdversarialTrainer:
         mix_records: List[Dict[str, Any]] = []
         if pool and n_red > 0:
             import random as _r
-            mix_n = min(len(pool), max(1, int(round(n_red * ratio))))
+            # EXP-2: blue_head_online_anchor_n>0 overrides the n_red*ratio default
+            # (~8) with a fixed, larger anchor so the online BCE sees offline-scale
+            # data per epoch. Default 0 keeps the exp28/exp29 1:1 behaviour.
+            anchor_n = int(getattr(self.config, "blue_head_online_anchor_n", 0) or 0)
+            if anchor_n > 0:
+                mix_n = min(len(pool), anchor_n)
+            else:
+                mix_n = min(len(pool), max(1, int(round(n_red * ratio))))
             mix_records = _r.Random(1000 + epoch).sample(pool, mix_n)
         report["n_misviz_mixed"] = len(mix_records)
 
         # 3. Joint live BCE step on Red + Misviz images.
         all_records = red_records + mix_records
+        # EXP-2: when minibatching a large anchor, shuffle so Red attacks are
+        # distributed across minibatches (else the 8 all-positive Red land in the
+        # first minibatch each epoch — a per-epoch over-flagger nudge). Seeded for
+        # determinism. No-op for the single-step path (one minibatch = whole batch).
+        if int(getattr(self.config, "blue_head_online_minibatch", 0) or 0) > 0:
+            import random as _rsh
+            _rsh.Random(2000 + epoch).shuffle(all_records)
         if all_records:
             image_paths = [r["image_path"] for r in all_records]
             targets = MisleaderClassifierHead.build_targets(
@@ -4816,10 +4840,12 @@ class AdversarialTrainer:
                     head_lr=float(self.config.blue_head_lr),
                     weight_decay=float(self.config.blue_head_weight_decay),
                     pos_weight=pos_weight,
+                    minibatch_size=int(getattr(self.config, "blue_head_online_minibatch", 0) or 0),
                 )
                 report["loss"] = step["loss"]
                 report["lora_grad_norm"] = step["lora_grad_norm"]
                 report["head_grad_norm"] = step["head_grad_norm"]
+                report["n_opt_steps"] = step.get("n_opt_steps")
             except Exception as exc:
                 report["error"] = f"joint_step_failed: {exc!r}"
                 logger.warning(f"[B-online] {report['error']}")
@@ -4855,6 +4881,7 @@ class AdversarialTrainer:
                     f"mid_frac={qm['max_score_middle_frac']:.3f} "
                     f"rec={qm['recall']:.3f} FPR={qm['fpr']:.3f} | "
                     f"red={n_red} mix={len(mix_records)} "
+                    f"steps={report.get('n_opt_steps')} "
                     f"lora_gn={report['lora_grad_norm']} "
                     f"head_gn={report['head_grad_norm']} loss={report['loss']}"
                 )

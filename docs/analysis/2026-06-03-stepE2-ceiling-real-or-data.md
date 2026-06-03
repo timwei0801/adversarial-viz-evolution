@@ -119,6 +119,16 @@ Re-run exp28 **unchanged** (combo Red co-evolution, 1:1 anchor, guards live, **b
 - **Either outcome falsifies the memo's "capacity limit" verdict.** Cost ≈ exp28 (0.93 h). (Caveat: B-online 1b did a near-variant with Red *frozen* and saw hold-6-then-regress; this adds *co-evolving* Red.)
 
 ### EXP-2 (run if EXP-1 is ambiguous — ~6–8 GPU-h): volume-matched online CLIMB test
+
+> **✅ RAN 2026-06-03 → result: [exp2-volmatched-climb-result.md](2026-06-03-exp2-volmatched-climb-result.md).**
+> **DATA-BOTTLENECK confirmed (moderate, conf 0.72).** Built the multi-step online BCE (anchor 1024 +
+> minibatch 8 → ~129 opt-steps/epoch). Fresh δ-0 online, given ~2,451 steps (vs exp28's 10), CLIMBS
+> full-test past exp28's 10-step peak (+1.7σ) and REACHES the offline 0.80 band: ep0 dip 0.7464 → **ep19
+> 0.7968 / bestY 0.7188**, ties offline 0.8007/0.7223 within noise. With EXP-1 (warm-start hold), exp28's
+> "capacity ceiling" is **doubly falsified** (volume bottleneck, both directions). Caveats: ties-not-
+> exceeds offline; gain is *separability* (the @0.5 point is an over-flagger every epoch); noisy climb
+> (+3.4σ ep15 dip); single seed; 1 NVML-failed epoch. Actual cost ~7.5 GPU-h. Hit an env NVML
+> driver/lib mismatch under GPU contention (diagnosed; fixed via util 0.45). Config `exp30_*.yaml`.
 Fresh δ-0 LoRA (like exp28), but raise the per-epoch BCE budget to **256 fresh Misviz/epoch (1:1 with Red) in real minibatches**, **20 epochs** → ~5,000+ image-passes / hundreds of optimizer steps (offline order of magnitude), **selection + guards live**, eval full-test n=2343/epoch. Requires a small code change (multi-step-per-epoch path). Holds capacity knobs + co-evolving regime; isolates **volume + selection**.
 - **→ DATA-BOTTLENECK** if AUC climbs toward 0.80+ / bestY toward 0.72 as passes approach offline scale.
 - **→ A (online-regime ceiling)** if it plateaus *flat* below 0.79 (3+ epochs within ±0.005) despite ~30× more volume.
