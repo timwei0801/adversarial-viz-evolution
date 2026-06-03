@@ -1,0 +1,98 @@
+{
+  "cells": {
+    "A_synth": {
+      "n_pos": 1493,
+      "n_neg": 850,
+      "n_total": 2343,
+      "auc": 0.8038,
+      "best_youden_balacc": 0.7236,
+      "best_youden_j": 0.4472,
+      "best_youden_thr": 0.8383,
+      "balacc@0.5": 0.6858,
+      "recall@0.5": 0.8928,
+      "fpr@0.5": 0.5212,
+      "mid_frac": 0.2621,
+      "max_score_mean": 0.7132,
+      "model": "adversarial (exp29 ep2)",
+      "dataset": "misviz-synth",
+      "fused": {
+        "linter_only_balacc": 0.8091,
+        "calib_rs_balacc": 0.746,
+        "calib_plus_linter_balacc": 0.8355,
+        "calib_plus_linter_j": 0.6711
+      }
+    },
+    "A_real": {
+      "n_pos": 1425,
+      "n_neg": 597,
+      "n_total": 2022,
+      "auc": 0.5593,
+      "best_youden_balacc": 0.5568,
+      "best_youden_j": 0.1137,
+      "best_youden_thr": 0.6544,
+      "balacc@0.5": 0.54,
+      "recall@0.5": 0.5039,
+      "fpr@0.5": 0.4238,
+      "mid_frac": 0.5208,
+      "max_score_mean": 0.5004,
+      "model": "adversarial (exp29 ep2)",
+      "dataset": "misviz-real",
+      "fused": null
+    },
+    "B_synth": {
+      "n_pos": 1493,
+      "n_neg": 850,
+      "n_total": 2343,
+      "auc": 0.8007,
+      "best_youden_balacc": 0.7223,
+      "best_youden_j": 0.4446,
+      "best_youden_thr": 0.8283,
+      "balacc@0.5": 0.682,
+      "recall@0.5": 0.8781,
+      "fpr@0.5": 0.5141,
+      "mid_frac": 0.2642,
+      "max_score_mean": 0.7038,
+      "model": "supervised (vlora ep8)",
+      "dataset": "misviz-synth",
+      "fused": {
+        "linter_only_balacc": 0.8091,
+        "calib_rs_balacc": 0.7394,
+        "calib_plus_linter_balacc": 0.8328,
+        "calib_plus_linter_j": 0.6655
+      }
+    },
+    "B_real": {
+      "n_pos": 1425,
+      "n_neg": 597,
+      "n_total": 2022,
+      "auc": 0.553,
+      "best_youden_balacc": 0.5472,
+      "best_youden_j": 0.0945,
+      "best_youden_thr": 0.6894,
+      "balacc@0.5": 0.536,
+      "recall@0.5": 0.4674,
+      "fpr@0.5": 0.3953,
+      "mid_frac": 0.501,
+      "max_score_mean": 0.4721,
+      "model": "supervised (vlora ep8)",
+      "dataset": "misviz-real",
+      "fused": null
+    }
+  },
+  "gate": {
+    "A_synth_to_real_gap_balacc": 0.1668,
+    "B_synth_to_real_gap_balacc": 0.1751,
+    "A_minus_B_real_best_youden_balacc": 0.0096,
+    "noise_band": 0.02,
+    "core_verdict": "YELLOW",
+    "core_detail": "\ud83d\udfe1 adversarial \u2248 supervised on real (ties within noise; no adversarial advantage)",
+    "synth_to_real_wall": true,
+    "real_auc": {
+      "A": 0.5593,
+      "B": 0.553
+    },
+    "verdict": "YELLOW+RED",
+    "verdict_detail": "\ud83d\udfe1 adversarial \u2248 supervised on real (ties within noise; no adversarial advantage) | \ud83d\udd34 synth\u2192real WALL: both real AUC near-floor (A=0.559, B=0.553) vs synth ~0.80 \u2014 most discrimination lost cross-renderer."
+  },
+  "notes": []
+}
