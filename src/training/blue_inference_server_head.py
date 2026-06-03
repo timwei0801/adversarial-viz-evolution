@@ -33,7 +33,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from loguru import logger
 
@@ -44,6 +44,69 @@ from .blue_inference_server import (
     _keyword_fallback_confidence,
     render_attack_image,
 )
+
+
+# ---------------------------------------------------------------------------
+# Explainable evidence builder
+# ---------------------------------------------------------------------------
+
+def _build_head_evidence(
+    probs: Any,
+    type_names: Sequence[str],
+    threshold: float,
+    *,
+    top_k: int = 5,
+) -> Dict[str, Any]:
+    """Turn a ``(N_TYPES,)`` sigmoid-probability vector into the explainable
+    ``/critique`` payload.
+
+    PURE / deterministic (no model, no I/O) so it is unit-testable without
+    loading the 7B encoder. It only *exposes* evidence the head already
+    computed: ``confidence`` / ``detected`` / ``top_type`` are byte-identical
+    to the legacy ``probs.argmax()`` logic; ``per_type`` and ``top_k`` are
+    purely additive.
+
+    Args:
+        probs: 1-D tensor (or sequence) of ``len(type_names)`` sigmoid probs
+            in ``[0, 1]``. ``probs[i]`` ↔ ``type_names[i]``.
+        type_names: stable head output ordering (``MisleaderClassifierHead``
+            exposes this as ``head.type_names``).
+        threshold: detection threshold; ``detected = confidence >= threshold``.
+        top_k: number of highest-probability types to surface, descending
+            (clamped to ``len(type_names)``).
+
+    Returns:
+        Dict with keys:
+          * ``confidence`` — ``max`` over the 28 sigmoids (unchanged).
+          * ``detected`` — ``confidence >= threshold`` (unchanged).
+          * ``top_type`` — argmax type name (unchanged; first-max on ties).
+          * ``per_type`` — ``{type_name: float prob}`` for all N types.
+          * ``top_k`` — descending ``[[type_name, prob], ...]`` (≤ ``top_k``).
+          * ``type_scores`` — alias of ``per_type``; kept because the
+            label-aware learnability reward in
+            ``lora_subprocess_worker_grpo_red.py`` already reads this key.
+    """
+    n = len(type_names)
+    # float() on a 0-d torch tensor == .item(); float32→float64 is exact, so
+    # the comparison order below matches probs.argmax() bit-for-bit.
+    per_type = {type_names[j]: float(probs[j]) for j in range(n)}
+    # max() returns the FIRST maximal element — identical tie-breaking to
+    # torch.argmax AND to a stable descending sort, guaranteeing
+    # top_type == top_k[0][0].
+    top_type = max(range(n), key=lambda j: per_type[type_names[j]])
+    top_type = type_names[top_type]
+    confidence = per_type[top_type]
+    ranked = sorted(per_type.items(), key=lambda kv: kv[1], reverse=True)
+    k = max(0, min(int(top_k), n))
+    top_k_list: List[List[Any]] = [[name, prob] for name, prob in ranked[:k]]
+    return {
+        "confidence": confidence,
+        "detected": confidence >= threshold,
+        "top_type": top_type,
+        "per_type": per_type,
+        "top_k": top_k_list,
+        "type_scores": per_type,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -805,6 +868,9 @@ class HeadInferenceServer:
                     "render_success": render_success,
                     "parse_success": parse_success,
                     "fallback": True,
+                    # No head was run — no per-type evidence to expose.
+                    "per_type": {},
+                    "top_k": [],
                 }
 
             import torch
@@ -823,30 +889,31 @@ class HeadInferenceServer:
                     )
                     pooled = out.hidden_states[-1].mean(dim=1).float()
                     probs = self._head.forward(pooled).squeeze(0).cpu()
-                max_idx = int(probs.argmax().item())
-                confidence = float(probs[max_idx].item())
-                top_type = self._head.type_names[max_idx]
-                # Per-type 28-dim scores, name-keyed (combo mode's label-aware
-                # reward indexes head_score[true_label]). Additive — freeform
-                # consumers ignore this key, so behaviour is byte-identical.
-                type_scores = {
-                    self._head.type_names[j]: float(probs[j].item())
-                    for j in range(self._head.N_TYPES)
-                }
+                # Build the explainable payload. confidence/detected/top_type
+                # are byte-identical to the old inline probs.argmax() logic;
+                # per_type (28-dim) + top_k (top-5) are additive evidence.
+                # type_scores is retained (== per_type) for the label-aware
+                # learnability reward consumer in the Red worker.
+                evidence = _build_head_evidence(
+                    probs, self._head.type_names, threshold
+                )
                 logger.info(
                     f"[HeadServer] /critique: parse={parse_success}, "
-                    f"render=True, conf={confidence:.3f}, "
-                    f"top_type={top_type}, detected={confidence >= threshold}, "
+                    f"render=True, conf={evidence['confidence']:.3f}, "
+                    f"top_type={evidence['top_type']}, "
+                    f"detected={evidence['detected']}, "
                     f"fallback=False, epoch={epoch}"
                 )
                 return {
-                    "confidence": confidence,
-                    "detected": confidence >= threshold,
+                    "confidence": evidence["confidence"],
+                    "detected": evidence["detected"],
                     "render_success": True,
                     "parse_success": parse_success,
                     "fallback": False,
-                    "top_type": top_type,
-                    "type_scores": type_scores,
+                    "top_type": evidence["top_type"],
+                    "type_scores": evidence["type_scores"],
+                    "per_type": evidence["per_type"],
+                    "top_k": evidence["top_k"],
                 }
             except Exception as exc:
                 logger.warning(f"[HeadServer] head scoring failed: {exc!r}")
@@ -858,6 +925,9 @@ class HeadInferenceServer:
                     "parse_success": parse_success,
                     "fallback": True,
                     "error": str(exc),
+                    # Head forward raised — no per-type evidence to expose.
+                    "per_type": {},
+                    "top_k": [],
                 }
 
         return _scorer
