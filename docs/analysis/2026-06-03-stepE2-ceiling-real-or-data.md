@@ -103,6 +103,15 @@ Throughput from `history.json`: clean offline epoch ≈ 2,625 s for 5,522 imgs �
 Three experiments, cheapest-decisive first. Each *falsifies* the "capacity limit" verdict on at least one outcome.
 
 ### EXP-1 (run FIRST — cheapest, ~1 GPU-h): online warm-start **HOLD-vs-REGRESS**
+
+> **✅ RAN 2026-06-03 → result: [exp1-warmstart-holdregress-result.md](2026-06-03-exp1-warmstart-holdregress-result.md).**
+> exp28 "capacity ceiling" **FALSIFIED (conf 0.82)**. The warm critic operated at the offline 0.80 ceiling
+> under the identical online loop (full-test ep2 **AUC 0.8038 / bestY 0.7236**, ties offline 0.8007/0.7223),
+> held ~5 epochs, then over-flagger drift eroded it (FPR@0.5 0.52→0.73). So exp28-fresh's 0.78 stall was
+> **cold-start / volume (DATA-BOTTLENECK)** — confirmed — not capacity. Two-question split: **"0.78 is
+> capacity" → FALSIFIED; "0.80 itself is capacity" → STILL-UNCERTAIN** (needs EXP-3). Actual cost 2.45 GPU-h
+> (incl. 4 full-test post-hoc evals). Anomaly: full run resumed from a stale smoke checkpoint (9 ep not 10);
+> warm-start independently confirmed loaded — result valid. Config `exp29_redcombo_vlora_warmstart.yaml`.
 Re-run exp28 **unchanged** (combo Red co-evolution, 1:1 anchor, guards live, **best-Youden selection RESTORED**) but initialize the eyes from the **offline Step-3 adapter+head** (`outputs/exp25cls_vlora/epoch_8/{lora_adapter,head.pt}`) instead of the fresh δ-0 LoRA → the run **starts at 0.8007/0.7223** (verify with a frozen-warm ep0 full-test control ≈ 0.8007 before any online step). 10 online epochs.
 - **Sidesteps the entire 553× volume confound** — the eyes are already trained; this tests only whether the online *adversarial regime* can hold the level.
 - **→ DATA-BOTTLENECK** if the selected ckpt **HOLDS AUC ≥ 0.795 / bestY ≥ 0.715** for 3+ epochs with controlled FPR (exp28's fresh-init stall was a cold-start/volume problem).
