@@ -152,3 +152,8 @@ docs/thesis/*.docx
 docs/thesis/*.pdf
 docs/thesis/figures/*.pdf
 docs/slides/
+
+# exp31 post-hoc large artifacts — trajectory + summary JSONs are tracked;
+# per-epoch fulltest JSONs (per_sample_predictions, ~5MB each) and feature caches are not
+experiments/results/exp31/seed*/fulltest_ep*.json
+data/exp31_feat/

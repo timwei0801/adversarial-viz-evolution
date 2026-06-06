@@ -1,0 +1,93 @@
+{
+  "exp": "exp31_exp2stab_warmstart_3seed",
+  "warm_baseline": {
+    "auc": 0.8007485914660574,
+    "bestY": 0.7223072376974903,
+    "fpr_at_bestY": 0.2164705882352941
+  },
+  "seeds": {
+    "42": {
+      "peak_epoch": 11,
+      "auc": 0.8279638312123242,
+      "bestY": 0.7450679642252078,
+      "fpr_at_bestY": 0.1776470588235294,
+      "fpr_at_05": 0.5105882352941177,
+      "mid_frac": 0.2787025181391379,
+      "drift_onset_epoch": 16,
+      "n_epochs": 20
+    },
+    "123": {
+      "peak_epoch": 11,
+      "auc": 0.8317694338284544,
+      "bestY": 0.7444450573263464,
+      "fpr_at_bestY": 0.1976470588235294,
+      "fpr_at_05": 0.5105882352941177,
+      "mid_frac": 0.26973965002134015,
+      "drift_onset_epoch": 2,
+      "n_epochs": 20
+    },
+    "456": {
+      "peak_epoch": 11,
+      "auc": 0.824843780780899,
+      "bestY": 0.7436121508214806,
+      "fpr_at_bestY": 0.1952941176470588,
+      "fpr_at_05": 0.5470588235294118,
+      "mid_frac": 0.2658984208279983,
+      "drift_onset_epoch": null,
+      "n_epochs": 20
+    }
+  },
+  "gate": {
+    "g1_all_hold": {
+      "pass": true,
+      "thresholds": {
+        "auc>=": 0.795,
+        "bestY>=": 0.715
+      },
+      "per_seed": {
+        "42": {
+          "auc_ok": true,
+          "bestY_ok": true
+        },
+        "123": {
+          "auc_ok": true,
+          "bestY_ok": true
+        },
+        "456": {
+          "auc_ok": true,
+          "bestY_ok": true
+        }
+      }
+    },
+    "g2_std_small": {
+      "pass": true,
+      "std_max": 0.015,
+      "auc_std": 0.002831999609652465,
+      "bestY_std": 0.0005963908968834348
+    },
+    "g3_fpr_controlled": {
+      "pass": true,
+      "fpr_ceiling@bestY": 0.2664705882352941,
+      "per_seed_fpr": {
+        "42": 0.1776470588235294,
+        "123": 0.1976470588235294,
+        "456": 0.1952941176470588
+      }
+    },
+    "peak_mean_std": {
+      "auc": [
+        0.8281923486072259,
+        0.002831999609652465
+      ],
+      "bestY": [
+        0.7443750574576783,
+        0.0005963908968834348
+      ],
+      "fpr_at_bestY": [
+        0.19019607843137254,
+        0.008925338569992971
+      ]
+    }
+  },
+  "verdict": "L2-STABLE (\u7ad9\u7a69): blue holds the supervised 0.80 level across all 3 seeds"
+}
