@@ -164,3 +164,6 @@ data/exp31_feat/
 experiments/results/exp32/seed*/fulltest_ep*.json
 experiments/results/exp32/warm_fulltest.json
 data/exp32_feat/
+
+# idea3 multi-renderer cached VLM features (large, regenerable)
+data/idea3/*.pt

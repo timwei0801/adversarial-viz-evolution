@@ -63,6 +63,12 @@ from src.rendering.factory import render_chart  # noqa: E402
 
 RESULTS_DIR = ROOT / "experiments" / "results"
 
+# Render backend used for the whole matrix (set from --backend in main()).
+# 'matplotlib' (default, baseline) or 'plotly' (idea3 multi-renderer Red).
+# Threaded into render_chart so the SAME ChartConfig is rendered through the
+# chosen backend — the only difference between a matplotlib and a plotly run.
+BACKEND: str = "matplotlib"
+
 # Renderer-supported, our-pool chart types.
 SUPPORTED = {"bar", "line", "scatter", "pie", "histogram", "area"}
 # Map manipulator applicable_chart_types tokens onto our supported tokens.
@@ -82,22 +88,30 @@ REL_GAP = 0.25
 # render-diff utilities
 # --------------------------------------------------------------------------- #
 
+def _close_fig(fig) -> None:
+    """Backend-safe figure close. plt.close() only accepts matplotlib figures;
+    a plotly Figure (returned when BACKEND='plotly') would raise TypeError, so we
+    only close matplotlib figures and let plotly figures be GC'd."""
+    if fig is None:
+        return
+    if type(fig).__module__.startswith("matplotlib"):
+        plt.close(fig)
+
+
 def _render_to_array(df: pd.DataFrame, cfg) -> Optional[np.ndarray]:
     try:
-        res = render_chart(df, cfg)
+        res = render_chart(df, cfg, backend=BACKEND)
     except Exception:
         return None
     if not res.success or not res.data:
-        if res.figure is not None:
-            plt.close(res.figure)
+        _close_fig(res.figure)
         return None
     try:
         arr = mpimg.imread(io.BytesIO(res.data), format="png")
     except Exception:
         arr = None
     finally:
-        if res.figure is not None:
-            plt.close(res.figure)
+        _close_fig(res.figure)
     return arr
 
 
@@ -474,7 +488,24 @@ def target_chart_types(manip) -> List[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-tables", type=int, default=6, help="cases per (manip, chart_type)")
+    ap.add_argument("--backend", default="matplotlib",
+                    choices=["matplotlib", "plotly", "altair"],
+                    help="render backend for the whole matrix (idea3: plotly)")
     args = ap.parse_args()
+
+    global BACKEND
+    BACKEND = args.backend
+    # WIRING ASSERT (guards the backend-callsite-miss failure mode): render one
+    # trivial chart through render_chart(backend=BACKEND) and confirm the result
+    # actually came back on the requested backend — if create_renderer silently
+    # fell back to matplotlib, this fails loudly BEFORE the whole matrix runs.
+    _wcfg = build_baseline_chart(pd.DataFrame({"category": ["A", "B"], "value": [1.0, 2.0]}), "bar")
+    _wres = render_chart(pd.DataFrame({"category": ["A", "B"], "value": [1.0, 2.0]}), _wcfg, backend=BACKEND)
+    assert _wres.success and _wres.backend.value == BACKEND, (
+        f"WIRING ASSERT FAILED: requested backend={BACKEND} but got "
+        f"success={_wres.success} backend={getattr(_wres.backend, 'value', _wres.backend)}"
+    )
+    print(f"backend = {BACKEND}  (wiring assert OK: render returned {_wres.backend.value})", flush=True)
 
     pool = MisvizDataPool(clean_only=True)
     pool.load_index()
@@ -545,7 +576,8 @@ def main() -> int:
     print(json.dumps(gate_c, indent=2))
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / "red_combo_stepC_manipulator_validation_matrix.json"
+    _suffix = "" if BACKEND == "matplotlib" else f"_{BACKEND}"
+    out = RESULTS_DIR / f"red_combo_stepC_manipulator_validation_matrix{_suffix}.json"
     with open(out, "w") as fh:
         json.dump({"matrix": rows, "by_manipulator": by_manip,
                    "summary": summary, "gate_c": gate_c}, fh, indent=2, ensure_ascii=False)

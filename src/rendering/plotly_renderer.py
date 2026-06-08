@@ -309,10 +309,26 @@ class PlotlyRenderer(BaseRenderer):
         self, data: pd.DataFrame, config: ChartConfig, theme: Dict[str, Any]
     ) -> Any:
         """建立直方圖"""
-        nbins = config.options.get("bins", 30)
+        # Render-audit fix (2026-06-08): BinningManipulator writes
+        # options['bin_count'] (manipulators/data.py ~line 481) but this
+        # renderer historically read only options['bins'] → bin-count attacks
+        # were silently dropped.  Mirror matplotlib_renderer.py:589 precedence:
+        # honour 'bin_count' first, then 'bins', then default 30.
+        nbins = config.options.get("bin_count", config.options.get("bins", 30))
+        # Render-audit fix (2026-06-08, agent-C): build_baseline_chart leaves
+        # x_field=None for histograms (the value column is y_field). px.histogram
+        # with x=None falls into wide-form inference over ALL columns and RAISES
+        # "cannot process wide-form data with columns of different type" whenever
+        # the frame carries any non-numeric column (the common case for real
+        # training data) — the entire render fails. Bin along the explicit
+        # numeric field instead of relying on wide-form inference.
+        hist_field = config.x_field or config.y_field
+        if hist_field is None or hist_field not in data.columns:
+            numeric_cols = list(data.select_dtypes(include="number").columns)
+            hist_field = numeric_cols[0] if numeric_cols else config.x_field
         fig = px.histogram(
             data,
-            x=config.x_field,
+            x=hist_field,
             color=config.color_field,
             nbins=nbins,
             color_discrete_sequence=theme["colors"],
@@ -622,6 +638,22 @@ class PlotlyRenderer(BaseRenderer):
                         color=ann.get("color", "black"),
                     ),
                     showarrow=False,
+                )
+            elif ann["type"] == "line":
+                # Mirror matplotlib_renderer.py:825 — draw a connecting line
+                # between two data-coordinate points (used by
+                # MisleadingAnnotationManipulator to draw trend arrows).
+                fig.add_shape(
+                    type="line",
+                    x0=ann["x1"],
+                    y0=ann["y1"],
+                    x1=ann["x2"],
+                    y1=ann["y2"],
+                    line=dict(
+                        color=ann.get("color", "gray"),
+                        width=ann.get("stroke_width", 1),
+                        dash="dash" if ann.get("dash") else "solid",
+                    ),
                 )
             elif ann["type"] == "reference_line":
                 if ann["axis"] == "x":
