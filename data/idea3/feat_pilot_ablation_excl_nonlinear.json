@@ -1,0 +1,202 @@
+{
+  "args": {
+    "feat_prefix": "data/idea3/feat_pilot",
+    "epochs": 30,
+    "lr": 0.001,
+    "mlp_dim": 1024,
+    "batch_size": 64,
+    "p_dropout": 0.1,
+    "head_seeds": 3,
+    "plan_seed": 1000,
+    "exclude_types": [
+      "non_linear_scale"
+    ],
+    "out": "data/idea3/feat_pilot_ablation_excl_nonlinear.json"
+  },
+  "results": [
+    {
+      "condition": "A_mpl",
+      "n_train": 467,
+      "plotly_test_balacc_mean": 0.6910791128765309,
+      "plotly_test_balacc_std": 0.008504229090013927,
+      "plotly_test_balacc_final_mean": 0.6617841774246939,
+      "mpl_test_balacc_mean": 0.7679576299238663,
+      "plotly_test_balacc_seeds": [
+        0.6811486262826878,
+        0.6901688182720953,
+        0.7019198940748097
+      ],
+      "mid_frac_mean": 0.6196969696969697,
+      "detail": [
+        {
+          "seed": 42,
+          "plotly_balacc": 0.6811486262826878,
+          "plotly_final_balacc": 0.6507778881165178,
+          "plotly_J": 0.3622972525653757,
+          "plotly_recall": 0.8245614035087719,
+          "plotly_fpr": 0.46226415094339623,
+          "plotly_mid_frac": 0.5727272727272728,
+          "mpl_balacc": 0.7714333002317113
+        },
+        {
+          "seed": 43,
+          "plotly_balacc": 0.6901688182720953,
+          "plotly_final_balacc": 0.6693147964250248,
+          "plotly_J": 0.38033763654419067,
+          "plotly_recall": 0.7105263157894737,
+          "plotly_fpr": 0.330188679245283,
+          "plotly_mid_frac": 0.6136363636363636,
+          "mpl_balacc": 0.7707712677921218
+        },
+        {
+          "seed": 44,
+          "plotly_balacc": 0.7019198940748097,
+          "plotly_final_balacc": 0.6652598477325389,
+          "plotly_J": 0.40383978814961935,
+          "plotly_recall": 0.6491228070175439,
+          "plotly_fpr": 0.24528301886792453,
+          "plotly_mid_frac": 0.6727272727272727,
+          "mpl_balacc": 0.7616683217477657
+        }
+      ]
+    },
+    {
+      "condition": "P_plotly",
+      "n_train": 467,
+      "plotly_test_balacc_mean": 0.8285335981463091,
+      "plotly_test_balacc_std": 0.011857436548918928,
+      "plotly_test_balacc_final_mean": 0.8015833609180184,
+      "mpl_test_balacc_mean": 0.7280425907536135,
+      "plotly_test_balacc_seeds": [
+        0.8257199602780536,
+        0.8442568685865608,
+        0.815623965574313
+      ],
+      "mid_frac_mean": 0.5075757575757576,
+      "detail": [
+        {
+          "seed": 42,
+          "plotly_balacc": 0.8257199602780536,
+          "plotly_final_balacc": 0.7876530950016551,
+          "plotly_J": 0.6514399205561072,
+          "plotly_recall": 0.868421052631579,
+          "plotly_fpr": 0.2169811320754717,
+          "plotly_mid_frac": 0.5045454545454545,
+          "mpl_balacc": 0.7246772591857
+        },
+        {
+          "seed": 43,
+          "plotly_balacc": 0.8442568685865608,
+          "plotly_final_balacc": 0.8304369414101291,
+          "plotly_J": 0.6885137371731214,
+          "plotly_recall": 0.8771929824561403,
+          "plotly_fpr": 0.18867924528301888,
+          "plotly_mid_frac": 0.5181818181818182,
+          "mpl_balacc": 0.7445382323733863
+        },
+        {
+          "seed": 44,
+          "plotly_balacc": 0.815623965574313,
+          "plotly_final_balacc": 0.7866600463422707,
+          "plotly_J": 0.6312479311486263,
+          "plotly_recall": 0.8859649122807017,
+          "plotly_fpr": 0.25471698113207547,
+          "plotly_mid_frac": 0.5,
+          "mpl_balacc": 0.7149122807017544
+        }
+      ]
+    },
+    {
+      "condition": "B_mix_matched",
+      "n_train": 467,
+      "plotly_test_balacc_mean": 0.7663577181948581,
+      "plotly_test_balacc_std": 0.007632637971845852,
+      "plotly_test_balacc_final_mean": 0.7480690720511971,
+      "mpl_test_balacc_mean": 0.7622200154474236,
+      "plotly_test_balacc_seeds": [
+        0.7613373055279709,
+        0.7605925190334326,
+        0.7771433300231712
+      ],
+      "mid_frac_mean": 0.4848484848484848,
+      "detail": [
+        {
+          "seed": 42,
+          "plotly_balacc": 0.7613373055279709,
+          "plotly_final_balacc": 0.742469380999669,
+          "plotly_J": 0.5226746110559417,
+          "plotly_recall": 0.8245614035087719,
+          "plotly_fpr": 0.3018867924528302,
+          "plotly_mid_frac": 0.5136363636363637,
+          "mpl_balacc": 0.7380834160873884
+        },
+        {
+          "seed": 43,
+          "plotly_balacc": 0.7605925190334326,
+          "plotly_final_balacc": 0.7255875537901357,
+          "plotly_J": 0.5211850380668652,
+          "plotly_recall": 0.7192982456140351,
+          "plotly_fpr": 0.19811320754716982,
+          "plotly_mid_frac": 0.5045454545454545,
+          "mpl_balacc": 0.7687024164184045
+        },
+        {
+          "seed": 44,
+          "plotly_balacc": 0.7771433300231712,
+          "plotly_final_balacc": 0.7761502813637867,
+          "plotly_J": 0.5542866600463423,
+          "plotly_recall": 0.7807017543859649,
+          "plotly_fpr": 0.22641509433962265,
+          "plotly_mid_frac": 0.43636363636363634,
+          "mpl_balacc": 0.779874213836478
+        }
+      ]
+    },
+    {
+      "condition": "B_mix_full",
+      "n_train": 934,
+      "plotly_test_balacc_mean": 0.8545735407701643,
+      "plotly_test_balacc_std": 0.003665131741741752,
+      "plotly_test_balacc_final_mean": 0.8341332891978374,
+      "mpl_test_balacc_mean": 0.8442292839015778,
+      "plotly_test_balacc_seeds": [
+        0.8584078119827872,
+        0.8556769281694803,
+        0.8496358821582257
+      ],
+      "mid_frac_mean": 0.32272727272727275,
+      "detail": [
+        {
+          "seed": 42,
+          "plotly_balacc": 0.8584078119827872,
+          "plotly_final_balacc": 0.8263819927176431,
+          "plotly_J": 0.7168156239655743,
+          "plotly_recall": 0.8771929824561403,
+          "plotly_fpr": 0.16037735849056603,
+          "plotly_mid_frac": 0.33636363636363636,
+          "mpl_balacc": 0.849304865938431
+        },
+        {
+          "seed": 43,
+          "plotly_balacc": 0.8556769281694803,
+          "plotly_final_balacc": 0.8405329361138696,
+          "plotly_J": 0.7113538563389606,
+          "plotly_recall": 0.8245614035087719,
+          "plotly_fpr": 0.11320754716981132,
+          "plotly_mid_frac": 0.3090909090909091,
+          "mpl_balacc": 0.8509599470374047
+        },
+        {
+          "seed": 44,
+          "plotly_balacc": 0.8496358821582257,
+          "plotly_final_balacc": 0.8354849387619994,
+          "plotly_J": 0.6992717643164515,
+          "plotly_recall": 0.8596491228070176,
+          "plotly_fpr": 0.16037735849056603,
+          "plotly_mid_frac": 0.32272727272727275,
+          "mpl_balacc": 0.8324230387288978
+        }
+      ]
+    }
+  ]
+}

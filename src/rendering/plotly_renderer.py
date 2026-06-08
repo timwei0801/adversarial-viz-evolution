@@ -607,11 +607,26 @@ class PlotlyRenderer(BaseRenderer):
         }
 
         # 軸範圍
+        # Render-audit fix (2026-06-08): for a LOG axis Plotly interprets
+        # `range` as log10 EXPONENTS, not data values. Passing a data-unit range
+        # (e.g. [-217, 2405]) makes Plotly draw 10^-217..10^2405 → "NaN×10^Inf"
+        # tick labels and a collapsed line (non_linear_scale attacks were
+        # rendering as garbage, not as a valid log chart). Convert a positive
+        # range to log10; otherwise leave it unset so Plotly autoscales the log
+        # axis. Linear/time axes keep the data-unit range unchanged.
+        is_log = axis_config.scale_type == ScaleType.LOG
         if axis_config.min_value is not None or axis_config.max_value is not None:
-            config["range"] = [axis_config.min_value, axis_config.max_value]
+            if is_log:
+                import math
+                mn, mx = axis_config.min_value, axis_config.max_value
+                if mn is not None and mx is not None and mn > 0 and mx > 0:
+                    config["range"] = [math.log10(mn), math.log10(mx)]
+                # else: autoscale (avoid NaN/overflow on non-positive log range)
+            else:
+                config["range"] = [axis_config.min_value, axis_config.max_value]
 
         # 刻度類型
-        if axis_config.scale_type == ScaleType.LOG:
+        if is_log:
             config["type"] = "log"
         elif axis_config.scale_type == ScaleType.TIME:
             config["type"] = "date"

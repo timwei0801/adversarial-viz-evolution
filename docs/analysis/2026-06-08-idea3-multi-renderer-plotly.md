@@ -189,6 +189,15 @@ agent-C 審查 STEP 2/3 方法學，主要發現：
 
 **對抗審查實際抓到的真 bug（非背書）：** histogram 多欄 crash（會在 STEP 2 真實資料炸）、label-rate confound（會讓 GATE 3 不可信）、selection-optimism（→ 加 final-epoch 讀數）。三者全在進入下一 GATE 前修掉。
 
+## 補充 — 人工視覺審查發現的第 4 個 bug + robustness re-check (2026-06-08, post-commit)
+
+使用者要求「抓幾張紅方畫的 plotly 圖確認」→ 人工目視抓到自動 GATE + agent-C 都漏掉的 bug：
+- **Bug：non_linear_scale (log) 在 plotly 渲染成壞圖。** plotly 的 log 軸 `range` 是 **log10 指數**，但 config 帶的是**資料值範圍** (如 [-217, 2405])。plotly 把它當 10^-217 ~ 10^2405 → 軸標籤變 `NaN×10^Infinity`、線塌成 1。**矩陣判它 "effective"（因為圖確實變了——變成壞圖）、agent-C 只查了 `type=='log'` 沒查軸是否合理 → 都漏。**
+- **修正** (`plotly_renderer._build_axis_config`)：log 軸時正值範圍轉 log10，非正值則不設 range 讓 plotly autoscale。修後 log 圖正確（指數資料顯示為直線 = 正是 non_linear_scale 的誤導）。
+- **影響量化：** non_linear_scale 佔 plotly positives ~13–15%（pilot train 31/213、test 16/130）。
+- **Robustness re-check（排除 non_linear_scale，3 seeds，免重 build）：renderer-shift HOLDS。** plotly-only Δ（排除後）= **+0.083±0.041**（3/3 seeds 正，+0.138/+0.071/+0.042），**比含 non_linear 的 +0.074 還略強** → **bug 沒有撐起結論**，效應在其餘 10 個乾淨 manipulator 上仍成立。size-matched Δ 排除後 +0.036（較 noisy 但 3/3 仍正）。
+- **教訓：** 自動 render-diff「有變化」≠「正確渲染」；log+range 這種 broken-but-changed 會騙過 changed_frac 與 type 檢查。人工視覺確認抓到了它。GATE 3 結論不變（robust），但誠實標記此 bug 與修正。
+
 ## 產出檔案
 - 程式：`experiments/idea3/build_renderer_features.py`、`experiments/idea3/run_ablation.py`；renderer fix：`src/rendering/plotly_renderer.py`（binning/annotation/histogram wide-form）；驗證 harness：`experiments/red_combo/manipulator_validation_matrix.py`（`--backend`）。
 - 結果：`experiments/results/red_combo_stepC_manipulator_validation_matrix_plotly.json`（GATE 1）、`data/idea3/feat_*`（features）、`data/idea3/*_ablation_result.json`、`data/idea3/multiseed_summary.json`。

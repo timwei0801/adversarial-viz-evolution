@@ -44,6 +44,25 @@ from experiments.v25cls_train_head import (  # noqa: E402
 from src.agents.blue_agent.classifier_head import MisleaderClassifierHead  # noqa: E402
 
 
+def filter_out_types(blob: dict, exclude: list[str]) -> dict:
+    """Drop samples whose gt_types intersect `exclude` (robustness check: e.g.
+    remove non_linear_scale whose plotly log-render was buggy pre-fix). Keeps all
+    aligned arrays in sync."""
+    if not exclude:
+        return blob
+    ex = set(exclude)
+    keep = [i for i, gts in enumerate(blob["gt_types"]) if not (ex & set(gts))]
+    idx = torch.tensor(keep)
+    return {
+        "features": blob["features"][idx],
+        "labels": blob["labels"][idx],
+        "actuals": blob["actuals"][idx],
+        "sample_ids": [blob["sample_ids"][i] for i in keep],
+        "gt_types": [blob["gt_types"][i] for i in keep],
+        "hidden_dim": blob["hidden_dim"],
+    }
+
+
 def concat(blobs: list[dict]) -> dict:
     return {
         "features": torch.cat([b["features"] for b in blobs], dim=0),
@@ -137,15 +156,20 @@ def main() -> int:
     ap.add_argument("--p-dropout", type=float, default=0.1)
     ap.add_argument("--head-seeds", type=int, default=3)
     ap.add_argument("--plan-seed", type=int, default=1000)
+    ap.add_argument("--exclude-types", nargs="*", default=[],
+                    help="drop samples whose gt_types include these (robustness)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     p = Path(args.feat_prefix)
-    mpl_train = load_cached(Path(f"{p}_matplotlib_train.pt"))
-    plotly_train = load_cached(Path(f"{p}_plotly_train.pt"))
-    plotly_test = load_cached(Path(f"{p}_plotly_test.pt"))
-    mpl_test = load_cached(Path(f"{p}_matplotlib_test.pt"))
+    mpl_train = filter_out_types(load_cached(Path(f"{p}_matplotlib_train.pt")), args.exclude_types)
+    plotly_train = filter_out_types(load_cached(Path(f"{p}_plotly_train.pt")), args.exclude_types)
+    plotly_test = filter_out_types(load_cached(Path(f"{p}_plotly_test.pt")), args.exclude_types)
+    mpl_test = filter_out_types(load_cached(Path(f"{p}_matplotlib_test.pt")), args.exclude_types)
+    if args.exclude_types:
+        print(f"EXCLUDED types {args.exclude_types}: train {mpl_train['features'].shape[0]}, "
+              f"test {plotly_test['features'].shape[0]} samples remain", flush=True)
     for nm, b in (("mpl_train", mpl_train), ("plotly_train", plotly_train),
                   ("plotly_test", plotly_test), ("mpl_test", mpl_test)):
         print(f"{nm:12s} n={b['features'].shape[0]:4d} "
