@@ -119,6 +119,28 @@ a9da406 證明藍方在複雜多系列圖上分得出誠實/誤導（AUC 0.853 �
 
 ---
 
+## 附錄：病 2 收尾嘗試 — 把真實誠實圖 (HTP) 當負例注入（2026-06-09，PASS）
+
+承上「下一步建議 2」。最直接的病 2 補法不是叫紅方造真實圖（HTP 沒原始資料、無法重建），而是**直接把現成的 500 張真實誠實 HTP 圖當負例餵藍方**，教它「真實複雜圖 ≠ 誤導」。
+
+**乾淨對照（防 self-leakage）**：HTP 500 切 train 350 / test 150（依 index 互斥）；**只有 HTP-train 進訓練，FPR 一律在沒看過的 HTP-test 上量**。C_mixed（control）vs D_mixed_htp（synth + 複雜配對 + HTP-train 負例）。腳本 `experiments/stage1/htp_negatives_fix.py`。
+
+| 指標 | C_mixed | D(+HTP 負例) | Δ |
+|---|---|---|---|
+| ③ HTP-test 誤報率 FPR@τ ★ | 0.587 | **0.053** | **−0.533** |
+| ① 複雜-test AUC | 0.972 | 0.971 | −0.001 |
+| ① 複雜 BalAcc@τ (rec/fpr) | 0.929 (.89/.03) | 0.924 (.88/.03) | −0.005 |
+| ② Misviz-synth 單系列 AUC | 0.923 | 0.920 | −0.002 |
+| ④ Misviz-real AUC | 0.388 | 0.309 | −0.079 |
+
+**判定 PASS**：HTP 真實圖過度警報 **0.587 → 0.053**（遠低於 ≤0.30 目標，甚至 <0.10），且**複雜判別力 0.972→0.971 完全沒掉、原能力不退化**（recall 仍 0.88，非 under-flagger 崩塌）。
+
+**結論**：病 2 確定是「操作點/分布」問題、非 capacity——藍方見過真實誠實圖後誤報立刻崩到 5%。Stage 1（病 1）+ 此修法（病 2）＝兩病皆壓住：複雜判別力 0.972、真實圖誤報 5%、原能力不退化。Stage 1 的 GREEN_SOFT 保留（③未達 ≤0.30）至此移除。
+
+**誠實但書**：(1) HTP-train/test 同風格（真實 Plotly 同來源），證明的是「對沒看過的**同風格**真實圖降誤報」；對**其他風格**真實圖的推廣需更多樣真實圖再驗。(2) Misviz-real AUC 略降（0.388→0.309，仍 sub-chance），是**另一個更難的真實分布**（街頭誤導圖），不在 HTP 修法範疇。
+
+---
+
 ## 產出
 - 腳本：`experiments/stage1/extract_split_features.py`（切分+抽特徵）、`experiments/stage1/train_eval_stage1.py`（3 條件 ablation + 校準 + 4 測試集 + GATE + HTML）
 - 資料：`data/stage1/complex_all_manifest.json`（2500 對配對清單+specs）、`data/stage1/split_audit.json`（table_id→split 防洩漏紀錄）、`data/stage1/stage1_result.json`（3×4 全表+GATE）
