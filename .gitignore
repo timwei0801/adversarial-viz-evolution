@@ -167,3 +167,9 @@ data/exp32_feat/
 
 # idea3 multi-renderer cached VLM features (large, regenerable)
 data/idea3/*.pt
+
+# stage1 complex-retrain cached features + rendered images (large, regenerable;
+# HTML is self-contained base64, manifest+split_audit carry the provenance)
+data/stage1/*.pt
+data/stage1/complex_images/
+outputs/stage1/*.log
