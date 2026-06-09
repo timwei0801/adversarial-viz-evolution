@@ -141,6 +141,18 @@ a9da406 證明藍方在複雜多系列圖上分得出誠實/誤導（AUC 0.853 �
 
 ---
 
+## 獨立對抗查核（2026-06-09，三方 agent，全數通過）
+
+派三個獨立 agent 對抗式查核（各自重算、實際看圖、重訓模型，非只讀碼）：
+
+- **① 資料洩漏 — 無洩漏**：table_id train/val/test 互斥（0 重疊）、同圖誠實/誤導必同 split、HTP train/test 互斥、選 epoch/校門檻在 VAL、報數字在 TEST。獨立從 .pt 重建全部吻合 split_audit.json。發現 28 組「凍結特徵相同但屬不同圖」的列跨 split（凍結編碼器將近乎退化圖編成同點），但**無任一組是同圖誠實↔誤導對**→無法記憶測試對標籤，對 0.972 影響可忽略（可選：報數字前去重相同特徵列）。
+- **② 標籤/攻擊真實性 — 可信**：2500 對配對 0 違規；攻擊可見性 guard 確實執行（所有正例 changed_frac ≥0.00302）；gt_types→28 類 0 漏失（11 類全在 TYPE_NAMES）；實際看 7 對測試圖，誠實版皆公平、誤導版皆真有該手法（反轉軸兩軸俱翻、截斷軸不從零、cherry-picking 真的丟點…）。
+- **③ 指標/HTP 修法 — 數字可靠**：auc_score 對 sklearn 1e-16；獨立重訓 C_mixed → complex AUC 0.9721（完全吻合）。**HTP 修法為真判別性修好、非 under-flagger 崩塌**：D 只壓 HTP 負例分數（0.716→0.144），複雜正例分數不動（0.935→0.935），複雜正例 vs HTP 可分性 AUC 0.850→0.984，recall 僅 0.893→0.880，固定 0.5 門檻 FPR 亦降（0.773→0.093）。
+
+**三方一致但書**（已並入上文）：0.972 為分布內合成數字；HTP FPR 0.053 為 HTP 同風格內（跨風格未驗）；Misviz-real 略降為另一獨立難分布。結論：Stage 1 與病 2 修法的結果**通過獨立查核、無 overclaim**。
+
+---
+
 ## 產出
 - 腳本：`experiments/stage1/extract_split_features.py`（切分+抽特徵）、`experiments/stage1/train_eval_stage1.py`（3 條件 ablation + 校準 + 4 測試集 + GATE + HTML）
 - 資料：`data/stage1/complex_all_manifest.json`（2500 對配對清單+specs）、`data/stage1/split_audit.json`（table_id→split 防洩漏紀錄）、`data/stage1/stage1_result.json`（3×4 全表+GATE）
