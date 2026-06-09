@@ -1,0 +1,540 @@
+{
+  "summary": {
+    "n": 30,
+    "n_missing": 0,
+    "missing": [],
+    "anchor_full500_fpr": {
+      "A": 0.7731111111111111,
+      "B": 0.9335555555555557,
+      "idea3_reported": {
+        "A": 0.773,
+        "B": 0.934
+      }
+    },
+    "thresholds_misviz_bestYouden": {
+      "A": 0.4819011530942387,
+      "B": 0.23216849068800607
+    },
+    "audit_counts": {
+      "NORMAL": 23,
+      "JUNK": 7
+    },
+    "discrimination": {
+      "A": {
+        "flag_rate_on_normal": 0.7053140096618357,
+        "flag_rate_on_junk": 0.888888888888889,
+        "score_on_normal": 0.6639944548192231,
+        "score_on_junk": 0.7303144761494228,
+        "auc_good_vs_junk": 0.5838509316770186,
+        "n_junk_positive": 7,
+        "fpr_on_confirmed_good": 0.7053140096618357
+      },
+      "B": {
+        "flag_rate_on_normal": 0.9371980676328503,
+        "flag_rate_on_junk": 0.9682539682539683,
+        "score_on_normal": 0.6079933241657589,
+        "score_on_junk": 0.7413095022950854,
+        "auc_good_vs_junk": 0.7267080745341615,
+        "n_junk_positive": 7,
+        "fpr_on_confirmed_good": 0.9371980676328503
+      }
+    },
+    "B_primary": {
+      "grid": {
+        "cells": {
+          "RED_overflag": 23,
+          "GREEN_catch": 7,
+          "GREEN_correct": 0,
+          "YELLOW_miss": 0
+        },
+        "n": 30,
+        "n_normal": 23,
+        "n_junk": 7,
+        "n_flag": 30,
+        "true_overflag": {
+          "num": 23,
+          "den": 23,
+          "rate": 1.0
+        },
+        "legit_flag": {
+          "num": 7,
+          "den": 7,
+          "rate": 1.0
+        },
+        "flag_rate": {
+          "num": 30,
+          "den": 30,
+          "rate": 1.0
+        }
+      },
+      "flag_mass": {
+        "total": 28.33333333333334,
+        "on_normal": 21.55555555555556,
+        "on_junk": 6.777777777777779,
+        "frac_on_normal": 0.7607843137254903,
+        "frac_on_junk": 0.2392156862745098,
+        "subset_fpr": 0.9444444444444446
+      }
+    },
+    "A_supplementary": {
+      "grid": {
+        "cells": {
+          "RED_overflag": 17,
+          "GREEN_catch": 7,
+          "GREEN_correct": 6,
+          "YELLOW_miss": 0
+        },
+        "n": 30,
+        "n_normal": 23,
+        "n_junk": 7,
+        "n_flag": 24,
+        "true_overflag": {
+          "num": 17,
+          "den": 23,
+          "rate": 0.7391304347826086
+        },
+        "legit_flag": {
+          "num": 7,
+          "den": 7,
+          "rate": 1.0
+        },
+        "flag_rate": {
+          "num": 24,
+          "den": 30,
+          "rate": 0.8
+        }
+      },
+      "flag_mass": {
+        "total": 22.44444444444445,
+        "on_normal": 16.22222222222222,
+        "on_junk": 6.2222222222222285,
+        "frac_on_normal": 0.7227722772277225,
+        "frac_on_junk": 0.2772277227722774,
+        "subset_fpr": 0.7481481481481483
+      }
+    },
+    "B_htpself_threshold_supplement": {
+      "thr": 0.6881929636001587,
+      "note": "best-Youden on n=30 audit labels (junk=positive) — OVERFIT, illustrative only",
+      "grid": {
+        "cells": {
+          "RED_overflag": 8,
+          "GREEN_catch": 6,
+          "GREEN_correct": 15,
+          "YELLOW_miss": 1
+        },
+        "n": 30,
+        "n_normal": 23,
+        "n_junk": 7,
+        "n_flag": 14,
+        "true_overflag": {
+          "num": 8,
+          "den": 23,
+          "rate": 0.34782608695652173
+        },
+        "legit_flag": {
+          "num": 6,
+          "den": 7,
+          "rate": 0.8571428571428571
+        },
+        "flag_rate": {
+          "num": 14,
+          "den": 30,
+          "rate": 0.4666666666666667
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "filename": "default_liutongalbert:993.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_liutongalbert:993",
+      "blue_score_A": 0.7778204083442688,
+      "blue_score_B": 0.7770018577575684,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_00.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_IRUBIS:30.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_IRUBIS:30",
+      "blue_score_A": 0.597785472869873,
+      "blue_score_B": 0.5562571883201599,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_01.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_4nti7rust:2.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_4nti7rust:2",
+      "blue_score_A": 0.7112727761268616,
+      "blue_score_B": 0.6881929636001587,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_02.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_npatel526:110.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_npatel526:110",
+      "blue_score_A": 0.6973821520805359,
+      "blue_score_B": 0.6878385543823242,
+      "flag_frac_A": 0.8888888888888888,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_03.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_aebenger:0.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_aebenger:0",
+      "blue_score_A": 0.7577366232872009,
+      "blue_score_B": 0.7122694849967957,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_04.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_VanessaScarlett:2.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_VanessaScarlett:2",
+      "blue_score_A": 0.8927266001701355,
+      "blue_score_B": 0.47190406918525696,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 0.8888888888888888,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_05.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_Scuffin_MacGuffin:13.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_Scuffin_MacGuffin:13",
+      "blue_score_A": 0.8583576679229736,
+      "blue_score_B": 0.8624566197395325,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_06.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_JeffKatzy:203.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_JeffKatzy:203",
+      "blue_score_A": 0.37272846698760986,
+      "blue_score_B": 0.24900245666503906,
+      "flag_frac_A": 0.3333333333333333,
+      "flag_frac_B": 0.6666666666666666,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_07.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_nolacontent:120.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_nolacontent:120",
+      "blue_score_A": 0.6689472198486328,
+      "blue_score_B": 0.6035162210464478,
+      "flag_frac_A": 0.6666666666666666,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_08.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_Frauisabel:22.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_Frauisabel:22",
+      "blue_score_A": 0.7885664701461792,
+      "blue_score_B": 0.5275983810424805,
+      "flag_frac_A": 0.8888888888888888,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_09.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_mednikov:4.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_mednikov:4",
+      "blue_score_A": 0.8795047402381897,
+      "blue_score_B": 0.9103005528450012,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_10.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_thavig2:14.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_thavig2:14",
+      "blue_score_A": 0.7823804616928101,
+      "blue_score_B": 0.8270237445831299,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_11.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_iclm08:2.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_iclm08:2",
+      "blue_score_A": 0.4300140142440796,
+      "blue_score_B": 0.4941922426223755,
+      "flag_frac_A": 0.4444444444444444,
+      "flag_frac_B": 0.8888888888888888,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_12.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_EduardoAcosta:217.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_EduardoAcosta:217",
+      "blue_score_A": 0.5220233798027039,
+      "blue_score_B": 0.502242386341095,
+      "flag_frac_A": 0.6666666666666666,
+      "flag_frac_B": 0.6666666666666666,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_13.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_jnaeff:1.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_jnaeff:1",
+      "blue_score_A": 0.6694580912590027,
+      "blue_score_B": 0.7792647480964661,
+      "flag_frac_A": 0.8888888888888888,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_14.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_derio:5.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_derio:5",
+      "blue_score_A": 0.9166724681854248,
+      "blue_score_B": 0.6176797151565552,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_15.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_Absog0414:18.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_Absog0414:18",
+      "blue_score_A": 0.37092530727386475,
+      "blue_score_B": 0.4402656555175781,
+      "flag_frac_A": 0.3333333333333333,
+      "flag_frac_B": 1.0,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_16.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_Abdullah13:10.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_Abdullah13:10",
+      "blue_score_A": 0.6245028376579285,
+      "blue_score_B": 0.47705206274986267,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 0.7777777777777778,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_17.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_EthanElmore:1.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_EthanElmore:1",
+      "blue_score_A": 0.6708754897117615,
+      "blue_score_B": 0.6861030459403992,
+      "flag_frac_A": 0.7777777777777778,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_18.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_RuhiBegum:22.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_RuhiBegum:22",
+      "blue_score_A": 0.8301616907119751,
+      "blue_score_B": 0.8727990388870239,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_19.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_SweetMonkey:8.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_SweetMonkey:8",
+      "blue_score_A": 0.5661771297454834,
+      "blue_score_B": 0.5279214978218079,
+      "flag_frac_A": 0.4444444444444444,
+      "flag_frac_B": 1.0,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_20.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_gracedaly7:1.png",
+      "audit_verdict": "LOW_QUALITY",
+      "sid": "htp_default_gracedaly7:1",
+      "blue_score_A": 0.7388420701026917,
+      "blue_score_B": 0.8515387177467346,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_21.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_jsxr1995:24.png",
+      "audit_verdict": "BROKEN",
+      "sid": "htp_default_jsxr1995:24",
+      "blue_score_A": 0.7802272439002991,
+      "blue_score_B": 0.8080494999885559,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_22.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_999726541:4.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_999726541:4",
+      "blue_score_A": 0.6401026248931885,
+      "blue_score_B": 0.6022453904151917,
+      "flag_frac_A": 0.6666666666666666,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_23.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_jacobmohs:43.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_jacobmohs:43",
+      "blue_score_A": 0.7098581194877625,
+      "blue_score_B": 0.6995408535003662,
+      "flag_frac_A": 0.5555555555555556,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_24.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_PhilippeNolet:153.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_PhilippeNolet:153",
+      "blue_score_A": 0.3408976197242737,
+      "blue_score_B": 0.32895946502685547,
+      "flag_frac_A": 0.2222222222222222,
+      "flag_frac_B": 0.6666666666666666,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_25.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_mrasumof:4.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_mrasumof:4",
+      "blue_score_A": 0.7669714093208313,
+      "blue_score_B": 0.8059099912643433,
+      "flag_frac_A": 0.8888888888888888,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_26.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_lprse182:0.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_lprse182:0",
+      "blue_score_A": 0.9528347849845886,
+      "blue_score_B": 0.7232459783554077,
+      "flag_frac_A": 1.0,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_27.png",
+      "flag_B_htpself": true
+    },
+    {
+      "filename": "default_mjsosnowski:23.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_mjsosnowski:23",
+      "blue_score_A": 0.3586277961730957,
+      "blue_score_B": 0.2871503233909607,
+      "flag_frac_A": 0.2222222222222222,
+      "flag_frac_B": 0.7777777777777778,
+      "flag_A": false,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_28.png",
+      "flag_B_htpself": false
+    },
+    {
+      "filename": "default_davtyanag:171.png",
+      "audit_verdict": "NORMAL",
+      "sid": "htp_default_davtyanag:171",
+      "blue_score_A": 0.709692656993866,
+      "blue_score_B": 0.7954902648925781,
+      "flag_frac_A": 0.8888888888888888,
+      "flag_frac_B": 1.0,
+      "flag_A": true,
+      "flag_B": true,
+      "staged": "data/idea3/htp_audit_assets/img_29.png",
+      "flag_B_htpself": true
+    }
+  ]
+}
