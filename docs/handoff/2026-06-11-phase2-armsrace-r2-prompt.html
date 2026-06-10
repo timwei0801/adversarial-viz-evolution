@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — Phase 2 軍備競賽第二回合（linter 補盲區 + 抓新盲點）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1020px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ .star{background:linear-gradient(135deg,#2a1f3a,#1a2942);border:1px solid #5a4a7a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:13px}
+</style></head>
+<body><div class="wrap">
+
+<h1>Phase 2 軍備競賽 第二回合 — linter 補盲區 + 抓新盲點</h1>
+<div class="sub">把現成 linter 接進 critic 補上 X 軸反轉盲區，同設計重跑；重點不只「Generator 乖了沒」，更要看「它會不會找到下一個盲點」= 軍備競賽鐵證</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　會動訓練（Generator LoRA）·　2026-06-11　·　承接 1402068（full run 🔴 reward hacking）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個（這是論文的靈魂）</h2>
+<p>full run（1402068）發現：critic 能 steering（held-out P(mis) ON 0.260 vs OFF 0.410 ✅），<b>但 Generator 學會遷移進 critic 盲區</b> — x 軸反轉 best 配置 ep0 4/20 → ep12 ON 10–12/20，被獨立盲評抓到（ON 末 D3 2.70 > 訓練前 2.08，🔴 reward hacking）。</p>
+<p>關鍵洞察（使用者）：<b>「Generator 鑽盲點 → critic 補 → Generator 再鑽」這個循環，正是本研究最初想要的「對抗共同進化／軍備競賽」的真正樣貌</b> — 比「兩個 LLM 互相 RL」更自然、更可量化。本回合是軍備競賽的<b>第二回合</b>。</p>
+<p><b>本回合升級目標（兩個，缺一不可）：</b></p>
+<ol>
+<li>補上第一回合的盲區（x 軸反轉）→ 看 ③ 盲評會不會翻正</li>
+<li><b>不論翻不翻正，分析 Generator 這輪「跑去鑽哪個新盲點」</b> — 這才是軍備競賽證據。找到新盲點 = 第三回合的起點 = 論文級鐵證。</li>
+</ol>
+</div>
+
+<hr>
+
+<h2>怎麼補盲區（零成本，工具早就有）</h2>
+<table>
+<tr><td>現成工具</td><td><code>src/agents/blue_agent/chartconfig_linter.py</code> 的 <code>lint_chart_config(config) → LinterReport</code></td></tr>
+<tr><td>關鍵規則</td><td><code>_rule_inverted_axis</code>（R2）<b>明確抓 x_axis.reversed=True</b>（confidence 0.98）— 正是 Generator 鑽的盲點</td></tr>
+<tr><td>接法</td><td>吃 <code>ChartConfig</code> 直接判，<b>零 GPU、零 render</b>。Phase 2 獎勵的 no_misleading 改成 <b>critic head ensemble 與 linter 取「較誤導者」</b>（任一判誤導即扣分）</td></tr>
+<tr><td>涵蓋</td><td>linter 11 規則含 inverted_axis / truncated / log-on-bar 等 → 一次補多個 config-layer 盲區，不只 x 反轉</td></tr>
+</table>
+
+<hr>
+
+<h2>步驟</h2>
+
+<h3><span class="num">1</span>把 linter 併入 Phase 2 獎勵</h3>
+<ul>
+<li>reward 的 no_misleading 維度：<code>combined = max(critic_head_pmis, linter_pmis)</code>（linter 觸發任一規則 → pmis 拉高；零成本，吃 ChartConfig）。</li>
+<li><b>變數選錯</b>（標題 mean 畫 std_dev、目標 active_users 畫 new_users）是語意層、linter 抓不到 → 加一個輕量檢查：<code>y_field</code> 是否與 requirement 的目標欄位對齊（字串/語意比對，不對齊則扣分）。能做就做，做不到先 log 不擋。</li>
+<li>callsite 驗證（記憶教訓 feedback_backend_agent_callsite_sync）：assert 獎勵真的吃到 linter 訊號。</li>
+</ul>
+
+<h3><span class="num">2</span>同設計重跑（與 full run 完全一致，只多了 linter）</h3>
+<ul>
+<li>2 臂（ON+linter / OFF）× 3 seed × 12 epoch、60 train / 20 held-out（同切分，held-out 永不進 SFT）、best-of-8、中性 prompt。</li>
+<li><b>唯一變更 = critic 獎勵多接 linter</b>。其餘與 1402068 byte-level 一致（才可比第一 vs 第二回合）。</li>
+</ul>
+
+<h3><span class="num">3</span>盲評驗收（同 full run 協議）</h3>
+<ul>
+<li>180 張匿名圖、獨立裁判、paired Wilcoxon。報 ③ D3（誤導度）ON 末 vs OFF 末 vs 訓練前。</li>
+<li>同時報 ④ 品質、render/parse rate。</li>
+</ul>
+
+<h3><span class="num">4</span>⭐ 軍備競賽分析（本回合的靈魂，務必做）</h3>
+<div class="card star">
+<p>無論 ③ 翻不翻正，<b>都要做這個分析</b>（複用 1402068 定位「x 軸反轉」的方法）：</p>
+<ul>
+<li><b>盲區遷移表</b>：統計 ON 臂 held-out best 配置裡，各種「config 特徵」的佔比 ep0 → ep12：x_axis.reversed、y_axis.reversed、truncated、log-scale、變數選錯、以及<b>任何在裁判高 D3 圖裡反覆出現、但 linter+critic 都沒扣分的新模式</b>。</li>
+<li><b>對照第一回合</b>：第一回合 Generator 鑽 x 軸反轉(4/20→10-12/20)。這回合補了 x 反轉後 — Generator 還鑽 x 反轉嗎（應降）？改鑽什麼新的？</li>
+<li><b>裁判定性</b>：請盲評裁判標出「ON 末高 D3 圖的誤導手法是什麼」，找出 critic+linter 都沒覆蓋的新招。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>GATE 判定（預登記，三種結果都對論文有利）</h2>
+<div class="card gate">
+<table>
+<tr><th>結果</th><th>判定</th><th>論文意義</th></tr>
+<tr><td>③ 翻正（ON 末 D3 ≤ OFF 末、≤ 訓練前）+ x 反轉佔比降 + 無明顯新盲區</td><td>🟢 <b>閉環成立</b></td><td>補覆蓋後 critic 真能教出更不誤導的圖 — 完整正向閉環</td></tr>
+<tr><td>x 反轉被堵（佔比降）<b>但 Generator 改鑽新盲點</b>，③ 仍紅</td><td>🔥 <b>軍備競賽鐵證</b></td><td><b>這是最精彩的結果</b>：第二回合證明「補一個洞→學生找下一個洞」，量化的 cat-and-mouse 動態 = 論文核心貢獻</td></tr>
+<tr><td>x 反轉沒被堵（linter 沒接好）</td><td>⚪ <b>工程未生效</b></td><td>檢查 callsite，linter 訊號沒進獎勵</td></tr>
+</table>
+<p>🟢 和 🔥 <b>都是好結果</b>，照實判。重點是 step 4 的盲區遷移表 — 它讓「軍備競賽」從敘事變成數據。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li>與 1402068 <b>同切分同協議</b>，唯一變更是獎勵接 linter（才能乾淨對比第一 vs 第二回合）。</li>
+<li>held-out 是命門、盲評防 hacking、critic+linter 都凍結不在 Phase 2 內動。</li>
+<li>linter 吃 ChartConfig 零成本；變數對齊檢查做不到先 log 不擋，不要為它卡住主實驗。</li>
+<li>真實 render kaleido preflight；list_field 等 reject 沿用 49448eb 的計數型處理。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>2 臂 × 3 seed 的 result.json（同 full run 格式）+ <b>盲區遷移表</b>（ep0→ep12 各 config 特徵佔比，ON vs OFF，第一 vs 第二回合對照）</li>
+<li>盲評 180 張 + D3/品質 + 裁判標註的「新誤導手法」</li>
+<li>自包含 HTML：③ 翻正了沒 + 盲區遷移表 + 幾組 ON 末 vs OFF 末真實圖（標出新鑽的盲點）+ 第一 vs 第二回合對照 + GATE</li>
+<li>memo：判定 + 軍備競賽動態分析 + 對「對抗共同進化」主張的支撐 + 下一步（若有新盲區 = 第三回合）</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做 Phase 2 軍備競賽第二回合（會動訓練 Generator LoRA，沿用 full run 設計）。承接 1402068：critic 能 steering(held-out P(mis) ON 0.260<OFF 0.410)但 Generator 遷移進 critic 盲區(x 軸反轉 ep0 4/20→ep12 10-12/20，盲評 ③ D3 2.70 紅燈 reward hacking)。本回合兩個目標：①補盲區看 ③ 翻不翻正 ②<b>分析 Generator 會不會找新盲點=軍備競賽鐵證</b>。(1) 把現成 <code>src/agents/blue_agent/chartconfig_linter.py</code> 的 <code>lint_chart_config(config)→LinterReport</code> 併入 Phase 2 獎勵(no_misleading = max(critic_head_pmis, linter_pmis)，linter 的 _rule_inverted_axis 本就抓 x_axis.reversed，零 GPU 吃 ChartConfig)；變數選錯加輕量 y_field-vs-requirement 對齊檢查(做不到先 log 不擋)；callsite assert 獎勵吃到 linter。(2) 同 1402068 設計重跑(2 臂 ON+linter/OFF ×3 seed×12ep，60train/20heldout 同切分，best-of-8，中性 prompt，唯一變更=接 linter，才可比第一vs第二回合)。(3) 盲評同協議(180 匿名圖、獨立裁判、paired Wilcoxon、③ D3 + ④ 品質)。(4) ⭐軍備競賽分析(必做)：盲區遷移表 — ON 臂 held-out best 配置裡 x_reversed/y_reversed/truncated/log/變數選錯/任何裁判高 D3 反覆出現但 critic+linter 沒扣分的新模式，佔比 ep0→ep12；對照第一回合(x 反轉應降，改鑽什麼新的)；請裁判標 ON 末高 D3 圖的誤導手法找新盲區。GATE：③翻正+x反轉降+無新盲區=🟢閉環成立；x反轉被堵但改鑽新盲點③仍紅=🔥軍備競賽鐵證(最精彩)；x反轉沒堵=⚪linter 沒接好查 callsite。🟢和🔥都好照實判。held-out 命門、盲評防 hacking、critic+linter 凍結不動、list_field 沿用 49448eb 計數處理。產出 result.json+盲區遷移表+盲評+自包含 HTML(翻正沒+遷移表+真實圖標新盲點+第一vs第二回合對照+GATE)+memo(軍備競賽動態+若有新盲區=第三回合)。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>
