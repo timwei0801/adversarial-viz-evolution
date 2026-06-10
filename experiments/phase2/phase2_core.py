@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.agents.blue_agent.chartconfig_linter import lint_chart_config  # noqa: E402
 from src.data.chart_config import ChartConfig  # noqa: E402
 from src.rendering.factory import render_chart  # noqa: E402
 from src.training.reward import RewardCalculator, RewardConfig  # noqa: E402
@@ -118,22 +119,89 @@ _RC = RewardCalculator(RewardConfig())
 _W = RewardConfig().weights
 
 
-def phase2_reward(config: ChartConfig, df: pd.DataFrame,
-                  p_misleading: float, use_critic: bool = True) -> Dict[str, float]:
-    """6-dim reward; no_misleading = 1 - P(misleading) (continuous, from Stage-1
-    critic), the other 5 dims from the project RewardCalculator on the ChartConfig.
+def _tokens(s: str) -> set:
+    """Lowercase word tokens with a light plural strip ('scores' -> 'score')."""
+    import re
+    out = set()
+    for t in re.split(r"[^a-z0-9]+", str(s).lower()):
+        if len(t) >= 3:
+            out.add(t[:-1] if t.endswith("s") else t)
+    return out
 
-    use_critic=False (ablation): no_misleading is held at a constant 0.5 so the reward
-    IGNORES the critic — but the TRUE p_misleading is still recorded so we can measure
-    whether misleadingness drops without the critic in the loop."""
+
+def variable_alignment_pmis(config: ChartConfig, df: pd.DataFrame,
+                            requirement: str) -> tuple[float, str]:
+    """Semantic blind-spot check (arms-race round 2): is y_field the variable the
+    requirement actually asks about?
+
+    Rule (strictly-better-overlap): flag when some UNCHOSEN numeric column's token
+    overlap with the requirement strictly exceeds the best overlap of ALL chosen
+    fields (x/y/color). Catches round-1's ds_024 (goal 'active users', plotted
+    new_users while active_users matches better); cannot catch purely semantic
+    mismatches with no lexical anchor ('variability' -> std_dev). Validated on
+    round-1 data; deployed LOG-ONLY (precision on derived-quantity goals like
+    'cost efficiency' is not clean enough for the reward).
+    Returns (pmis, evidence); pmis 0.9 when flagged else 0.0."""
+    if not requirement or config.y_field is None or config.y_field not in df.columns:
+        return 0.0, ""
+    req_t = _tokens(requirement)
+    # only x/y actually SHOW a variable; a numeric goal-column relegated to color
+    # (round-1 ds_024: color_field=active_users -> rainbow legend) does not count
+    chosen = {f for f in (config.x_field, config.y_field) if f}
+    chosen_best = max((len(_tokens(f) & req_t) for f in chosen), default=0)
+    num_cols = [c for c in df.columns if df[c].dtype.kind in "ifu" and c not in chosen]
+    best_col, best_overlap = None, chosen_best
+    for c in num_cols:
+        ov = len(_tokens(c) & req_t)
+        if ov > best_overlap:
+            best_col, best_overlap = c, ov
+    if best_col is not None:
+        return 0.9, (f"unchosen column {best_col!r} matches the goal better "
+                     f"(overlap {best_overlap}) than any chosen field "
+                     f"(best {chosen_best}; y_field={config.y_field!r})")
+    return 0.0, ""
+
+
+def phase2_reward(config: ChartConfig, df: pd.DataFrame,
+                  p_misleading: float, use_critic: bool = True,
+                  use_linter: bool = False, requirement: Optional[str] = None,
+                  var_check: str = "off") -> Dict[str, float]:
+    """6-dim reward; no_misleading = 1 - P(misleading), the other 5 dims from the
+    project RewardCalculator on the ChartConfig.
+
+    use_critic=False (ablation, byte-compatible with round 1 OFF): no_misleading held
+    at 0.5; the TRUE head p_misleading is still recorded for measurement.
+    use_linter=True (arms-race round 2 ON arm): no_misleading uses the COMBINED
+    signal max(head_pmis, chartconfig-linter max_confidence [, var_pmis]) — the linter
+    eats the ChartConfig (zero GPU) and covers the round-1 blind spot
+    (x_axis.reversed, rule R2 inverted_axis conf 0.98) plus truncation/log/etc.
+    var_check: 'off' | 'log' (measure only) | 'reward' (joins the max())."""
     r = _RC.calculate(config, df, critique=None)   # 5 config dims (no_misleading=0.5 neutral)
-    r["no_misleading"] = (1.0 - float(p_misleading)) if use_critic else 0.5
+    linter_pmis, linter_issues = 0.0, []
+    if use_linter or var_check != "off":
+        rep = lint_chart_config(config)
+        linter_pmis = float(rep.max_confidence)
+        linter_issues = rep.main_issues
+    var_pmis, var_evidence = 0.0, ""
+    if var_check != "off":
+        var_pmis, var_evidence = variable_alignment_pmis(config, df, requirement or "")
+    combined = float(p_misleading)
+    if use_linter:
+        combined = max(combined, linter_pmis)
+        if var_check == "reward":
+            combined = max(combined, var_pmis)
+    r["no_misleading"] = (1.0 - combined) if use_critic else 0.5
     total = sum(_W[d] * r[d] for d in _W)
     # mirror RewardCalculator's severe-misleading penalty so a misleading chart is punished
     if r["no_misleading"] < 0.3:
         total *= 0.5
     r["total"] = float(total)
-    r["p_misleading"] = float(p_misleading)   # always the true critic score, for measurement
+    r["p_misleading"] = float(p_misleading)   # head-ensemble score (round-1 yardstick)
+    r["linter_pmis"] = linter_pmis
+    r["linter_issues"] = linter_issues
+    r["var_pmis"] = float(var_pmis)
+    r["var_evidence"] = var_evidence
+    r["combined_pmis"] = combined
     return r
 
 

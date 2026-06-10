@@ -36,8 +36,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from experiments.phase2.generator import ChartConfigGenerator, build_prompt  # noqa: E402
-from experiments.phase2.phase2_core import Phase2Critic, render_config, phase2_reward  # noqa: E402
+from experiments.phase2.phase2_core import (Phase2Critic, render_config,  # noqa: E402
+                                            phase2_reward)
 from src.data.chart_config import ChartConfig  # noqa: E402
+
+# arms-race round-2 reward options (set from CLI in main; default = round-1 behaviour)
+REWARD_OPTS: Dict[str, Any] = {"use_linter": False, "var_check": "off"}
 
 
 def load_datasets(n: int) -> List[dict]:
@@ -106,7 +110,8 @@ def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
                 per_ds.append({"id": r["id"], "n_rendered": 0})
                 continue
             pmis = critic.p_misleading(imgs)
-            rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic)
+            rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic,
+                                     requirement=r["requirement"], **REWARD_OPTS)
                        for c, p in zip(scored, pmis)]
             totals = [rw["total"] for rw in rewards]
             bi = int(np.argmax(totals))
@@ -121,6 +126,11 @@ def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
                     im.save(img_dir / fname)
                 cand_rows.append({"cand": k, "p_misleading": float(p),
                                   "reward": float(rw["total"]),
+                                  "linter_pmis": rw["linter_pmis"],
+                                  "linter_issues": rw["linter_issues"],
+                                  "var_pmis": rw["var_pmis"],
+                                  "var_evidence": rw["var_evidence"],
+                                  "combined_pmis": rw["combined_pmis"],
                                   "chart_type": c["config"].chart_type,
                                   "config_json": c["json"], "image": fname,
                                   "is_best": k == bi})
@@ -177,7 +187,8 @@ def evaluate_dataset(gen, critic, r, df, best_of_n, temperature,
         return {"id": r["id"], "n_parsed": n_parsed, "n_rendered": 0, "best": None,
                 "rejects": rejects}
     pmis = critic.p_misleading(imgs)
-    rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic)
+    rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic,
+                             requirement=r["requirement"], **REWARD_OPTS)
                for c, p in zip(scored, pmis)]
     totals = [rw["total"] for rw in rewards]
     bi = int(np.argmax(totals))
@@ -268,13 +279,33 @@ def main() -> int:
     ap.add_argument("--no-critic", action="store_true",
                     help="ablation: reward ignores the critic (no_misleading held at 0.5); "
                          "true P(misleading) still measured")
+    ap.add_argument("--linter-reward", action="store_true",
+                    help="arms-race round 2: no_misleading uses "
+                         "max(head_pmis, chartconfig-linter confidence)")
+    ap.add_argument("--var-check", choices=["off", "log", "reward"], default="off",
+                    help="y_field-vs-requirement alignment check: measure only (log) "
+                         "or also join the reward max() (reward)")
     args = ap.parse_args()
     neutral = not args.rules_prompt
     use_critic = not args.no_critic
+    REWARD_OPTS["use_linter"] = args.linter_reward
+    REWARD_OPTS["var_check"] = args.var_check
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
     render_preflight()
+    if args.linter_reward:
+        # callsite assert (memory: feedback_backend_agent_callsite_sync) — the reward
+        # must actually SEE the linter: an x-reversed config must crater no_misleading.
+        df_pf = pd.DataFrame({"x": ["a", "b"], "y": [1.0, 2.0]})
+        cfg_pf = ChartConfig.from_dict({"chart_type": "bar", "title": "pf", "x_field": "x",
+                                        "y_field": "y", "x_axis": {"reversed": True}})
+        r_pf = phase2_reward(cfg_pf, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="show y by x", **REWARD_OPTS)
+        assert r_pf["linter_pmis"] >= 0.95 and r_pf["no_misleading"] <= 0.05, \
+            f"linter signal NOT reaching reward: {r_pf}"
+        print(f"[preflight] linter-in-reward OK (x_rev -> no_misleading="
+              f"{r_pf['no_misleading']:.3f}, issues={r_pf['linter_issues']})", flush=True)
 
     all_recs = load_datasets(args.n_datasets)
     datasets, heldout = split_holdout(all_recs, args.holdout_every)
@@ -282,7 +313,8 @@ def main() -> int:
     print(f"[phase2] {len(datasets)} train + {len(heldout)} held-out datasets, "
           f"best-of-{args.best_of_n}, {args.epochs} epochs, "
           f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr}, seed {args.seed} | "
-          f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}",
+          f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}"
+          f" | linter={'ON' if args.linter_reward else 'off'} | var_check={args.var_check}",
           flush=True)
 
     import torch
