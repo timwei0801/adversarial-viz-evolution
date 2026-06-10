@@ -173,3 +173,9 @@ data/idea3/*.pt
 data/stage1/*.pt
 data/stage1/complex_images/
 outputs/stage1/*.log
+
+# phase2 critic checkpoint (130MB, regenerable via save_stage1_critic.py),
+# generator LoRA + logs (pilot artifacts; result JSON is committed)
+outputs/phase2/stage1_critic.pt
+outputs/phase2/**/generator_lora/
+outputs/phase2/*.log
