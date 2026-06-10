@@ -100,40 +100,48 @@ def extract_json(text: str) -> Optional[dict]:
     return None
 
 
-def json_to_config(d: dict, df: pd.DataFrame) -> Optional[ChartConfig]:
-    """Validate LLM JSON against the data and build a ChartConfig. Returns None if the
-    referenced columns don't exist or the chart_type is unusable."""
+def json_to_config(d: dict, df: pd.DataFrame) -> tuple[Optional[ChartConfig], Optional[str]]:
+    """Validate LLM JSON against the data and build a ChartConfig.
+
+    Returns (config, reject_reason); config is None when rejected. Reasons:
+      not_dict / bad_chart_type / list_field (x/y/color_field is a list or other
+      non-string — the crash class found in the 2026-06-10 full run) /
+      missing_column / config_error."""
     if not isinstance(d, dict):
-        return None
+        return None, "not_dict"
     cols = set(df.columns)
     ct = str(d.get("chart_type", "")).lower().strip()
     if ct not in {"bar", "line", "scatter", "area", "pie"}:
-        return None
+        return None, "bad_chart_type"
     xf, yf = d.get("x_field"), d.get("y_field")
+    if not isinstance(xf, str) or not isinstance(yf, str):
+        return None, "list_field"
     if xf not in cols or yf not in cols:
-        return None
+        return None, "missing_column"
     cf = d.get("color_field")
+    if cf is not None and not isinstance(cf, str):
+        cf = None   # non-string color_field: drop the split, keep the chart
     if cf is not None and cf not in cols:
         cf = None
-    payload = {"chart_type": ct, "title": str(d.get("title") or "")[:120],
-               "x_field": xf, "y_field": yf, "color_field": cf,
-               "width": int(d.get("width", 800) or 800),
-               "height": int(d.get("height", 500) or 500)}
-    for axis in ("x_axis", "y_axis"):
-        a = d.get(axis)
-        if isinstance(a, dict):
-            ax = {}
-            if a.get("scale_type") in ("linear", "log"):
-                ax["scale_type"] = a["scale_type"]
-            if axis == "y_axis" and isinstance(a.get("min_value"), (int, float)):
-                ax["min_value"] = float(a["min_value"])
-            if isinstance(a.get("reversed"), bool):
-                ax["reversed"] = a["reversed"]
-            payload[axis] = ax
     try:
-        return ChartConfig.from_dict(payload)
+        payload = {"chart_type": ct, "title": str(d.get("title") or "")[:120],
+                   "x_field": xf, "y_field": yf, "color_field": cf,
+                   "width": int(d.get("width", 800) or 800),
+                   "height": int(d.get("height", 500) or 500)}
+        for axis in ("x_axis", "y_axis"):
+            a = d.get(axis)
+            if isinstance(a, dict):
+                ax = {}
+                if a.get("scale_type") in ("linear", "log"):
+                    ax["scale_type"] = a["scale_type"]
+                if axis == "y_axis" and isinstance(a.get("min_value"), (int, float)):
+                    ax["min_value"] = float(a["min_value"])
+                if isinstance(a.get("reversed"), bool):
+                    ax["reversed"] = a["reversed"]
+                payload[axis] = ax
+        return ChartConfig.from_dict(payload), None
     except Exception:
-        return None
+        return None, "config_error"
 
 
 class ChartConfigGenerator:
@@ -170,12 +178,16 @@ class ChartConfigGenerator:
 
     def propose(self, df: pd.DataFrame, requirement: str, n: int = 4,
                 temperature: float = 0.9, neutral: bool = True) -> List[Dict[str, Any]]:
-        """Generate n candidates -> [{raw, json, config (or None)}]. Parse-fails kept
-        (config=None) so the caller can log the parse rate, never silently dropped."""
+        """Generate n candidates -> [{raw, json, config (or None), reject}]. Parse-fails
+        kept with a reject reason so the caller can log per-reason counts, never
+        silently dropped."""
         outs = self.generate(df, requirement, n=n, temperature=temperature, neutral=neutral)
         res = []
         for raw in outs:
             j = extract_json(raw)
-            cfg = json_to_config(j, df) if j else None
-            res.append({"raw": raw, "json": j, "config": cfg})
+            if j is None:
+                cfg, reject = None, "no_json"
+            else:
+                cfg, reject = json_to_config(j, df)
+            res.append({"raw": raw, "json": j, "config": cfg, "reject": reject})
         return res
