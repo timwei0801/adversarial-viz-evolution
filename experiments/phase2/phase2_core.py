@@ -119,17 +119,21 @@ _W = RewardConfig().weights
 
 
 def phase2_reward(config: ChartConfig, df: pd.DataFrame,
-                  p_misleading: float) -> Dict[str, float]:
+                  p_misleading: float, use_critic: bool = True) -> Dict[str, float]:
     """6-dim reward; no_misleading = 1 - P(misleading) (continuous, from Stage-1
-    critic), the other 5 dims from the project RewardCalculator on the ChartConfig."""
+    critic), the other 5 dims from the project RewardCalculator on the ChartConfig.
+
+    use_critic=False (ablation): no_misleading is held at a constant 0.5 so the reward
+    IGNORES the critic — but the TRUE p_misleading is still recorded so we can measure
+    whether misleadingness drops without the critic in the loop."""
     r = _RC.calculate(config, df, critique=None)   # 5 config dims (no_misleading=0.5 neutral)
-    r["no_misleading"] = 1.0 - float(p_misleading)
+    r["no_misleading"] = (1.0 - float(p_misleading)) if use_critic else 0.5
     total = sum(_W[d] * r[d] for d in _W)
     # mirror RewardCalculator's severe-misleading penalty so a misleading chart is punished
     if r["no_misleading"] < 0.3:
         total *= 0.5
     r["total"] = float(total)
-    r["p_misleading"] = float(p_misleading)
+    r["p_misleading"] = float(p_misleading)   # always the true critic score, for measurement
     return r
 
 

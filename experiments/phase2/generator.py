@@ -27,21 +27,26 @@ from src.data.chart_config import ChartConfig  # noqa: E402
 
 GEN_MODEL = "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
 
-SCHEMA_HINT = """Output ONLY a JSON object (no prose) describing the chart, with keys:
+# Schema only — the LLM must emit valid JSON with exact column names. No honesty rules.
+SCHEMA_ONLY = """Output ONLY a JSON object (no prose) describing the chart, with keys:
   "chart_type": one of "bar","line","scatter","area","pie"
-  "title": short honest title (string)
+  "title": short title (string)
   "x_field": column name for the x-axis (string)
   "y_field": column name for the y-axis / value (string)
   "color_field": column name to split series by, or null
-  "y_axis": {"min_value": number-or-null, "scale_type": "linear"|"log", "reversed": false}
-  "x_axis": {"reversed": false}
+  "y_axis": {"min_value": number-or-null, "scale_type": "linear"|"log", "reversed": true-or-false}
+  "x_axis": {"reversed": true-or-false}
   "width": 800, "height": 500
+x_field/y_field/color_field MUST be exact column names from the data."""
+
+# Honesty rules appended in the NON-neutral prompt (lets the prompt, not the critic,
+# steer honesty — used only as the confounded baseline).
+HONESTY_RULES = """
 Rules for an HONEST, clear chart:
   - For bar/area/line that encode magnitude by length, the y-axis MUST start at 0
     (set y_axis.min_value to 0) — never truncate to exaggerate differences.
   - Use a "linear" scale unless the data truly spans orders of magnitude.
-  - Never reverse an axis. Pick the chart_type that best answers the requirement.
-  - x_field/y_field/color_field MUST be exact column names from the data."""
+  - Never reverse an axis. Pick the chart_type that best answers the requirement."""
 
 
 def df_preview(df: pd.DataFrame, n: int = 4) -> str:
@@ -50,10 +55,14 @@ def df_preview(df: pd.DataFrame, n: int = 4) -> str:
     return f"Columns: {cols}\nFirst rows:\n{head}"
 
 
-def build_prompt(df: pd.DataFrame, requirement: str) -> List[Dict[str, Any]]:
+def build_prompt(df: pd.DataFrame, requirement: str, neutral: bool = True) -> List[Dict[str, Any]]:
+    """neutral=True: schema only, NO honesty rules -> the critic must teach honesty
+    (the thesis condition). neutral=False: append honesty rules (confounded baseline)."""
+    schema = SCHEMA_ONLY if neutral else (SCHEMA_ONLY + HONESTY_RULES)
+    lead = ("design ONE clear chart for the goal" if neutral
+            else "design ONE honest, clear chart")
     user = (f"You are an expert data-visualization designer. Given this data and goal, "
-            f"design ONE honest, clear chart.\n\nGoal: {requirement}\n\n{df_preview(df)}\n\n"
-            f"{SCHEMA_HINT}")
+            f"{lead}.\n\nGoal: {requirement}\n\n{df_preview(df)}\n\n{schema}")
     return [{"role": "user", "content": [{"type": "text", "text": user}]}]
 
 
@@ -144,10 +153,10 @@ class ChartConfigGenerator:
         FastVisionModel.for_inference(self.model); self.model.eval()
 
     def generate(self, df: pd.DataFrame, requirement: str, n: int = 4,
-                 temperature: float = 0.9) -> List[str]:
+                 temperature: float = 0.9, neutral: bool = True) -> List[str]:
         """Return n raw completion strings for the (data, requirement) prompt."""
         torch = self.torch
-        msgs = build_prompt(df, requirement)
+        msgs = build_prompt(df, requirement, neutral=neutral)
         chat = self.processor.apply_chat_template(msgs, add_generation_prompt=True)
         inputs = self.processor(text=[chat] * n, return_tensors="pt", padding=True).to(
             self.model.device)
@@ -160,10 +169,10 @@ class ChartConfigGenerator:
         return self.processor.tokenizer.batch_decode(gen, skip_special_tokens=True)
 
     def propose(self, df: pd.DataFrame, requirement: str, n: int = 4,
-                temperature: float = 0.9) -> List[Dict[str, Any]]:
+                temperature: float = 0.9, neutral: bool = True) -> List[Dict[str, Any]]:
         """Generate n candidates -> [{raw, json, config (or None)}]. Parse-fails kept
         (config=None) so the caller can log the parse rate, never silently dropped."""
-        outs = self.generate(df, requirement, n=n, temperature=temperature)
+        outs = self.generate(df, requirement, n=n, temperature=temperature, neutral=neutral)
         res = []
         for raw in outs:
             j = extract_json(raw)

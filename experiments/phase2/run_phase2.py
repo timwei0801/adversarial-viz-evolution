@@ -45,9 +45,10 @@ def load_datasets(n: int) -> List[dict]:
     return recs[:n] if n else recs
 
 
-def evaluate_dataset(gen, critic, r, df, best_of_n, temperature) -> Dict[str, Any]:
+def evaluate_dataset(gen, critic, r, df, best_of_n, temperature,
+                     neutral=True, use_critic=True) -> Dict[str, Any]:
     """Generate best-of-N for one dataset; return best episode + per-candidate stats."""
-    cands = gen.propose(df, r["requirement"], n=best_of_n, temperature=temperature)
+    cands = gen.propose(df, r["requirement"], n=best_of_n, temperature=temperature, neutral=neutral)
     n_parsed = sum(c["config"] is not None for c in cands)
     scored = []
     imgs = []
@@ -62,7 +63,8 @@ def evaluate_dataset(gen, critic, r, df, best_of_n, temperature) -> Dict[str, An
     if not scored:
         return {"id": r["id"], "n_parsed": n_parsed, "n_rendered": 0, "best": None}
     pmis = critic.p_misleading(imgs)
-    rewards = [phase2_reward(c["config"], df, float(p)) for c, p in zip(scored, pmis)]
+    rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic)
+               for c, p in zip(scored, pmis)]
     totals = [rw["total"] for rw in rewards]
     bi = int(np.argmax(totals))
     best_c = scored[bi]
@@ -73,7 +75,7 @@ def evaluate_dataset(gen, critic, r, df, best_of_n, temperature) -> Dict[str, An
             "chart_type": best_c["config"].chart_type,
             "no_misleading": rewards[bi]["no_misleading"],
             "config_json": best_c["json"],
-            "prompt_text": build_prompt(df, r["requirement"])[0]["content"][0]["text"],
+            "prompt_text": build_prompt(df, r["requirement"], neutral=neutral)[0]["content"][0]["text"],
         },
         "mean_reward": float(np.mean(totals)), "mean_pmis": float(np.mean(pmis)),
     }
@@ -137,14 +139,24 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=0.9)
     ap.add_argument("--out", default="outputs/phase2/pilot")
     ap.add_argument("--save-lora", action="store_true")
+    ap.add_argument("--rules-prompt", action="store_true",
+                    help="append honesty rules to the prompt (confounded baseline); "
+                         "default is the NEUTRAL prompt so the critic must teach honesty")
+    ap.add_argument("--no-critic", action="store_true",
+                    help="ablation: reward ignores the critic (no_misleading held at 0.5); "
+                         "true P(misleading) still measured")
     args = ap.parse_args()
+    neutral = not args.rules_prompt
+    use_critic = not args.no_critic
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
     datasets = load_datasets(args.n_datasets)
     dfs = {r["id"]: pd.read_csv(io.StringIO(r["data"])) for r in datasets}
     print(f"[phase2] {len(datasets)} datasets, best-of-{args.best_of_n}, {args.epochs} epochs, "
-          f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr}", flush=True)
+          f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr} | "
+          f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}",
+          flush=True)
 
     gen = ChartConfigGenerator()
     # attach a trainable LoRA to the generator (self-evolution target)
@@ -163,7 +175,8 @@ def main() -> int:
         ep_best_rewards, ep_best_pmis, ep_mean_rewards = [], [], []
         parsed, rendered, total_cand = 0, 0, 0
         for r in datasets:
-            res = evaluate_dataset(gen, critic, r, dfs[r["id"]], args.best_of_n, args.temperature)
+            res = evaluate_dataset(gen, critic, r, dfs[r["id"]], args.best_of_n,
+                                   args.temperature, neutral=neutral, use_critic=use_critic)
             total_cand += args.best_of_n; parsed += res["n_parsed"]; rendered += res["n_rendered"]
             if res["best"] is not None:
                 ep_best_rewards.append(res["best"]["reward"])
@@ -191,6 +204,7 @@ def main() -> int:
     r0, rL = history[0], history[-1]
     summary = {
         "args": vars(args), "n_datasets": len(datasets), "n_heads_critic": len(critic.heads),
+        "prompt": "neutral" if neutral else "rules", "critic": "on" if use_critic else "off",
         "first_epoch": r0, "last_epoch": rL,
         "delta_best_reward": rL["mean_best_reward"] - r0["mean_best_reward"],
         "delta_best_pmis": rL["mean_best_pmis"] - r0["mean_best_pmis"],

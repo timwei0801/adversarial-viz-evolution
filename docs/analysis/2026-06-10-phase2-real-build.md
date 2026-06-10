@@ -57,4 +57,21 @@ solved 8/8、render 1.00 全程；SFT loss 0.020 → 0.0047 → 4e-6（收斂）
 2. **critic on/off ablation**（獎勵含/不含 no_misleading）→ critic-on 是否產生更不誤導的圖。
 3. 全 80 資料、更多 epoch、在 held-out 資料測生成器泛化。
 
-產出：`experiments/phase2/{save_stage1_critic,phase2_core,generator,test_integration,run_phase2}.py`、`outputs/phase2/pilot/phase2_result.json`。critic .pt / LoRA / log 依慣例 gitignore（critic 可由 save_stage1_critic.py 重生）。
+## 中性 prompt + critic on/off ablation（2026-06-10）— 論文命題成立（pilot 規模）
+
+兩臂都用**中性 prompt**（拿掉誠實規則，schema only），唯一差別＝獎勵含不含 critic 的 no_misleading。8 資料 × best-of-4 × 8 epoch、SFT 每 2 ep。**真實 P(misleading) 兩臂都量**（critic-off 也記錄，只是不進獎勵）。
+
+| 中性 prompt | best P(mis) 軌跡 | reward | 結果 |
+|---|---|---|---|
+| **critic-ON** | 0.359 → **0.349**（壓住） | 全候選均 0.784 → **0.850 ↑** | 維持不誤導 |
+| **critic-OFF**（control） | 0.429 → **0.506（漂 +0.077 ↑）** | 平 0.805 | **漂向誤導** |
+
+**命題成立**：把對抗訓練出的 Stage-1 critic 放進獎勵 → 生成器維持不誤導（P(mis) ~0.35）、整個輸出分布上移；**拿掉 critic** → best-of-N + SFT 反而把生成器**漂向更誤導**（P(mis) 0.43→0.51）。終點差距 **0.349 vs 0.506**（critic 買到 0.16 誤導降低），且**方向相反**（ON 降、OFF 升）→ 乾淨歸因於 critic。
+
+機制解讀：critic-OFF 的獎勵只剩 5 個 config 維度，best-of-N 會挑「config 漂亮但可能誤導」的圖（截斷軸/誇張尺度常讓視覺分數更高），SFT 再強化 → P(mis) 漂升、reward 飽和在 0.805。critic-ON 則同時壓誤導 + 升品質。
+
+**誠實但書**：pilot 規模（8 資料、8 ep），對比方向乾淨但幅度中等；full run（80 資料、更多 ep、held-out 泛化測）才能量化論文數字。但「critic 教/守住不誤導」的機制已在 pilot 明確展示。
+
+---
+
+產出：`experiments/phase2/{save_stage1_critic,phase2_core,generator,test_integration,run_phase2}.py`、`outputs/phase2/{pilot,neutral_critic_on,neutral_critic_off}/phase2_result.json`。critic .pt / LoRA / log 依慣例 gitignore（critic 可由 save_stage1_critic.py 重生）。
