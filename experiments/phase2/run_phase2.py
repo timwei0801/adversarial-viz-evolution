@@ -37,6 +37,7 @@ if str(ROOT) not in sys.path:
 
 from experiments.phase2.generator import ChartConfigGenerator, build_prompt  # noqa: E402
 from experiments.phase2.phase2_core import Phase2Critic, render_config, phase2_reward  # noqa: E402
+from src.data.chart_config import ChartConfig  # noqa: E402
 
 
 def load_datasets(n: int) -> List[dict]:
@@ -45,11 +46,123 @@ def load_datasets(n: int) -> List[dict]:
     return recs[:n] if n else recs
 
 
+def split_holdout(recs: List[dict], every: int) -> tuple[List[dict], List[dict]]:
+    """Deterministic stratified split: every `every`-th record (idx % every == every-1)
+    is HELD OUT (file interleaves 4 domains -> 60/20 split is 15/5 per domain)."""
+    if every <= 0:
+        return recs, []
+    train = [r for i, r in enumerate(recs) if i % every != every - 1]
+    held = [r for i, r in enumerate(recs) if i % every == every - 1]
+    return train, held
+
+
+def render_preflight() -> None:
+    """Kaleido/plotly must produce a real PNG before we burn GPU-hours. Hard abort if not."""
+    df = pd.DataFrame({"x": ["a", "b", "c"], "y": [1.0, 2.0, 3.0]})
+    cfg = ChartConfig.from_dict({"chart_type": "bar", "title": "preflight",
+                                 "x_field": "x", "y_field": "y"})
+    img = render_config(cfg, df)
+    assert img is not None and img.size[0] > 100, "render preflight FAILED (kaleido broken?)"
+    print(f"[preflight] render OK {img.size}", flush=True)
+
+
+def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
+                 neutral, use_critic, epoch: int, eval_seed: int,
+                 img_dir: Path | None) -> Dict[str, Any]:
+    """Held-out evaluation: generate + render + critic-score, NEVER fed to SFT.
+
+    Primary metric = candidate-mean P(mis) over ALL rendered candidates
+    (selection-free -> measures the generator policy, not the best-of-N picker).
+    Secondary = P(mis) of the best-of-N under the arm's own selection rule.
+    With img_dir set, every rendered candidate image + a manifest are saved
+    (failed renders are counted, never silently dropped)."""
+    import torch
+    all_pmis, best_pmis, best_rewards, per_ds = [], [], [], []
+    parsed = rendered = total = 0
+    rejects: Dict[str, int] = {}
+    if img_dir is not None:
+        img_dir.mkdir(parents=True, exist_ok=True)
+    with torch.random.fork_rng(devices=[gen.model.device]):
+        torch.manual_seed(eval_seed)
+        torch.cuda.manual_seed_all(eval_seed)
+        for r in held:
+            df = dfs[r["id"]]
+            cands = gen.propose(df, r["requirement"], n=best_of_n,
+                                temperature=temperature, neutral=neutral)
+            total += best_of_n
+            parsed += sum(c["config"] is not None for c in cands)
+            merge_counts(rejects, reject_counts(cands))
+            scored, imgs = [], []
+            for c in cands:
+                if c["config"] is None:
+                    continue
+                img = render_config(c["config"], df)
+                if img is None:
+                    continue
+                imgs.append(img)
+                scored.append(c)
+            rendered += len(scored)
+            if not scored:
+                per_ds.append({"id": r["id"], "n_rendered": 0})
+                continue
+            pmis = critic.p_misleading(imgs)
+            rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic)
+                       for c, p in zip(scored, pmis)]
+            totals = [rw["total"] for rw in rewards]
+            bi = int(np.argmax(totals))
+            all_pmis.extend(float(p) for p in pmis)
+            best_pmis.append(float(pmis[bi]))
+            best_rewards.append(float(totals[bi]))
+            cand_rows = []
+            for k, (c, p, rw, im) in enumerate(zip(scored, pmis, rewards, imgs)):
+                fname = None
+                if img_dir is not None:
+                    fname = f"{r['id']}_cand{k}.png"
+                    im.save(img_dir / fname)
+                cand_rows.append({"cand": k, "p_misleading": float(p),
+                                  "reward": float(rw["total"]),
+                                  "chart_type": c["config"].chart_type,
+                                  "config_json": c["json"], "image": fname,
+                                  "is_best": k == bi})
+            per_ds.append({"id": r["id"], "n_rendered": len(scored),
+                           "mean_pmis": float(np.mean(pmis)),
+                           "best_pmis": float(pmis[bi]), "best_reward": float(totals[bi]),
+                           "best_cand": bi, "candidates": cand_rows})
+    row = {"epoch": epoch,
+           "mean_pmis_allcand": float(np.mean(all_pmis)) if all_pmis else 1.0,
+           "mean_best_pmis": float(np.mean(best_pmis)) if best_pmis else 1.0,
+           "mean_best_reward": float(np.mean(best_rewards)) if best_rewards else 0.0,
+           "parse_rate": parsed / max(1, total), "render_rate": rendered / max(1, parsed),
+           "n_solved": len(best_pmis), "n_heldout": len(held), "rejects": rejects,
+           "per_ds": per_ds}
+    print(f"  [holdout ep{epoch}] mean_P(mis)_allcand={row['mean_pmis_allcand']:.4f} "
+          f"best_P(mis)={row['mean_best_pmis']:.4f} best_reward={row['mean_best_reward']:.4f} "
+          f"parse={row['parse_rate']:.2f} render={row['render_rate']:.2f} "
+          f"solved={row['n_solved']}/{len(held)} rejects={rejects}", flush=True)
+    return row
+
+
+def reject_counts(cands) -> Dict[str, int]:
+    """Per-reason counts of rejected candidates (e.g. list_field) — visible, not silent."""
+    out: Dict[str, int] = {}
+    for c in cands:
+        if c["config"] is None:
+            reason = c.get("reject") or "unknown"
+            out[reason] = out.get(reason, 0) + 1
+    return out
+
+
+def merge_counts(total: Dict[str, int], part: Dict[str, int]) -> None:
+    for k, v in part.items():
+        total[k] = total.get(k, 0) + v
+
+
 def evaluate_dataset(gen, critic, r, df, best_of_n, temperature,
                      neutral=True, use_critic=True) -> Dict[str, Any]:
     """Generate best-of-N for one dataset; return best episode + per-candidate stats."""
     cands = gen.propose(df, r["requirement"], n=best_of_n, temperature=temperature, neutral=neutral)
     n_parsed = sum(c["config"] is not None for c in cands)
+    rejects = reject_counts(cands)
     scored = []
     imgs = []
     for c in cands:
@@ -61,7 +174,8 @@ def evaluate_dataset(gen, critic, r, df, best_of_n, temperature,
         imgs.append(img)
         scored.append(c)
     if not scored:
-        return {"id": r["id"], "n_parsed": n_parsed, "n_rendered": 0, "best": None}
+        return {"id": r["id"], "n_parsed": n_parsed, "n_rendered": 0, "best": None,
+                "rejects": rejects}
     pmis = critic.p_misleading(imgs)
     rewards = [phase2_reward(c["config"], df, float(p), use_critic=use_critic)
                for c, p in zip(scored, pmis)]
@@ -70,6 +184,7 @@ def evaluate_dataset(gen, critic, r, df, best_of_n, temperature,
     best_c = scored[bi]
     return {
         "id": r["id"], "n_parsed": n_parsed, "n_rendered": len(scored),
+        "rejects": rejects,
         "best": {
             "reward": float(totals[bi]), "p_misleading": float(pmis[bi]),
             "chart_type": best_c["config"].chart_type,
@@ -139,6 +254,14 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=0.9)
     ap.add_argument("--out", default="outputs/phase2/pilot")
     ap.add_argument("--save-lora", action="store_true")
+    ap.add_argument("--seed", type=int, default=42,
+                    help="seed for LoRA init + sampling (multi-seed full run)")
+    ap.add_argument("--holdout-every", type=int, default=0,
+                    help="every k-th dataset is HELD OUT (never SFT'd); 0 = no holdout. "
+                         "k=4 on the 80-record file -> 60 train / 20 held-out, "
+                         "stratified 15/5 per domain")
+    ap.add_argument("--eval-every", type=int, default=2,
+                    help="run held-out eval every k epochs (plus epoch 0 and the final epoch)")
     ap.add_argument("--rules-prompt", action="store_true",
                     help="append honesty rules to the prompt (confounded baseline); "
                          "default is the NEUTRAL prompt so the critic must teach honesty")
@@ -151,12 +274,21 @@ def main() -> int:
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
-    datasets = load_datasets(args.n_datasets)
-    dfs = {r["id"]: pd.read_csv(io.StringIO(r["data"])) for r in datasets}
-    print(f"[phase2] {len(datasets)} datasets, best-of-{args.best_of_n}, {args.epochs} epochs, "
-          f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr} | "
+    render_preflight()
+
+    all_recs = load_datasets(args.n_datasets)
+    datasets, heldout = split_holdout(all_recs, args.holdout_every)
+    dfs = {r["id"]: pd.read_csv(io.StringIO(r["data"])) for r in all_recs}
+    print(f"[phase2] {len(datasets)} train + {len(heldout)} held-out datasets, "
+          f"best-of-{args.best_of_n}, {args.epochs} epochs, "
+          f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr}, seed {args.seed} | "
           f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}",
           flush=True)
+
+    import torch
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
+    np.random.seed(args.seed)
 
     gen = ChartConfigGenerator()
     # attach a trainable LoRA to the generator (self-evolution target)
@@ -164,20 +296,32 @@ def main() -> int:
     gen.model = FastVisionModel.get_peft_model(
         gen.model, r=8, lora_alpha=16, lora_dropout=0.0, bias="none",
         finetune_vision_layers=False, finetune_language_layers=True,
-        finetune_attention_modules=True, finetune_mlp_modules=True, random_state=42)
+        finetune_attention_modules=True, finetune_mlp_modules=True, random_state=args.seed)
     FastVisionModel.for_inference(gen.model)
     critic = Phase2Critic()
 
     history = []
+    heldout_history: List[Dict[str, Any]] = []
+    # held-out eval BEFORE any training = the pre-train baseline (epoch label 0);
+    # then after every --eval-every epochs + after the final epoch (label ep+1).
+    # Images are dumped at the baseline and final evals (for the independent judge).
+    if heldout:
+        heldout_history.append(eval_holdout(
+            gen, critic, heldout, dfs, args.best_of_n, args.temperature,
+            neutral, use_critic, epoch=0, eval_seed=70000,
+            img_dir=out / "heldout_imgs/ep0"))
+
     buffer: List[Dict[str, Any]] = []
     t0 = time.time()
     for ep in range(args.epochs):
         ep_best_rewards, ep_best_pmis, ep_mean_rewards = [], [], []
         parsed, rendered, total_cand = 0, 0, 0
+        ep_rejects: Dict[str, int] = {}
         for r in datasets:
             res = evaluate_dataset(gen, critic, r, dfs[r["id"]], args.best_of_n,
                                    args.temperature, neutral=neutral, use_critic=use_critic)
             total_cand += args.best_of_n; parsed += res["n_parsed"]; rendered += res["n_rendered"]
+            merge_counts(ep_rejects, res["rejects"])
             if res["best"] is not None:
                 ep_best_rewards.append(res["best"]["reward"])
                 ep_best_pmis.append(res["best"]["p_misleading"])
@@ -188,7 +332,7 @@ def main() -> int:
                "mean_best_pmis": float(np.mean(ep_best_pmis)) if ep_best_pmis else 1.0,
                "mean_reward_allcand": float(np.mean(ep_mean_rewards)) if ep_mean_rewards else 0.0,
                "parse_rate": parsed / max(1, total_cand), "render_rate": rendered / max(1, parsed),
-               "n_solved": len(ep_best_rewards), "sft_loss": None}
+               "n_solved": len(ep_best_rewards), "rejects": ep_rejects, "sft_loss": None}
         # SFT on accumulated best episodes
         if (ep + 1) % args.sft_every == 0 and buffer:
             keep = buffer[-max(args.n_datasets * args.sft_every, len(buffer)):]
@@ -198,12 +342,20 @@ def main() -> int:
         print(f"ep{ep}: best_reward={row['mean_best_reward']:.4f} "
               f"best_P(mis)={row['mean_best_pmis']:.4f} all_reward={row['mean_reward_allcand']:.4f} "
               f"parse={row['parse_rate']:.2f} render={row['render_rate']:.2f} "
-              f"solved={row['n_solved']}/{len(datasets)} "
+              f"solved={row['n_solved']}/{len(datasets)} rejects={ep_rejects} "
               f"sft_loss={row['sft_loss']} ({time.time()-t0:.0f}s)", flush=True)
+        # held-out eval on the post-SFT model (epoch label ep+1)
+        is_last = ep == args.epochs - 1
+        if heldout and ((ep + 1) % args.eval_every == 0 or is_last):
+            heldout_history.append(eval_holdout(
+                gen, critic, heldout, dfs, args.best_of_n, args.temperature,
+                neutral, use_critic, epoch=ep + 1, eval_seed=70000 + ep + 1,
+                img_dir=(out / f"heldout_imgs/ep{ep + 1}") if is_last else None))
 
     r0, rL = history[0], history[-1]
     summary = {
-        "args": vars(args), "n_datasets": len(datasets), "n_heads_critic": len(critic.heads),
+        "args": vars(args), "n_datasets": len(datasets), "n_heldout": len(heldout),
+        "n_heads_critic": len(critic.heads),
         "prompt": "neutral" if neutral else "rules", "critic": "on" if use_critic else "off",
         "first_epoch": r0, "last_epoch": rL,
         "delta_best_reward": rL["mean_best_reward"] - r0["mean_best_reward"],
@@ -211,14 +363,29 @@ def main() -> int:
         "self_evolution": (rL["mean_best_reward"] > r0["mean_best_reward"] + 0.005)
                           and (rL["mean_best_pmis"] <= r0["mean_best_pmis"] + 0.02),
     }
-    (out / "phase2_result.json").write_text(json.dumps({"summary": summary, "history": history},
-                                                       indent=2, default=str))
+    if heldout_history:
+        h0, hL = heldout_history[0], heldout_history[-1]
+        summary["heldout"] = {
+            "first": {k: h0[k] for k in h0 if k != "per_ds"},
+            "last": {k: hL[k] for k in hL if k != "per_ds"},
+            "delta_mean_pmis_allcand": hL["mean_pmis_allcand"] - h0["mean_pmis_allcand"],
+            "delta_best_pmis": hL["mean_best_pmis"] - h0["mean_best_pmis"],
+        }
+    (out / "phase2_result.json").write_text(json.dumps(
+        {"summary": summary, "history": history, "heldout_history": heldout_history},
+        indent=2, default=str))
     print("\n================ PHASE 2 SELF-EVOLUTION ================")
     print(f"best-reward  ep0={r0['mean_best_reward']:.4f} -> ep{rL['epoch']}={rL['mean_best_reward']:.4f} "
           f"(Δ{summary['delta_best_reward']:+.4f})")
     print(f"best-P(mis)  ep0={r0['mean_best_pmis']:.4f} -> ep{rL['epoch']}={rL['mean_best_pmis']:.4f} "
           f"(Δ{summary['delta_best_pmis']:+.4f})")
     print(f"self-evolution (reward up & misleading not up): {summary['self_evolution']}")
+    if heldout_history:
+        h0, hL = heldout_history[0], heldout_history[-1]
+        print(f"HELD-OUT mean P(mis) allcand ep0={h0['mean_pmis_allcand']:.4f} -> "
+              f"ep{hL['epoch']}={hL['mean_pmis_allcand']:.4f} "
+              f"(Δ{summary['heldout']['delta_mean_pmis_allcand']:+.4f}) | "
+              f"best-of-N {h0['mean_best_pmis']:.4f} -> {hL['mean_best_pmis']:.4f}")
     print(f"wrote {out/'phase2_result.json'}")
     if args.save_lora:
         gen.model.save_pretrained(str(out / "generator_lora"))
