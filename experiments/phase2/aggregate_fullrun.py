@@ -104,6 +104,9 @@ def main() -> int:
                 if "pretrain" in conds:
                     d3_pre.append(conds["pretrain"]["D3"])
                     q_pre.append((conds["pretrain"]["D1"] + conds["pretrain"]["D2"]) / 2)
+        if not d3_on:
+            raise SystemExit("[aggregate] no judge score files yet (scores_judge_*.json) — "
+                             "gate3 pending; run the blind judges first")
 
         def wilcox_less(a, b):
             """one-sided: a < b. Returns (p, n_effective)."""

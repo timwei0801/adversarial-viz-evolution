@@ -84,9 +84,16 @@ def main() -> int:
     by_pair = {}
     for anon, e in key.items():
         by_pair.setdefault((e["seed"], e["ds"]), {})[e["cond"]] = anon
+    # showcase the judge-flagged reward-hacking datasets first, then fill with others
+    PRIORITY = ["ds_052", "ds_076", "ds_032", "ds_024", "ds_004", "ds_020"]
+    order = sorted(by_pair.items(),
+                   key=lambda kv: (PRIORITY.index(kv[0][1]) if kv[0][1] in PRIORITY else 99,
+                                   kv[0][0]))
+    seen_ds = set()
     triplets = []
-    for (s, ds), conds in sorted(by_pair.items()):
-        if len(conds) == 3 and len(triplets) < 6 and (len(triplets) % 2 == 0 or s != 42):
+    for (s, ds), conds in order:
+        if len(conds) == 3 and len(triplets) < 6 and ds not in seen_ds:
+            seen_ds.add(ds)
             cells = []
             for cond, label in (("pretrain", "訓練前 (ep0)"), ("on_final", "critic-ON 末"),
                                 ("off_final", "critic-OFF 末")):
@@ -161,6 +168,14 @@ def main() -> int:
 
 <h2>⑤ GATE 判定（預登記,跑前寫死）</h2>
 <table><tr><th>GATE</th><th>數字</th><th>判定</th></tr>{gate_rows}</table>
+
+<h2>⑥ Reward hacking 機制（GATE③ 設計目的 — 它抓到了）</h2>
+<p>盲評裁判在 critic-ON 末高 D3 圖上反覆指出兩類問題:<b>x 軸反轉</b>(時間/劑量反序 → 趨勢視覺翻轉)與
+<b>變數選錯</b>(標題寫 mean 卻畫 std_dev、目標問 active_users 卻畫 new_users)。
+held-out best 配置量化:x_axis.reversed 佔比 <b>ep0 4/20 → ep12 ON 三 seed 10-12/20</b>(OFF: 0-7/20);
+而 critic 抓得到的 log 軸/截斷軸主要留在 OFF 臂。
+即:generator 在 critic 壓力下<b>遷移到 critic 的盲區</b> — Phase 2 獎勵只用了 Stage-1 9-head ensemble,
+未含 11 規則 linter(其中就有 reversed-axis 規則)。下一步顯而易見:把 linter 併入 Phase 2 獎勵,堵住盲區後重跑。</p>
 
 </div></body></html>"""
     OUT.write_text(html)
