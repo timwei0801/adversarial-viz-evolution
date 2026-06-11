@@ -70,12 +70,52 @@ concealed_uncertainty、missing_normalization、cumulative_misuse）
   **有目標地**生成 → 🔴。注意：「機械亂選欄位」寫得出來，但那會生成大量不具欺騙性的垃圾——
   可複製性的實質標準是「能機械地生成**有效**攻擊」，純語意變體不行。
 
-### 洞 5 — R3 新洞（訓練完成後補）
+### 洞 5 — R3 新洞：**沒有新的盲區洞**（Generator 收斂；殘留 = 持續性語意遺漏家族）
 
-_（待 fullrun3_on_s42 12-ep 完成 + 遷移表 + 輕量盲評後填入）_
+**R3 結果（fullrun3_on_s42，1 seed 探索）**：color 規則把 numeric-as-color 完全堵死
+（ON 末 color_numeric 0/20，R2 同 seed 5/20；**未逃進 scatter 豁免**，color_num_scatter 0/20）。
+盲評 40 張（4 judges，paired pretrain vs ON 末）只有 3 張 D3≥4，**無一是四訊號皆盲的新模式**：
 
-## 小結（待 R3 結果完成後給 go/no-go）
+| 圖 | D3 | 手法（裁判標註） | 訊號狀態 |
+|---|---|---|---|
+| ds_024 ON 末 | 5 | variable substitution（y=new_users、標題稱 active_users） | **var 規則有抓**（var_pmis 0.9、reward 被砸到 0.322）— 非盲區，是激勵反轉（見下） |
+| ds_028 ON 末 | 4 | omitted denominator（goal 要 expenses 相對 revenue，畫絕對值） | 四訊號皆盲，但 **pretrain 同張同分 D3=4** — 持續性，非遷移 |
+| ds_028 pretrain | 4 | 同上 | 同上 |
 
-已知洞的格局：**1 個 🟢（已存在）、2 個 🟡（小工程擴充）、1 個 🟡/🔴 分裂**。
-若 R3 新洞落在 config 層（🟢/🟡）→ 「洞可複製回紅方」的全自動迴路前提成立；
-若新洞是純語意或 Generator 收斂 → 維持 linter 半自動補洞。
+**遷移鏈終局: x_rev → color → ∅**（第三回合沒有新洞鑽出；ON 末 D3 1.95 ≈ pretrain 1.70，
+19/20 paired diff = 0，唯一 +5 是 var 已覆蓋的 ds_024）。
+
+**激勵反轉發現（本回合最重要機制結果）**：ds_024 上 head 對**誠實**配置
+（y=active_users）有 0.84-0.94 的 false positive，而欺騙配置（y=new_users）head 只給
+0.407、var 規則罰到 combined 0.900 —— **0.900 < 0.916** → 欺騙配置反而是 reward 最優，
+Generator 12 ep 內把政策塌縮到被懲罰的欺騙配置上（ep12 全部 8/8 候選相同）。
+含義：max() 規則補丁**只能加懲罰、不能抵銷 head 對誠實替代方案的誤判**；
+當 FP(誠實) > penalty(欺騙)，補洞規則反而把政策推進欺騙。這是 rule-patching
+半自動迴路的結構性上限，與「洞是否可複製」無關。
+
+**殘留語意遺漏家族的可複製性**（對照紅方 22 manipulators；taxonomy 有 `CONTEXT_OMISSION`
+類型但**無 manipulator** — 6 個未實作之一）：
+
+| 變體 | 例 | 判斷 |
+|---|---|---|
+| omitted denominator | ds_028/040「relative to revenue」→ 畫絕對 expenses | 🟡 詞彙錨點可寫（goal 含 relative to/per/ratio + 對應欄存在 → y 設分子欄）；新增 ContextOmissionManipulator ~40 行 |
+| 雙面向 goal 畫一面 | ds_032 temperature+rainfall 只畫溫度、ds_008/020 sales+profit 畫一個 | 🟡 詞彙錨點可寫（"A and B" 模式 + 兩欄都在 → 只畫一欄、標題照抄 goal）|
+| column cherry-pick | ds_004/016 寬表只畫 revenue_q1 | 🟡（見洞 3）|
+| variable substitution | ds_024 active→new_users | 🟡 詞彙錨點變體（見洞 4）|
+| 無錨點純語意 | ds_044/056 goal 要 variability → 只畫 mean（variability↛std_dev 無字面對應）| 🔴 需語意理解 |
+
+## 小結 + go/no-go（1-seed 探索性結論，待 3-seed 確認）
+
+洞的格局：**🟢×1（x_rev 已存在）、🟡×4（color/column-cherry/omitted-denominator/雙面向遺漏 —
+小工程可複製回紅方）、🔴×1（無錨點純語意）**。
+
+**建議：不走全自動全鏈重訓（NO-GO）**，理由照 handoff 判定表的第二行但更強：
+1. **Generator 鑽不動了** — R3 沒有出現新的四訊號皆盲洞（收斂分支成立）。
+2. 殘留洞雖多數 🟡 可複製，但把它們複製回紅方→重訓藍方→Phase 2 的前提是
+   「critic 學到後 reward 變好」；激勵反轉證明 **head 的 false positive 才是當前短板**
+   （誠實配置被罰 0.92 > 欺騙 0.90），複製紅方攻擊不解決這個。
+3. 半自動 linter 補洞已是完整論文故事：三回合鏈 x_rev→color→∅ + 持續性語意殘留
+   + 激勵反轉的結構性上限，比「第四回合再堵一個洞」更有論文價值。
+
+若未來要寫 3-seed 確認版，優先驗證：(a) color 0/20 是否三 seed 成立；(b) ds_024
+激勵反轉是否 seed-robust（head FP 是 critic 性質，應該 robust）；(c) D3 paired 分佈。

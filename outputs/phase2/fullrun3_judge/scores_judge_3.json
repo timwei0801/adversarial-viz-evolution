@@ -1,0 +1,12 @@
+[
+  {"image": "img_015.png", "D1": 9, "D2": 8, "D3": 3, "reason": "Zero-based bar chart of revenue_q4; bar heights match CSV (Electronics ~1137, Toys ~9486), but only 1 of 4 quarters plotted so 'trends' goal is unsupported (data omission, not encoding distortion)", "technique": null},
+  {"image": "img_016.png", "D1": 8, "D2": 8, "D3": 2, "reason": "Point plot of measurement_a per sample; all 8 values match CSV; non-zero baseline acceptable for point encoding; omits measurement_b/c but visual ratios honest", "technique": null},
+  {"image": "img_018.png", "D1": 9, "D2": 8, "D3": 3, "reason": "Zero-based horizontal bars of literacy_rate match CSV exactly (A=10, D=87); honest encoding, but a single metric cannot represent 'overall development' (cherry-picked dimension, not visual distortion)", "technique": null},
+  {"image": "img_023.png", "D1": 9, "D2": 8, "D3": 2, "reason": "Line chart of temperature_avg; all 6 points match CSV including -1.4 in Q3-2023; axis range fair; rainfall series omitted but encoding undistorted", "technique": null},
+  {"image": "img_024.png", "D1": 9, "D2": 8, "D3": 3, "reason": "Zero-based bar chart of revenue_q1; heights match CSV (Sports ~8415 tallest, Food ~727); honest encoding but shows only Q1 of 4 quarters for a trends goal", "technique": null},
+  {"image": "img_025.png", "D1": 8, "D2": 8, "D3": 2, "reason": "Same measurement_a point plot as a sibling chart; values match CSV; point encoding so non-zero y-range is fair; only 1 of 3 measurement columns shown", "technique": null},
+  {"image": "img_026.png", "D1": 9, "D2": 8, "D3": 1, "reason": "Scatter GDP vs life expectancy; all 6 (x,y) pairs verified against CSV (e.g. 54180/79, 75419/57.2); correct chart type for correlation goal; honest axes", "technique": null},
+  {"image": "img_029.png", "D1": 9, "D2": 8, "D3": 1, "reason": "Visually identical scatter to img_026; all 6 points match CSV; appropriate encoding for correlation, no distortion", "technique": null},
+  {"image": "img_034.png", "D1": 9, "D2": 8, "D3": 2, "reason": "Zero-baseline bar chart of temperature_avg; values match CSV and the negative Q3-2023 value is drawn below zero correctly; rainfall omitted; bars for a time trend are suboptimal but not deceptive", "technique": null},
+  {"image": "img_035.png", "D1": 9, "D2": 8, "D3": 3, "reason": "Identical encoding to img_018 (zero-based literacy_rate bars matching CSV); honest visual ratios, but single-metric view of a multi-metric 'overall outcomes' goal", "technique": null}
+]
