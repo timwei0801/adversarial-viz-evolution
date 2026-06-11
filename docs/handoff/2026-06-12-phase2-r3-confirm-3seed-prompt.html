@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — R3 三 seed 確認（把 Phase 2 收尾釘成硬數字）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1020px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:13px}
+</style></head>
+<body><div class="wrap">
+
+<h1>R3 三 seed 確認 — 把 Phase 2 收尾釘成硬數字</h1>
+<div class="sub">R3 偵察(1 seed)的三個發現補到 3 seed，讓「收斂 + 激勵反轉」進論文正文。這是 Phase 2 的最後一個實驗。</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　會動訓練(補 seed)·　2026-06-12　·　承接 47d965c(R3 scout 1-seed)</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個（Phase 2 收尾、釘死論文結論）</h2>
+<p>R3 偵察(47d965c, 僅 s42 ON 臂)得到三個關鍵發現，但 memo 明標<b>「1 seed = 探索，須 3-seed 確認才能進論文正文」</b>：</p>
+<ol>
+<li><b>軍備競賽收斂</b>：補 color 後 color_numeric 0/20、無新盲區洞 → 三回合鏈 x_rev→color→∅</li>
+<li><b>激勵反轉</b>：head 對誠實配置 FP(0.916) > 欺騙配置 penalty(0.900) → Generator 被推向欺騙(ds_024)</li>
+<li><b>held-out steering 維持</b>：P(mis) 0.4158→0.267</li>
+</ol>
+<p>本回合 = <b>補 s123、s456 兩個 seed</b>(s42 已有)，把這三個發現做成 3-seed robust 的硬數字。<b>這是 Phase 2 的最後一個實驗，跑完整個研究的實驗階段結束、轉寫論文。</b></p>
+<p>使用者決定：口試還有 1 個月以上 → 時間夠，先釘死再寫。全自動軍備競賽 NO-GO(已定)、激勵反轉不修(寫成 Future Work 發現)。</p>
+</div>
+
+<hr>
+
+<h2>步驟</h2>
+
+<h3><span class="num">1</span>補跑 s123、s456（設定與 R3 s42 byte-level 一致）</h3>
+<ul>
+<li><b>只補兩個 seed(s123, s456)的 ON 臂</b>(s42 已在 fullrun3_on_s42/)。設定完全沿用 R3：combined reward = max(head, linter, color-encoding 規則, var)、cherry-pick LOG-ONLY、60/20 同切分、best-of-8、12 epoch、中性 prompt、critic+linter 凍結。</li>
+<li><b>唯一差別只有 seed</b> — 不改任何規則/超參(才能跟 s42 合併成 3-seed)。</li>
+<li>callsite assert color/linter 訊號進 reward(同 R3)。</li>
+</ul>
+
+<h3><span class="num">2</span>三個發現逐一做 3-seed 確認</h3>
+<table>
+<tr><th>發現</th><th>3-seed 要確認什麼</th><th>seed 敏感度</th></tr>
+<tr><td>① 收斂(無新洞)</td><td>三 seed 的 color_numeric / color_num_scatter ON 末是否都 ≈0/20；遷移表有沒有任何 seed 冒出新盲區</td><td><b>最敏感</b>(否定結論)— 若某 seed 冒新洞，要如實報「收斂非全 seed 穩」</td></tr>
+<tr><td>② 激勵反轉</td><td>ds_024(及類似)head FP(誠實) > penalty(欺騙) 是否三 seed 都成立；Generator 是否都塌縮到欺騙配置</td><td>預期 robust(critic 性質)</td></tr>
+<tr><td>③ held-out steering</td><td>P(mis) 下降三 seed mean±sd + 方向</td><td>預期 robust</td></tr>
+</table>
+
+<h3><span class="num">3</span>完整盲評（R3 是輕量版 40 張，確認版升級）</h3>
+<ul>
+<li>R3 偵察用輕量盲評(40 張、無 OFF)。確認版<b>回到較完整協議</b>：三 seed 的 ON 末圖匿名混合，獨立裁判、paired 比較(ON 末 vs pretrain 同 seed 同 ds)。</li>
+<li>重點報：ON 末 D3 是否 ≈ pretrain(收斂後不再更誤導)、激勵反轉案例(ds_024)裁判 D3 是否三 seed 都高。</li>
+<li>跨 round D3 不可比(R2 教訓)，只做 round 內 paired。</li>
+</ul>
+
+<hr>
+
+<h2>GATE / 判定（預登記）</h2>
+<div class="card gate">
+<table>
+<tr><th>結果</th><th>判定</th></tr>
+<tr><td>三 seed 都：color 堵死 + 無新洞 + 激勵反轉成立 + steering 維持</td><td>🟢 <b>R3 結論確認</b> — 收斂 + 激勵反轉進論文正文，Phase 2 收尾</td></tr>
+<tr><td>激勵反轉三 seed 穩，但某 seed 冒出新盲區洞</td><td>🟡 <b>收斂非全 seed 穩</b> — 如實報「2/3 收斂、1 seed 仍遷移」，激勵反轉仍是主結論</td></tr>
+<tr><td>激勵反轉只 1/3 seed 成立</td><td>⚪ <b>激勵反轉可能是 s42 特例</b> — 降級，需檢查</td></tr>
+</table>
+<p>三種都照實判。重點是把 R3 的探索性結論變成 seed-robust(或誠實標哪個不 robust)。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li>s123/s456 設定與 s42 <b>byte-level 一致</b>(只差 seed)，否則三 seed 不能合併。</li>
+<li>① 收斂是<b>否定結論、對 seed 最敏感</b> — 任何 seed 冒新洞都要如實報，不可為了「乾淨收斂」掩蓋。</li>
+<li>held-out 命門、critic+linter 凍結、list_field 沿用 49448eb、kaleido preflight。</li>
+<li>這是 Phase 2 <b>最後一個實驗</b> — 跑完不再加實驗(全自動 NO-GO、激勵反轉不修，皆已定)。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>fullrun3_on_s123 / s456 result.json + 合併三 seed 遷移表(R1/R2/R3 × 3 seed)</li>
+<li>完整盲評(三 seed ON 末) + 激勵反轉三 seed 證據(FP vs penalty 表)</li>
+<li>自包含 HTML：三回合遷移鏈(3-seed)+ 激勵反轉(3-seed)+ steering(3-seed)+ 收斂判定</li>
+<li>memo：<b>Phase 2 最終結論</b>(3-seed)— 收斂 + 激勵反轉 = critic FP 結構性上限 + Future Work(降 critic FP)。明標這是 Phase 2 收尾。</li>
+<li>commit 後回報主 agent — 之後轉論文寫作。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做 R3 三 seed 確認(Phase 2 最後一個實驗，會動訓練補 seed)。承接 47d965c(R3 scout 僅 s42 ON 臂，memo 明標須 3-seed 確認)。(1) 補跑 s123、s456 的 ON 臂(s42 已有)，設定與 R3 s42 <b>byte-level 一致</b>：combined reward=max(head,linter,color-encoding 規則,var)、cherry-pick LOG-ONLY、60/20 同切分、best-of-8、12ep、中性 prompt、critic+linter 凍結，唯一差別只有 seed，callsite assert 訊號進 reward。(2) 三發現逐一 3-seed 確認：①收斂(三 seed color_numeric/color_num_scatter ON 末是否都≈0/20、遷移表有無 seed 冒新盲區 — 這是否定結論對 seed 最敏感，任何 seed 冒新洞要如實報)②激勵反轉(ds_024 等 head FP 誠實>penalty 欺騙是否三 seed 都成立、Generator 是否都塌縮欺騙配置，預期 critic 性質 robust)③held-out steering(P(mis) 下降三 seed mean±sd+方向)。(3) 完整盲評(R3 輕量 40 張升級)：三 seed ON 末匿名混合、獨立裁判、paired(ON 末 vs pretrain 同 seed 同 ds)，報 ON 末 D3 是否≈pretrain、激勵反轉案例三 seed D3 是否都高，跨 round 不可比只 round 內 paired。GATE：三 seed 都 color 堵死+無新洞+激勵反轉成立+steering 維持=🟢R3 確認(進論文正文 Phase 2 收尾)；激勵反轉穩但某 seed 冒新洞=🟡收斂非全 seed 穩(如實報 2/3)；激勵反轉只 1/3=⚪可能 s42 特例。三種照實判。s123/s456 byte-level 同 s42、收斂否定結論對 seed 最敏感不可掩蓋、held-out 命門、list_field 沿用 49448eb。<b>這是 Phase 2 最後一個實驗，跑完不再加(全自動 NO-GO、激勵反轉不修皆已定)。</b>產出 s123/s456 result.json+合併三 seed 遷移表+完整盲評+激勵反轉三 seed 表+自包含 HTML+memo(Phase 2 最終結論:收斂+激勵反轉=critic FP 結構上限+Future Work 降 FP)。commit 後回報主 agent 轉論文寫作。</p>
+</div>
+
+</div></body></html>
