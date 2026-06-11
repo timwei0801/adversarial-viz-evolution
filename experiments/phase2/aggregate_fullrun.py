@@ -12,6 +12,7 @@ Writes outputs/phase2/fullrun_summary.json (stats + verdicts; HTML built separat
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -23,9 +24,17 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "outputs/phase2"
 SEEDS = [42, 123, 456]
 
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--on-prefix", default="fullrun")
+_ap.add_argument("--off-prefix", default="fullrun")
+_ap.add_argument("--judge-dir", default="fullrun_judge")
+_ap.add_argument("--out", default="fullrun_summary.json")
+ARGS = _ap.parse_args()
+
 
 def load(arm: str, seed: int) -> dict:
-    return json.loads((BASE / f"fullrun_{arm}_s{seed}/phase2_result.json").read_text())
+    prefix = ARGS.on_prefix if arm == "on" else ARGS.off_prefix
+    return json.loads((BASE / f"{prefix}_{arm}_s{seed}/phase2_result.json").read_text())
 
 
 def traj(res: dict, key: str):
@@ -82,7 +91,7 @@ def main() -> int:
              and sum(g2_on_dirs) >= 2 and sum(g2_off_dirs) >= 2)
 
     # ---------- judge ----------
-    jdir = BASE / "fullrun_judge"
+    jdir = BASE / ARGS.judge_dir
     gate3 = gate4_quality = None
     judge_stats = {}
     if (jdir / "key.json").exists():
@@ -174,10 +183,10 @@ def main() -> int:
         "yellow_overfit_flag": yellow_overfit,
         "verdict": verdict,
     }
-    (BASE / "fullrun_summary.json").write_text(json.dumps(out, indent=2))
+    (BASE / ARGS.out).write_text(json.dumps(out, indent=2))
     print(json.dumps({k: out[k] for k in ("gate1", "gate2", "gate3", "gate4", "verdict")},
                      indent=2, default=str))
-    print(f"\nwrote {BASE / 'fullrun_summary.json'}")
+    print(f"\nwrote {BASE / ARGS.out}")
     return 0
 
 

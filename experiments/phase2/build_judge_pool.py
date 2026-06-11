@@ -65,6 +65,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="outputs/phase2")
     ap.add_argument("--prefix", default="fullrun")
+    ap.add_argument("--off-prefix", default=None,
+                    help="separate prefix for the OFF arm (R2 reuses R1 OFF runs)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 123, 456])
     ap.add_argument("--n-judges", type=int, default=5)
     ap.add_argument("--shuffle-seed", type=int, default=20260610)
@@ -83,7 +85,7 @@ def main() -> int:
     missing = []
     for seed in args.seeds:
         on_dir = base / f"{args.prefix}_on_s{seed}"
-        off_dir = base / f"{args.prefix}_off_s{seed}"
+        off_dir = base / f"{args.off_prefix or args.prefix}_off_s{seed}"
         ron, roff = load_results(on_dir), load_results(off_dir)
         ds_ids = [d["id"] for d in ron["heldout_history"][0]["per_ds"]]
         for ds in ds_ids:
