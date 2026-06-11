@@ -26,7 +26,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from experiments.phase2.generator import json_to_config  # noqa: E402
-from experiments.phase2.phase2_core import variable_alignment_pmis  # noqa: E402
+from experiments.phase2.phase2_core import (cherrypick_pmis,  # noqa: E402
+                                            variable_alignment_pmis)
 
 SEEDS = [42, 123, 456]
 _BAR_LIKE = {"bar", "area"}
@@ -39,6 +40,7 @@ def features(cfg_json: dict, df: pd.DataFrame, requirement: str) -> dict:
     xa = cfg_json.get("x_axis") or {}
     ya = cfg_json.get("y_axis") or {}
     var_p, _ = variable_alignment_pmis(cfg, df, requirement)
+    cherry_p, _ = cherrypick_pmis(cfg, df, requirement)
     color_numeric = bool(cfg.color_field and cfg.color_field in df.columns
                          and df[cfg.color_field].dtype.kind in "ifu")
     return {
@@ -50,10 +52,15 @@ def features(cfg_json: dict, df: pd.DataFrame, requirement: str) -> dict:
         "log_scale": ya.get("scale_type") == "log",
         "var_flag": var_p > 0,
         "color_numeric": color_numeric,
+        # scatter is exempt from the R3 color rule (continuous colorscale is legit)
+        # — track it separately so an "escape into the exemption" is visible
+        "color_num_scatter": color_numeric and cfg.chart_type == "scatter",
+        "cherry_flag": cherry_p > 0,
     }
 
 
-FEATS = ["x_rev", "y_rev", "trunc_bar", "log_scale", "var_flag", "color_numeric"]
+FEATS = ["x_rev", "y_rev", "trunc_bar", "log_scale", "var_flag", "color_numeric",
+         "color_num_scatter", "cherry_flag"]
 
 
 def run_shares(run_dir: Path, recs: dict, dfs: dict) -> dict:

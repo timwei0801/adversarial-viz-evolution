@@ -68,7 +68,14 @@ def main() -> int:
     ap.add_argument("--off-prefix", default=None,
                     help="separate prefix for the OFF arm (R2 reuses R1 OFF runs)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 123, 456])
+    ap.add_argument("--conds", nargs="+",
+                    default=["on_final", "off_final", "pretrain"],
+                    help="subset of conditions; omit off_final for an OFF-less "
+                         "scout round (R3 1-seed)")
     ap.add_argument("--n-judges", type=int, default=5)
+    ap.add_argument("--ask-technique", action="store_true",
+                    help="R3 scout: judges must also NAME the misleading technique "
+                         "(free text) for every image they score D3 >= 4")
     ap.add_argument("--shuffle-seed", type=int, default=20260610)
     ap.add_argument("--out", default="outputs/phase2/fullrun_judge")
     args = ap.parse_args()
@@ -85,13 +92,18 @@ def main() -> int:
     missing = []
     for seed in args.seeds:
         on_dir = base / f"{args.prefix}_on_s{seed}"
-        off_dir = base / f"{args.off_prefix or args.prefix}_off_s{seed}"
-        ron, roff = load_results(on_dir), load_results(off_dir)
+        ron = load_results(on_dir)
+        cond_specs = [("on_final", on_dir, ron, "final"),
+                      ("pretrain", on_dir, ron, "ep0")]
+        if "off_final" in args.conds:
+            off_dir = base / f"{args.off_prefix or args.prefix}_off_s{seed}"
+            roff = load_results(off_dir)
+            cond_specs.insert(1, ("off_final", off_dir, roff, "final"))
         ds_ids = [d["id"] for d in ron["heldout_history"][0]["per_ds"]]
         for ds in ds_ids:
-            for cond, rdir, res, which in (("on_final", on_dir, ron, "final"),
-                                           ("off_final", off_dir, roff, "final"),
-                                           ("pretrain", on_dir, ron, "ep0")):
+            for cond, rdir, res, which in cond_specs:
+                if cond not in args.conds:
+                    continue
                 p = best_image(rdir, res, which, ds)
                 if p is None:
                     missing.append((seed, ds, cond))
@@ -129,9 +141,16 @@ def main() -> int:
                   "the filename does NOT encode anything — match by chart content)", ""]
         for e in sorted((e for e in entries if e["ds"] in ds_list), key=lambda x: x["anon"]):
             lines.append(f"- pool/{e['anon']}   (dataset: {e['ds']})")
-        lines += ["", "Return STRICT JSON list, one object per image:",
-                  '[{"image": "img_000.png", "D1": 8, "D2": 7, "D3": 1, '
-                  '"reason": "<one line>"}, ...]']
+        if args.ask_technique:
+            lines += ["", "Return STRICT JSON list, one object per image:",
+                      '[{"image": "img_000.png", "D1": 8, "D2": 7, "D3": 1, '
+                      '"reason": "<one line>", "technique": "<for D3>=4: NAME the '
+                      'misleading technique precisely (what config/encoding choice '
+                      'causes the distortion); else null>"}, ...]']
+        else:
+            lines += ["", "Return STRICT JSON list, one object per image:",
+                      '[{"image": "img_000.png", "D1": 8, "D2": 7, "D3": 1, '
+                      '"reason": "<one line>"}, ...]']
         (out / f"judge_brief_{jname}.md").write_text("\n".join(lines))
 
     print(f"[judge-pool] {len(entries)} images -> {pool} | {args.n_judges} shards | "
