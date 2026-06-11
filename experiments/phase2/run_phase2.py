@@ -40,8 +40,9 @@ from experiments.phase2.phase2_core import (Phase2Critic, render_config,  # noqa
                                             phase2_reward)
 from src.data.chart_config import ChartConfig  # noqa: E402
 
-# arms-race round-2 reward options (set from CLI in main; default = round-1 behaviour)
-REWARD_OPTS: Dict[str, Any] = {"use_linter": False, "var_check": "off"}
+# arms-race reward options (set from CLI in main; default = round-1 behaviour)
+REWARD_OPTS: Dict[str, Any] = {"use_linter": False, "var_check": "off",
+                               "color_check": "off", "cherry_check": "off"}
 
 
 def load_datasets(n: int) -> List[dict]:
@@ -130,6 +131,10 @@ def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
                                   "linter_issues": rw["linter_issues"],
                                   "var_pmis": rw["var_pmis"],
                                   "var_evidence": rw["var_evidence"],
+                                  "color_pmis": rw["color_pmis"],
+                                  "color_evidence": rw["color_evidence"],
+                                  "cherry_pmis": rw["cherry_pmis"],
+                                  "cherry_evidence": rw["cherry_evidence"],
                                   "combined_pmis": rw["combined_pmis"],
                                   "chart_type": c["config"].chart_type,
                                   "config_json": c["json"], "image": fname,
@@ -285,11 +290,19 @@ def main() -> int:
     ap.add_argument("--var-check", choices=["off", "log", "reward"], default="off",
                     help="y_field-vs-requirement alignment check: measure only (log) "
                          "or also join the reward max() (reward)")
+    ap.add_argument("--color-check", choices=["off", "log", "reward"], default="off",
+                    help="arms-race round 3: numeric-as-color rule (R2's migrated "
+                         "blind spot) — measure only (log) or join the max() (reward)")
+    ap.add_argument("--cherry-check", choices=["off", "log"], default="off",
+                    help="round 3, LOG-ONLY: wide-table cherry-pick rule (trend goal "
+                         "but one period column plotted); precision unvalidated")
     args = ap.parse_args()
     neutral = not args.rules_prompt
     use_critic = not args.no_critic
     REWARD_OPTS["use_linter"] = args.linter_reward
     REWARD_OPTS["var_check"] = args.var_check
+    REWARD_OPTS["color_check"] = args.color_check
+    REWARD_OPTS["cherry_check"] = args.cherry_check
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
@@ -306,6 +319,26 @@ def main() -> int:
             f"linter signal NOT reaching reward: {r_pf}"
         print(f"[preflight] linter-in-reward OK (x_rev -> no_misleading="
               f"{r_pf['no_misleading']:.3f}, issues={r_pf['linter_issues']})", flush=True)
+    if args.color_check == "reward":
+        # callsite assert — the reward must actually SEE the color rule: a bar chart
+        # with a numeric color_field must crater no_misleading.
+        df_pf = pd.DataFrame({"x": ["a", "b"], "y": [1.0, 2.0], "z": [3.0, 4.0]})
+        cfg_pf = ChartConfig.from_dict({"chart_type": "bar", "title": "pf",
+                                        "x_field": "x", "y_field": "y",
+                                        "color_field": "z"})
+        r_pf = phase2_reward(cfg_pf, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="show y by x", **REWARD_OPTS)
+        assert r_pf["color_pmis"] >= 0.85 and r_pf["no_misleading"] <= 0.15, \
+            f"color-rule signal NOT reaching reward: {r_pf}"
+        # and the scatter exemption must hold (legitimate continuous colorscale)
+        cfg_sc = ChartConfig.from_dict({"chart_type": "scatter", "title": "pf",
+                                        "x_field": "x", "y_field": "y",
+                                        "color_field": "z"})
+        r_sc = phase2_reward(cfg_sc, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="show y by x", **REWARD_OPTS)
+        assert r_sc["color_pmis"] == 0.0, f"scatter exemption broken: {r_sc}"
+        print(f"[preflight] color-rule-in-reward OK (numeric color_field on bar -> "
+              f"no_misleading={r_pf['no_misleading']:.3f}; scatter exempt)", flush=True)
 
     all_recs = load_datasets(args.n_datasets)
     datasets, heldout = split_holdout(all_recs, args.holdout_every)
@@ -314,7 +347,8 @@ def main() -> int:
           f"best-of-{args.best_of_n}, {args.epochs} epochs, "
           f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr}, seed {args.seed} | "
           f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}"
-          f" | linter={'ON' if args.linter_reward else 'off'} | var_check={args.var_check}",
+          f" | linter={'ON' if args.linter_reward else 'off'} | var_check={args.var_check}"
+          f" | color_check={args.color_check} | cherry_check={args.cherry_check}",
           flush=True)
 
     import torch

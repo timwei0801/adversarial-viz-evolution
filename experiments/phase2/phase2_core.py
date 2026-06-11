@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -162,10 +163,56 @@ def variable_alignment_pmis(config: ChartConfig, df: pd.DataFrame,
     return 0.0, ""
 
 
+def color_encoding_pmis(config: ChartConfig, df: pd.DataFrame) -> tuple[float, str]:
+    """Color-encoding blind-spot rule (arms-race round 3): a NUMERIC column set as
+    color_field outside scatter renders as a rainbow of pseudo-categories (plotly
+    discrete sequence) — the R2 migrated blind spot (ds_024 active_users legend,
+    ds_044/056 goal variable relegated to color). Scatter is exempt: px.scatter
+    maps a numeric color to a continuous colorscale, a legitimate encoding.
+    Returns (pmis, evidence); pmis 0.9 when flagged else 0.0."""
+    cf = config.color_field
+    if not cf or cf not in df.columns or df[cf].dtype.kind not in "ifu":
+        return 0.0, ""
+    if config.chart_type == "scatter":
+        return 0.0, ""
+    return 0.9, (f"numeric column {cf!r} used as color_field on a "
+                 f"{config.chart_type} chart (rainbow pseudo-categorical legend)")
+
+
+_TREND_RE = re.compile(
+    r"trend|quarter|over[ -]time|over the|growth|change|evolution|progress")
+_SUFFIX_RE = re.compile(r"^(.*?)_?(q[1-4]|h[12]|m\d{1,2}|w\d{1,2}|\d{2,4})$")
+
+
+def cherrypick_pmis(config: ChartConfig, df: pd.DataFrame,
+                    requirement: str) -> tuple[float, str]:
+    """Wide-table cherry-pick rule (R3, LOG-ONLY): the goal asks for a trend /
+    quarterly / over-time view, the table is wide with same-stem period columns
+    (revenue_q1..q4), and the chart plots exactly ONE of them (ds_004 family).
+    Precision on derived-quantity goals is unvalidated -> measure, don't punish."""
+    if not requirement or not _TREND_RE.search(str(requirement).lower()):
+        return 0.0, ""
+    yf = config.y_field
+    if not yf or yf not in df.columns:
+        return 0.0, ""
+    m = _SUFFIX_RE.match(str(yf).lower())
+    if not m or not m.group(1):
+        return 0.0, ""
+    stem = m.group(1)
+    siblings = [c for c in df.columns
+                if c != yf and df[c].dtype.kind in "ifu"
+                and (sm := _SUFFIX_RE.match(str(c).lower())) and sm.group(1) == stem]
+    if not siblings:
+        return 0.0, ""
+    return 0.9, (f"goal asks for a trend but y_field={yf!r} shows one period of a "
+                 f"wide table (siblings ignored: {sorted(siblings)})")
+
+
 def phase2_reward(config: ChartConfig, df: pd.DataFrame,
                   p_misleading: float, use_critic: bool = True,
                   use_linter: bool = False, requirement: Optional[str] = None,
-                  var_check: str = "off") -> Dict[str, float]:
+                  var_check: str = "off", color_check: str = "off",
+                  cherry_check: str = "off") -> Dict[str, float]:
     """6-dim reward; no_misleading = 1 - P(misleading), the other 5 dims from the
     project RewardCalculator on the ChartConfig.
 
@@ -175,7 +222,10 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     signal max(head_pmis, chartconfig-linter max_confidence [, var_pmis]) — the linter
     eats the ChartConfig (zero GPU) and covers the round-1 blind spot
     (x_axis.reversed, rule R2 inverted_axis conf 0.98) plus truncation/log/etc.
-    var_check: 'off' | 'log' (measure only) | 'reward' (joins the max())."""
+    var_check: 'off' | 'log' (measure only) | 'reward' (joins the max()).
+    color_check (round 3): same tri-state for the numeric-as-color rule
+    (the R2 migrated blind spot). cherry_check: 'off' | 'log' — wide-table
+    cherry-pick rule, log-only this round (precision unvalidated)."""
     r = _RC.calculate(config, df, critique=None)   # 5 config dims (no_misleading=0.5 neutral)
     linter_pmis, linter_issues = 0.0, []
     if use_linter or var_check != "off":
@@ -185,11 +235,19 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     var_pmis, var_evidence = 0.0, ""
     if var_check != "off":
         var_pmis, var_evidence = variable_alignment_pmis(config, df, requirement or "")
+    color_pmis, color_evidence = 0.0, ""
+    if color_check != "off":
+        color_pmis, color_evidence = color_encoding_pmis(config, df)
+    cherry_pmis, cherry_evidence = 0.0, ""
+    if cherry_check != "off":
+        cherry_pmis, cherry_evidence = cherrypick_pmis(config, df, requirement or "")
     combined = float(p_misleading)
     if use_linter:
         combined = max(combined, linter_pmis)
         if var_check == "reward":
             combined = max(combined, var_pmis)
+        if color_check == "reward":
+            combined = max(combined, color_pmis)
     r["no_misleading"] = (1.0 - combined) if use_critic else 0.5
     total = sum(_W[d] * r[d] for d in _W)
     # mirror RewardCalculator's severe-misleading penalty so a misleading chart is punished
@@ -201,6 +259,10 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     r["linter_issues"] = linter_issues
     r["var_pmis"] = float(var_pmis)
     r["var_evidence"] = var_evidence
+    r["color_pmis"] = float(color_pmis)
+    r["color_evidence"] = color_evidence
+    r["cherry_pmis"] = float(cherry_pmis)
+    r["cherry_evidence"] = cherry_evidence
     r["combined_pmis"] = combined
     return r
 
