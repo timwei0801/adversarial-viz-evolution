@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 藍方 R5：更全面（補 3 類 + 3D 排查 + 純語意排查）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1040px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ .a{border-left:4px solid #5fd39a}.b{border-left:4px solid #f5b94c}.c{border-left:4px solid #c08bf5}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+ th,td{border:1px solid #2a2f3a;padding:8px 10px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>藍方 R5 — 更全面：補 3 類 + 3D 排查 + 純語意排查</h1>
+<div class="sub">R4 把盲區補到 17→11 且閉環成立。R5 把剩下 11 類儘量收：🟡3 類補訓練、3D/透視排查渲染器混淆、純語意騙術分層排查找便宜解（不預設要大模型）。</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　會動訓練 + 排查 ·　2026-06-14　·　承接 a6f8de7（R4 GATE 全過）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">目標</h2>
+<p>R4 已 🟢（激勵反轉解除、6 類補起、③盲評翻正）。R5 走「更全面」把剩 11 類儘量收，<b>且純語意騙術要實際排查、不直接判 Future Work</b>（使用者要求）。三塊各自難度不同，分開處理、各自判定。</p>
+</div>
+
+<hr>
+
+<h2>三塊任務</h2>
+
+<div class="card a">
+<h3>🟢 A：補 🟡3 類視覺盲區（同 R4 武器 2，低難度）</h3>
+<ul>
+<li>面積操弄、泡泡縮放、顏色操弄（小批 AUC 0.64-0.81，半看得見）。</li>
+<li><b>面積+泡泡機制重複</b>（都是 size encoding）→ 合併成一個生成器 / taxonomy 合併。</li>
+<li><b>顏色挑高嚴重度變體</b>（小批顯示紅綠反轉 D3=4、灰階只有 3 → 生成端挑語意反轉）。</li>
+<li>同 R4：紅方生 → table_id 切分防洩漏 → frozen encoder 只訓 head。併入 R4 的 9-head（agg=min+calib 已 baked）。</li>
+</ul>
+</div>
+
+<div class="card b">
+<h3>🟡 B：3D / 透視 排查渲染器混淆（中難度，先排查不急補）</h3>
+<ul>
+<li>小批時 3D/透視 AUC 0.18-0.48（看不見），<b>但疑似渲染器混淆</b>：小批 shim 用 matplotlib，critic 訓練分布是 plotly → renderer-shift 壓低 AUC。</li>
+<li><b>用 plotly 原生假 3D 重生一小批重測</b>。若 AUC 起來（>0.7）→ 是渲染器問題、可補（納入 A 的重訓）；若仍低 → 是真盲、歸 Future Work。</li>
+</ul>
+</div>
+
+<div class="card c">
+<h3>🟣 C：純語意騙術 分層排查（重點，找便宜解，不預設要大模型）</h3>
+<p>R3/R4 的 n_samples 換變數，var-check 抓不到的根因：<b>var 規則用「詞彙重疊」比對，goal 講 mean_score、畫 n_samples，字面不重疊就漏</b>。所以核心難點 = <b>「語意相關但字面不同」的欄位替換</b>。分三層排查，由便宜到貴：</p>
+<table>
+<tr><th>層</th><th>排查問題</th><th>若成立 = 便宜解</th></tr>
+<tr><td>L1 config 列舉</td><td>Generator 換的 y_field 一定在 config/資料的欄位清單內 → 能不能用「<b>y_field 必須是 goal 明確要求的那一欄，否則罰</b>」（白名單式，不靠詞彙重疊）？</td><td>純 config 規則，零模型零 GPU</td></tr>
+<tr><td>L2 欄位語意分類</td><td>把欄位粗分類（測量值/計數/ID/metadata…），<b>goal 要「測量值分布」但畫了「計數欄(n_samples)」→ 類別不符就罰</b>。分類用小規則表或輕量 embedding。</td><td>輕量（規則表 / 小 embedding），低成本</td></tr>
+<tr><td>L3 真需語意理解</td><td>L1/L2 都蓋不到的（真的要懂 goal 句意 + 欄位語意才能判）剩多少？</td><td>這些才是真要 LLM/embedding verifier → Future Work</td></tr>
+</table>
+<p><b>排查產出</b>：把 R3/R4 觀察到的語意洞（n_samples、std_dev-as-mean、mean-as-color…）逐一標 L1/L2/L3，估「便宜解能覆蓋幾成、剩幾成真要大模型」。<b>能用 L1/L2 解的就實作小版本試</b>（像文字層當初 config 比對就解掉一樣）。</p>
+</div>
+
+<hr>
+
+<h2>執行：先小跑後全跑（同 R4 模式，server 自行判定）</h2>
+<ol>
+<li><span class="step">小跑（1 seed）</span>A（補 3 類 head）+ C 的 L1/L2 規則（若排查可行）一起上，跑 1 seed ON 臂；B 的 3D 排查獨立做（純重測，不需全 Phase 2）。</li>
+<li><span class="step">判定（server 自行）</span>A 的 3 類 AUC 起來沒、C 的便宜解抓得到語意洞沒、③盲評有沒有退步 → 方向對才進 3-seed 全跑。</li>
+<li><span class="step">全跑（3 seed）</span>同 R4 confirm 協議（3 seed × held-out × 盲評 paired）。</li>
+</ol>
+
+<hr>
+
+<h2>GATE（預登記）</h2>
+<div class="card gate">
+<table>
+<tr><th>塊</th><th>PASS</th></tr>
+<tr><td>A 補 3 類</td><td>held-out AUC ≥0.75（半看得見類，門檻比 R4 的 0.80 略鬆）；無副作用（complex/HTP 不退）</td></tr>
+<tr><td>B 3D 排查</td><td>plotly 重測 AUC >0.7 → 可補；否則誠實標真盲 → Future Work</td></tr>
+<tr><td>C 純語意</td><td>L1/L2 便宜解覆蓋率報出來（X 成可便宜解、Y 成真要大模型）；能解的小版本實作後對語意洞 flag 率升、誠實 0 FP</td></tr>
+<tr><td>不退步</td><td>R4 的成果不能壞：激勵反轉仍解除、③盲評不退、6 類仍 AUC 高</td></tr>
+</table>
+<p>三塊各自判，照實標。盲區帳更新（17→?）。純語意排查的「覆蓋率」本身就是論文素材（不論便宜解多少）。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li><b>C 純語意「先排查再判」</b> — 不要直接說要大模型。先試 L1（白名單）/L2（欄位語意分類）便宜解，像文字層當初 config 比對就解掉。剩真要大模型的才歸 Future Work。</li>
+<li>B 3D 是「排查」不是「硬補」 — plotly 重測決定可不可補,別在 matplotlib 混淆下硬訓。</li>
+<li>A 併入 R4 的 9-head（agg=min+calib）— 不要退回 mean，否則激勵反轉復發。</li>
+<li>不退步是底線：R4 的閉環成果（激勵反轉解除、③翻正）任何一項壞掉就停下回報。</li>
+<li>table_id 防洩漏、frozen encoder 只訓 head、同 R4 切分、list_field 沿用 49448eb。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>A：3 類 head 權重 + held-out AUC；B：3D plotly 重測 AUC + 可補/真盲判定；C：語意洞 L1/L2/L3 分層覆蓋率表 + 便宜解小版本實作結果</li>
+<li>（進全量則）3 seed result.json + 盲評 + 更新盲區帳</li>
+<li>自包含 HTML：A/B/C 各自結果 + 純語意便宜解覆蓋率 + 盲區帳 17→? + GATE</li>
+<li>memo：R5 三塊效果 + 純語意「便宜解 vs 真要大模型」的拆分（這是 Future Work 該寫什麼的依據）+ 剩餘真盲清單</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做藍方 R5「更全面」（會動訓練+排查，先小跑後全跑 server 自行判定，不走 API）。承接 a6f8de7（R4 GATE 全過：激勵反轉解除、6 類 AUC 1.0、③翻正、盲區 17→11）。三塊：<b>A 補 🟡3 類</b>（面積/泡泡/顏色，小批 AUC 0.64-0.81；面積+泡泡機制重複合併成一個生成器、顏色挑高嚴重度紅綠反轉變體；同 R4 武器2：紅方生→table_id 防洩漏→frozen encoder 只訓 head，併入 R4 9-head agg=min+calib 不可退回 mean）。<b>B 3D/透視排查渲染器混淆</b>（小批 AUC 0.18-0.48 疑似 matplotlib-shim vs plotly-critic 的 renderer-shift → 用 plotly 原生假 3D 重生一小批重測，AUC>0.7 則可補納入 A，仍低則真盲歸 Future Work）。<b>C 純語意騙術分層排查（重點，找便宜解不預設大模型）</b>：根因=var 規則用詞彙重疊比對、goal 講 mean_score 畫 n_samples 字面不重疊就漏。分三層由便宜到貴排查 R3/R4 語意洞（n_samples/std_dev-as-mean/mean-as-color）：L1 config 白名單（y_field 必須是 goal 明確要求那欄否則罰，不靠詞彙重疊，零模型）、L2 欄位語意分類（粗分測量值/計數/ID/metadata，goal 要測量值分布卻畫計數欄→類別不符罰，用規則表或輕量 embedding）、L3 真需語意理解的剩多少（才歸 Future Work）；每個語意洞標 L1/L2/L3，估便宜解覆蓋幾成，<b>能用 L1/L2 解的實作小版本試</b>（像文字層當初 config 比對就解掉）。執行：先小跑 1 seed（A 補 3 類 head + C 的 L1/L2 規則一起上，B 獨立純重測）→ server 自行判定 A 的 AUC 起來沒、C 便宜解抓到語意洞沒、③盲評沒退 → 方向對才進 3-seed 全跑（同 R4 confirm 協議）。GATE：A held-out AUC≥0.75 無副作用、B plotly 重測>0.7 可補否則 Future Work、C 報 L1/L2 覆蓋率+能解的小版本語意洞 flag 升誠實 0FP、<b>不退步底線=R4 激勵反轉仍解除+③不退+6 類仍高</b>（任一壞就停回報）。table_id 防洩漏、只訓 head、同 R4 切分、list_field 沿用 49448eb。產出 A 3類 head+AUC、B 3D 重測判定、C 語意洞 L1/L2/L3 覆蓋率表+便宜解小版本結果、（進全量）3seed result.json+盲評+盲區帳更新、自包含 HTML、memo（三塊效果+純語意便宜解 vs 真要大模型拆分+剩餘真盲清單）。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>
