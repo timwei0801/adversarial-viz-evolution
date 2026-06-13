@@ -1,0 +1,66 @@
+% ===================== 1.4 研究貢獻 + 1.5 範圍限制 =====================
+% ★修改紀錄（2026-06-05）：
+%   - 1.4.3 第3點：generative→classifier head 為主要技術貢獻；vision-LoRA 降為輔助；移除「首次」strong claim
+%   - 1.4.4：改為「架構選擇對偵測能力的因果證據」正面框架
+\section{研究貢獻}
+
+本研究的主要貢獻可歸納為以下四個面向：
+
+\subsection{方法論貢獻}
+
+本研究提出首個將紅藍對抗機制應用於視覺化誤導偵測與品質提升的訓練框架。不同於現有的靜態標註資料集訓練方式，本研究透過 Red Agent（攻擊方）與 Blue Agent（防禦方）的持續對抗，讓偵測模型在不斷升級的攻擊壓力下自我進化。此框架的兩階段設計——Phase 1 的對抗訓練產出進化後的 Critic，Phase 2 以 Critic 指導 Generator 的自進化——建構了一條從「學會偵測問題」到「學會避免問題」的完整路徑。
+
+\subsection{分類學貢獻}
+
+本研究整合多項國際研究的成果，提出涵蓋 6 大類別、28 種誤導類型的統一分類學\engterm{Unified Taxonomy}，包括軸操縱\engterm{Axis Manipulation}、視覺扭曲\engterm{Visual Distortion}、資料操縱\engterm{Data Manipulation}、設計欺騙\engterm{Design Deception}、認知利用\engterm{Cognitive Exploitation}及統計欺騙\engterm{Statistical Deception}。每種類型均定義了偵測難度、生成難度、嚴重度範圍及上下文相依規則。特別值得一提的是上下文相依判斷機制的設計——同一種視覺設計選擇（如 Y 軸不從零開始），在不同的資料領域（如股票市場 vs. 一般統計）中可能具有截然不同的誤導性判定，本研究透過 DataDomain 列舉與上下文規則表\engterm{Contextual Rule Lookup Table}來處理此一關鍵問題。
+
+\subsection{技術貢獻}
+
+\begin{enumerate}
+\item \textbf{多模態融合偵測架構：} 結合視覺分析\engterm{Vision Analyzer}、配置分析\engterm{Rule-based Checker}與資料一致性分析\engterm{Statistical Checker}三層分析模組，並透過 LLM Reasoner 進行跨模態融合推理。
+
+\item \textbf{可驗證的結構化攻擊生成：} Red Agent 採用 Combo 結構化攻擊決策\engterm{Structured Combo Decision}搭配可驗證操縱管線，以固定且經渲染驗證的操縱函數保證誤導類型標籤的正確性，並透過 GRPO 直接學習多手法的組合策略。
+
+% ---- ★第3點改寫：classifier head 為主、vision-LoRA 為輔 ----
+\item \textbf{分類頭偵測介面——破解雙峰坍縮：} 本研究發現以生成式 JSON 解碼為基礎的偵測介面，會使 Blue Agent 的輸出收斂至雙峰分布而難以校準，構成偵測能力的瓶頸。為此，本研究設計了「凍結視覺編碼器搭配 28 維 Sigmoid 分類頭」的偵測介面，以僅 370 萬個可訓練參數結構性地破解雙峰坍縮，使模型自身的平衡準確率由 0.57 提升至 0.70。在此基礎上，本研究進一步以 Vision Encoder LoRA 對視覺編碼器與語言模型施加聯合微調，作為額外的離線增益（與規則式檢查器融合後達 0.83）。
+
+\item \textbf{未知模式偵測機制：} 透過 PatternLibrary 與 AnomalyDetector，使 Blue Agent 能在訓練過程中識別並適應 Red Agent 產生的超出預定義類型的新穎攻擊。
+\end{enumerate}
+
+\subsection{實證貢獻}
+
+% ---- ★改寫：架構選擇對偵測能力的因果證據（正面框架）----
+本研究在實驗設計上遵循嚴謹的統計方法論：採用多 Seed 重複實驗設計，使用 Shapiro-Wilk 檢定判斷常態性後選擇適當的統計檢定方法（配對 t 檢定或 Mann-Whitney U 檢定），並報告信賴區間與效果量\engterm{Cohen's d}。本研究最重要的實證發現，是釐清了偵測能力瓶頸的真正來源：在橫跨九至十次實驗、涵蓋六個干預維度的系統性探索中，同一組視覺語言模型表徵在生成式解碼介面下僅達平衡準確率 0.57，但在分類頭介面下達到 0.70——此一顯著落差構成「瓶頸在解碼介面、而非模型容量」的因果證據，也為對抗式自進化框架的可行性提供了實證基礎。在外部基準測試方面，本研究使用 MisViz（2,604 張真實世界圖表）與 Misleading ChartQA（305 張策展圖表）進行遷移測試，並如實區分合成資料上的突破與真實圖表上的泛化挑戰。這些實驗結果為後續研究提供了可比較的效能基準與方法論參考。本研究的範圍與限制摘要詳見表~\ref{tab:scope}。
+
+\section{研究範圍與限制}
+
+\noindent\textbf{研究範圍：}
+
+\begin{table}[H]
+\centering
+\caption{本研究範圍與限制摘要}
+\label{tab:scope}
+\begin{tabular}{>{\bfseries}p{3cm}p{10cm}}
+\toprule
+圖表類型 & 涵蓋常見的統計圖表類型，包括長條圖\engterm{Bar Chart}、折線圖\engterm{Line Chart}、圓餅圖\engterm{Pie Chart}、散佈圖\engterm{Scatter Plot}、面積圖\engterm{Area Chart}及其變體。\\
+\midrule
+誤導類型 & 28 種預定義的誤導手法；對抗訓練中採用其中經渲染驗證可施加的 12 種，由 Red Agent 以 Combo 結構化決策施加單一或多手法組合。\\
+\midrule
+模型規模 & 以 7B 參數級別的視覺語言模型（Qwen2.5-VL-7B-Instruct）作為基礎模型。\\
+\midrule
+訓練方法 & LoRA 微調搭配 SFT（Supervised Fine-Tuning）訓練策略，並輔以分類頭監督式訓練。\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{研究限制：}
+
+本研究使用的基礎模型為 7B 參數級別，對於需要深度語義理解的複雜誤導手法（如隱含的因果推論謬誤），偵測能力可能受限。訓練資料中的負樣本（正常圖表）目前以程式生成的基礎圖表為主，多樣性有限，可能影響 Blue Agent 在假陽性控制上的表現。本研究在合成資料集（MisViz-synth）上的突破，其在真實世界圖表上的泛化能力仍是開放問題。Phase 2（Generator 自進化）的完整驗證需要人類評估實驗，本研究的自動化評估指標可能無法完全反映人類對視覺化品質的主觀感受。
+
+% ============================================================
+% 【原文對照（PDF p.8）】
+% 1.4.3 第3點原文：「Vision Encoder LoRA 聯合微調：在 Qwen2.5-VL-7B 上同時對語言
+%   模型與視覺編碼器施加 LoRA…據作者所知，這是首次在視覺化偵測任務中採用此技術。」
+%   → 已改：突破來自 classifier head（v25cls），vision-LoRA 降為輔助；移除「首次」claim。
+% 1.4.4 原文偏「方法論嚴謹的負面結果報告」+「泛化差距」；已改為「架構選擇的因果證據」正面框架。
+% ============================================================

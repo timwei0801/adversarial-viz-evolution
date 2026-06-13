@@ -179,3 +179,18 @@ outputs/stage1/*.log
 outputs/phase2/stage1_critic.pt
 outputs/phase2/**/generator_lora/
 outputs/phase2/*.log
+
+# ===== LaTeX 論文編譯產物（main.pdf 保留進 git 供 server 端免重編直接看）=====
+thesis-latex/*.aux
+thesis-latex/*.log
+thesis-latex/*.toc
+thesis-latex/*.lof
+thesis-latex/*.lot
+thesis-latex/*.out
+thesis-latex/*.synctex.gz
+thesis-latex/*.fls
+thesis-latex/*.fdb_latexmk
+thesis-latex/chapters/*.aux
+
+# 論文圖片整理：排除「可丟棄」暫存子目錄
+論文圖片_命名整理/_可能重複_可丟棄/
