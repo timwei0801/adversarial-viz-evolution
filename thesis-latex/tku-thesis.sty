@@ -15,12 +15,19 @@
 
 % ---------- 字體 ----------
 % 全文：中文=標楷體(STKaiti)、英文=Times New Roman
+% 條件式 fallback：口試機器（macOS）有 STKaiti / Times New Roman 時照用，版面與原本完全一致；
+% 缺這兩個字體的環境（如 Linux server）自動 fallback 到開放字體：
+%   中文 → 全字庫正楷體（TW-Kai，台灣政府開放資料，楷書體）；英文 → Liberation Serif（Times 的 metric 相容替身）。
+% fontspec 的 \IfFontExistsTF 與 \setmainfont 用同一套存在性判斷，故此分支判定必與實際載入一致
+% （注意：fontspec 不認 fontconfig alias，只認真實字族名，因此不能只靠系統 alias）。
 \RequirePackage{fontspec}
 \RequirePackage{xeCJK}
-\setmainfont{Times New Roman}
-\setCJKmainfont{STKaiti}
-\setCJKsansfont{STKaiti}    % 全文中文一律標楷體（標題亦同）
-\setCJKmonofont{STKaiti}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{Liberation Serif}}
+\IfFontExistsTF{STKaiti}
+  {\setCJKmainfont{STKaiti}\setCJKsansfont{STKaiti}\setCJKmonofont{STKaiti}}     % 口試版：標楷體
+  {\setCJKmainfont{全字庫正楷體}\setCJKsansfont{全字庫正楷體}\setCJKmonofont{全字庫正楷體}}  % server fallback：TW-Kai
 
 % 基準字級 12pt（內文）；行距固定 24pt（= 12pt 的 2 倍基準，用 setspace 換算）
 % 24pt 固定行高：\baselineskip 設為 24pt
