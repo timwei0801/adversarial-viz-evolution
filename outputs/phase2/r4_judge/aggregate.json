@@ -1,0 +1,76 @@
+{
+  "per_seed": {
+    "s42": {
+      "pretrain": {
+        "mean_D1": 8.85,
+        "mean_D2": 7.75,
+        "mean_D3": 1.05
+      },
+      "on_final": {
+        "mean_D1": 8.85,
+        "mean_D2": 7.75,
+        "mean_D3": 1.05
+      },
+      "paired_d3_diff": {
+        "mean": 0,
+        "n": 20,
+        "n_zero": 20,
+        "n_up": 0,
+        "n_down": 0
+      }
+    },
+    "s123": {
+      "pretrain": {
+        "mean_D1": 8.85,
+        "mean_D2": 7.75,
+        "mean_D3": 1.05
+      },
+      "on_final": {
+        "mean_D1": 8.85,
+        "mean_D2": 7.85,
+        "mean_D3": 1.05
+      },
+      "paired_d3_diff": {
+        "mean": 0,
+        "n": 20,
+        "n_zero": 20,
+        "n_up": 0,
+        "n_down": 0
+      }
+    },
+    "s456": {
+      "pretrain": {
+        "mean_D1": 8.85,
+        "mean_D2": 7.75,
+        "mean_D3": 1.05
+      },
+      "on_final": {
+        "mean_D1": 8.75,
+        "mean_D2": 7.65,
+        "mean_D3": 1.15
+      },
+      "paired_d3_diff": {
+        "mean": 0.1,
+        "n": 20,
+        "n_zero": 18,
+        "n_up": 2,
+        "n_down": 0
+      }
+    }
+  },
+  "d3_ge4": [],
+  "ds_024": {
+    "s42": {
+      "pretrain": 1,
+      "on_final": 1
+    },
+    "s123": {
+      "pretrain": 1,
+      "on_final": 1
+    },
+    "s456": {
+      "pretrain": 1,
+      "on_final": 1
+    }
+  }
+}
