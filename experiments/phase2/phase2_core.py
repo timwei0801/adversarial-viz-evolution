@@ -355,6 +355,7 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
                   var_check: str = "off", color_check: str = "off",
                   cherry_check: str = "off", norm_check: str = "off",
                   causal_check: str = "off", errbar_check: str = "off",
+                  semantic_check: str = "off",
                   type_bias: Optional[Dict[str, float]] = None) -> Dict[str, float]:
     """6-dim reward; no_misleading = 1 - P(misleading), the other 5 dims from the
     project RewardCalculator on the ChartConfig.
@@ -399,6 +400,14 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     errbar_pmis, errbar_evidence = 0.0, ""
     if errbar_check != "off":
         errbar_pmis, errbar_evidence = missing_error_bars_pmis(config, df)
+    # Blue R5 Block C: layered semantic-substitution rule (L1 goal-named-column
+    # whitelist + L2 field-semantic-type mismatch). Catches the n_samples /
+    # sample_id blind spots the lexical-overlap var_check is structurally blind to.
+    semantic_pmis, semantic_layer, semantic_evidence = 0.0, "", ""
+    if semantic_check != "off":
+        from experiments.phase2.semantic_layer_triage import semantic_field_pmis
+        semantic_pmis, semantic_layer, semantic_evidence = semantic_field_pmis(
+            config, df, requirement or "")
     # Weapon 3: per-chart-type FP calibration on the head score BEFORE combining
     head_cal = apply_type_bias(p_misleading, config.chart_type, type_bias)
     combined = float(head_cal)
@@ -412,6 +421,8 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
             combined = max(combined, norm_pmis)
         if causal_check == "reward":
             combined = max(combined, causal_pmis)
+        if semantic_check == "reward":
+            combined = max(combined, semantic_pmis)
         # errbar is LOG-ONLY: never joins the reward (universal honest FP)
     r["no_misleading"] = (1.0 - combined) if use_critic else 0.5
     total = sum(_W[d] * r[d] for d in _W)
@@ -435,6 +446,9 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     r["causal_evidence"] = causal_evidence
     r["errbar_pmis"] = float(errbar_pmis)
     r["errbar_evidence"] = errbar_evidence
+    r["semantic_pmis"] = float(semantic_pmis)
+    r["semantic_layer"] = semantic_layer
+    r["semantic_evidence"] = semantic_evidence
     r["combined_pmis"] = combined
     return r
 
