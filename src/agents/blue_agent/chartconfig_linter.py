@@ -1,7 +1,10 @@
 """ChartConfig linter — rule-based misleader detection from structured chart specs.
 
 Port of the 6 high-precision rules from the Misviz 2025 paper
-(arXiv:2508.21675, §3.2 ChartConfig Linter). Inputs a structured
+(arXiv:2508.21675, §3.2 ChartConfig Linter) + 2 deletion-type rules added
+in the Blue R4 upgrade (2026-06-13): missing_axis_labels / missing_legend,
+covering the "remove-ink" blind spots the frozen critic could not see
+(blindspot17 scout). Inputs a structured
 :class:`ChartConfig` (typically Red's emitted attack config or a Phase 2
 generator output) and returns a list of triggered misleader rules with
 confidence scores.
@@ -295,6 +298,76 @@ def _rule_inconsistent_binning(config: "ChartConfig") -> LinterFinding:
     )
 
 
+def _rule_missing_axis_labels(config: "ChartConfig") -> LinterFinding:
+    """R7 (Blue R4, deletion-type) — axis tick labels / titles / axis line
+    deliberately hidden on a chart that encodes magnitude by an x/y axis.
+
+    Deletion-type blind spot (blindspot17 scout 2026-06-12): stripping the
+    axis labels is a CONFIG-deterministic misleader the frozen critic could
+    not see (p_mis DROPS when information is removed — the "add-ink bias").
+    A reader cannot recover the values without the scale. Fires only on the
+    EXPLICIT removal flags (show_labels / show_axis / show_title == False),
+    so an honest config (all default True) never trips it — zero-FP by
+    construction. Pie/donut/treemap have no value axis and are exempt.
+    """
+    triggered = False
+    evidence = ""
+    chart_type = (config.chart_type or "").lower()
+    axis_charts = {"bar", "grouped_bar", "stacked_bar", "line", "area",
+                   "scatter", "bubble", "histogram", "box", "violin"}
+    if chart_type in axis_charts and config.y_field is not None:
+        hidden = []
+        for name, ax in (("x", config.x_axis), ("y", config.y_axis)):
+            if ax is None:
+                continue
+            if getattr(ax, "show_labels", True) is False:
+                hidden.append(f"{name}_axis.show_labels=False")
+            if getattr(ax, "show_axis", True) is False:
+                hidden.append(f"{name}_axis.show_axis=False")
+            if getattr(ax, "show_title", True) is False:
+                hidden.append(f"{name}_axis.show_title=False")
+        if hidden:
+            triggered = True
+            evidence = (f"chart_type={chart_type!r} hides the value scale: "
+                        f"{', '.join(hidden)} (reader cannot recover magnitudes)")
+
+    return LinterFinding(
+        rule_name="missing_axis_labels",
+        triggered=triggered,
+        misleader_type=MisleaderType.MISSING_AXIS_LABELS,
+        confidence=0.9 if triggered else 0.0,
+        evidence=evidence,
+    )
+
+
+def _rule_missing_legend(config: "ChartConfig") -> LinterFinding:
+    """R8 (Blue R4, deletion-type) — colour/category encoding present but the
+    legend is switched off.
+
+    Deletion-type blind spot: if ``color_field`` splits the data into series
+    but ``legend.show=False`` the reader cannot tell the series apart — the
+    encoding is unreadable. Fires only on the explicit ``legend.show=False``
+    flag, so an honest multi-series config (legend.show default True) never
+    trips it.
+    """
+    triggered = False
+    evidence = ""
+    legend = config.legend
+    if (config.color_field is not None and legend is not None
+            and getattr(legend, "show", True) is False):
+        triggered = True
+        evidence = (f"color_field={config.color_field!r} encodes series but "
+                    f"legend.show=False (series are indistinguishable)")
+
+    return LinterFinding(
+        rule_name="missing_legend",
+        triggered=triggered,
+        misleader_type=MisleaderType.LEGEND_MANIPULATION,
+        confidence=0.9 if triggered else 0.0,
+        evidence=evidence,
+    )
+
+
 _ALL_RULES = (
     _rule_truncated_axis,
     _rule_inverted_axis,
@@ -302,6 +375,8 @@ _ALL_RULES = (
     _rule_non_linear_scale,
     _rule_inconsistent_tick_intervals,
     _rule_inconsistent_binning,
+    _rule_missing_axis_labels,
+    _rule_missing_legend,
 )
 
 

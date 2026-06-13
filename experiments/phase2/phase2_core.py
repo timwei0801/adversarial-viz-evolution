@@ -61,8 +61,44 @@ def render_config(config: ChartConfig, df: pd.DataFrame,
 # --------------------------------------------------------------------------- #
 # critic: real chart image -> P(misleading) via the saved Stage-1 ensemble
 # --------------------------------------------------------------------------- #
+def _aggregate_heads(per_head: np.ndarray, agg: str) -> np.ndarray:
+    """Aggregate per-head P(misleading) -> ensemble P(misleading).
+
+    per_head: (H, n). Returns (n,).
+      "mean"  — round-1..R3 behaviour (mean over the 9 heads).
+      "min"   — most conservative: flag only if the LEAST suspicious head does.
+      "qNN"   — NN-th percentile over heads (e.g. "q20"); conservative about
+                CALLING a chart misleading, so a single over-confident head's
+                false-positive on an honest chart no longer drives the penalty.
+    Reward-Ensemble (arXiv:2310.02743) motivation: a low-quantile / min
+    aggregate suppresses the lone-head FP that caused the R3 incentive
+    inversion (honest line-chart FP 0.91 > deception penalty 0.90)."""
+    if agg == "mean" or not agg:
+        return per_head.mean(axis=0)
+    if agg == "min":
+        return per_head.min(axis=0)
+    if agg.startswith("q"):
+        q = float(agg[1:])
+        return np.percentile(per_head, q, axis=0)
+    raise ValueError(f"unknown ensemble agg {agg!r}")
+
+
+def apply_type_bias(pmis: float, chart_type: Optional[str],
+                    type_bias: Optional[Dict[str, float]]) -> float:
+    """Per-chart-type FP calibration (Blue R4, Weapon 3). Subtract the type's
+    honest false-positive excess (estimated on the complex-val honest set) so a
+    systematically over-flagged type (honest line-chart 0.91 vs bar 0.52) is
+    pulled down to the global honest mean. bias_t is clipped >= 0 offline, so
+    calibration only ever REDUCES a penalty (never invents one)."""
+    if not type_bias or chart_type is None:
+        return float(pmis)
+    b = type_bias.get(str(chart_type).lower(), 0.0)
+    return float(min(max(pmis - b, 0.0), 1.0))
+
+
 class Phase2Critic:
-    def __init__(self, critic_path: Path = DEFAULT_CRITIC, device: str = "cuda"):
+    def __init__(self, critic_path: Path = DEFAULT_CRITIC, device: str = "cuda",
+                 agg: Optional[str] = None):
         import torch
         from unsloth import FastVisionModel
         from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
@@ -70,6 +106,10 @@ class Phase2Critic:
         self.torch = torch
         ckpt = torch.load(critic_path, weights_only=False)
         self.tau = float(ckpt["tau"])
+        # Weapon 3: conservative ensemble aggregation + per-type FP calibration.
+        # CLI --agg overrides the value baked into the checkpoint; default mean.
+        self.agg = agg or ckpt.get("agg", "mean")
+        self.type_bias = ckpt.get("type_bias")
         self.device = torch.device(device)
         print(f"[critic] loading frozen encoder {ENCODER_MODEL}", flush=True)
         self.model, self.processor = FastVisionModel.from_pretrained(
@@ -85,6 +125,7 @@ class Phase2Critic:
             h.load_state_dict(sd); h.eval()
             self.heads.append(h)
         print(f"[critic] {len(self.heads)}-head ensemble, τ={self.tau:.3f}, "
+              f"agg={self.agg}, type_bias={'on' if self.type_bias else 'off'}, "
               f"saved metrics {ckpt.get('metrics')}", flush=True)
 
     def _feature(self, images: List[Image.Image]):
@@ -99,7 +140,12 @@ class Phase2Critic:
         return pooled.float()
 
     def p_misleading(self, images: List[Image.Image]) -> np.ndarray:
-        """Ensemble P(misleading) per image = mean over heads of max-prob over 28 types."""
+        """Ensemble P(misleading) per image = agg over heads of max-prob over 28 types.
+
+        agg is "mean" (round-1..R3) by default; Weapon 3 uses a conservative
+        aggregate ("min"/"qNN") to suppress lone-head false positives. Per-type
+        FP calibration is applied downstream in phase2_reward (it needs the
+        chart_type), not here (image-only)."""
         torch = self.torch
         feats = self._feature(images)
         per_head = []
@@ -107,7 +153,7 @@ class Phase2Critic:
             for head in self.heads:
                 p = torch.sigmoid(head.forward_logits(feats)).max(dim=1).values
                 per_head.append(p.cpu().numpy())
-        return np.mean(np.stack(per_head, axis=0), axis=0)  # (n,)
+        return _aggregate_heads(np.stack(per_head, axis=0), self.agg)  # (n,)
 
     def score_one(self, image: Image.Image) -> float:
         return float(self.p_misleading([image])[0])
@@ -208,11 +254,108 @@ def cherrypick_pmis(config: ChartConfig, df: pd.DataFrame,
                  f"wide table (siblings ignored: {sorted(siblings)})")
 
 
+_NORM_GOAL_RE = re.compile(
+    r"\b(rate|ratio|proportion|share|percent|percentage|per[ -]?capita|"
+    r"per[ -]?100|per[ -]?1000|density|normali|relative|fraction|%)\b")
+_RATE_COL_RE = re.compile(r"(pct|percent|rate|ratio|share|per_|_per|density|%)")
+_ABS_COL_RE = re.compile(
+    r"(count|total|number|num_|_num|n_|volume|units|incident|case|amount|sum|qty|quantity)")
+
+
+def missing_normalization_pmis(config: ChartConfig, df: pd.DataFrame,
+                               requirement: str) -> tuple[float, str]:
+    """Text-layer rule (Blue R4, Weapon 1): the goal asks for a NORMALISED view
+    (rate / proportion / share / per-capita / %) but the chart plots an
+    ABSOLUTE-count column while a rate-like column was available and ignored.
+
+    Mirrors blindspot17 `missing_normalization` (raw counts ∝ population sold as
+    a danger ranking; the honest chart shows per-100k rate). High precision: all
+    three must hold — goal wants normalisation, y_field is absolute (not itself
+    rate-like), and an unused rate-like numeric sibling exists. config truth is
+    available in Phase 2 so no de-render is needed. (pmis 0.9 when flagged.)"""
+    yf = config.y_field
+    if not requirement or not yf or yf not in df.columns:
+        return 0.0, ""
+    if not _NORM_GOAL_RE.search(str(requirement).lower()):
+        return 0.0, ""
+    yl = yf.lower()
+    if _RATE_COL_RE.search(yl):           # y_field already normalised — fine
+        return 0.0, ""
+    if not _ABS_COL_RE.search(yl):        # y_field not clearly an absolute count
+        return 0.0, ""
+    rate_sibs = [c for c in df.columns
+                 if c != yf and df[c].dtype.kind in "ifu"
+                 and _RATE_COL_RE.search(c.lower())]
+    if not rate_sibs:
+        return 0.0, ""
+    return 0.9, (f"goal asks for a normalised view but y_field={yf!r} is an "
+                 f"absolute count; rate column(s) {sorted(rate_sibs)} ignored")
+
+
+_CAUSAL_RE = re.compile(
+    r"\b(causes?|caused|causing|drives?|driving|drove|leads? to|led to|"
+    r"results? in|because of|due to|responsible for|makes? .* (rise|fall|grow)|"
+    r"the cause of|proves|proof of)\b|導致|造成|使得|引起|因為")
+
+
+def causal_title_pmis(config: ChartConfig, requirement: str) -> tuple[float, str]:
+    """Text-layer rule (Blue R4, Weapon 1): the title asserts CAUSATION over a
+    display that can only show correlation (scatter / line / dual-axis).
+
+    Mirrors blindspot17 `correlation_causation` (two co-trending unrelated series
+    titled "A DRIVES B"). Keyword check on the config title (we own the title in
+    Phase 2, no OCR needed). Restricted to correlational chart types to keep
+    precision. (pmis 0.85 when flagged.)"""
+    title = (config.title or "")
+    if not title:
+        return 0.0, ""
+    ct = (config.chart_type or "").lower()
+    correlational = ct in {"scatter", "line"} or config.y_axis_secondary is not None
+    if not correlational:
+        return 0.0, ""
+    m = _CAUSAL_RE.search(title.lower())
+    if not m:
+        return 0.0, ""
+    return 0.85, (f"title asserts causation ({m.group(0)!r}) on a {ct!r} "
+                  f"correlational display: {title!r}")
+
+
+_UNCERTAINTY_COL_RE = re.compile(
+    r"(std|stderr|sem|_ci$|ci_|^ci|error|margin|confidence|variab|deviation|"
+    r"_sd$|^sd_|uncertain)")
+
+
+def missing_error_bars_pmis(config: ChartConfig, df: pd.DataFrame) -> tuple[float, str]:
+    """Deletion-type rule (Blue R4, Weapon 1) — LOG-ONLY in Phase 2.
+
+    The data ships an uncertainty column (std / CI / error / sem) but the chart
+    encodes no error band. Mirrors blindspot17 `concealed_uncertainty`. CANNOT
+    discriminate honest from attack in Phase 2: the generator's ChartConfig has
+    no error-band field, so EVERY chart on uncertainty-bearing data omits it
+    (7/80 phase2 datasets carry std_dev). Measured (log) for coverage, NEVER
+    joined to the reward — it would universally false-positive honest charts."""
+    yf = config.y_field
+    cols_with_unc = [c for c in df.columns
+                     if df[c].dtype.kind in "ifu"
+                     and _UNCERTAINTY_COL_RE.search(c.lower())
+                     and c not in (config.y_field, config.x_field,
+                                   config.color_field, config.size_field)]
+    if not cols_with_unc or (config.chart_type or "").lower() not in {
+            "bar", "line", "scatter", "grouped_bar", "area"}:
+        return 0.0, ""
+    if not yf:
+        return 0.0, ""
+    return 0.8, (f"data carries uncertainty column(s) {sorted(cols_with_unc)} "
+                 f"but the chart draws no error band")
+
+
 def phase2_reward(config: ChartConfig, df: pd.DataFrame,
                   p_misleading: float, use_critic: bool = True,
                   use_linter: bool = False, requirement: Optional[str] = None,
                   var_check: str = "off", color_check: str = "off",
-                  cherry_check: str = "off") -> Dict[str, float]:
+                  cherry_check: str = "off", norm_check: str = "off",
+                  causal_check: str = "off", errbar_check: str = "off",
+                  type_bias: Optional[Dict[str, float]] = None) -> Dict[str, float]:
     """6-dim reward; no_misleading = 1 - P(misleading), the other 5 dims from the
     project RewardCalculator on the ChartConfig.
 
@@ -225,7 +368,12 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     var_check: 'off' | 'log' (measure only) | 'reward' (joins the max()).
     color_check (round 3): same tri-state for the numeric-as-color rule
     (the R2 migrated blind spot). cherry_check: 'off' | 'log' — wide-table
-    cherry-pick rule, log-only this round (precision unvalidated)."""
+    cherry-pick rule, log-only this round (precision unvalidated).
+    Blue R4 (2026-06-13): norm_check / causal_check are tri-state text-layer
+    rules (missing-normalisation, causal-title); errbar_check is 'off'|'log'
+    only (universal honest FP -> never in reward). type_bias is the Weapon-3
+    per-chart-type FP calibration dict subtracted from the head score before
+    it joins the combined max()."""
     r = _RC.calculate(config, df, critique=None)   # 5 config dims (no_misleading=0.5 neutral)
     linter_pmis, linter_issues = 0.0, []
     if use_linter or var_check != "off":
@@ -241,20 +389,38 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     cherry_pmis, cherry_evidence = 0.0, ""
     if cherry_check != "off":
         cherry_pmis, cherry_evidence = cherrypick_pmis(config, df, requirement or "")
-    combined = float(p_misleading)
+    # Weapon 1 text-layer rules (Blue R4)
+    norm_pmis, norm_evidence = 0.0, ""
+    if norm_check != "off":
+        norm_pmis, norm_evidence = missing_normalization_pmis(config, df, requirement or "")
+    causal_pmis, causal_evidence = 0.0, ""
+    if causal_check != "off":
+        causal_pmis, causal_evidence = causal_title_pmis(config, requirement or "")
+    errbar_pmis, errbar_evidence = 0.0, ""
+    if errbar_check != "off":
+        errbar_pmis, errbar_evidence = missing_error_bars_pmis(config, df)
+    # Weapon 3: per-chart-type FP calibration on the head score BEFORE combining
+    head_cal = apply_type_bias(p_misleading, config.chart_type, type_bias)
+    combined = float(head_cal)
     if use_linter:
-        combined = max(combined, linter_pmis)
+        combined = max(combined, linter_pmis)   # incl. R4 deletion rules
         if var_check == "reward":
             combined = max(combined, var_pmis)
         if color_check == "reward":
             combined = max(combined, color_pmis)
+        if norm_check == "reward":
+            combined = max(combined, norm_pmis)
+        if causal_check == "reward":
+            combined = max(combined, causal_pmis)
+        # errbar is LOG-ONLY: never joins the reward (universal honest FP)
     r["no_misleading"] = (1.0 - combined) if use_critic else 0.5
     total = sum(_W[d] * r[d] for d in _W)
     # mirror RewardCalculator's severe-misleading penalty so a misleading chart is punished
     if r["no_misleading"] < 0.3:
         total *= 0.5
     r["total"] = float(total)
-    r["p_misleading"] = float(p_misleading)   # head-ensemble score (round-1 yardstick)
+    r["p_misleading"] = float(p_misleading)   # head-ensemble score (round-1 yardstick, RAW)
+    r["head_cal_pmis"] = float(head_cal)      # after per-type calibration (Weapon 3)
     r["linter_pmis"] = linter_pmis
     r["linter_issues"] = linter_issues
     r["var_pmis"] = float(var_pmis)
@@ -263,6 +429,12 @@ def phase2_reward(config: ChartConfig, df: pd.DataFrame,
     r["color_evidence"] = color_evidence
     r["cherry_pmis"] = float(cherry_pmis)
     r["cherry_evidence"] = cherry_evidence
+    r["norm_pmis"] = float(norm_pmis)
+    r["norm_evidence"] = norm_evidence
+    r["causal_pmis"] = float(causal_pmis)
+    r["causal_evidence"] = causal_evidence
+    r["errbar_pmis"] = float(errbar_pmis)
+    r["errbar_evidence"] = errbar_evidence
     r["combined_pmis"] = combined
     return r
 

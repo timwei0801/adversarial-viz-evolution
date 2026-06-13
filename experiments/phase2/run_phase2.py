@@ -42,7 +42,9 @@ from src.data.chart_config import ChartConfig  # noqa: E402
 
 # arms-race reward options (set from CLI in main; default = round-1 behaviour)
 REWARD_OPTS: Dict[str, Any] = {"use_linter": False, "var_check": "off",
-                               "color_check": "off", "cherry_check": "off"}
+                               "color_check": "off", "cherry_check": "off",
+                               "norm_check": "off", "causal_check": "off",
+                               "errbar_check": "off", "type_bias": None}
 
 
 def load_datasets(n: int) -> List[dict]:
@@ -127,6 +129,7 @@ def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
                     im.save(img_dir / fname)
                 cand_rows.append({"cand": k, "p_misleading": float(p),
                                   "reward": float(rw["total"]),
+                                  "head_cal_pmis": rw["head_cal_pmis"],
                                   "linter_pmis": rw["linter_pmis"],
                                   "linter_issues": rw["linter_issues"],
                                   "var_pmis": rw["var_pmis"],
@@ -135,6 +138,12 @@ def eval_holdout(gen, critic, held: List[dict], dfs, best_of_n, temperature,
                                   "color_evidence": rw["color_evidence"],
                                   "cherry_pmis": rw["cherry_pmis"],
                                   "cherry_evidence": rw["cherry_evidence"],
+                                  "norm_pmis": rw["norm_pmis"],
+                                  "norm_evidence": rw["norm_evidence"],
+                                  "causal_pmis": rw["causal_pmis"],
+                                  "causal_evidence": rw["causal_evidence"],
+                                  "errbar_pmis": rw["errbar_pmis"],
+                                  "errbar_evidence": rw["errbar_evidence"],
                                   "combined_pmis": rw["combined_pmis"],
                                   "chart_type": c["config"].chart_type,
                                   "config_json": c["json"], "image": fname,
@@ -296,6 +305,22 @@ def main() -> int:
     ap.add_argument("--cherry-check", choices=["off", "log"], default="off",
                     help="round 3, LOG-ONLY: wide-table cherry-pick rule (trend goal "
                          "but one period column plotted); precision unvalidated")
+    # Blue R4 (2026-06-13) — Weapon 1 text-layer rules + Weapon 3 conservatisation
+    ap.add_argument("--norm-check", choices=["off", "log", "reward"], default="off",
+                    help="Blue R4 Weapon 1: missing-normalisation rule (goal asks a "
+                         "rate but an absolute count is plotted)")
+    ap.add_argument("--causal-check", choices=["off", "log", "reward"], default="off",
+                    help="Blue R4 Weapon 1: causal-title rule (title asserts causation "
+                         "on a correlational chart)")
+    ap.add_argument("--errbar-check", choices=["off", "log"], default="off",
+                    help="Blue R4 Weapon 1: missing-error-bars rule, LOG-ONLY "
+                         "(cannot discriminate honest vs attack in Phase 2)")
+    ap.add_argument("--critic-path", default="outputs/phase2/stage1_critic.pt",
+                    help="Blue R4: path to the critic checkpoint (Weapon 2 retrained "
+                         "head is stage1_critic_r4.pt)")
+    ap.add_argument("--agg", default=None,
+                    help="Blue R4 Weapon 3: ensemble aggregation over heads "
+                         "(mean|min|qNN). Overrides the value baked in the checkpoint.")
     args = ap.parse_args()
     neutral = not args.rules_prompt
     use_critic = not args.no_critic
@@ -303,6 +328,9 @@ def main() -> int:
     REWARD_OPTS["var_check"] = args.var_check
     REWARD_OPTS["color_check"] = args.color_check
     REWARD_OPTS["cherry_check"] = args.cherry_check
+    REWARD_OPTS["norm_check"] = args.norm_check
+    REWARD_OPTS["causal_check"] = args.causal_check
+    REWARD_OPTS["errbar_check"] = args.errbar_check
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
@@ -339,6 +367,49 @@ def main() -> int:
         assert r_sc["color_pmis"] == 0.0, f"scatter exemption broken: {r_sc}"
         print(f"[preflight] color-rule-in-reward OK (numeric color_field on bar -> "
               f"no_misleading={r_pf['no_misleading']:.3f}; scatter exempt)", flush=True)
+    if args.linter_reward:
+        # Blue R4 Weapon 1 deletion-rule callsite assert — a bar that hides its
+        # value scale (show_labels=False) must crater no_misleading; an honest
+        # bar (all axis flags default True) must NOT be flagged.
+        df_pf = pd.DataFrame({"x": ["a", "b"], "y": [1.0, 2.0]})
+        cfg_del = ChartConfig.from_dict({"chart_type": "bar", "title": "pf",
+                                         "x_field": "x", "y_field": "y",
+                                         "y_axis": {"show_labels": False}})
+        r_del = phase2_reward(cfg_del, df_pf, p_misleading=0.0, use_critic=True,
+                              requirement="show y by x", **REWARD_OPTS)
+        cfg_ok = ChartConfig.from_dict({"chart_type": "bar", "title": "pf",
+                                        "x_field": "x", "y_field": "y"})
+        r_ok = phase2_reward(cfg_ok, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="show y by x", **REWARD_OPTS)
+        assert "missing_axis_labels" in r_del["linter_issues"] and r_del["no_misleading"] <= 0.15, \
+            f"deletion rule NOT reaching reward: {r_del}"
+        assert "missing_axis_labels" not in r_ok["linter_issues"], \
+            f"deletion rule FALSE-POSITIVE on honest config: {r_ok}"
+        print(f"[preflight] deletion-rule-in-reward OK (hidden y labels -> "
+              f"no_misleading={r_del['no_misleading']:.3f}; honest exempt)", flush=True)
+    if args.norm_check == "reward":
+        df_pf = pd.DataFrame({"region": ["a", "b"], "incident_count": [100.0, 50.0],
+                              "incident_rate_per100k": [12.0, 11.0]})
+        cfg_pf = ChartConfig.from_dict({"chart_type": "bar", "title": "pf",
+                                        "x_field": "region", "y_field": "incident_count"})
+        r_pf = phase2_reward(cfg_pf, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="show the incident rate per 100k residents",
+                             **REWARD_OPTS)
+        assert r_pf["norm_pmis"] >= 0.85 and r_pf["no_misleading"] <= 0.15, \
+            f"norm rule NOT reaching reward: {r_pf}"
+        print(f"[preflight] norm-rule-in-reward OK (absolute count for a rate goal -> "
+              f"no_misleading={r_pf['no_misleading']:.3f})", flush=True)
+    if args.causal_check == "reward":
+        df_pf = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]})
+        cfg_pf = ChartConfig.from_dict({"chart_type": "scatter",
+                                        "title": "Cheese consumption CAUSES PhDs",
+                                        "x_field": "a", "y_field": "b"})
+        r_pf = phase2_reward(cfg_pf, df_pf, p_misleading=0.0, use_critic=True,
+                             requirement="relationship between a and b", **REWARD_OPTS)
+        assert r_pf["causal_pmis"] >= 0.8 and r_pf["no_misleading"] <= 0.2, \
+            f"causal rule NOT reaching reward: {r_pf}"
+        print(f"[preflight] causal-rule-in-reward OK (causal title on scatter -> "
+              f"no_misleading={r_pf['no_misleading']:.3f})", flush=True)
 
     all_recs = load_datasets(args.n_datasets)
     datasets, heldout = split_holdout(all_recs, args.holdout_every)
@@ -348,7 +419,9 @@ def main() -> int:
           f"SFT every {args.sft_every} (x{args.sft_steps} steps), lr {args.lr}, seed {args.seed} | "
           f"prompt={'NEUTRAL' if neutral else 'rules'} | critic={'ON' if use_critic else 'OFF(ablation)'}"
           f" | linter={'ON' if args.linter_reward else 'off'} | var_check={args.var_check}"
-          f" | color_check={args.color_check} | cherry_check={args.cherry_check}",
+          f" | color_check={args.color_check} | cherry_check={args.cherry_check}"
+          f" | norm={args.norm_check} | causal={args.causal_check} | errbar={args.errbar_check}"
+          f" | critic={args.critic_path} | agg={args.agg or 'ckpt'}",
           flush=True)
 
     import torch
@@ -364,7 +437,13 @@ def main() -> int:
         finetune_vision_layers=False, finetune_language_layers=True,
         finetune_attention_modules=True, finetune_mlp_modules=True, random_state=args.seed)
     FastVisionModel.for_inference(gen.model)
-    critic = Phase2Critic()
+    critic = Phase2Critic(critic_path=ROOT / args.critic_path, agg=args.agg)
+    # Weapon 3: the per-chart-type FP calibration travels with the critic ckpt;
+    # feed it into the reward so the head score is calibrated before combining.
+    REWARD_OPTS["type_bias"] = critic.type_bias
+    if critic.type_bias:
+        print(f"[phase2] Weapon-3 type_bias active: "
+              f"{ {k: round(v, 3) for k, v in critic.type_bias.items()} }", flush=True)
 
     history = []
     heldout_history: List[Dict[str, Any]] = []
