@@ -34,7 +34,10 @@
 \RequirePackage{setspace}
 
 % ---------- 內文段落：12pt、左右對齊、行距24pt、段後12pt、首行縮排1cm ----------
-\setlength{\parindent}{1cm}     % 首行縮排 1 公分
+% indentfirst：讓「每個標題（章/節/小節/誌謝）後的第一段」也首行縮排。
+% LaTeX 預設第一段不縮排，這是致謝首段與各章首段「沒空兩格」的根因。
+\RequirePackage{indentfirst}
+\setlength{\parindent}{1cm}     % 首行縮排 1 公分（≈ 2.4 個全形字；若要剛好「空兩格」改為 2em）
 \setlength{\parskip}{12pt}      % 段後間距 12pt（用空行分段即自動產生，不需手動 enter）
 % 內文行距固定 24pt
 \renewcommand{\baselinestretch}{1.0}
@@ -71,19 +74,19 @@
 \titleformat{\section}
   {\bfseries\fontsize{16pt}{24pt}\selectfont}
   {\thesection}{0.8em}{}
-\titlespacing*{\section}{0pt}{6pt}{6pt}
+\titlespacing*{\section}{0pt}{4pt}{4pt}
 
 % 第三標題（小節）：14pt、粗體、置左、段前18pt、段後18pt、行距24pt
 \titleformat{\subsection}
   {\bfseries\fontsize{14pt}{24pt}\selectfont}
   {\thesubsection}{0.8em}{}
-\titlespacing*{\subsection}{0pt}{6pt}{6pt}
+\titlespacing*{\subsection}{0pt}{4pt}{4pt}
 
 % 第四標題（子小節）：12pt、粗體、置左、段前18pt、段後18pt、行距24pt
 \titleformat{\subsubsection}
   {\bfseries\fontsize{12pt}{24pt}\selectfont}
   {\thesubsubsection}{0.8em}{}
-\titlespacing*{\subsubsection}{0pt}{6pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{4pt}{4pt}
 
 % ---------- 頁碼：前置羅馬數字、正文阿拉伯數字；置中底部、頁首無內容 ----------
 \RequirePackage{fancyhdr}
@@ -128,6 +131,8 @@
 % linktoc=all：目錄的「標題文字」與「頁碼」都變成可點的連結
 % hidelinks：連結不顯示彩色框（保持論文乾淨外觀，但仍可點跳轉）
 \RequirePackage[hidelinks, linktoc=all]{hyperref}
+% 讓 \url{} 的網址用與內文相同的字體（而非預設打字機體），保持參考文獻 APA 外觀又可點
+\urlstyle{same}
 
 % ---------- 目錄引導點（leader dots）加密（用 LaTeX 內建 \@dotsep，免額外套件）----------
 % report 預設 \@dotsep=4.5（較稀疏）；改小讓引導點更密
