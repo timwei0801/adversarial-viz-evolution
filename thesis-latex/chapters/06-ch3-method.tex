@@ -29,6 +29,15 @@
 \item \textbf{獎勵計算與學習更新：} 根據 Red Agent 是否成功欺騙 Blue Agent，計算雙方的獎勵；收集 Episode 資料用於後續的策略更新。
 \end{enumerate}
 
+上述單一回合（Episode）的對抗流程，以及紅藍雙方在持續對抗中相互施壓、共同進化的「軍備競賽」關係，如圖~\ref{fig:redblue-loop} 所示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-2.png}
+\caption{紅藍對抗訓練示意圖}
+\label{fig:redblue-loop}
+\end{figure}
+
 訓練以 Epoch 為單位進行，每個 Epoch 包含 100 個 Episode。每個 Epoch 結束後，系統計算該 Epoch 的整體指標（Blue 準確率、Red 勝率、各類型偵測率等）；難度分布則由固定混合課程維持穩定（見 3.2 節）。當累積足夠的 Episode 資料時，觸發參數更新。
 
 訓練過程中，系統同時引入 20\% 的負樣本——即未經 Red Agent 修改的正常圖表——以確保 Blue Agent 不會退化為「將所有圖表都判定為誤導」的策略，維持 Precision 與 Recall 的平衡。
