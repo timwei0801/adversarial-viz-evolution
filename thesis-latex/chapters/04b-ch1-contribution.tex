@@ -17,7 +17,7 @@
 \subsection{技術貢獻}
 
 \begin{enumerate}
-\item \textbf{多模態融合偵測架構：} 結合視覺分析\engterm{Vision Analyzer}、配置分析\engterm{Rule-based Checker}與資料一致性分析\engterm{Statistical Checker}三層分析模組，並透過 LLM Reasoner 進行跨模態融合推理。
+\item \textbf{多層證據分析架構與偵測介面演進：} 設計並實作結合視覺分析\engterm{Vision Analyzer}、配置分析\engterm{Rule-based Checker}與資料一致性分析\engterm{Statistical Checker}的多層證據分析模組，作為可解釋的偵測證據來源。設計階段曾以 LLM Reasoner 對三層結果進行生成式跨模態融合；在最終的對抗訓練實驗中，此生成式融合介面由下述分類頭取代，規則式與統計式分析層則保留為輔助證據（詳見第 3 點與 3.4 節）。
 
 \item \textbf{可驗證的結構化攻擊生成：} Red Agent 採用 Combo 結構化攻擊決策\engterm{Structured Combo Decision}搭配可驗證操縱管線，以固定且經渲染驗證的操縱函數保證誤導類型標籤的正確性，並透過 GRPO 直接學習多手法的組合策略。
 

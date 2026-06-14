@@ -25,7 +25,7 @@
 \item \textbf{資料抽樣：} 從資料集中隨機抽取一筆資料，並根據課程排程器\engterm{Curriculum Scheduler}當前的難度級別，決定可使用的誤導類型範圍。
 \item \textbf{Red Agent 攻擊：} Red Agent 分析原始圖表的攻擊面\engterm{Attack Surface}，產生結構化的攻擊決策（誤導手法組合及其嚴重度，見 3.3 節），並經由對應的 Manipulator 對圖表配置施加誤導性修改，產出 MisleadingChart 物件。
 \item \textbf{圖表渲染：} 修改後的 ChartConfig 透過 Matplotlib 渲染引擎轉換為 PNG 影像。渲染引擎在此系統中扮演「可驗證環境」\engterm{Verifiable Environment}的角色——與 AZR~\cite{zhao2025azr} 使用程式碼執行器驗證程式正確性類似，本研究使用渲染引擎驗證圖表的可視化正確性。
-\item \textbf{Blue Agent 偵測：} Blue Agent 接收渲染後的影像（及可選的配置與原始資料），透過多模態融合分析產出偵測結果，包括是否誤導、信心度、偵測到的誤導類型及解釋。
+\item \textbf{Blue Agent 偵測：} Blue Agent 接收渲染後的影像（及可選的配置與原始資料），透過分類頭偵測介面（輔以規則式與統計式分析層，見 3.4 節）產出偵測結果，包括是否誤導、信心度、偵測到的誤導類型及解釋。
 \item \textbf{獎勵計算與學習更新：} 根據 Red Agent 是否成功欺騙 Blue Agent，計算雙方的獎勵；收集 Episode 資料用於後續的策略更新。
 \end{enumerate}
 

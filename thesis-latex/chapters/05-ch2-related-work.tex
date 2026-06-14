@@ -147,7 +147,7 @@ HTP & 92,522 & 0 & 無（預設正常） & Twitter/X 社群媒體 & 負樣本\\
 
 自我對弈\engterm{Self-play}的概念在 Silver 等人~\cite{silver2017} 的 AlphaGo Zero 中達到了標誌性的突破。AlphaGo Zero 不依賴任何人類棋譜，從隨機初始策略出發，透過純粹的自我對弈在圍棋上達到超人類水準；隨後的 AlphaZero~\cite{silver2018} 更將同一套方法推廣至西洋棋與將棋，僅用數小時的訓練便超越了當時最強的專用程式。其關鍵啟示在於：在規則明確、勝負可判定的環境中，自我對弈可以發現超越人類認知的策略與知識。
 
-DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的即時策略遊戲 StarCraft II，提出了 League Training 機制——同時維護多個版本的智能體，透過 Prioritized Fictitious Self-Play（PFSP）決定訓練對手的選擇，避免單一對手導致的過度擬合問題。AlphaStar League 中的三種智能體類型（Main Agent、Main Exploiter、League Exploiter）為多智能體對抗訓練的穩定性提供了重要的工程經驗。
+DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的即時策略遊戲 StarCraft II，提出了 League Training 機制——同時維護多個版本的智能體，透過 Prioritized Fictitious Self-Play（PFSP）決定訓練對手的選擇，避免單一對手導致的過度擬合問題。AlphaStar League 中的三種智能體類型（Main Agent、Main Exploiter、League Exploiter）為多智能體對抗訓練的穩定性提供了重要的工程經驗。綜觀自我對弈技術從棋類遊戲、即時戰略到大型語言模型的演進歷程，如圖~\ref{fig:selfplay-timeline} 所示：其發展主軸由 2017 年 AlphaGo Zero 的純自我對弈、2019 年 AlphaStar 的聯盟訓練，延伸至 2025 年大型語言模型的攻防對弈（下一小節詳述），而本研究則是首次將此範式引入視覺化誤導偵測（圖中最右側 2026 年節點）。
 
 \begin{figure}[H]
 \centering
@@ -220,7 +220,7 @@ GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架
 
 \textbf{Diverse and Effective Red Teaming（DERT）。}Beutel、Xiao、Heidecke 與 Weng~\cite{beutel2024} 提出的 OpenAI 紅隊方法論，針對弱攻擊方的啟動期提供了具體方案：多目標獎勵相乘搭配 Few-shot 相似度錨點，使弱 Red Agent 在訓練初期仍能獲得有效的學習信號。
 
-\textbf{Hindsight Experience Replay（HER）。}AgentHER~\cite{ding2026agenther} 將 HER 的思想應用於 LLM 智能體的軌跡重新標記，其核心洞見在於「一個失敗於目標 A 的軌跡，可能是目標 B 的正確示範」。在 GPT-4o、Qwen2.5-72B/7B 與 LLaMA-3.1-8B 上的實驗顯示，相較於僅使用成功案例的 SFT，AgentHER 提升了 +7.1 至 +11.7 個百分點，達到 2 倍的資料效率。此方法對本研究中 Red Agent 面臨的「無成功案例即無訓練資料」問題具有直接的適用性。
+\textbf{Hindsight Experience Replay（HER）。}AgentHER~\cite{ding2026agenther} 將 HER 的思想應用於 LLM 智能體的軌跡重新標記，其核心洞見在於「一個失敗於目標 A 的軌跡，可能是目標 B 的正確示範」。在 GPT-4o、Qwen2.5-72B/7B 與 LLaMA-3.1-8B 上的實驗顯示，相較於僅使用成功案例的 SFT，AgentHER 提升了 +7.1 至 +11.7 個百分點，達到 2 倍的資料效率。此方法對本研究中 Red Agent 面臨的「無成功案例即無訓練資料」問題具有直接的適用性。上述針對對抗訓練穩定性的各類解決方案及其代表方法，連同本研究實際採用的策略（角色條件化優勢估計 SPIRAL RAE、可學習性獎勵與多樣性獎勵），分類整理如圖~\ref{fig:stability-solutions} 所示。
 
 \begin{figure}[H]
 \centering
@@ -246,7 +246,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{Vision Encoder LoRA 與聯合微調}
 
-傳統的 LoRA 微調僅應用於語言模型的 Transformer 層，視覺編碼器的參數保持凍結。然而，對於視覺化誤導偵測這類需要精細視覺特徵理解的任務，僅微調語言模型可能不足以讓模型學會辨識微妙的視覺操縱（如色彩漸變的對比度偏誤、面積編碼的非線性縮放等）。在推論端，vLLM 框架~\cite{kwon2023vllm} 於 v0.14.0 版本（2026 年 1 月）首次引入了 Tower/Connector LoRA 的支援，允許在推論時載入同時涵蓋視覺編碼器與語言模型的 LoRA 適配器；在訓練端，Unsloth 框架~\cite{han2023unsloth} 提供了 Vision Encoder LoRA 的支援，允許在微調過程中指定 \texttt{finetune\_vision\_layers=True}，使 LoRA 適配同時覆蓋視覺編碼器的 Attention 層，並可與 TRL~\cite{vonwerra2020trl} 的訓練器整合。這種聯合微調的設計理念是：讓視覺編碼器學會對誤導性視覺特徵更敏感的特徵表徵，而語言模型學會基於這些特徵進行推理與判斷。在本研究中，Vision Encoder LoRA 聯合微調作為分類頭偵測器之外的輔助離線增益使用（見第三章）。
+傳統的 LoRA 微調僅應用於語言模型的 Transformer 層，視覺編碼器的參數保持凍結。然而，對於視覺化誤導偵測這類需要精細視覺特徵理解的任務，僅微調語言模型可能不足以讓模型學會辨識微妙的視覺操縱（如色彩漸變的對比度偏誤、面積編碼的非線性縮放等）。在推論端，vLLM 框架~\cite{kwon2023vllm} 於 v0.14.0 版本（2026 年 1 月）首次引入了 Tower/Connector LoRA 的支援，允許在推論時載入同時涵蓋視覺編碼器與語言模型的 LoRA 適配器；在訓練端，Unsloth 框架~\cite{han2023unsloth} 提供了 Vision Encoder LoRA 的支援，允許在微調過程中指定 \texttt{finetune\_vision\_layers=True}，使 LoRA 適配同時覆蓋視覺編碼器的 Attention 層，並可與 TRL~\cite{vonwerra2020trl} 的訓練器整合。這種聯合微調的設計理念是：讓視覺編碼器學會對誤導性視覺特徵更敏感的特徵表徵，而語言模型學會基於這些特徵進行推理與判斷。在本研究中，Vision Encoder LoRA 聯合微調作為分類頭偵測器之外的輔助離線增益使用（見第三章）。傳統 LoRA 僅在語言模型注入低秩旁路、與本研究聯合微調（同時涵蓋視覺編碼器與語言模型的 Attention 層）的架構差異，如圖~\ref{fig:vision-lora} 所示。
 
 \begin{figure}[H]
 \centering
@@ -295,7 +295,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{本研究的定位}
 
-本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（Dual-GRPO，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。
+本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（Dual-GRPO，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示。
 
 \begin{figure}[H]
 \centering
