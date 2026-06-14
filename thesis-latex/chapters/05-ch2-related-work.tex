@@ -84,7 +84,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 
 \textbf{第二代：深度學習方法。}Tonglet、Zimny、Tuytelaars 與 Gurevych~\cite{tonglet2025misviz} 發表的《Is this chart lying to me? Automating the detection of misleading visualizations》是此類方法的代表性工作。該研究建構了 Misviz 資料集——包含 2,604 張經人工標註的真實世界圖表與 57,665 張合成圖表——並訓練深度神經網路進行誤導性分類。Misviz 的重要貢獻在於提供了首個大規模的誤導性視覺化基準資料集，但其實驗也揭示了一個關鍵問題：多模態大型語言模型（MLLM）在此資料集上的平均準確率僅為 25.6\%，接近隨機基線，顯示現有模型對視覺化誤導的理解能力仍嚴重不足。
 
-\textbf{第三代：多模態 LLM 直接推論方法。}Lo 與 Qu~\cite{lo2024llm} 在《How Good (Or Bad) Are LLMs at Detecting Misleading Visualizations?》（IEEE TVCG）中系統性地評估了多個商用 LLM（包括 GPT-4V、Claude 3 等）在偵測誤導性圖表上的能力。結果顯示，這些模型對明顯的視覺技巧（如截斷軸、3D 扭曲）具有尚可的偵測率，但對微妙的誤導手法（如不當聚合方式、隱藏異常值、語境省略）的偵測能力明顯不足。Chen 等人~\cite{chen2025mcqa} 在《Unmasking Deceptive Visuals: Benchmarking Multimodal Large Language Models on Misleading Chart Question Answering》中進一步證實了這一發現，並提出了涵蓋 21 種誤導類型的 Misleading ChartQA 基準，對 24 個 SOTA MLLM 進行評估。
+\textbf{第三代：多模態 LLM 直接推論方法。}Lo 與 Qu~\cite{lo2024llm} 在《How Good (Or Bad) Are LLMs at Detecting Misleading Visualizations?》（IEEE TVCG）中系統性地評估了多個商用 LLM（包括 GPT-4V、Claude 3 等）在偵測誤導性圖表上的能力。結果顯示，這些模型對明顯的視覺技巧（如截斷軸、3D 扭曲）具有尚可的偵測率，但對微妙的誤導手法（如不當聚合方式、隱藏異常值、語境省略）的偵測能力明顯不足。Chen 等人~\cite{chen2025mcqa} 在《Unmasking Deceptive Visuals: Benchmarking Multimodal Large Language Models on Misleading Chart Question Answering》中進一步證實了這一發現，並提出了涵蓋 21 種誤導類型的 Misleading ChartQA 基準，對 24 個 SOTA MLLM 進行評估。上述三代視覺化誤導偵測方法的演進與優劣比較，如表~\ref{tab:detection-generations} 所示。
 
 \begin{table}[H]
 \centering
@@ -116,7 +116,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 
 \textbf{Misleading ChartQA}~\cite{chen2025mcqa}：包含 3,026 個問答案例，涵蓋 21 種誤導類型與 10 種圖表類型，每個案例附有結構化的問答對（QA Pair）與誤導類型標註。該資料集的獨特之處在於其「問答」格式——不僅要求模型判斷圖表是否誤導，還要求模型回答關於誤導手法的具體問題，這對模型的推理能力提出了更高的要求。
 
-\textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。
+\textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。上述三個基準資料集在規模、誤導類型涵蓋與用途上的比較，如表~\ref{tab:benchmarks} 所示。
 
 \begin{table}[H]
 \centering
@@ -174,7 +174,7 @@ SPIRAL 由 Liu 等人~\cite{liu2025spiral} 提出（《Self-Play on Zero-Sum Gam
 
 MALT 由 Motwani 等人~\cite{motwani2024malt} 提出（《MALT: Improving Reasoning with Multi-Agent LLM Training》），採用 Generator $\rightarrow$ Verifier $\rightarrow$ Refinement Model 的三角色 Pipeline，結合多智能體搜索樹與價值迭代\engterm{Value Iteration}傳播獎勵。在數學推理（MATH +15.66\%）、常識推理（CSQA +9.40\%）等任務上取得顯著提升。MALT 的 Verifier 角色與本研究 Phase 2 中 Blue Agent 作為 Critic 的設計在概念上一致。
 
-SeRL 由 Fang 等人~\cite{fang2025serl} 提出（《SeRL: Self-Play Reinforcement Learning for Large Language Models with Limited Data》，NeurIPS 2025）。SeRL 專為有限資料場景設計，透過 Self-instruction（基於有限資料自動生成額外指令）與 Self-rewarding（Majority-voting 估算獎勵）兩個機制，在多個推理基準上達到與使用高品質標註資料訓練相當的效果。SeRL 提出的三維度 Online Filtering（品質、多樣性、難度）策略，為本研究 Red Agent 的攻擊品質控管提供了直接的方法論參考。
+SeRL 由 Fang 等人~\cite{fang2025serl} 提出（《SeRL: Self-Play Reinforcement Learning for Large Language Models with Limited Data》，NeurIPS 2025）。SeRL 專為有限資料場景設計，透過 Self-instruction（基於有限資料自動生成額外指令）與 Self-rewarding（Majority-voting 估算獎勵）兩個機制，在多個推理基準上達到與使用高品質標註資料訓練相當的效果。SeRL 提出的三維度 Online Filtering（品質、多樣性、難度）策略，為本研究 Red Agent 的攻擊品質控管提供了直接的方法論參考。上述代表性大型語言模型自我對弈研究在架構類型、訓練方式與關鍵創新上的系統性比較，如表~\ref{tab:selfplay-compare} 所示。
 
 \begin{table}[H]
 \centering
@@ -195,7 +195,7 @@ MAE~\cite{chen2025mae} & 三角色 & RL + SFT & Quality Filtering + Half Referen
 MALT~\cite{motwani2024malt} & 三角色 Pipeline & SFT + Value Iteration & 多智能體搜索樹 & 數學推理\\
 SeRL~\cite{fang2025serl} & 單模型 & RL & 三維度 Online Filtering & 有限資料推理\\
 Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與生成同步提升 & 開放生成\\
-本研究 & 雙模型分離（共享基座＋雙 LoRA） & Dual-GRPO＋分類頭監督 & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
+本研究 & 雙模型分離（VL-3B/VL-7B＋雙 LoRA） & Dual-GRPO＋分類頭監督 & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -295,7 +295,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{本研究的定位}
 
-本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（Dual-GRPO，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示。
+本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（Dual-GRPO，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示；本研究與最相關文獻在領域、架構、訓練法、模態與上下文感知等面向的系統性比較，則如表~\ref{tab:related-compare} 所示。
 
 \begin{figure}[H]
 \centering

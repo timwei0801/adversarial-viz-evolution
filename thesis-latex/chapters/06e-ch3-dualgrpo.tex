@@ -6,7 +6,7 @@
 
 \subsection{紅藍分離的群組相對最佳化}
 
-GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組（group）多個輸出，以組內獎勵的相對高低估計優勢，免去額外的價值網路。本框架中，Red Agent 與 Blue Agent 各自以獨立的 GRPO 流程訓練，群組大小均為 8。每個 Epoch 內，先進行 Red Agent 階段（對當前的 Blue Agent 發動攻擊並更新 Red 的 LoRA 適配器），再進行 Blue Agent 階段（在 Red Agent 產生的攻擊上更新偵測能力），兩者透過適配器熱抽換\engterm{Adapter Swap}機制共享 GPU 資源。
+GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組（group）多個輸出，以組內獎勵的相對高低估計優勢，免去額外的價值網路。本框架中，Red Agent 與 Blue Agent 各自以獨立的 GRPO 流程訓練，群組大小均為 8。每個 Epoch 內，先進行 Red Agent 階段（對當前的 Blue Agent 發動攻擊並更新 Red 的 LoRA 適配器），再進行 Blue Agent 階段（在 Red Agent 產生的攻擊上更新偵測能力），由於 Red Agent（VL-3B 生成模型）與 Blue Agent（建構於 VL-7B 視覺編碼器之上的分類頭）為各自獨立的模型，兩者在同一張 GPU 上交替載入與推論，以共享運算資源。
 
 \subsection{獎勵設計}
 
