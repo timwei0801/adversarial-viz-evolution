@@ -26,3 +26,6 @@ CUDA_VISIBLE_DEVICES=1 $PY experiments/v25cls_eval.py \
   --adapter-name "exp28_$TAG"
 
 echo "=== [$TAG] DONE -> $OUT ==="
+
+# ── 論文待改清單自動連動（不改 .tex，只產 docs/handoff/thesis-update-todo-<date>.md）──
+bash scripts/refresh_thesis_diff.sh || true

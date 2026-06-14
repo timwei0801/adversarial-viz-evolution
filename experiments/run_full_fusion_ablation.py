@@ -116,7 +116,7 @@ def process(path: Path):
     return name, base, linter_only, or_combo, calib_rs, combo
 
 
-def main(paths: List[str]) -> None:
+def main(paths: List[str], dump_path: str | None = None) -> None:
     rows = [process(Path(p)) for p in paths]
     print(f"\n{'Adapter':25s}  {'Base':>14s}  {'Linter':>14s}  {'B∪L':>14s}  {'Calib-RS':>14s}  {'Calib+Linter':>14s}")
     print("-" * 110)
@@ -125,10 +125,31 @@ def main(paths: List[str]) -> None:
             f"{name:25s}  {base[0]:.4f}/{base[1]:+.3f}  {lo[0]:.4f}/{lo[1]:+.3f}  "
             f"{ol[0]:.4f}/{ol[1]:+.3f}  {cr[0]:.4f}/{cr[1]:+.3f}  {combo[0]:.4f}/{combo[1]:+.3f}"
         )
+    if dump_path:
+        # Machine-readable dump for scripts/thesis_diff_check.py.
+        # base = binary `predicted` BalAcc (≈ 生成式介面 baseline，論文 0.57)；
+        # fused = calib + n_det + linter at best-Youden (≈ 論文 fused 0.83)。
+        out = {}
+        for name, base, lo, ol, cr, combo in rows:
+            out[name] = {
+                "base_balacc": base[0], "base_youden": base[1],
+                "linter_balacc": lo[0], "linter_youden": lo[1],
+                "blue_or_linter_balacc": ol[0], "blue_or_linter_youden": ol[1],
+                "calib_rescore_balacc": cr[0], "calib_rescore_youden": cr[1],
+                "fused_balacc": combo[0], "fused_youden": combo[1],
+            }
+        Path(dump_path).write_text(json.dumps({"by_adapter": out}, indent=2, ensure_ascii=False))
+        print(f"\n[dump] wrote fused/base BalAcc for {len(out)} adapter(s) -> {dump_path}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python run_full_fusion_ablation.py <eval_json> [...]", file=sys.stderr)
+    args = list(sys.argv[1:])
+    dump_path = None
+    if "--dump" in args:
+        i = args.index("--dump")
+        dump_path = args[i + 1]
+        del args[i:i + 2]
+    if not args:
+        print("Usage: python run_full_fusion_ablation.py <eval_json> [...] [--dump out.json]", file=sys.stderr)
         sys.exit(1)
-    main(sys.argv[1:])
+    main(args, dump_path)

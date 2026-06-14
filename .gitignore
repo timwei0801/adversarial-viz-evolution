@@ -199,3 +199,6 @@ thesis-latex/chapters/*.aux
 outputs/phase2/stage1_critic_r5.pt
 data/blue_r5/
 outputs/phase2/logs/
+
+# thesis diff-check 衍生檔（每次 refresh_thesis_diff.sh 重生，不進 git）
+experiments/results/fusion_ablation_latest.json

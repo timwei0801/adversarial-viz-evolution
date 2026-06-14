@@ -28,3 +28,6 @@ for tag in ep0 ep5 ep11 ep15 ep19; do
   eval_pair "$tag"
 done
 echo "ALL EXP30 POSTHOC EVALS DONE"
+
+# ── 論文待改清單自動連動（不改 .tex，只產 docs/handoff/thesis-update-todo-<date>.md）──
+bash scripts/refresh_thesis_diff.sh || true

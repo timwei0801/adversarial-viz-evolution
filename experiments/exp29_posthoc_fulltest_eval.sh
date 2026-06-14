@@ -33,3 +33,6 @@ eval_pair "$CK/adapter_ep2" "$CK/head_ep2.pt" ep2
 eval_pair "$CK/adapter_ep5" "$CK/head_ep5.pt" ep5
 eval_pair "$CK/adapter_ep9" "$CK/head_ep9.pt" ep9
 echo "ALL EXP29 POSTHOC EVALS DONE"
+
+# ── 論文待改清單自動連動（不改 .tex，只產 docs/handoff/thesis-update-todo-<date>.md）──
+bash scripts/refresh_thesis_diff.sh || true
