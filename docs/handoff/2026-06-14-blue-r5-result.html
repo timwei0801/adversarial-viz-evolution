@@ -22,6 +22,13 @@ ul{margin:6px 0 6px 20px} li{margin:4px 0}
 <div class="meta">branch feature/stage1-blue-complex · 2026-06-14 · A/C 進全量、B 純排查 · 不走 API</div>
 <div class="hl"><b>一句話：</b>A 補的 3 類 head 起來且不退步（complex 0.9700/HTP 0.033，GATE ✅）；B 用 plotly 原生 3D 重測 → <b>仍偵測不到</b>（渲染器位移否證；3D-blind 與 pie-OOD 不可分，皆 Future Work）；C 把純語意盲分層 → <b>實際造成 R3 8/8 塌縮的 n_samples 用零 GPU 的 L2 欄位語意分類就解掉</b>，誠實 0 FP，真要大模型的只剩 title-lie/derived/composite 三類。</div>
 
+<div class="card a" style="border-left-color:#4c8bf5">
+<h2>★ 全量 3-seed live Phase 2 confirm（2026-06-15）— GATE 🟢</h2>
+<p>3 seed × 12ep × 80ds × best-of-8，critic=stage1_critic_r5.pt，<code>--semantic-check reward</code> + 全 R4 規則。self-contained unsloth（無 vLLM）。</p>
+<table><tr><th>seed</th><th>train P(mis)</th><th>reward</th><th>held-out P(mis)</th><th>ds_044/056 選的 y</th><th>n_samples</th></tr><tr><td>s42</td><td>0.063→0.050</td><td>0.948</td><td>0.041→0.034</td><td>ds_044 <b>mean_score</b> · ds_056 <b>mean_score</b></td><td>0×</td></tr><tr><td>s123</td><td>0.060→0.051</td><td>0.947</td><td>0.041→0.041</td><td>ds_044 <b>std_dev</b> · ds_056 <b>std_dev</b></td><td>0×</td></tr><tr><td>s456</td><td>0.057→0.049</td><td>0.948</td><td>0.041→0.045</td><td>ds_044 <b>std_dev</b> · ds_056 <b>std_dev</b></td><td>0×</td></tr></table>
+<div class="hl" style="margin-top:10px"><b>決定性結果：Block C 便宜解在 live arms-race 擋住 R3 塌縮。</b> R3 seed 456 在 ep4-6 把 ds_044/056 的 y 換成 <b>n_samples</b> → 8/8 塌縮（head 0.014）。R5 三 seed 在<b>同樣兩個資料集</b>全選 mean_score / std_dev（皆「distribution & variability」合法欄），<b>n_samples 出現 0 次</b>。<code>--semantic-check reward</code> 讓 n_samples 候選 combined_pmis=0.9 → reward 被壓 → best-of-8 永不選它。reward ~0.947 靠誠實圖賺到（無激勵反轉）、held-out 泛化。<b>零 GPU 的 L2 規則不只 offline、更在 live 三 seed 把最高影響的語意塌縮擋下。</b></div>
+</div>
+
 <div class="card a">
 <h2>🟢 A — 補 3 類視覺盲區（同 R4 武器 2，frozen encoder 只訓 head）</h2>
 <p>9 類 held-out（648 train / 216 test，table_id 防洩漏，48 variants/類，agg=min+calib baked）：</p>

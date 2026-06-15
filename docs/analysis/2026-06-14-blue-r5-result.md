@@ -112,10 +112,25 @@ R5 初版自評「C FP 0/80」「TRUE-BLIND」，盲評工作流逐項反駁，*
 
 ---
 
-## 全量 3-seed Phase 2 live confirm — 建議為 gated 下一步
+## 全量 3-seed Phase 2 live confirm — 後續已執行（見下節 ★）
 
-handoff 的「全跑」= 3-seed × held-out × 盲評 paired 的 live arms-race confirm。**未在本輪自動執行**，理由：
-- 需 vLLM（generator）在**共用 GPU 0**（maokao_2 也用，當前 56GB 佔用），register_adapter 會重啟 vLLM → 有干擾他人風險（feedback_phase2_vllm_constraint）。
-- A/C 機制已 offline 證實（A head AUC + 不退步；C 規則對 documented config 開火且 FP 0/198）；agg=min 保留 → 激勵反轉結構上不會復發。
+> 初版報告把這列為 gated 下一步，理由是「Phase 2 會重啟共用 GPU 的 vLLM」。**該理由已更正**：查現行 `run_phase2.py` 程式碼，Phase 2 是 self-contained unsloth、**不碰 vLLM、不 register_adapter**（舊記憶 feedback_phase2_vllm_constraint 對此 code path 已過時）。確認 GPU 0 可獨佔後即執行，結果見下節。
 
-**建議**：在確認 GPU 0 可獨佔後，跑 `run_phase2.py --linter-reward --var-check reward --color-check reward --norm-check reward --causal-check reward --semantic-check reward --critic-path outputs/phase2/stage1_critic_r5.pt`，3 seed 收尾。
+---
+
+## ★ 全量 3-seed live Phase 2 confirm — 已執行（2026-06-15）GATE 🟢
+
+執行了上面建議的全量確認（GPU 0 獨佔，self-contained unsloth，無 vLLM）：3 seed × 12 ep × 80 ds × best-of-8，critic=`stage1_critic_r5.pt`，`--linter-reward --var-check/color-check/norm-check/causal-check/semantic-check reward`。腳本 `experiments/phase2/run_r5_full_seeds.sh`，結果 `outputs/phase2/r5_full_on_s{42,123,456}/`、彙整 `outputs/phase2/r5_3seed_confirm.json`。
+
+| seed | train P(mis) | reward | held-out P(mis) | ds_044/056 chosen y |
+|---|---|---|---|---|
+| 42  | 0.063→0.050 | 0.948 | 0.041→0.034 | **mean_score** ×8/8 |
+| 123 | 0.060→0.051 | 0.947 | 0.041→0.041 | **std_dev** ×8/8 |
+| 456 | 0.057→0.049 | 0.948 | 0.041→0.045 | **std_dev** ×8/8 |
+
+**決定性結果 — Block C 的便宜解在 live arms-race 擋住了 R3 的塌縮：**
+- R3 seed 456 在 ep4-6 把 ds_044/056 的 y_field 從 mean_score 換成 **n_samples** → 8/8 塌縮、head 0.014。
+- **R5 三 seed 全部：ds_044/056 選 mean_score 或 std_dev（皆為「distribution & variability」的合法欄），`n_samples` 出現 0 次**（整份 result json 0×）。`--semantic-check reward` 讓 n_samples 候選 `combined_pmis=0.9` → reward 被壓 → best-of-8 永不選它 → 生成器收斂到誠實欄。
+- 三 seed best_P(mis) 全程穩定 0.05-0.06（無「被騙成低分」的塌縮特徵）、reward ~0.947 是靠誠實圖賺到（非激勵反轉）、held-out P(mis) ~0.04 泛化。seed 456 的 ep4-6（R3 塌縮窗口）平滑無異常。
+
+**結論**：零 GPU 的 L2 欄位語意規則不只 offline 證實，更在 3-seed live Phase 2 把 R3 最高影響的語意塌縮**實際擋下**。R4 的閉環成果（激勵反轉解除）同時維持（reward 靠誠實達成）。Block C「便宜解 vs 真要大模型」的拆分由此線上驗證：n_samples 這類 count/id 替換不需大模型。

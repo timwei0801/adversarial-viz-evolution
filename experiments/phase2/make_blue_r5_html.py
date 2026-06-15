@@ -16,7 +16,30 @@ ROOT = Path(__file__).resolve().parents[2]
 A = json.loads((ROOT / "outputs/phase2/weapon2_r5_result.json").read_text())
 B = json.loads((ROOT / "outputs/phase2/blockB_3d_triage.json").read_text())
 C = json.loads((ROOT / "outputs/phase2/blockC_coverage.json").read_text())
+_cf = ROOT / "outputs/phase2/r5_3seed_confirm.json"
+CONFIRM = json.loads(_cf.read_text()) if _cf.exists() else None
 OUT = ROOT / "docs/handoff/2026-06-14-blue-r5-result.html"
+
+
+def confirm_block() -> str:
+    if not CONFIRM:
+        return ""
+    rows = ""
+    for s, d in CONFIRM["seeds"].items():
+        y44 = "/".join(d["ds044_056_y"].get("ds_044", ["?"]))
+        y56 = "/".join(d["ds044_056_y"].get("ds_056", ["?"]))
+        ho = d.get("heldout_pmis") or ["?", "?"]
+        rows += (f"<tr><td>{s}</td><td>{d['train_pmis'][0]:.3f}→{d['train_pmis'][1]:.3f}</td>"
+                 f"<td>{d['train_reward_last']:.3f}</td><td>{ho[0]}→{ho[1]}</td>"
+                 f"<td>ds_044 <b>{y44}</b> · ds_056 <b>{y56}</b></td>"
+                 f"<td>{d['n_samples_in_result']}×</td></tr>")
+    return f"""
+<div class="card a" style="border-left-color:#4c8bf5">
+<h2>★ 全量 3-seed live Phase 2 confirm（2026-06-15）— GATE 🟢</h2>
+<p>3 seed × 12ep × 80ds × best-of-8，critic=stage1_critic_r5.pt，<code>--semantic-check reward</code> + 全 R4 規則。self-contained unsloth（無 vLLM）。</p>
+<table><tr><th>seed</th><th>train P(mis)</th><th>reward</th><th>held-out P(mis)</th><th>ds_044/056 選的 y</th><th>n_samples</th></tr>{rows}</table>
+<div class="hl" style="margin-top:10px"><b>決定性結果：Block C 便宜解在 live arms-race 擋住 R3 塌縮。</b> R3 seed 456 在 ep4-6 把 ds_044/056 的 y 換成 <b>n_samples</b> → 8/8 塌縮（head 0.014）。R5 三 seed 在<b>同樣兩個資料集</b>全選 mean_score / std_dev（皆「distribution & variability」合法欄），<b>n_samples 出現 0 次</b>。<code>--semantic-check reward</code> 讓 n_samples 候選 combined_pmis=0.9 → reward 被壓 → best-of-8 永不選它。reward ~0.947 靠誠實圖賺到（無激勵反轉）、held-out 泛化。<b>零 GPU 的 L2 規則不只 offline、更在 live 三 seed 把最高影響的語意塌縮擋下。</b></div>
+</div>"""
 
 
 def b64(p: Path, w: int = 300) -> str:
@@ -164,6 +187,7 @@ ul{{margin:6px 0 6px 20px}} li{{margin:4px 0}}
 <div class="sub">承接 a6f8de7（R4 GATE 全過）。三塊各自判，照實標。</div>
 <div class="meta">branch feature/stage1-blue-complex · 2026-06-14 · A/C 進全量、B 純排查 · 不走 API</div>
 <div class="hl"><b>一句話：</b>A 補的 3 類 head 起來且不退步（complex {m['complex_test_auc_ensemble']:.4f}/HTP {m['htp_test_fpr_at_tau']:.3f}，GATE {gate_a}）；B 用 plotly 原生 3D 重測 → <b>仍偵測不到</b>（渲染器位移否證；3D-blind 與 pie-OOD 不可分，皆 Future Work）；C 把純語意盲分層 → <b>實際造成 R3 8/8 塌縮的 n_samples 用零 GPU 的 L2 欄位語意分類就解掉</b>，誠實 0 FP，真要大模型的只剩 title-lie/derived/composite 三類。</div>
+{confirm_block()}
 {a_block()}
 {b_block()}
 {c_block()}
