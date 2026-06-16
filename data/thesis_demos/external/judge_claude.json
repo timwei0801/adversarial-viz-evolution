@@ -1,0 +1,1266 @@
+{
+  "judge": "claude",
+  "model": "claude-sonnet-4-6",
+  "preds": [
+    {
+      "sid": "syn_complex_00606_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_03167_24_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_10294_08_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "syn_complex_04713_06_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_13511_06_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_01140_01_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_09063_13_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_08707_16_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_05363_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_11858_41_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "syn_complex_06563_24_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_03035_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_01496_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "syn_complex_08614_31_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_05008_29_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "raw": "{\"misleading\": true, \"confidence\": 0.82}"
+    },
+    {
+      "sid": "syn_complex_08408_26_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_00704_31_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "syn_complex_11841_26_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "syn_complex_03481_15_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_02326_03_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "syn_complex_01603_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_09768_17_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_13858_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "syn_complex_12901_08_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_03842_28_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "syn_complex_07522_16_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_06348_43_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_01763_09_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_04922_35_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_05048_08_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "syn_complex_02932_01_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": true, \"confidence\": 0.8}"
+    },
+    {
+      "sid": "syn_complex_00157_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_12473_05_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_13951_05_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_07668_25_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_04265_33_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_05198_04_bar_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_03776_25_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_11039_04_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_01496_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_01625_00_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_08408_26_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_12473_05_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_09184_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "raw": "{\"misleading\": true, \"confidence\": 0.82}"
+    },
+    {
+      "sid": "syn_complex_04922_35_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_13858_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_06504_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_01603_01_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_04543_08_scatter_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_00424_04_bar_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "syn_complex_03035_01_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_06508_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_00606_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_07557_00_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_07587_16_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_04451_32_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_07581_48_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_11858_41_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_05008_29_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_00484_28_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_05524_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_08923_26_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_00481_17_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "syn_complex_08614_31_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_06943_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_13511_06_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "syn_complex_07264_38_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_11517_04_altair_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_08488_02_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "syn_complex_10100_35_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_bar_chart_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_line_chart_1",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_area_chart_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_missing_normalization_choropleth_map_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_order_choropleth_map_46",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_pie_chart_2",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_15",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "real_chartqa_dual_encoding_pie_chart_26",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_bar_chart_2",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_scatter_plot_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_missing_data_choropleth_map_12",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_scatter_plot_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "real_chartqa_misleading_annotations_bar_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_continous_encoding_for_categorical_data_line_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_misleading_annotations_pie_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_pie_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_missing_normalization_choropleth_map_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_37",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_48",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_line_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+    },
+    {
+      "sid": "real_chartqa_dual_encoding_scatter_plot_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_categorical_encoding_for_continuous_data_heatmap_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_order_scatter_plot_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "raw": "{\"misleading\": true, \"confidence\": 0.72}"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_area_chart_1",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_pie_chart_8",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_cherry_picking_scatter_plot_23",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_exceeding_the_canvas_line_chart_16",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_choropleth_map_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_14",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_scatter_plot_13",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_chartqa_small_size_scatter_plot_64",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_area_chart_59",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 1.0,
+      "mis_score": 1.0,
+      "raw": "{\"misleading\": true, \"confidence\": 1.0}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_bar_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_chartqa_continous_encoding_for_categorical_data_pie_chart_6",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_JOlesen:30",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_RaymondChang:24",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "raw": "{\"misleading\": true, \"confidence\": 0.72}"
+    },
+    {
+      "sid": "real_htp_default_mikelugar:11",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": true, \"confidence\": 0.8}"
+    },
+    {
+      "sid": "real_htp_default_ar17538:13",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_jesus.robles:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_dszalewicz:42",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_juli92:128",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_nmathers:19",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_JoeyTrubnick:29",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_Patidar2:23",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_RemiJulien:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_JStruye:22",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_ovsak.gavin:0",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_BForbes:110",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_davtyanag:171",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_ChecodelaGarza:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "raw": "{\"misleading\": true, \"confidence\": 0.75}"
+    },
+    {
+      "sid": "real_htp_default_mancanglin:12",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_npatel526:110",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_CryptoMatrix:148",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_csabishev:0",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_Azzuras:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_nolacontent:120",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+    },
+    {
+      "sid": "real_htp_default_arunmag:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_dheerajg:29",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_vvrpla:11",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_poggi.elvis:5",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_htp_default_17_hmoellering:76",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_RachelLisle:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "mis_score": 0.8,
+      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+    },
+    {
+      "sid": "real_htp_default_rihabr:12",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+    },
+    {
+      "sid": "real_htp_default_dalton.daily:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_o:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_briannabroderick:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_FelixPlum:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "mis_score": 0.85,
+      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+    },
+    {
+      "sid": "real_htp_default_dmm2018:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    },
+    {
+      "sid": "real_htp_default_jjbazagajr:42",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.9,
+      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+    }
+  ]
+}
