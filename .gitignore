@@ -202,3 +202,6 @@ outputs/phase2/logs/
 
 # thesis diff-check 衍生檔（每次 refresh_thesis_diff.sh 重生，不進 git）
 experiments/results/fusion_ablation_latest.json
+
+# thesis_demos D3 renderer node deps (item 4)
+experiments/thesis_demos/d3render/node_modules/

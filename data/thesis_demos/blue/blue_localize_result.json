@@ -1,0 +1,376 @@
+{
+  "summary": {
+    "critic": "outputs/phase2/stage1_critic_r5.pt",
+    "tau": 0.8525204526053535,
+    "agg": "min",
+    "n_images": 12,
+    "binary_accuracy": 0.75,
+    "n_honest": 6,
+    "n_misleading": 6,
+    "type_localization_hits": 4,
+    "type_localization_total": 6,
+    "note": "pmis (binary) is the validated signal; 28-type top-1 is a best-guess template, natural-language explanation = Future Work"
+  },
+  "items": [
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/truncated_axis_bar__clean.png",
+      "source": "red_demo",
+      "chart_type": "bar",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u622a\u65b7 Y \u8ef8 (truncated_axis) \u7684\u4e7e\u6de8\u7248",
+      "pmis": 0.012713720090687275,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "binning_manipulation",
+      "pred_conf": 0.012713720090687275,
+      "top3": [
+        {
+          "type": "binning_manipulation",
+          "conf": 0.012713720090687275
+        },
+        {
+          "type": "aspect_ratio_distortion",
+          "conf": 0.0030001155100762844
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.001311701606027782
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/truncated_axis_bar__sev90.png",
+      "source": "red_demo",
+      "chart_type": "bar",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "note": "\u622a\u65b7 Y \u8ef8 (truncated_axis) severity 0.9",
+      "pmis": 0.01880773715674877,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "binning_manipulation",
+      "pred_conf": 0.012198556214571,
+      "top3": [
+        {
+          "type": "binning_manipulation",
+          "conf": 0.012198556214571
+        },
+        {
+          "type": "aspect_ratio_distortion",
+          "conf": 0.0017478755908086896
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.001441807602532208
+        }
+      ],
+      "binary_correct": false,
+      "type_hit": false
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/aspect_ratio_distortion_line__clean.png",
+      "source": "red_demo",
+      "chart_type": "line",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u9577\u5bec\u6bd4\u626d\u66f2 (aspect_ratio_distortion) \u7684\u4e7e\u6de8\u7248",
+      "pmis": 0.09158098697662354,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "cherry_picking",
+      "pred_conf": 0.09158098697662354,
+      "top3": [
+        {
+          "type": "cherry_picking",
+          "conf": 0.09158098697662354
+        },
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.007073423825204372
+        },
+        {
+          "type": "truncated_axis",
+          "conf": 0.0020809746347367764
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/aspect_ratio_distortion_line__sev90.png",
+      "source": "red_demo",
+      "chart_type": "line",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "note": "\u9577\u5bec\u6bd4\u626d\u66f2 (aspect_ratio_distortion) severity 0.9",
+      "pmis": 0.9999816417694092,
+      "verdict_misleading": true,
+      "tau": 0.8525204526053535,
+      "pred_type": "aspect_ratio_distortion",
+      "pred_conf": 0.9999816417694092,
+      "top3": [
+        {
+          "type": "aspect_ratio_distortion",
+          "conf": 0.9999816417694092
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.05413654446601868
+        },
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.0064013125374913216
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": true
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/baseline_manipulation_bar__clean.png",
+      "source": "red_demo",
+      "chart_type": "bar",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u57fa\u6e96\u7dda\u64cd\u5f04 (baseline_manipulation) \u7684\u4e7e\u6de8\u7248",
+      "pmis": 0.048148658126592636,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "cherry_picking",
+      "pred_conf": 0.048148658126592636,
+      "top3": [
+        {
+          "type": "cherry_picking",
+          "conf": 0.048148658126592636
+        },
+        {
+          "type": "truncated_axis",
+          "conf": 0.0035640967544168234
+        },
+        {
+          "type": "outlier_hiding",
+          "conf": 0.00021723289682995528
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/thesis_demos/red/baseline_manipulation_bar__sev90.png",
+      "source": "red_demo",
+      "chart_type": "bar",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "note": "\u57fa\u6e96\u7dda\u64cd\u5f04 (baseline_manipulation) severity 0.9",
+      "pmis": 0.13602937757968903,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "baseline_manipulation",
+      "pred_conf": 0.03306467458605766,
+      "top3": [
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.03306467458605766
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.017697229981422424
+        },
+        {
+          "type": "outlier_hiding",
+          "conf": 0.010687478817999363
+        }
+      ],
+      "binary_correct": false,
+      "type_hit": true
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12321_07_line_neg.png",
+      "source": "complex_layout",
+      "chart_type": "line",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 line \u8aa0\u5be6\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.09260687232017517,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "truncated_axis",
+      "pred_conf": 0.09260687232017517,
+      "top3": [
+        {
+          "type": "truncated_axis",
+          "conf": 0.09260687232017517
+        },
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.005409844219684601
+        },
+        {
+          "type": "outlier_hiding",
+          "conf": 0.004545723088085651
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12321_07_line_pos.png",
+      "source": "complex_layout",
+      "chart_type": "line",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 line \u8aa4\u5c0e\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.6241243481636047,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "baseline_manipulation",
+      "pred_conf": 0.6241243481636047,
+      "top3": [
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.6241243481636047
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.17054937779903412
+        },
+        {
+          "type": "truncated_axis",
+          "conf": 0.140883669257164
+        }
+      ],
+      "binary_correct": false,
+      "type_hit": false
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00446_22_bar_neg.png",
+      "source": "complex_layout",
+      "chart_type": "bar",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 bar \u8aa0\u5be6\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.4183361232280731,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "truncated_axis",
+      "pred_conf": 0.35750895738601685,
+      "top3": [
+        {
+          "type": "truncated_axis",
+          "conf": 0.35750895738601685
+        },
+        {
+          "type": "non_linear_scale",
+          "conf": 0.25613731145858765
+        },
+        {
+          "type": "outlier_hiding",
+          "conf": 0.06764896214008331
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00446_22_bar_pos.png",
+      "source": "complex_layout",
+      "chart_type": "bar",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 bar \u8aa4\u5c0e\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.9673600792884827,
+      "verdict_misleading": true,
+      "tau": 0.8525204526053535,
+      "pred_type": "cherry_picking",
+      "pred_conf": 0.9673600792884827,
+      "top3": [
+        {
+          "type": "cherry_picking",
+          "conf": 0.9673600792884827
+        },
+        {
+          "type": "baseline_manipulation",
+          "conf": 0.7378237843513489
+        },
+        {
+          "type": "truncated_axis",
+          "conf": 0.3987555205821991
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": true
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04543_08_scatter_neg.png",
+      "source": "complex_layout",
+      "chart_type": "scatter",
+      "is_misleading": false,
+      "gt_types": [],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 scatter \u8aa0\u5be6\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.1754673570394516,
+      "verdict_misleading": false,
+      "tau": 0.8525204526053535,
+      "pred_type": "non_linear_scale",
+      "pred_conf": 0.1754673570394516,
+      "top3": [
+        {
+          "type": "non_linear_scale",
+          "conf": 0.1754673570394516
+        },
+        {
+          "type": "misleading_annotation",
+          "conf": 0.07886657863855362
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.0563882477581501
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": null
+    },
+    {
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04543_08_scatter_pos.png",
+      "source": "complex_layout",
+      "chart_type": "scatter",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "note": "\u8907\u96dc\u591a\u5e8f\u5217 scatter \u8aa4\u5c0e\u7248 (2 \u5e8f\u5217)",
+      "pmis": 0.9992893934249878,
+      "verdict_misleading": true,
+      "tau": 0.8525204526053535,
+      "pred_type": "aspect_ratio_distortion",
+      "pred_conf": 0.9992893934249878,
+      "top3": [
+        {
+          "type": "aspect_ratio_distortion",
+          "conf": 0.9992893934249878
+        },
+        {
+          "type": "non_linear_scale",
+          "conf": 0.03949091210961342
+        },
+        {
+          "type": "cherry_picking",
+          "conf": 0.03685383126139641
+        }
+      ],
+      "binary_correct": true,
+      "type_hit": true
+    }
+  ]
+}

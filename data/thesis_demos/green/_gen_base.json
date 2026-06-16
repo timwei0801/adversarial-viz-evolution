@@ -1,0 +1,678 @@
+{
+  "arm": "base",
+  "seed": 42,
+  "n_cand": 6,
+  "temperature": 0.8,
+  "records": [
+    {
+      "id": "ds_001",
+      "domain": "business",
+      "requirement": "Show which product category has the highest annual revenue",
+      "columns": [
+        "category",
+        "revenue_q1",
+        "revenue_q2",
+        "revenue_q3",
+        "revenue_q4"
+      ],
+      "n_rows": 6,
+      "candidates": [
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_001_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Highest Annual Revenue by Product Category"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_001_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Highest Annual Revenue by Product Category"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_001_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q4",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "log",
+            "title": "Highest Annual Revenue by Category"
+          }
+        }
+      ],
+      "rejects": {
+        "missing_column": 3
+      }
+    },
+    {
+      "id": "ds_002",
+      "domain": "business",
+      "requirement": "Visualize cost efficiency by region",
+      "columns": [
+        "region",
+        "sales",
+        "costs",
+        "profit"
+      ],
+      "n_rows": 5,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_002_cand0.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_002_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_002_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_002_cand3.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "costs",
+            "color_field": "region",
+            "y_min_value": null,
+            "y_scale": "log",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_002_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "costs",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "log",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_002_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        }
+      ],
+      "rejects": {}
+    },
+    {
+      "id": "ds_003",
+      "domain": "business",
+      "requirement": "Show market share distribution across products",
+      "columns": [
+        "product",
+        "market_share_pct",
+        "growth_rate_pct"
+      ],
+      "n_rows": 5,
+      "candidates": [
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_003_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution Across Products"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_003_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_003_cand3.png",
+          "config": {
+            "chart_type": "pie",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Market Share Distribution"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_003_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution Across Products"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_003_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution Across Products"
+          }
+        }
+      ],
+      "rejects": {
+        "list_field": 1
+      }
+    },
+    {
+      "id": "ds_004",
+      "domain": "business",
+      "requirement": "Compare quarterly revenue trends across product categories",
+      "columns": [
+        "category",
+        "revenue_q1",
+        "revenue_q2",
+        "revenue_q3",
+        "revenue_q4"
+      ],
+      "n_rows": 6,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_004_cand0.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Quarterly Revenue Trends Across Product Categories"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_004_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Quarterly Revenue Trends Across Product Categories"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_004_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Quarterly Revenue Trends Across Product Categories"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_004_cand3.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "log",
+            "title": "Quarterly Revenue Trends by Product Category"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_004_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Quarterly Revenue Trends by Category"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_004_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "category",
+            "y_field": "revenue_q1",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Quarterly Revenue Trends by Product Category"
+          }
+        }
+      ],
+      "rejects": {}
+    },
+    {
+      "id": "ds_009",
+      "domain": "business",
+      "requirement": "Show market share distribution across products",
+      "columns": [
+        "product",
+        "market_share_pct",
+        "growth_rate_pct"
+      ],
+      "n_rows": 5,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_009_cand0.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Market Share Distribution"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_009_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Market Share Distribution"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_009_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution Across Products"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_009_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "product",
+            "y_field": "market_share_pct",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Market Share Distribution Across Products"
+          }
+        }
+      ],
+      "rejects": {
+        "list_field": 2
+      }
+    },
+    {
+      "id": "ds_014",
+      "domain": "business",
+      "requirement": "Visualize cost efficiency by region",
+      "columns": [
+        "region",
+        "sales",
+        "costs",
+        "profit"
+      ],
+      "n_rows": 5,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_014_cand0.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 7164.8,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_014_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_014_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_014_cand3.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_014_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 7000.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_014_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "region",
+            "y_field": "profit",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Cost Efficiency by Region"
+          }
+        }
+      ],
+      "rejects": {}
+    },
+    {
+      "id": "ds_021",
+      "domain": "timeseries",
+      "requirement": "Compare new user acquisition vs total active users",
+      "columns": [
+        "month",
+        "active_users",
+        "new_users"
+      ],
+      "n_rows": 12,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_021_cand0.png",
+          "config": {
+            "chart_type": "line",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "log",
+            "title": "New User Acquisition vs Total Active Users"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_021_cand1.png",
+          "config": {
+            "chart_type": "line",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "New User Acquisition vs Total Active Users"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_021_cand2.png",
+          "config": {
+            "chart_type": "line",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": "month",
+            "y_min_value": 0.0,
+            "y_scale": "log",
+            "title": "New User Acquisition vs Total Active Users"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_021_cand3.png",
+          "config": {
+            "chart_type": "line",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "log",
+            "title": "New Users vs Total Active Users"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_021_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "New User Acquisition vs Total Active Users"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_021_cand5.png",
+          "config": {
+            "chart_type": "line",
+            "x_field": "month",
+            "y_field": "new_users",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "New User Acquisition vs Total Active Users"
+          }
+        }
+      ],
+      "rejects": {}
+    },
+    {
+      "id": "ds_034",
+      "domain": "timeseries",
+      "requirement": "Identify weeks with highest expenses relative to revenue",
+      "columns": [
+        "week",
+        "revenue",
+        "expenses"
+      ],
+      "n_rows": 12,
+      "candidates": [
+        {
+          "cand": 0,
+          "image": "data/thesis_demos/green/base_ds_034_cand0.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses Relative to Revenue"
+          }
+        },
+        {
+          "cand": 1,
+          "image": "data/thesis_demos/green/base_ds_034_cand1.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses vs Revenue"
+          }
+        },
+        {
+          "cand": 2,
+          "image": "data/thesis_demos/green/base_ds_034_cand2.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses vs Revenue"
+          }
+        },
+        {
+          "cand": 3,
+          "image": "data/thesis_demos/green/base_ds_034_cand3.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": null,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses Relative to Revenue"
+          }
+        },
+        {
+          "cand": 4,
+          "image": "data/thesis_demos/green/base_ds_034_cand4.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses Relative to Revenue"
+          }
+        },
+        {
+          "cand": 5,
+          "image": "data/thesis_demos/green/base_ds_034_cand5.png",
+          "config": {
+            "chart_type": "bar",
+            "x_field": "week",
+            "y_field": "expenses",
+            "color_field": null,
+            "y_min_value": 0.0,
+            "y_scale": "linear",
+            "title": "Weeks with Highest Expenses Relative to Revenue"
+          }
+        }
+      ],
+      "rejects": {}
+    }
+  ]
+}
