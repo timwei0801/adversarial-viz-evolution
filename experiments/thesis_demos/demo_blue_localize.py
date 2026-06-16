@@ -60,26 +60,35 @@ def curate() -> List[Dict[str, Any]]:
                           "gt_types": strong["labels"],
                           "note": f"{d['zh']} severity {strong['severity_requested']}"})
 
-    # (2) Complex multi-series pairs: pick one honest + one single-type misleading per
-    # family (line/bar/scatter), deterministically (first match scanning the manifest).
+    # (2) Complex multi-series pairs: pick up to N_PER_FAM honest+misleading pairs per
+    # family (line/bar/scatter), spread across DIFFERENT attack types for variety.
+    N_PER_FAM = 3
     if COMPLEX_MANIFEST.exists():
         recs = json.loads(COMPLEX_MANIFEST.read_text())["records"]
         by_sid = {r["sid"]: r for r in recs}
-        picked_pos, picked_neg = set(), set()
+        per_fam: Dict[str, int] = {}
+        seen_type_fam = set()
         for r in recs:
             fam = r["chart_type"]
-            if r["is_misleading"] and len(r["gt_types"]) == 1 and fam not in picked_pos:
-                # find its honest partner (same prefix, _neg)
-                neg_sid = r["sid"].replace("_pos", "_neg")
-                if neg_sid in by_sid:
-                    picked_pos.add(fam)
-                    items.append({"image": by_sid[neg_sid]["image"], "source": "complex_layout",
-                                  "chart_type": fam, "is_misleading": False, "gt_types": [],
-                                  "note": f"複雜多序列 {fam} 誠實版 ({r['n_series']} 序列)"})
-                    items.append({"image": r["image"], "source": "complex_layout",
-                                  "chart_type": fam, "is_misleading": True,
-                                  "gt_types": r["gt_types"],
-                                  "note": f"複雜多序列 {fam} 誤導版 ({r['n_series']} 序列)"})
+            if not (r["is_misleading"] and len(r["gt_types"]) == 1):
+                continue
+            t = r["gt_types"][0]
+            if per_fam.get(fam, 0) >= N_PER_FAM:
+                continue
+            # prefer a NEW attack type within the family for variety
+            if (fam, t) in seen_type_fam and per_fam.get(fam, 0) >= 1:
+                continue
+            neg_sid = r["sid"].replace("_pos", "_neg")
+            if neg_sid not in by_sid:
+                continue
+            seen_type_fam.add((fam, t))
+            per_fam[fam] = per_fam.get(fam, 0) + 1
+            items.append({"image": by_sid[neg_sid]["image"], "source": "complex_layout",
+                          "chart_type": fam, "is_misleading": False, "gt_types": [],
+                          "note": f"複雜多序列 {fam} 誠實版 ({r['n_series']} 序列)"})
+            items.append({"image": r["image"], "source": "complex_layout",
+                          "chart_type": fam, "is_misleading": True, "gt_types": r["gt_types"],
+                          "note": f"複雜多序列 {fam} 誤導版 ({r['n_series']} 序列, {t})"})
     return items
 
 

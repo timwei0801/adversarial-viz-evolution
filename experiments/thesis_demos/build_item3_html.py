@@ -71,13 +71,17 @@ def main() -> int:
         if jp.exists():
             preds_by_judge[j] = {p["sid"]: p for p in json.loads(jp.read_text())["preds"]}
 
-    # choose example sids: one mis + one honest from each group
+    # choose example sids: 3 mis + 3 honest from each group (12 total)
+    N_PER = 3
     picks: List[str] = []
     for g in groups:
         for want_mis in (True, False):
+            cnt = 0
             for sid, it in man.items():
+                if cnt >= N_PER:
+                    break
                 if it["group"] == g and it["is_misleading"] == want_mis and sid not in picks:
-                    picks.append(sid); break
+                    picks.append(sid); cnt += 1
 
     ex_html = ""
     for sid in picks:

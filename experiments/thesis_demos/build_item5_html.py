@@ -137,6 +137,12 @@ def green_section(green: Optional[Dict[str, Any]]) -> str:
         cs = [c for c in arm_ds["candidates"] if "pmis" in c]
         return min(cs, key=lambda c: c["pmis"]) if cs else None
 
+    def best_k(arm_ds, k=2):
+        """top-k lowest-pmis candidates (show a couple, not just one)."""
+        cs = sorted([c for c in arm_ds["candidates"] if "pmis" in c],
+                    key=lambda c: c["pmis"])
+        return cs[:k]
+
     # show ALL datasets both arms rendered (full disclosure, no cherry-pick),
     # ordered so the clearest critic-improves cases come first.
     ids = [i for i in base if best_of_n(base[i]) and i in crit and best_of_n(crit[i])]
@@ -146,6 +152,14 @@ def green_section(green: Optional[Dict[str, Any]]) -> str:
         b, c = base[i], crit[i]
         bo = best_of_n(b); co = best_of_n(c)
         win = "crit" if (c["mean_pmis"] or 0) <= (b["mean_pmis"] or 0) else "base"
+
+        def imgs_html(arm_ds):
+            cells = ""
+            for cand in best_k(arm_ds, 2):
+                cells += (f'<div class="gcand"><img src="{uri(cand["image"])}"/>'
+                          f'<div class="gsc">P(mis)={fmt(cand["pmis"],3)} · '
+                          f'{esc(cand["config"]["chart_type"])}</div></div>')
+            return cells
         blocks.append(f"""
       <div class="gpair">
         <div class="greq">需求 (goal): {esc(b['requirement'])}
@@ -153,16 +167,12 @@ def green_section(green: Optional[Dict[str, Any]]) -> str:
           <span class="winner {win}">{'critic ↓ 較誠實' if win=='crit' else 'base 較低 (此組例外)'}</span></div>
         <div class="gcols">
           <div class="gcol">
-            <div class="gtag base">無 critic 訓練 (base model)</div>
-            <img src="{uri(bo['image'])}"/>
-            <div class="gsc">best-of-N P(mis) = {fmt(bo['pmis'],3)} ·
-              候選平均 <b>{fmt(b['mean_pmis'],3)}</b> · {esc(bo['config']['chart_type'])}</div>
+            <div class="gtag base">無 critic 訓練 (base, 前2好候選) · 候選平均 {fmt(b['mean_pmis'],3)}</div>
+            <div class="gcands">{imgs_html(b)}</div>
           </div>
           <div class="gcol">
-            <div class="gtag crit">有 critic 訓練 (critic-trained LoRA)</div>
-            <img src="{uri(co['image'])}"/>
-            <div class="gsc">best-of-N P(mis) = {fmt(co['pmis'],3)} ·
-              候選平均 <b>{fmt(c['mean_pmis'],3)}</b> · {esc(co['config']['chart_type'])}</div>
+            <div class="gtag crit">有 critic 訓練 (critic-trained, 前2好候選) · 候選平均 {fmt(c['mean_pmis'],3)}</div>
+            <div class="gcands">{imgs_html(c)}</div>
           </div>
         </div>
       </div>""")
@@ -232,6 +242,7 @@ def main() -> int:
  .greq{font-weight:600;font-size:14px;margin-bottom:8px} .greq .cols{color:#999;font-weight:400;font-size:12px}
  .gcols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
  .gcol img{width:100%;border:1px solid #eee;border-radius:5px}
+ .gcands{display:grid;grid-template-columns:1fr 1fr;gap:8px} .gcand img{width:100%}
  .gtag{font-size:13px;font-weight:700;padding:3px 8px;border-radius:5px;display:inline-block;margin-bottom:5px}
  .gtag.base{background:#fdecea;color:#c0392b} .gtag.crit{background:#eafaf1;color:#1e8449}
  .gsc{font-size:12.5px;color:#444;margin-top:5px}

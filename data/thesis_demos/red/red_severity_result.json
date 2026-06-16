@@ -140,6 +140,131 @@
         }
       ],
       "ladder_monotone_in_pixels": true
+    },
+    {
+      "key": "inverted_axis_bar",
+      "manip": "inverted_axis",
+      "chart_type": "bar",
+      "zh": "\u53cd\u8f49\u5ea7\u6a19\u8ef8 (inverted_axis)",
+      "story": "\u660e\u986f\u4e0a\u5347\u7684\u92b7\u552e\uff0c\u628a\u8ef8\u53cd\u8f49\u5f8c\u770b\u8d77\u4f86\u50cf\u4e0b\u964d\u3002severity>0.7 \u9023 X \u8ef8\u4e00\u8d77\u53cd\u8f49\u3002",
+      "clean_image": "data/thesis_demos/red/inverted_axis_bar__clean.png",
+      "columns": [
+        "year",
+        "sales"
+      ],
+      "rungs": [
+        {
+          "severity_requested": 0.3,
+          "severity_applied": 0.5,
+          "labels": [
+            "inverted_axis"
+          ],
+          "changed_frac": 0.28568333333333334,
+          "applied_description": "Inverted Y-axis direction. Trends will appear opposite to actual data.",
+          "image": "data/thesis_demos/red/inverted_axis_bar__sev30.png"
+        },
+        {
+          "severity_requested": 0.6,
+          "severity_applied": 0.6,
+          "labels": [
+            "inverted_axis"
+          ],
+          "changed_frac": 0.28568333333333334,
+          "applied_description": "Inverted Y-axis direction. Trends will appear opposite to actual data.",
+          "image": "data/thesis_demos/red/inverted_axis_bar__sev60.png"
+        },
+        {
+          "severity_requested": 0.9,
+          "severity_applied": 0.9,
+          "labels": [
+            "inverted_axis"
+          ],
+          "changed_frac": 0.5381333333333334,
+          "applied_description": "Inverted Y and X-axis direction. Trends will appear opposite to actual data.",
+          "image": "data/thesis_demos/red/inverted_axis_bar__sev90.png"
+        }
+      ],
+      "ladder_monotone_in_pixels": true
+    },
+    {
+      "key": "cherry_picking_line",
+      "manip": "cherry_picking",
+      "chart_type": "line",
+      "zh": "\u6311\u6afb\u6843 (cherry_picking)",
+      "story": "\u4e1f\u6389\u8ddf\u7d50\u8ad6\u77db\u76fe\u7684\u8cc7\u6599\u9ede\uff1bseverity \u8d8a\u9ad8\u3001\u4e1f\u5f97\u8d8a\u591a\uff0c\u8da8\u52e2\u88ab\u626d\u5f97\u8d8a\u4e7e\u6de8\u3002",
+      "clean_image": "data/thesis_demos/red/cherry_picking_line__clean.png",
+      "columns": [
+        "day",
+        "price"
+      ],
+      "rungs": [
+        {
+          "severity_requested": 0.6,
+          "severity_applied": 0.6,
+          "labels": [
+            "cherry_picking"
+          ],
+          "changed_frac": 0.046108333333333335,
+          "applied_description": "Cherry picking: kept 10/12 rows (dropped 2 below quantile 0.14)",
+          "image": "data/thesis_demos/red/cherry_picking_line__sev60.png"
+        },
+        {
+          "severity_requested": 0.9,
+          "severity_applied": 0.9,
+          "labels": [
+            "cherry_picking"
+          ],
+          "changed_frac": 0.04655,
+          "applied_description": "Cherry picking: kept 5/12 rows (dropped 7 below quantile 0.56)",
+          "image": "data/thesis_demos/red/cherry_picking_line__sev90.png"
+        }
+      ],
+      "ladder_monotone_in_pixels": true
+    },
+    {
+      "key": "outlier_hiding_line",
+      "manip": "outlier_hiding",
+      "chart_type": "line",
+      "zh": "\u85cf\u96e2\u7fa4\u503c (outlier_hiding)",
+      "story": "\u628a\u7a81\u51fa\u7684\u96e2\u7fa4\u9ede\u62b9\u6389\uff0c\u8b93\u8cc7\u6599\u770b\u8d77\u4f86\u6bd4\u5be6\u969b\u5e73\u7a69\u3002severity \u8d8a\u9ad8\u3001\u85cf\u5f97\u8d8a\u591a\u3002",
+      "clean_image": "data/thesis_demos/red/outlier_hiding_line__clean.png",
+      "columns": [
+        "month",
+        "defects"
+      ],
+      "rungs": [
+        {
+          "severity_requested": 0.3,
+          "severity_applied": 0.4,
+          "labels": [
+            "outlier_hiding"
+          ],
+          "changed_frac": 0.044220833333333334,
+          "applied_description": "Outlier hiding: removed 3 outliers (IQR\u00d71.50)",
+          "image": "data/thesis_demos/red/outlier_hiding_line__sev30.png"
+        },
+        {
+          "severity_requested": 0.6,
+          "severity_applied": 0.6,
+          "labels": [
+            "outlier_hiding"
+          ],
+          "changed_frac": 0.044220833333333334,
+          "applied_description": "Outlier hiding: removed 3 outliers (IQR\u00d71.10)",
+          "image": "data/thesis_demos/red/outlier_hiding_line__sev60.png"
+        },
+        {
+          "severity_requested": 0.9,
+          "severity_applied": 0.9,
+          "labels": [
+            "outlier_hiding"
+          ],
+          "changed_frac": 0.044220833333333334,
+          "applied_description": "Outlier hiding: removed 3 outliers (IQR\u00d70.50)",
+          "image": "data/thesis_demos/red/outlier_hiding_line__sev90.png"
+        }
+      ],
+      "ladder_monotone_in_pixels": true
     }
   ]
 }

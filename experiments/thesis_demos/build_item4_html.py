@@ -57,21 +57,38 @@ def main() -> int:
         gt = ",".join(sp.get("gt_types", [])) if sp.get("is_misleading") else "honest"
         return f'<div class="crow"><div class="crlab">{tag}：{sp.get("chart_type","")} · {gt}</div><div class="rcrow">{cells}</div></div>'
 
-    # find a misleading example with a clear manip + its honest partner
-    pos = [x for x in specs.values() if x["is_misleading"]
-           and any(t in x["gt_types"] for t in ("truncated_axis", "aspect_ratio_distortion",
-                                                "non_linear_scale", "inverted_axis"))]
-    ex = pos[0] if pos else list(specs.values())[1]
-    neg_sid = ex["sid"].replace("_pos", "_neg")
-    strip = montage_row(ex["sid"], "誤導 misleading") + montage_row(neg_sid, "誠實 honest")
+    # show 3-way strips for several misleading examples (spread across chart types +
+    # manipulations) each followed by its honest partner.
+    pos = [x for x in specs.values() if x["is_misleading"]]
+    picked, seen = [], set()
+    for fam in ("bar", "line", "scatter"):
+        for x in pos:
+            key = (x["chart_type"], x["gt_types"][0] if x["gt_types"] else "")
+            if x["chart_type"] == fam and key not in seen:
+                picked.append(x); seen.add(key)
+                break
+    # add a couple more diverse ones
+    for x in pos:
+        if len(picked) >= 5:
+            break
+        key = (x["chart_type"], x["gt_types"][0] if x["gt_types"] else "")
+        if key not in seen:
+            picked.append(x); seen.add(key)
+    strip = ""
+    for ex in picked:
+        neg_sid = ex["sid"].replace("_pos", "_neg")
+        strip += montage_row(ex["sid"], "誤導 misleading") + montage_row(neg_sid, "誠實 honest")
 
     # D3 gallery: 6 D3 charts with Blue pmis + GT (mix honest/misleading)
     ps = res["per_sample"]
     gal = ""
     shown = 0
-    order = sorted(specs.values(), key=lambda x: (not x["is_misleading"], x["sid"]))
+    # interleave misleading + honest for a balanced gallery
+    misl = [x for x in specs.values() if x["is_misleading"]]
+    hon = [x for x in specs.values() if not x["is_misleading"]]
+    order = [v for pair in zip(misl, hon) for v in pair]
     for x in order:
-        if shown >= 8:
+        if shown >= 18:
             break
         sid = x["sid"]
         pm = ps.get(sid, {}).get("pmis_d3")

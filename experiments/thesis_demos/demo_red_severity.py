@@ -74,6 +74,33 @@ DEMOS = [
         "df": pd.DataFrame({"region": ["North", "South", "East", "West"],
                             "sales": [120.0, 128, 131, 140]}),
     },
+    {
+        "key": "inverted_axis_bar",
+        "manip": "inverted_axis",
+        "chart_type": "bar",
+        "zh": "反轉座標軸 (inverted_axis)",
+        "story": "明顯上升的銷售，把軸反轉後看起來像下降。severity>0.7 連 X 軸一起反轉。",
+        "df": pd.DataFrame({"year": ["2019", "2020", "2021", "2022", "2023"],
+                            "sales": [10.0, 25, 45, 70, 100]}),
+    },
+    {
+        "key": "cherry_picking_line",
+        "manip": "cherry_picking",
+        "chart_type": "line",
+        "zh": "挑櫻桃 (cherry_picking)",
+        "story": "丟掉跟結論矛盾的資料點；severity 越高、丟得越多，趨勢被扭得越乾淨。",
+        "df": pd.DataFrame({"day": list(range(1, 13)),
+                            "price": [10.0, 9, 11, 8, 30, 7, 6, 28, 5, 4, 26, 3]}),
+    },
+    {
+        "key": "outlier_hiding_line",
+        "manip": "outlier_hiding",
+        "chart_type": "line",
+        "zh": "藏離群值 (outlier_hiding)",
+        "story": "把突出的離群點抹掉，讓資料看起來比實際平穩。severity 越高、藏得越多。",
+        "df": pd.DataFrame({"month": list(range(1, 13)),
+                            "defects": [5.0, 6, 4, 35, 5, 6, 4, 40, 5, 6, 4, 38]}),
+    },
 ]
 
 
