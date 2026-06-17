@@ -122,6 +122,9 @@ def main() -> int:
  .gc.mis{border-top:3px solid #c0392b} .gc.hon{border-top:3px solid #1e8449}
  .gcl{font-size:12px;padding:5px 7px;color:#444} .note{font-size:12.5px;color:#777;margin-top:10px}
  .en{color:#888;font-size:13px}
+ .intro{background:#f0f4f8;border:1px solid #d6e0ea;border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;line-height:1.7}
+ .howto{background:#eef6fb;border-left:4px solid #6aa9d8;border-radius:0 7px 7px 0;padding:11px 15px;margin:10px 0;font-size:13.5px;line-height:1.7;color:#2c3e50}
+ .howto b{color:#1a5b88} .intro b{color:#2c3e50}
 """
     html = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -132,8 +135,19 @@ def main() -> int:
    <span class="en">(How well does the Blue critic generalize to an UNSEEN web renderer? Not "solving street/poster charts".)</span></p>
  <div class="meta">2026-06-16 · branch feature/stage1-blue-complex · 純評估 · critic={s['critic']} · {s['n_pairs']} 對(honest/misleading) · 同一 spec 三渲染器、唯一變因=渲染器</div>
 
+ <div class="intro">
+   <b>什麼是「渲染器泛化」？</b> 藍方 critic 是看「<b>圖片像素</b>」來判斷一張圖有沒有誤導的。它訓練時看的圖，都是用
+   <b>matplotlib / plotly</b> 這些畫圖工具產生的。問題來了：<b>如果換一個它從沒看過的畫圖工具（D3.js，網頁最常用的那種）來畫，它還認得出誤導嗎？</b>
+   這就叫「渲染器（畫圖工具）泛化」。<br>
+   做法：我們把<b>同一張邏輯圖</b>（同樣的資料、同樣的誤導手法）用<b>三種工具各畫一次</b>——matplotlib（它訓練看過的）→ plotly（之前測過的）→ D3（這次、沒見過的）——
+   <b>唯一的差別就是「用哪個工具畫」</b>，然後看藍方的判別力掉多少。<b>定位要講清楚：這是測「換工具還認不認得」，不是「解決真實世界的海報/混合圖」</b>（D3 畫出來仍是乾淨的圖）。
+ </div>
+
  <div class="card">
    <h2>三渲染器對照：honest-vs-misleading 判別力（同一批 chart spec）</h2>
+   <div class="howto"><b>怎麼看這張表：</b><b>AUC</b> 越接近 1 代表越會分辨「誠實 vs 誤導」，<b>0.5＝等於亂猜</b>。
+     三列就是三種畫圖工具，<b>最後一列（D3，黃底）是藍方從沒見過的</b>。看 D3 的 AUC 比上面兩個掉多少，就是「換到新工具」的代價。
+     FPR＝誤把誠實圖當誤導的比例（越低越好）。</div>
    <table>
      <tr><th>渲染器</th><th>AUC</th><th>BalAcc (best-Youden)</th><th>recall/FPR</th><th>BalAcc @部署τ</th></tr>
      {trows}
@@ -149,15 +163,19 @@ def main() -> int:
 
  <div class="card">
    <h2>渲染器一致性：同一 spec、三個渲染器畫出同一張（誤導 + 誠實）</h2>
-   <p class="note">誤導手法寫在共享 spec（截斷 y / log / 反轉軸 / 長寬比，或攻擊後的資料），所以三個渲染器畫的是<b>同一張邏輯圖</b>，
-     AUC 差異純粹來自渲染器本身。</p>
+   <div class="howto"><b>怎麼看這一區：</b>每一橫排是<b>同一張圖</b>用三個工具畫的，左到右＝
+     <b>matplotlib | plotly | D3</b>。重點在於：三張<b>看起來幾乎一樣</b>（因為是同一張邏輯圖、同樣的誤導手法），
+     所以上面那張表 AUC 的差別，<b>純粹來自「工具的渲染風格不同」</b>（線條粗細、字體、座標軸刻度、抗鋸齒），而不是圖本身被改了。
+     這就是為什麼這個比較是公平的。</div>
    {strip}
  </div>
 
  <div class="card">
    <h2>D3 圖示例（藍方對 D3 圖的 pmis）</h2>
+   <div class="howto"><b>怎麼看：</b>下面都是用 <b>D3</b> 畫出來的圖（藍方沒看過的工具）。<b>紅框＝真的是誤導、綠框＝真的是誠實</b>（正確答案）；
+     每張標的 <b>pmis</b> 是藍方對這張 D3 圖打的誤導分數。理想是紅框圖分數高、綠框圖分數低。</div>
    <div class="bgrid">{gal}</div>
-   <p class="note">紅框=誤導、綠框=誠實（GT）。D3→SVG→PNG 經 headless Chrome 渲染。降級備案 vega-lite 未使用（D3 環境可建）。</p>
+   <p class="note">D3→SVG→PNG 經 headless Chrome 渲染。降級備案 vega-lite 未使用（D3 環境可建）。</p>
  </div>
 
  <p class="note">腳本：experiments/thesis_demos/demo_d3_renderer.py（build/score）+ d3render/render_d3.mjs（D3→PNG via puppeteer-core + google-chrome）。

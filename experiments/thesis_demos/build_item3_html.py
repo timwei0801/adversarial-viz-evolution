@@ -135,6 +135,9 @@ def main() -> int:
  .exl .gt{font-weight:700;font-size:13px;margin-bottom:6px} .vl{font-size:13px;margin:3px 0}
  .vl.ok{color:#1e8449} .vl.no{color:#c0392b} .note{font-size:12.5px;color:#777;margin-top:10px}
  .en{color:#888;font-size:13px}
+ .intro{background:#f0f4f8;border:1px solid #d6e0ea;border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;line-height:1.7}
+ .howto{background:#eef6fb;border-left:4px solid #6aa9d8;border-radius:0 7px 7px 0;padding:11px 15px;margin:10px 0;font-size:13.5px;line-height:1.7;color:#2c3e50}
+ .howto b{color:#1a5b88} .intro b{color:#2c3e50}
 """
     html = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -145,8 +148,19 @@ def main() -> int:
    <span class="en">(Not a who's-more-accurate contest — it draws the battle line: a frozen API MLLM can judge a chart but can't be a cheap, differentiable, in-the-loop critic.)</span></p>
  <div class="meta">2026-06-16 · branch feature/stage1-blue-complex · 純評估 · critic={res['critic']} · GPT-4o 略過(.env 的 OPENAI_API_KEY 實為 anthropic key)、Gemini 無 key</div>
 
+ <div class="intro">
+   <b>這項在比什麼？</b> 教授要求「論文要有跟外面大模型的比較基準」。所以我們拿三個「判定者」對同一批圖判斷「這張圖有沒有誤導」：
+   <b>我們自己的藍方 critic</b>、<b>Claude（大型 API 模型）</b>、<b>llava:13b（本地小模型）</b>，看誰判得準。<br>
+   <b>但重點不是「比誰準」（我們在某些情況會輸），而是「劃清戰場」</b>：就算大模型判得準，它也<b>當不了訓練迴圈裡的 critic</b>
+   （理由見下方黃框）。所以這項的價值是「<b>證明我們這顆輕量、可微分、本地的 critic 不可被大模型取代</b>」，而不是單張準確度。
+ </div>
+
  <div class="card">
    <h2>判定者 × 測試組（BalAcc / AUC / FPR / recall）</h2>
+   <div class="howto"><b>怎麼看這張表：</b>每一格有四個數字 <b>BalAcc / AUC / FPR / recall</b>。
+     <b>BalAcc、AUC 越高越好</b>（1＝完美、<b>0.5＝亂猜</b>）；<b>FPR 越低越好</b>（把誠實圖誤判成誤導的比例）；recall＝抓到誤導圖的比例。
+     兩欄是兩種測試圖：<b>左＝我們的合成攻擊圖</b>（受控、可信）、<b>右＝真實圖</b>（有「來源混淆」問題，見表格下方紅字）。
+     藍色那列是我們的藍方。</div>
    <table>{head}{rows}</table>
    <div class="caveat">
      <b>讀表須知（誠實）</b>：<b>合成攻擊圖</b>是<b>受控對照</b>——同一張複雜圖的誠實版 vs 攻擊版，唯一變因＝誤導手法，
@@ -168,6 +182,9 @@ def main() -> int:
 
  <div class="card">
    <h2>同圖、各判定者的判斷（誠實對照）</h2>
+   <div class="howto"><b>怎麼看：</b>每一張圖旁邊列出<b>三個判定者各自的判斷</b>。
+     最上面是這張圖的<b>正確答案 (GT)</b>，下面三行是「我們/Claude/llava」各判「誤導 或 誠實」+ 一個分數，
+     後面 <b>✓＝判對、✗＝判錯</b>（對照正確答案）。可以直接看出哪張圖誰判對誰判錯。</div>
    <div class="exgrid">{ex_html}</div>
    <p class="note">s = 該判定者的「誤導程度」分數（藍方=pmis；大模型=依其 yes/no 與 confidence 對齊）。✓/✗ 對照 GT。</p>
  </div>

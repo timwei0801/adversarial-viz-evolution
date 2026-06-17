@@ -65,9 +65,16 @@ def red_section(red: Dict[str, Any]) -> str:
       的遞增誤導圖（唯一變因＝強度）。純 forward 使用已訓練的紅方動作空間，不訓練。
       <span class="en">(Input: one clean chart + a misleader type + a severity; output: a ladder of
       increasingly-misleading charts at severity 0.3/0.6/0.9 — the only variable is strength.)</span></p>
+    <div class="howto"><b>怎麼看這一區：</b>下面每一<b>橫排</b>是同一種誤導手法。
+      最左邊是「<b>乾淨原圖</b>」（沒有任何誤導），往右三張是把「<b>誤導強度 severity</b>」這個旋鈕轉到
+      <b>0.3 → 0.6 → 0.9</b> 的結果——<b>越往右、誤導越強</b>。重點不是「紅方會不會這個手法」，而是它學會了「<b>要做多強</b>」，
+      這個強度旋鈕正是對抗訓練時調節難度的工具。每張圖下方的「<b>Δ畫面</b>」＝它跟乾淨原圖比起來變了多少比例的像素，
+      用來<b>客觀量化</b>「強度階梯」是真的越來越強，而不是嘴巴說說。</div>
     {''.join(rows)}
+    <div class="takeaway"><b>這區的結論：</b>紅方不是亂改圖，而是一個「<b>誤導強度可控</b>」的生成器——同一手法可以從「幾乎看不出來」連續調到「明顯誤導」。這正是它能當對抗訓練對手的關鍵。</div>
     <p class="note">渲染器＝plotly（與訓練同）。Δ畫面＝與乾淨圖相比變動的像素比例（量化「強度階梯」，非主觀宣稱）。
-      truncated_axis 的強度主要決定截斷點、效果偏「開/關」；baseline/aspect 的強度階梯較連續。</p>
+      truncated_axis 的強度主要決定截斷點、效果偏「開/關」；baseline/aspect 的強度階梯較連續；
+      cherry_picking/outlier_hiding 偏「丟資料點」，低強度時可能不適用（已誠實標 SKIP）。</p>
   </section>"""
 
 
@@ -110,6 +117,11 @@ def blue_section(blue: Dict[str, Any]) -> str:
       （凍結 Qwen2.5-VL-7B encoder + 9-head ensemble，agg={esc(s['agg'])}）。純 forward。
       <span class="en">(Input: one image; output: P(misleading) + flagged/honest at the deployed threshold,
       and the top-1 of the 28-class misleader head with its confidence.)</span></p>
+    <div class="howto"><b>怎麼看每張卡片：</b>藍方吃一張圖、吐出一個 0~1 的「<b>誤導機率 P(mis)</b>」。
+      ① <b>左上角徽章</b>＝它的判定（紅色「判為誤導」/ 綠色「判為誠實」）；超過門檻 <b>τ={fmt(s['tau'],3)}</b> 就算誤導。
+      ② <b>彩色長條</b>是儀表（綠＝誠實、紅＝誤導），<b>黑色直線</b>是門檻、<b>黑色三角</b>是這張圖的分數落在哪。
+      ③ 下面列「<b>真實答案 (GT)</b>」與藍方猜的「<b>誤導類型</b> + 信心」；<b>類型命中/未中</b>表示它猜的手法對不對。
+      ④ 分數後的 <b>✓/✗</b> ＝這張的「誤導/誠實」判對還是判錯（對照 GT）。理想：誠實圖低分(綠)、誤導圖高分(紅)。</div>
     <div class="bsummary">
       二元判定正確 {s['binary_accuracy']*100:.0f}%（{int(round(s['binary_accuracy']*s['n_images']))}/{s['n_images']}）
       · 誠實圖零誤報（FPR 0/{s['n_honest']}，保守操作點）
@@ -186,6 +198,11 @@ def green_section(green: Optional[Dict[str, Any]]) -> str:
       <b>critic-trained</b>（Phase 2 與藍方 critic 共同訓練的 LoRA）。提示詞只給 JSON schema、<b>不含誠實規則</b>，
       所以差異來自<b>critic 訓練</b>而非提示。<span class="en">(Same data+goal drawn by the raw model vs the
       critic-trained LoRA; the prompt carries no honesty rules, so any honesty came from critic training.)</span></p>
+    <div class="howto"><b>怎麼看這一區：</b>生成方的工作是「<b>自己畫圖</b>」——給它一張資料表 + 一句需求
+      （例如「比較各地區銷售」），它自己決定畫長條還是折線、軸要怎麼設，吐出圖表設定再 render 成真的圖。
+      每一組需求有<b>左右兩欄</b>：<b>左＝沒被 critic 訓練過的原始模型</b>、<b>右＝被藍方 critic 訓練過的版本</b>，畫的是<b>同一筆資料</b>。
+      每張圖標的 <b>P(mis)</b> 是藍方對它打的誤導分數（<b>越低＝越誠實越好</b>）；右上角標籤標出哪一邊「候選平均」比較誠實。
+      因為提示詞<b>沒有給任何誠實規則</b>，所以右邊若比較誠實，功勞就是「被 critic 教過」。</div>
     <div class="bsummary">候選平均 P(mis)（越低越誠實）：base {fmt(s['candidate_mean_pmis_base'],3)}
       → critic-trained {fmt(s['candidate_mean_pmis_critic_trained'],3)}（Δ {dp_txt}，{s['n_datasets']} 組資料聚合）</div>
     {''.join(blocks)}
@@ -214,6 +231,10 @@ def main() -> int:
  section.green{border-top:5px solid #27ae60}
  h2{font-size:18px;margin:2px 0 8px} .lead{color:#333;margin:6px 0 12px;max-width:1100px}
  .en{color:#888;font-size:13px} .note{font-size:12.5px;color:#777;margin-top:12px}
+ .intro{background:#f0f4f8;border:1px solid #d6e0ea;border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;line-height:1.7}
+ .intro b{color:#2c3e50} .intro .rk{color:#e05a4f;font-weight:700} .intro .bk{color:#2e86c1;font-weight:700} .intro .gk{color:#27ae60;font-weight:700}
+ .howto{background:#eef6fb;border-left:4px solid #6aa9d8;border-radius:0 7px 7px 0;padding:11px 15px;margin:10px 0 14px;font-size:13.5px;line-height:1.7;color:#2c3e50}
+ .howto b{color:#1a5b88} .takeaway{background:#eafaf1;border:1px solid #bfe6cf;border-radius:8px;padding:10px 14px;margin:12px 0 2px;font-size:13.5px;color:#1e5631}
  .demo{border-top:1px dashed #ddd;padding-top:12px;margin-top:12px}
  .dhead{font-weight:700;font-size:15px} .dhead .ct{color:#888;font-weight:400;font-size:13px}
  .story{color:#555;font-size:13.5px;margin:3px 0 8px}
@@ -258,6 +279,15 @@ def main() -> int:
  <p class="top">回應指導教授核心意見「論文太講模型內部，三個 agent 應拆開、各自展示輸入→輸出」。
    三個 demo 全部<b>純 forward（不訓練、不動權重）</b>，用現有 R5 critic 與 Phase 2 generator LoRA。</p>
  <div class="meta">2026-06-16 · branch feature/stage1-blue-complex · 純評估/展示 · 圖片皆為真實模型輸出，base64 內嵌</div>
+
+ <div class="intro">
+   <b>這頁在幹嘛？</b> 本研究是一套「<b>對抗式自進化視覺化系統</b>」，裡面有三個 AI agent 互相對抗、一起進步：
+   <span class="rk">🔴 紅方 Red</span> 學會「把圖表做得有誤導性」、<span class="bk">🔵 藍方 Blue（Critic）</span> 學會「抓出哪張圖在誤導」、
+   <span class="gk">🟢 生成方 Generator</span> 學會「畫出好、不誤導的圖」。紅方攻、藍方守，藍方再去教生成方——這就是「自進化」。<br>
+   論文之前只描述模型內部、看不到每個模組實際在做什麼。<b>所以這頁把三個 agent 拆開，各自展示「丟什麼進去 → 吐什麼出來」</b>，
+   讓你（和口試教授）直接看到每個 AI 的輸入輸出。下面<b>每一張圖都是真實模型跑出來的結果（不是示意圖）</b>，可直接當論文插圖。
+   三個 demo 都只是「拿現成訓練好的模型跑一次 forward」，沒有再訓練、沒有改任何權重。
+ </div>
  {body}
  <p class="note">生成腳本：experiments/thesis_demos/{{demo_red_severity, demo_blue_localize, demo_green_generator}}.py
    · 結果 JSON：data/thesis_demos/{{red,blue,green}}/ · 本頁由 build_item5_html.py 組裝，無 mock，全部真值。</p>
