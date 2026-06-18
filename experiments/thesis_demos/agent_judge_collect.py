@@ -80,7 +80,11 @@ def main() -> int:
             mis = mis.strip().lower() in ("true", "yes", "misleading", "1")
         conf = v.get("confidence")
         conf = float(conf) if conf is not None else (0.85 if mis else 0.15)
-        mscore = conf if mis else (1.0 - conf)
+        # The sub-agent prompt defines `confidence` as "how misleading the chart is"
+        # (P_mis in [0,1]) directly — NOT "confidence in the yes/no verdict". So the
+        # misleadingness score IS the confidence; do not flip it on negative verdicts
+        # (flipping inverts honest charts' low scores to high and wrecks AUC).
+        mscore = conf
         preds.append({"sid": sid, "group": it["group"],
                       "is_misleading": bool(it["is_misleading"]),
                       "pred_misleading": bool(mis), "confidence": conf,

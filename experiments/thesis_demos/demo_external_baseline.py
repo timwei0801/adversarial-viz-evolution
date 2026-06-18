@@ -235,11 +235,13 @@ def judge_phase(judge: str, limit: Optional[int], model: Optional[str],
         b64, mt = _img_b64(it["image"])
         text = caller(b64, mt)
         mis, conf, reason, raw = _parse_verdict(text)
-        # P(mis) aligned to the verdict so AUC is well-defined: the model's `confidence`
-        # is "confidence in its YES/NO", not P(mis); P(mis)=conf if misleading else 1-conf.
+        # JUDGE_PROMPT defines `confidence` as "how misleading it is" (P_mis in [0,1])
+        # directly, so the misleadingness score IS the confidence. Do NOT flip it on
+        # negative verdicts — flipping inverts honest charts' low scores and makes AUC
+        # sub-random while leaving BalAcc (binary-only) unaffected.
         mscore = None
-        if mis is not None and conf is not None:
-            mscore = conf if mis else (1.0 - conf)
+        if conf is not None:
+            mscore = conf
         return {"sid": it["sid"], "group": it["group"],
                 "is_misleading": it["is_misleading"],
                 "pred_misleading": mis, "confidence": conf, "mis_score": mscore,

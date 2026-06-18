@@ -23,15 +23,15 @@
  .howto{background:#eef6fb;border-left:4px solid #6aa9d8;border-radius:0 7px 7px 0;padding:11px 15px;margin:10px 0;font-size:13.5px;line-height:1.7;color:#2c3e50}
  .howto b{color:#1a5b88} .intro b{color:#2c3e50}
 </style></head><body>
- <h1>外部比較基準：大模型 (Claude / llava) vs 我們的輕量藍方 critic</h1>
+ <h1>外部比較基準：大模型 (Opus / Sonnet / llava) vs 我們的輕量藍方 critic</h1>
  <p class="top"><b>定位不是「比準」（可能會輸），是「劃清戰場」</b>：大模型偵測或許更準，但<b>當不了可微分、便宜、迴圈內的 critic</b>。
    兩面誠實報：合成攻擊圖（in-dist）藍方可能贏；真實圖大模型可能贏。
    <span class="en">(Not a who's-more-accurate contest — it draws the battle line: a frozen API MLLM can judge a chart but can't be a cheap, differentiable, in-the-loop critic.)</span></p>
- <div class="meta">2026-06-16 · branch feature/stage1-blue-complex · 純評估 · critic=outputs/phase2/stage1_critic_r5.pt · GPT-4o 略過(.env 的 OPENAI_API_KEY 實為 anthropic key)、Gemini 無 key</div>
+ <div class="meta">2026-06-18 · branch feature/stage1-blue-complex · 純評估 · critic=outputs/phase2/stage1_critic_r5.pt · 140 張圖 · Opus 4.8 / Sonnet 4.6 走 Max 額度(Claude Code 子 agent，單輪、只看圖、不用工具/不上網)、llava:13b 本地 Ollama · 三個外部判定者同 prompt、同圖、模型為唯一變因 · AUC 已修正(confidence=P(誤導)直接當分數，不再反轉負判定)</div>
 
  <div class="intro">
-   <b>這項在比什麼？</b> 教授要求「論文要有跟外面大模型的比較基準」。所以我們拿三個「判定者」對同一批圖判斷「這張圖有沒有誤導」：
-   <b>我們自己的藍方 critic</b>、<b>Claude（大型 API 模型）</b>、<b>llava:13b（本地小模型）</b>，看誰判得準。<br>
+   <b>這項在比什麼？</b> 教授要求「論文要有跟外面大模型的比較基準」。所以我們拿四個「判定者」對同一批 140 張圖判斷「這張圖有沒有誤導」：
+   <b>我們自己的藍方 critic</b>、<b>Claude Opus 4.8</b>、<b>Claude Sonnet 4.6</b>（後兩者走 Max 額度的子 agent，單輪、只看圖、不用工具）、<b>llava:13b（本地小模型）</b>，看誰判得準。<br>
    <b>但重點不是「比誰準」（我們在某些情況會輸），而是「劃清戰場」</b>：就算大模型判得準，它也<b>當不了訓練迴圈裡的 critic</b>
    （理由見下方黃框）。所以這項的價值是「<b>證明我們這顆輕量、可微分、本地的 critic 不可被大模型取代</b>」，而不是單張準確度。
  </div>
@@ -42,7 +42,7 @@
      <b>BalAcc、AUC 越高越好</b>（1＝完美、<b>0.5＝亂猜</b>）；<b>FPR 越低越好</b>（把誠實圖誤判成誤導的比例）；recall＝抓到誤導圖的比例。
      兩欄是兩種測試圖：<b>左＝我們的合成攻擊圖</b>（受控、可信）、<b>右＝真實圖</b>（有「來源混淆」問題，見表格下方紅字）。
      藍色那列是我們的藍方。</div>
-   <table><tr><th>判定者 (judge)</th><th>我們的合成攻擊圖 (synthetic, in-dist)<br><span class='sub'>BalAcc / AUC / FPR / recall</span></th><th>真實圖 (MisleadingChartQA + HTP)<br><span class='sub'>BalAcc / AUC / FPR / recall</span></th></tr><tr class="blue"><td>我們的藍方 (Blue critic, stage1_critic_r5)</td><td>0.943 / 0.997 / 0.000 / 0.886</td><td>1.000 / 1.000 / 0.000 / 1.000</td></tr><tr><td>Claude (API, 大模型)</td><td>0.586 / 0.568 / 0.371 / 0.543</td><td>0.586 / 0.601 / 0.171 / 0.343</td></tr><tr><td>llava:13b (本地 Ollama, 13B)</td><td>0.471 / 0.566 / 0.971 / 0.914</td><td>0.514 / 0.537 / 0.943 / 0.971</td></tr></table>
+   <table><tr><th>判定者 (judge)</th><th>我們的合成攻擊圖 (synthetic, in-dist)<br><span class='sub'>BalAcc / AUC / FPR / recall</span></th><th>真實圖 (MisleadingChartQA + HTP)<br><span class='sub'>BalAcc / AUC / FPR / recall</span></th></tr><tr class="blue"><td>我們的藍方 (Blue critic, stage1_critic_r5)</td><td>0.943 / 0.997 / 0.000 / 0.886</td><td>1.000 / 1.000 / 0.000 / 1.000</td></tr><tr><td>Claude Opus 4.8 (子 agent, 走 Max)</td><td>0.743 / 0.887 / 0.086 / 0.571</td><td>0.829 / 0.940 / 0.086 / 0.743</td></tr><tr><td>Claude Sonnet 4.6 (子 agent, 走 Max)</td><td>0.514 / 0.672 / 0.743 / 0.771</td><td>0.886 / 0.930 / 0.171 / 0.943</td></tr><tr><td>llava:13b (本地 Ollama, 13B)</td><td>0.457 / 0.629 / 0.857 / 0.771</td><td>0.457 / 0.451 / 0.914 / 0.829</td></tr></table>
    <div class="caveat">
      <b>讀表須知（誠實）</b>：<b>合成攻擊圖</b>是<b>受控對照</b>——同一張複雜圖的誠實版 vs 攻擊版，唯一變因＝誤導手法，
      數字可直接解讀為「誤導判別力」。<b>真實圖這一組是「來源混淆」</b>：誤導圖來自 MisleadingChartQA、誠實圖來自 HTP，

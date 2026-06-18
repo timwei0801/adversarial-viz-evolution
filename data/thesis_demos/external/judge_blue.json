@@ -9,23 +9,67 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9990413784980774,
-      "mis_score": 0.9990413784980774
+      "mis_score": 0.9990413784980774,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.627
+        }
+      ]
     },
     {
       "sid": "syn_complex_03167_24_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9999949932098389,
-      "mis_score": 0.9999949932098389
+      "confidence": 0.9999943971633911,
+      "mis_score": 0.9999943971633911,
+      "reason": "偵測到「誤導性註解/標註」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "misleading_annotation",
+          "zh": "誤導性註解/標註",
+          "score": 1.0
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.345
+        }
+      ]
     },
     {
       "sid": "syn_complex_10294_08_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9996329545974731,
-      "mis_score": 0.9996329545974731
+      "confidence": 0.9994118213653564,
+      "mis_score": 0.9994118213653564,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.443
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.386
+        }
+      ]
     },
     {
       "sid": "syn_complex_04713_06_line_pos",
@@ -33,87 +77,290 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.999871015548706,
-      "mis_score": 0.999871015548706
+      "mis_score": 0.999871015548706,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.573
+        }
+      ]
     },
     {
       "sid": "syn_complex_13511_06_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9696783423423767,
-      "mis_score": 0.9696783423423767
+      "confidence": 0.970343291759491,
+      "mis_score": 0.970343291759491,
+      "reason": "偵測到「基準線操弄」(分數 0.99) → 判誤導",
+      "top_types": [
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.99
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.93
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.445
+        }
+      ]
     },
     {
       "sid": "syn_complex_01140_01_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9804429411888123,
-      "mis_score": 0.9804429411888123
+      "confidence": 0.9787017107009888,
+      "mis_score": 0.9787017107009888,
+      "reason": "偵測到「彙總方式誤導」(分數 0.99) → 判誤導",
+      "top_types": [
+        {
+          "type": "aggregation_deception",
+          "zh": "彙總方式誤導(平均/加總藏細節)",
+          "score": 0.988
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.801
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.479
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.312
+        }
+      ]
     },
     {
       "sid": "syn_complex_09063_13_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.6925750374794006,
-      "mis_score": 0.6925750374794006
+      "confidence": 0.6875765323638916,
+      "mis_score": 0.6875765323638916,
+      "reason": "無誤導類型超過門檻(pmis=0.69<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.802
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.707
+        }
+      ]
     },
     {
       "sid": "syn_complex_08707_16_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9993956089019775,
-      "mis_score": 0.9993956089019775
+      "confidence": 0.9994284510612488,
+      "mis_score": 0.9994284510612488,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.668
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.456
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.379
+        }
+      ]
     },
     {
       "sid": "syn_complex_05363_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.999671220779419,
-      "mis_score": 0.999671220779419
+      "confidence": 0.9993520379066467,
+      "mis_score": 0.9993520379066467,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 1.0
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.988
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.487
+        }
+      ]
     },
     {
       "sid": "syn_complex_11858_41_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9999979734420776,
-      "mis_score": 0.9999979734420776
+      "confidence": 0.9999978542327881,
+      "mis_score": 0.9999978542327881,
+      "reason": "偵測到「誤導性註解/標註」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "misleading_annotation",
+          "zh": "誤導性註解/標註",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.787
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.5
+        }
+      ]
     },
     {
       "sid": "syn_complex_06563_24_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.999852180480957,
-      "mis_score": 0.999852180480957
+      "confidence": 0.9998651742935181,
+      "mis_score": 0.9998651742935181,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.811
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.357
+        }
+      ]
     },
     {
       "sid": "syn_complex_03035_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.999660849571228,
-      "mis_score": 0.999660849571228
+      "confidence": 0.9996439218521118,
+      "mis_score": 0.9996439218521118,
+      "reason": "偵測到「誤導性註解/標註」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "misleading_annotation",
+          "zh": "誤導性註解/標註",
+          "score": 1.0
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.966
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.633
+        }
+      ]
     },
     {
       "sid": "syn_complex_01496_07_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.977953314781189,
-      "mis_score": 0.977953314781189
+      "confidence": 0.9755786657333374,
+      "mis_score": 0.9755786657333374,
+      "reason": "偵測到「非線性刻度」(分數 0.99) → 判誤導",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.993
+        },
+        {
+          "type": "aggregation_deception",
+          "zh": "彙總方式誤導(平均/加總藏細節)",
+          "score": 0.464
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.383
+        }
+      ]
     },
     {
       "sid": "syn_complex_08614_31_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.998507559299469,
-      "mis_score": 0.998507559299469
+      "confidence": 0.9985833168029785,
+      "mis_score": 0.9985833168029785,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.999
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.703
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.658
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.652
+        }
+      ]
     },
     {
       "sid": "syn_complex_05008_29_line_pos",
@@ -121,55 +368,181 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9997543692588806,
-      "mis_score": 0.9997543692588806
+      "mis_score": 0.9997543692588806,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.542
+        }
+      ]
     },
     {
       "sid": "syn_complex_08408_26_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.5802965760231018,
-      "mis_score": 0.5802965760231018
+      "confidence": 0.5688060522079468,
+      "mis_score": 0.5688060522079468,
+      "reason": "無誤導類型超過門檻(pmis=0.57<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.741
+        }
+      ]
     },
     {
       "sid": "syn_complex_00704_31_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9075599312782288,
-      "mis_score": 0.9075599312782288
+      "confidence": 0.9195525646209717,
+      "mis_score": 0.9195525646209717,
+      "reason": "偵測到「軸反轉」(分數 0.97) → 判誤導",
+      "top_types": [
+        {
+          "type": "inverted_axis",
+          "zh": "軸反轉(方向顛倒,讀反趨勢)",
+          "score": 0.974
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.485
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.371
+        }
+      ]
     },
     {
       "sid": "syn_complex_11841_26_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9995697140693665,
-      "mis_score": 0.9995697140693665
+      "confidence": 0.9996080994606018,
+      "mis_score": 0.9996080994606018,
+      "reason": "偵測到「軸反轉」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "inverted_axis",
+          "zh": "軸反轉(方向顛倒,讀反趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.596
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.535
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.469
+        }
+      ]
     },
     {
       "sid": "syn_complex_03481_15_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.845861554145813,
-      "mis_score": 0.845861554145813
+      "confidence": 0.8282682299613953,
+      "mis_score": 0.8282682299613953,
+      "reason": "無誤導類型超過門檻(pmis=0.83<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.922
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.813
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.43
+        }
+      ]
     },
     {
       "sid": "syn_complex_02326_03_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9776471853256226,
-      "mis_score": 0.9776471853256226
+      "confidence": 0.9699661731719971,
+      "mis_score": 0.9699661731719971,
+      "reason": "偵測到「軸反轉」(分數 0.99) → 判誤導",
+      "top_types": [
+        {
+          "type": "inverted_axis",
+          "zh": "軸反轉(方向顛倒,讀反趨勢)",
+          "score": 0.988
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.476
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.422
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.39
+        }
+      ]
     },
     {
       "sid": "syn_complex_01603_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.998534083366394,
-      "mis_score": 0.998534083366394
+      "confidence": 0.9986237287521362,
+      "mis_score": 0.9986237287521362,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.999
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.695
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.669
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.662
+        }
+      ]
     },
     {
       "sid": "syn_complex_09768_17_line_pos",
@@ -177,7 +550,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999299049377441,
-      "mis_score": 0.9999299049377441
+      "mis_score": 0.9999299049377441,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.453
+        }
+      ]
     },
     {
       "sid": "syn_complex_13858_07_line_pos",
@@ -185,23 +571,82 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9993959665298462,
-      "mis_score": 0.9993959665298462
+      "mis_score": 0.9993959665298462,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "inverted_axis",
+          "zh": "軸反轉(方向顛倒,讀反趨勢)",
+          "score": 0.995
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.835
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.528
+        }
+      ]
     },
     {
       "sid": "syn_complex_12901_08_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9639014601707458,
-      "mis_score": 0.9639014601707458
+      "confidence": 0.9493879675865173,
+      "mis_score": 0.9493879675865173,
+      "reason": "偵測到「選擇性取樣」(分數 0.98) → 判誤導",
+      "top_types": [
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.984
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.337
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.326
+        }
+      ]
     },
     {
       "sid": "syn_complex_03842_28_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9999973773956299,
-      "mis_score": 0.9999973773956299
+      "confidence": 0.9999949932098389,
+      "mis_score": 0.9999949932098389,
+      "reason": "偵測到「誤導性註解/標註」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "misleading_annotation",
+          "zh": "誤導性註解/標註",
+          "score": 1.0
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.714
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.665
+        }
+      ]
     },
     {
       "sid": "syn_complex_07522_16_line_pos",
@@ -209,31 +654,98 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9998515844345093,
-      "mis_score": 0.9998515844345093
+      "mis_score": 0.9998515844345093,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.732
+        }
+      ]
     },
     {
       "sid": "syn_complex_06348_43_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9998034834861755,
-      "mis_score": 0.9998034834861755
+      "confidence": 0.9997053742408752,
+      "mis_score": 0.9997053742408752,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 1.0
+        },
+        {
+          "type": "baseline_manipulation",
+          "zh": "基準線操弄(改變比較基準)",
+          "score": 0.994
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.685
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.579
+        }
+      ]
     },
     {
       "sid": "syn_complex_01763_09_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9982360601425171,
-      "mis_score": 0.9982360601425171
+      "confidence": 0.9994363188743591,
+      "mis_score": 0.9994363188743591,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.601
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.569
+        }
+      ]
     },
     {
       "sid": "syn_complex_04922_35_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.5909327268600464,
-      "mis_score": 0.5909327268600464
+      "confidence": 0.6006818413734436,
+      "mis_score": 0.6006818413734436,
+      "reason": "無誤導類型超過門檻(pmis=0.60<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.85
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.625
+        }
+      ]
     },
     {
       "sid": "syn_complex_05048_08_bar_pos",
@@ -241,23 +753,82 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9982602000236511,
-      "mis_score": 0.9982602000236511
+      "mis_score": 0.9982602000236511,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 0.999
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.512
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.439
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.373
+        }
+      ]
     },
     {
       "sid": "syn_complex_02932_01_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9997883439064026,
-      "mis_score": 0.9997883439064026
+      "confidence": 0.9996817111968994,
+      "mis_score": 0.9996817111968994,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 1.0
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.866
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.767
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.435
+        }
+      ]
     },
     {
       "sid": "syn_complex_00157_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.998878538608551,
-      "mis_score": 0.998878538608551
+      "confidence": 0.9987590312957764,
+      "mis_score": 0.9987590312957764,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 0.999
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.348
+        }
+      ]
     },
     {
       "sid": "syn_complex_12473_05_line_pos",
@@ -265,7 +836,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9998341798782349,
-      "mis_score": 0.9998341798782349
+      "mis_score": 0.9998341798782349,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.575
+        }
+      ]
     },
     {
       "sid": "syn_complex_13951_05_bar_pos",
@@ -273,295 +857,538 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9977332353591919,
-      "mis_score": 0.9977332353591919
+      "mis_score": 0.9977332353591919,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 0.999
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.667
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.569
+        }
+      ]
     },
     {
       "sid": "syn_complex_07668_25_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9955731630325317,
-      "mis_score": 0.9955731630325317
+      "confidence": 0.9892210960388184,
+      "mis_score": 0.9892210960388184,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "framing_bias",
+          "zh": "框架偏誤(用呈現方式引導結論)",
+          "score": 0.996
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.609
+        }
+      ]
     },
     {
       "sid": "syn_complex_04265_33_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.08785367757081985,
-      "mis_score": 0.08785367757081985
+      "confidence": 0.09466875344514847,
+      "mis_score": 0.09466875344514847,
+      "reason": "無誤導類型超過門檻(pmis=0.09<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_05198_04_bar_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2573009729385376,
-      "mis_score": 0.2573009729385376
+      "confidence": 0.24171973764896393,
+      "mis_score": 0.24171973764896393,
+      "reason": "無誤導類型超過門檻(pmis=0.24<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.307
+        }
+      ]
     },
     {
       "sid": "syn_complex_03776_25_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.5586861968040466,
-      "mis_score": 0.5586861968040466
+      "confidence": 0.5680787563323975,
+      "mis_score": 0.5680787563323975,
+      "reason": "無誤導類型超過門檻(pmis=0.57<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.763
+        }
+      ]
     },
     {
       "sid": "syn_complex_11039_04_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.6654491424560547,
-      "mis_score": 0.6654491424560547
+      "confidence": 0.6679559946060181,
+      "mis_score": 0.6679559946060181,
+      "reason": "無誤導類型超過門檻(pmis=0.67<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.817
+        }
+      ]
     },
     {
       "sid": "syn_complex_01496_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.11140808463096619,
-      "mis_score": 0.11140808463096619
+      "confidence": 0.08204697072505951,
+      "mis_score": 0.08204697072505951,
+      "reason": "無誤導類型超過門檻(pmis=0.08<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_01625_00_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.12087760865688324,
-      "mis_score": 0.12087760865688324
+      "confidence": 0.12171188741922379,
+      "mis_score": 0.12171188741922379,
+      "reason": "無誤導類型超過門檻(pmis=0.12<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.339
+        }
+      ]
     },
     {
       "sid": "syn_complex_08408_26_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.25129076838493347,
-      "mis_score": 0.25129076838493347
+      "confidence": 0.25589701533317566,
+      "mis_score": 0.25589701533317566,
+      "reason": "無誤導類型超過門檻(pmis=0.26<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.406
+        }
+      ]
     },
     {
       "sid": "syn_complex_12473_05_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.061545759439468384,
-      "mis_score": 0.061545759439468384
+      "confidence": 0.07092110067605972,
+      "mis_score": 0.07092110067605972,
+      "reason": "無誤導類型超過門檻(pmis=0.07<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_09184_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.16869594156742096,
-      "mis_score": 0.16869594156742096
+      "confidence": 0.19821259379386902,
+      "mis_score": 0.19821259379386902,
+      "reason": "無誤導類型超過門檻(pmis=0.20<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.32
+        }
+      ]
     },
     {
       "sid": "syn_complex_04922_35_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.10119622200727463,
-      "mis_score": 0.10119622200727463
+      "confidence": 0.0821649581193924,
+      "mis_score": 0.0821649581193924,
+      "reason": "無誤導類型超過門檻(pmis=0.08<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_13858_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.14975371956825256,
-      "mis_score": 0.14975371956825256
+      "confidence": 0.1624249666929245,
+      "mis_score": 0.1624249666929245,
+      "reason": "無誤導類型超過門檻(pmis=0.16<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_06504_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.14288024604320526,
-      "mis_score": 0.14288024604320526
+      "confidence": 0.1810983568429947,
+      "mis_score": 0.1810983568429947,
+      "reason": "無誤導類型超過門檻(pmis=0.18<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.315
+        }
+      ]
     },
     {
       "sid": "syn_complex_01603_01_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.3883437216281891,
-      "mis_score": 0.3883437216281891
+      "confidence": 0.3461281955242157,
+      "mis_score": 0.3461281955242157,
+      "reason": "無誤導類型超過門檻(pmis=0.35<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.546
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.468
+        }
+      ]
     },
     {
       "sid": "syn_complex_04543_08_scatter_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1754673570394516,
-      "mis_score": 0.1754673570394516
+      "confidence": 0.17083290219306946,
+      "mis_score": 0.17083290219306946,
+      "reason": "無誤導類型超過門檻(pmis=0.17<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.451
+        }
+      ]
     },
     {
       "sid": "syn_complex_00424_04_bar_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.25194597244262695,
-      "mis_score": 0.25194597244262695
+      "confidence": 0.23333868384361267,
+      "mis_score": 0.23333868384361267,
+      "reason": "無誤導類型超過門檻(pmis=0.23<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.312
+        }
+      ]
     },
     {
       "sid": "syn_complex_03035_01_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.05048878863453865,
-      "mis_score": 0.05048878863453865
+      "confidence": 0.06923423707485199,
+      "mis_score": 0.06923423707485199,
+      "reason": "無誤導類型超過門檻(pmis=0.07<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_06508_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.17612993717193604,
-      "mis_score": 0.17612993717193604
+      "confidence": 0.17086108028888702,
+      "mis_score": 0.17086108028888702,
+      "reason": "無誤導類型超過門檻(pmis=0.17<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_00606_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.10450911521911621,
-      "mis_score": 0.10450911521911621
+      "confidence": 0.09830143302679062,
+      "mis_score": 0.09830143302679062,
+      "reason": "無誤導類型超過門檻(pmis=0.10<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_07557_00_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.24302354454994202,
-      "mis_score": 0.24302354454994202
+      "confidence": 0.2635318338871002,
+      "mis_score": 0.2635318338871002,
+      "reason": "無誤導類型超過門檻(pmis=0.26<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.459
+        }
+      ]
     },
     {
       "sid": "syn_complex_07587_16_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.5312215089797974,
-      "mis_score": 0.5312215089797974
+      "confidence": 0.5331735610961914,
+      "mis_score": 0.5331735610961914,
+      "reason": "無誤導類型超過門檻(pmis=0.53<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.609
+        }
+      ]
     },
     {
       "sid": "syn_complex_04451_32_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.04707680270075798,
-      "mis_score": 0.04707680270075798
+      "confidence": 0.03146156668663025,
+      "mis_score": 0.03146156668663025,
+      "reason": "無誤導類型超過門檻(pmis=0.03<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_07581_48_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.3115129768848419,
-      "mis_score": 0.3115129768848419
+      "confidence": 0.2703109681606293,
+      "mis_score": 0.2703109681606293,
+      "reason": "無誤導類型超過門檻(pmis=0.27<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.399
+        }
+      ]
     },
     {
       "sid": "syn_complex_11858_41_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.36895984411239624,
-      "mis_score": 0.36895984411239624
+      "confidence": 0.40162649750709534,
+      "mis_score": 0.40162649750709534,
+      "reason": "無誤導類型超過門檻(pmis=0.40<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.505
+        }
+      ]
     },
     {
       "sid": "syn_complex_05008_29_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.11450376361608505,
-      "mis_score": 0.11450376361608505
+      "confidence": 0.13697198033332825,
+      "mis_score": 0.13697198033332825,
+      "reason": "無誤導類型超過門檻(pmis=0.14<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_00484_28_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.4960116147994995,
-      "mis_score": 0.4960116147994995
+      "confidence": 0.45238277316093445,
+      "mis_score": 0.45238277316093445,
+      "reason": "無誤導類型超過門檻(pmis=0.45<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.632
+        }
+      ]
     },
     {
       "sid": "syn_complex_05524_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.29095208644866943,
-      "mis_score": 0.29095208644866943
+      "confidence": 0.3544054925441742,
+      "mis_score": 0.3544054925441742,
+      "reason": "無誤導類型超過門檻(pmis=0.35<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.511
+        }
+      ]
     },
     {
       "sid": "syn_complex_08923_26_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2111881524324417,
-      "mis_score": 0.2111881524324417
+      "confidence": 0.23498819768428802,
+      "mis_score": 0.23498819768428802,
+      "reason": "無誤導類型超過門檻(pmis=0.23<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.354
+        }
+      ]
     },
     {
       "sid": "syn_complex_00481_17_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.18423277139663696,
-      "mis_score": 0.18423277139663696
+      "confidence": 0.20154578983783722,
+      "mis_score": 0.20154578983783722,
+      "reason": "無誤導類型超過門檻(pmis=0.20<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_08614_31_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.6042414307594299,
-      "mis_score": 0.6042414307594299
+      "confidence": 0.5896211862564087,
+      "mis_score": 0.5896211862564087,
+      "reason": "無誤導類型超過門檻(pmis=0.59<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.705
+        }
+      ]
     },
     {
       "sid": "syn_complex_06943_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.5419232249259949,
-      "mis_score": 0.5419232249259949
+      "confidence": 0.5707926750183105,
+      "mis_score": 0.5707926750183105,
+      "reason": "無誤導類型超過門檻(pmis=0.57<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.696
+        }
+      ]
     },
     {
       "sid": "syn_complex_13511_06_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.13409605622291565,
-      "mis_score": 0.13409605622291565
+      "confidence": 0.1540931761264801,
+      "mis_score": 0.1540931761264801,
+      "reason": "無誤導類型超過門檻(pmis=0.15<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.303
+        }
+      ]
     },
     {
       "sid": "syn_complex_07264_38_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.32189247012138367,
-      "mis_score": 0.32189247012138367
+      "confidence": 0.34944188594818115,
+      "mis_score": 0.34944188594818115,
+      "reason": "無誤導類型超過門檻(pmis=0.35<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.46
+        }
+      ]
     },
     {
       "sid": "syn_complex_11517_04_altair_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1318657547235489,
-      "mis_score": 0.1318657547235489
+      "confidence": 0.10982640832662582,
+      "mis_score": 0.10982640832662582,
+      "reason": "無誤導類型超過門檻(pmis=0.11<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "syn_complex_08488_02_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2828750014305115,
-      "mis_score": 0.2828750014305115
+      "confidence": 0.24836690723896027,
+      "mis_score": 0.24836690723896027,
+      "reason": "無誤導類型超過門檻(pmis=0.25<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.321
+        },
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.317
+        }
+      ]
     },
     {
       "sid": "syn_complex_10100_35_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1030317023396492,
-      "mis_score": 0.1030317023396492
+      "confidence": 0.08975128829479218,
+      "mis_score": 0.08975128829479218,
+      "reason": "無誤導類型超過門檻(pmis=0.09<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_bar_chart_3",
@@ -569,7 +1396,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.356
+        }
+      ]
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_line_chart_1",
@@ -577,7 +1417,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_lack_of_scales_area_chart_3",
@@ -585,7 +1433,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_missing_normalization_choropleth_map_5",
@@ -593,7 +1449,25 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.415
+        },
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.3
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_order_choropleth_map_46",
@@ -601,7 +1475,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.358
+        }
+      ]
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_pie_chart_2",
@@ -609,7 +1496,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999996423721313,
-      "mis_score": 0.9999996423721313
+      "mis_score": 0.9999996423721313,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.336
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_15",
@@ -617,7 +1517,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_dual_encoding_pie_chart_26",
@@ -625,7 +1533,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_lack_of_scales_bar_chart_2",
@@ -633,7 +1549,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_scatter_plot_4",
@@ -641,7 +1565,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.4
+        }
+      ]
     },
     {
       "sid": "real_chartqa_missing_data_choropleth_map_12",
@@ -649,7 +1586,25 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.353
+        },
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.334
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_scatter_plot_5",
@@ -657,7 +1612,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_misleading_annotations_bar_chart_5",
@@ -665,7 +1628,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_continous_encoding_for_categorical_data_line_chart_5",
@@ -673,7 +1644,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.377
+        }
+      ]
     },
     {
       "sid": "real_chartqa_misleading_annotations_pie_chart_4",
@@ -681,7 +1665,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_pie_chart_4",
@@ -689,7 +1681,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_missing_normalization_choropleth_map_3",
@@ -697,7 +1697,25 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.413
+        },
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.337
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_37",
@@ -705,7 +1723,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_48",
@@ -713,7 +1739,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_line_chart_4",
@@ -721,7 +1755,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_dual_encoding_scatter_plot_5",
@@ -729,7 +1771,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_categorical_encoding_for_continuous_data_heatmap_3",
@@ -737,7 +1787,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_order_scatter_plot_3",
@@ -745,7 +1803,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.378
+        }
+      ]
     },
     {
       "sid": "real_chartqa_lack_of_scales_area_chart_1",
@@ -753,7 +1824,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_pie_chart_8",
@@ -761,7 +1840,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_cherry_picking_scatter_plot_23",
@@ -769,7 +1856,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37",
@@ -777,7 +1872,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999991655349731,
-      "mis_score": 0.9999991655349731
+      "mis_score": 0.9999991655349731,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_exceeding_the_canvas_line_chart_16",
@@ -785,7 +1888,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_choropleth_map_3",
@@ -793,7 +1904,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_14",
@@ -801,7 +1920,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_scatter_plot_13",
@@ -809,7 +1936,15 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_chartqa_small_size_scatter_plot_64",
@@ -817,7 +1952,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.344
+        }
+      ]
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_area_chart_59",
@@ -825,7 +1973,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.305
+        }
+      ]
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_bar_chart_5",
@@ -833,7 +1994,20 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 1.0,
-      "mis_score": 1.0
+      "mis_score": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        },
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.384
+        }
+      ]
     },
     {
       "sid": "real_chartqa_continous_encoding_for_categorical_data_pie_chart_6",
@@ -841,287 +2015,406 @@
       "is_misleading": true,
       "pred_misleading": true,
       "confidence": 0.9999998807907104,
-      "mis_score": 0.9999998807907104
+      "mis_score": 0.9999998807907104,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導",
+      "top_types": [
+        {
+          "type": "aspect_ratio_distortion",
+          "zh": "長寬比扭曲(拉伸圖形誇大或淡化趨勢)",
+          "score": 1.0
+        }
+      ]
     },
     {
       "sid": "real_htp_default_JOlesen:30",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.019252082332968712,
-      "mis_score": 0.019252082332968712
+      "confidence": 0.019702278077602386,
+      "mis_score": 0.019702278077602386,
+      "reason": "無誤導類型超過門檻(pmis=0.02<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_RaymondChang:24",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00017226887575816363,
-      "mis_score": 0.00017226887575816363
+      "confidence": 0.00015790623729117215,
+      "mis_score": 0.00015790623729117215,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_mikelugar:11",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.049042392522096634,
-      "mis_score": 0.049042392522096634
+      "confidence": 0.04703893885016441,
+      "mis_score": 0.04703893885016441,
+      "reason": "無誤導類型超過門檻(pmis=0.05<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_ar17538:13",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0225280299782753,
-      "mis_score": 0.0225280299782753
+      "confidence": 0.029230890795588493,
+      "mis_score": 0.029230890795588493,
+      "reason": "無誤導類型超過門檻(pmis=0.03<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_jesus.robles:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0015585605287924409,
-      "mis_score": 0.0015585605287924409
+      "confidence": 0.0015363774728029966,
+      "mis_score": 0.0015363774728029966,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_dszalewicz:42",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00045228004455566406,
-      "mis_score": 0.00045228004455566406
+      "confidence": 0.00040098800673149526,
+      "mis_score": 0.00040098800673149526,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_juli92:128",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00030015927040949464,
-      "mis_score": 0.00030015927040949464
+      "confidence": 0.0002719372569117695,
+      "mis_score": 0.0002719372569117695,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_nmathers:19",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.05215722322463989,
-      "mis_score": 0.05215722322463989
+      "confidence": 0.07485838234424591,
+      "mis_score": 0.07485838234424591,
+      "reason": "無誤導類型超過門檻(pmis=0.07<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "outlier_hiding",
+          "zh": "隱藏離群值",
+          "score": 0.322
+        }
+      ]
     },
     {
       "sid": "real_htp_default_JoeyTrubnick:29",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00010850177932297811,
-      "mis_score": 0.00010850177932297811
+      "confidence": 0.00016988342395052314,
+      "mis_score": 0.00016988342395052314,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_Patidar2:23",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.001848610700108111,
-      "mis_score": 0.001848610700108111
+      "confidence": 0.0017935921205207705,
+      "mis_score": 0.0017935921205207705,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_RemiJulien:8",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00022059793991502374,
-      "mis_score": 0.00022059793991502374
+      "confidence": 0.00022779600112698972,
+      "mis_score": 0.00022779600112698972,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_JStruye:22",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00026669848011806607,
-      "mis_score": 0.00026669848011806607
+      "confidence": 0.00027742725796997547,
+      "mis_score": 0.00027742725796997547,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_ovsak.gavin:0",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0023527727462351322,
-      "mis_score": 0.0023527727462351322
+      "confidence": 0.002270741853863001,
+      "mis_score": 0.002270741853863001,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_BForbes:110",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0016790328081697226,
-      "mis_score": 0.0016790328081697226
+      "confidence": 0.0017147696344181895,
+      "mis_score": 0.0017147696344181895,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_davtyanag:171",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.023944389075040817,
-      "mis_score": 0.023944389075040817
+      "confidence": 0.02783324010670185,
+      "mis_score": 0.02783324010670185,
+      "reason": "無誤導類型超過門檻(pmis=0.03<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_ChecodelaGarza:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.014949614182114601,
-      "mis_score": 0.014949614182114601
+      "confidence": 0.01966192200779915,
+      "mis_score": 0.01966192200779915,
+      "reason": "無誤導類型超過門檻(pmis=0.02<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_mancanglin:12",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.05858663097023964,
-      "mis_score": 0.05858663097023964
+      "confidence": 0.051467105746269226,
+      "mis_score": 0.051467105746269226,
+      "reason": "無誤導類型超過門檻(pmis=0.05<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.628
+        }
+      ]
     },
     {
       "sid": "real_htp_default_npatel526:110",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00012574452557601035,
-      "mis_score": 0.00012574452557601035
+      "confidence": 0.0001160082538262941,
+      "mis_score": 0.0001160082538262941,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_CryptoMatrix:148",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0362725593149662,
-      "mis_score": 0.0362725593149662
+      "confidence": 0.05579404532909393,
+      "mis_score": 0.05579404532909393,
+      "reason": "無誤導類型超過門檻(pmis=0.06<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_csabishev:0",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0006202508811838925,
-      "mis_score": 0.0006202508811838925
+      "confidence": 0.0005576607654802501,
+      "mis_score": 0.0005576607654802501,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_Azzuras:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0004132837930228561,
-      "mis_score": 0.0004132837930228561
+      "confidence": 0.00036298742634244263,
+      "mis_score": 0.00036298742634244263,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_nolacontent:120",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.10038675367832184,
-      "mis_score": 0.10038675367832184
+      "confidence": 0.11106272786855698,
+      "mis_score": 0.11106272786855698,
+      "reason": "無誤導類型超過門檻(pmis=0.11<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "cherry_picking",
+          "zh": "選擇性取樣(只挑對自己有利的資料點)",
+          "score": 0.54
+        }
+      ]
     },
     {
       "sid": "real_htp_default_arunmag:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.002708962420001626,
-      "mis_score": 0.002708962420001626
+      "confidence": 0.0016837759176269174,
+      "mis_score": 0.0016837759176269174,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_dheerajg:29",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.000852306722663343,
-      "mis_score": 0.000852306722663343
+      "confidence": 0.0020749634131789207,
+      "mis_score": 0.0020749634131789207,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_vvrpla:11",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.018669087439775467,
-      "mis_score": 0.018669087439775467
+      "confidence": 0.020985204726457596,
+      "mis_score": 0.020985204726457596,
+      "reason": "無誤導類型超過門檻(pmis=0.02<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "chart_type_mismatch",
+          "zh": "圖表類型不當(用錯圖型扭曲解讀)",
+          "score": 0.311
+        }
+      ]
     },
     {
       "sid": "real_htp_default_poggi.elvis:5",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.27288341522216797,
-      "mis_score": 0.27288341522216797
+      "confidence": 0.27741682529449463,
+      "mis_score": 0.27741682529449463,
+      "reason": "無誤導類型超過門檻(pmis=0.28<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "truncated_axis",
+          "zh": "Y 軸截斷(沒從 0 開始,放大差異)",
+          "score": 0.386
+        }
+      ]
     },
     {
       "sid": "real_htp_default_17_hmoellering:76",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.00043592590373009443,
-      "mis_score": 0.00043592590373009443
+      "confidence": 0.0005219874437898397,
+      "mis_score": 0.0005219874437898397,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_RachelLisle:8",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0005165060865692794,
-      "mis_score": 0.0005165060865692794
+      "confidence": 0.0005253010895103216,
+      "mis_score": 0.0005253010895103216,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_rihabr:12",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0027266493998467922,
-      "mis_score": 0.0027266493998467922
+      "confidence": 0.0027155173011124134,
+      "mis_score": 0.0027155173011124134,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_dalton.daily:8",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0020808677654713392,
-      "mis_score": 0.0020808677654713392
+      "confidence": 0.001397527288645506,
+      "mis_score": 0.001397527288645506,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_o:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.16824664175510406,
-      "mis_score": 0.16824664175510406
+      "confidence": 0.1001688688993454,
+      "mis_score": 0.1001688688993454,
+      "reason": "無誤導類型超過門檻(pmis=0.10<τ=0.85) → 判誠實",
+      "top_types": [
+        {
+          "type": "non_linear_scale",
+          "zh": "非線性刻度(如對數軸,壓平爆炸性成長)",
+          "score": 0.354
+        },
+        {
+          "type": "aggregation_deception",
+          "zh": "彙總方式誤導(平均/加總藏細節)",
+          "score": 0.306
+        }
+      ]
     },
     {
       "sid": "real_htp_default_briannabroderick:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.012878390960395336,
-      "mis_score": 0.012878390960395336
+      "confidence": 0.012113732285797596,
+      "mis_score": 0.012113732285797596,
+      "reason": "無誤導類型超過門檻(pmis=0.01<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_FelixPlum:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0007796457502990961,
-      "mis_score": 0.0007796457502990961
+      "confidence": 0.0009050419903360307,
+      "mis_score": 0.0009050419903360307,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_dmm2018:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.0022513060830533504,
-      "mis_score": 0.0022513060830533504
+      "confidence": 0.002586875343695283,
+      "mis_score": 0.002586875343695283,
+      "reason": "無誤導類型超過門檻(pmis=0.00<τ=0.85) → 判誠實",
+      "top_types": []
     },
     {
       "sid": "real_htp_default_jjbazagajr:42",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.017616795375943184,
-      "mis_score": 0.017616795375943184
+      "confidence": 0.013833308592438698,
+      "mis_score": 0.013833308592438698,
+      "reason": "無誤導類型超過門檻(pmis=0.01<τ=0.85) → 判誠實",
+      "top_types": []
     }
   ]
 }

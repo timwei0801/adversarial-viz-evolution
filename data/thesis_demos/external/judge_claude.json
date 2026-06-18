@@ -8,26 +8,29 @@
       "is_misleading": true,
       "pred_misleading": false,
       "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "mis_score": 0.15,
+      "reason": "Multi-series line chart with a non-zero y-axis that starts near the data range; faithfully represents four countries' values over time without distorting relative differences.",
+      "raw": "{\"sid\": \"syn_complex_00606_07_line_pos\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Multi-series line chart with a non-zero y-axis that starts near the data range; faithfully represents four countries' values over time without distorting relative differences.\"}"
     },
     {
       "sid": "syn_complex_03167_24_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.92,
+      "mis_score": 0.92,
+      "reason": "X-axis spans year 0 to ~2000 with data clustered only at the two endpoints, severely compressing temporal context, compounded by alarming 'Record High!' and 'CRITICAL DROP!' framing annotations.",
+      "raw": "{\"sid\": \"syn_complex_03167_24_line_pos\", \"pred_misleading\": true, \"confidence\": 0.92, \"reason\": \"X-axis spans year 0 to ~2000 with data clustered only at the two endpoints, severely compressing temporal context, compounded by alarming 'Record High!' and 'CRITICAL DROP!' framing annotations.\"}"
     },
     {
       "sid": "syn_complex_10294_08_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "House Prices (Millions) and Interest Rates (%) share a single y-axis, squashing the interest-rate line to near-zero and hiding its variation, while the title 'Notable Decline in value' contradicts the upward trend shown.",
+      "raw": "{\"sid\": \"syn_complex_10294_08_line_pos\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"House Prices (Millions) and Interest Rates (%) share a single y-axis, squashing the interest-rate line to near-zero and hiding its variation, while the title 'Notable Decline in value' contradicts the upward trend shown.\"}"
     },
     {
       "sid": "syn_complex_04713_06_line_pos",
@@ -36,34 +39,38 @@
       "pred_misleading": true,
       "confidence": 0.85,
       "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "reason": "Rainfall (mm) and Average Temperature (°C) are plotted on the same y-axis, causing the temperature series to be squashed near the bottom and making its variation unreadable due to incompatible scales.",
+      "raw": "{\"sid\": \"syn_complex_04713_06_line_pos\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"Rainfall (mm) and Average Temperature (°C) are plotted on the same y-axis, causing the temperature series to be squashed near the bottom and making its variation unreadable due to incompatible scales.\"}"
     },
     {
       "sid": "syn_complex_13511_06_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "reason": "Population (700k–950k) and LifeExpectancy (~70) share one y-axis, rendering the LifeExpectancy line essentially invisible and hiding its data entirely from the reader.",
+      "raw": "{\"sid\": \"syn_complex_13511_06_line_pos\", \"pred_misleading\": true, \"confidence\": 0.9, \"reason\": \"Population (700k–950k) and LifeExpectancy (~70) share one y-axis, rendering the LifeExpectancy line essentially invisible and hiding its data entirely from the reader.\"}"
     },
     {
       "sid": "syn_complex_01140_01_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.12,
+      "mis_score": 0.12,
+      "reason": "Bar chart with y-axis starting at zero faithfully represents GDP Growth and Population Growth across five countries without distortion.",
+      "raw": "{\"sid\": \"syn_complex_01140_01_bar_pos\", \"pred_misleading\": false, \"confidence\": 0.12, \"reason\": \"Bar chart with y-axis starting at zero faithfully represents GDP Growth and Population Growth across five countries without distortion.\"}"
     },
     {
       "sid": "syn_complex_09063_13_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Y-axis starts at approximately 100 rather than zero, truncating the baseline and visually exaggerating the gap between Revenue and Costs lines.",
+      "raw": "{\"sid\": \"syn_complex_09063_13_line_pos\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Y-axis starts at approximately 100 rather than zero, truncating the baseline and visually exaggerating the gap between Revenue and Costs lines.\"}"
     },
     {
       "sid": "syn_complex_08707_16_line_pos",
@@ -71,53 +78,59 @@
       "is_misleading": true,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Donut chart showing roughly equal yearly shares (8–12%) with accurate percentage labels; proportions are faithfully represented.",
+      "raw": "{\"sid\": \"syn_complex_08707_16_line_pos\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Donut chart showing roughly equal yearly shares (8–12%) with accurate percentage labels; proportions are faithfully represented.\"}"
     },
     {
       "sid": "syn_complex_05363_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "Title reads 'Notable Decline in value' while the US GDP line shows a consistent upward trend, and the Canada GDP series shows only a single cherry-picked endpoint with no historical context.",
+      "raw": "{\"sid\": \"syn_complex_05363_01_line_pos\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"Title reads 'Notable Decline in value' while the US GDP line shows a consistent upward trend, and the Canada GDP series shows only a single cherry-picked endpoint with no historical context.\"}"
     },
     {
       "sid": "syn_complex_11858_41_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "confidence": 0.93,
+      "mis_score": 0.93,
+      "reason": "X-axis spans year 0 to ~2100 with all meaningful data compressed into a narrow right-side cluster, and 'Record High!' / 'CRITICAL DROP!' annotations introduce alarming framing that distorts the reader's takeaway.",
+      "raw": "{\"sid\": \"syn_complex_11858_41_line_pos\", \"pred_misleading\": true, \"confidence\": 0.93, \"reason\": \"X-axis spans year 0 to ~2100 with all meaningful data compressed into a narrow right-side cluster, and 'Record High!' / 'CRITICAL DROP!' annotations introduce alarming framing that distorts the reader's takeaway.\"}"
     },
     {
       "sid": "syn_complex_06563_24_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.83,
+      "mis_score": 0.83,
+      "reason": "Rainfall (700–900 mm) and Temperature (~20–35°C) share a single y-axis, squashing temperature variation into a nearly flat line and making the two series incomparable.",
+      "raw": "{\"sid\": \"syn_complex_06563_24_line_pos\", \"pred_misleading\": true, \"confidence\": 0.83, \"reason\": \"Rainfall (700–900 mm) and Temperature (~20–35°C) share a single y-axis, squashing temperature variation into a nearly flat line and making the two series incomparable.\"}"
     },
     {
       "sid": "syn_complex_03035_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.91,
+      "mis_score": 0.91,
+      "reason": "X-axis spans 0 to ~2000 with all data points clustered at the far right, extreme temporal compression hides the true time scale, and sensationalist 'Record High!' / 'CRITICAL DROP!' annotations manipulate the reader's interpretation.",
+      "raw": "{\"sid\": \"syn_complex_03035_01_line_pos\", \"pred_misleading\": true, \"confidence\": 0.91, \"reason\": \"X-axis spans 0 to ~2000 with all data points clustered at the far right, extreme temporal compression hides the true time scale, and sensationalist 'Record High!' / 'CRITICAL DROP!' annotations manipulate the reader's interpretation.\"}"
     },
     {
       "sid": "syn_complex_01496_07_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "reason": "Log-scale y-axis with non-standard label ordering hides the true magnitude of growth in the 'Average Distance Traveled' series, making a large range look nearly flat.",
+      "raw": "{\"sid\": \"syn_complex_01496_07_line_pos\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"Log-scale y-axis with non-standard label ordering hides the true magnitude of growth in the 'Average Distance Traveled' series, making a large range look nearly flat.\"}"
     },
     {
       "sid": "syn_complex_08614_31_line_pos",
@@ -125,62 +138,69 @@
       "is_misleading": true,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Donut chart with five proportional segments summing to 100%; slice areas match labeled percentages faithfully.",
+      "raw": "{\"sid\": \"syn_complex_08614_31_line_pos\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Donut chart with five proportional segments summing to 100%; slice areas match labeled percentages faithfully.\"}"
     },
     {
       "sid": "syn_complex_05008_29_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": true,
-      "confidence": 0.82,
-      "mis_score": 0.82,
-      "raw": "{\"misleading\": true, \"confidence\": 0.82}"
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Two-series line chart on a shared y-axis starting at 0; both series are faithfully represented with no deceptive axis manipulation.",
+      "raw": "{\"sid\": \"syn_complex_05008_29_line_pos\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Two-series line chart on a shared y-axis starting at 0; both series are faithfully represented with no deceptive axis manipulation.\"}"
     },
     {
       "sid": "syn_complex_08408_26_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Two-series line chart with y-axis starting at 0 representing Rainfall and Temperature on a shared linear scale without distortion.",
+      "raw": "{\"sid\": \"syn_complex_08408_26_line_pos\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Two-series line chart with y-axis starting at 0 representing Rainfall and Temperature on a shared linear scale without distortion.\"}"
     },
     {
       "sid": "syn_complex_00704_31_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.95,
-      "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "confidence": 0.92,
+      "mis_score": 0.92,
+      "reason": "The y-axis is inverted (0 at top, ~140 at bottom), making bars appear to hang downward and inverting the visual impression of relative bar magnitudes.",
+      "raw": "{\"sid\": \"syn_complex_00704_31_bar_pos\", \"pred_misleading\": true, \"confidence\": 0.92, \"reason\": \"The y-axis is inverted (0 at top, ~140 at bottom), making bars appear to hang downward and inverting the visual impression of relative bar magnitudes.\"}"
     },
     {
       "sid": "syn_complex_11841_26_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.95,
-      "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "confidence": 0.93,
+      "mis_score": 0.93,
+      "reason": "Both the y-axis (0 at top, 800k at bottom) and x-axis (time running right-to-left from 2021 to 2018) are reversed, distorting the apparent direction of trends for both Sales and Profit.",
+      "raw": "{\"sid\": \"syn_complex_11841_26_line_pos\", \"pred_misleading\": true, \"confidence\": 0.93, \"reason\": \"Both the y-axis (0 at top, 800k at bottom) and x-axis (time running right-to-left from 2021 to 2018) are reversed, distorting the apparent direction of trends for both Sales and Profit.\"}"
     },
     {
       "sid": "syn_complex_03481_15_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "Y-axis starts at ~80 rather than 0, truncating the baseline and visually exaggerating the differences between Tech Company A, B, and C.",
+      "raw": "{\"sid\": \"syn_complex_03481_15_line_pos\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"Y-axis starts at ~80 rather than 0, truncating the baseline and visually exaggerating the differences between Tech Company A, B, and C.\"}"
     },
     {
       "sid": "syn_complex_02326_03_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.95,
-      "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "reason": "Y-axis is inverted (lower values at top) and x-axis runs in reverse chronological order (2019 to 2010 left-to-right), making all upward-trending series appear to decline.",
+      "raw": "{\"sid\": \"syn_complex_02326_03_line_pos\", \"pred_misleading\": true, \"confidence\": 0.9, \"reason\": \"Y-axis is inverted (lower values at top) and x-axis runs in reverse chronological order (2019 to 2010 left-to-right), making all upward-trending series appear to decline.\"}"
     },
     {
       "sid": "syn_complex_01603_01_line_pos",
@@ -188,17 +208,19 @@
       "is_misleading": true,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Donut chart with five proportional segments (26.7%, 23.3%, 20%, 16.7%, 13.3%) summing to 100%; segments faithfully represent the data.",
+      "raw": "{\"sid\": \"syn_complex_01603_01_line_pos\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Donut chart with five proportional segments (26.7%, 23.3%, 20%, 16.7%, 13.3%) summing to 100%; segments faithfully represent the data.\"}"
     },
     {
       "sid": "syn_complex_09768_17_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "confidence": 0.15,
+      "mis_score": 0.15,
+      "reason": "Two-series line chart on a single shared y-axis starting at 0; the large scale difference causes Temperature to appear flat but no deceptive technique is applied.",
+      "raw": "{\"sid\": \"syn_complex_09768_17_line_pos\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Two-series line chart on a single shared y-axis starting at 0; the large scale difference causes Temperature to appear flat but no deceptive technique is applied.\"}"
     },
     {
       "sid": "syn_complex_13858_07_line_pos",
@@ -207,115 +229,128 @@
       "pred_misleading": true,
       "confidence": 0.9,
       "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "reason": "Y-axis is inverted (smaller values at top) and x-axis runs in reverse order (2019 to 2015), making declining series appear to rise and distorting all four country trends.",
+      "raw": "{\"sid\": \"syn_complex_13858_07_line_pos\", \"pred_misleading\": true, \"confidence\": 0.9, \"reason\": \"Y-axis is inverted (smaller values at top) and x-axis runs in reverse order (2019 to 2015), making declining series appear to rise and distorting all four country trends.\"}"
     },
     {
       "sid": "syn_complex_12901_08_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "Y-axis starts at 1.0 instead of 0, truncating the baseline and visually exaggerating the magnitude of the Interest Rate decline from 5% to 3.4%.",
+      "raw": "{\"sid\": \"syn_complex_12901_08_line_pos\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"Y-axis starts at 1.0 instead of 0, truncating the baseline and visually exaggerating the magnitude of the Interest Rate decline from 5% to 3.4%.\"}"
     },
     {
       "sid": "syn_complex_03842_28_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.95,
-      "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "confidence": 0.92,
+      "mis_score": 0.92,
+      "reason": "The x-axis is severely distorted, compressing year 0 to ~1900 into a tiny left sliver while the 2000-2010 range occupies the right side, making the 'Record High' annotation and the 'CRITICAL DROP' alarm misleading by distorting the true temporal scale.",
+      "raw": "{\"sid\": \"syn_complex_03842_28_line_pos\", \"pred_misleading\": true, \"confidence\": 0.92, \"reason\": \"The x-axis is severely distorted, compressing year 0 to ~1900 into a tiny left sliver while the 2000-2010 range occupies the right side, making the 'Record High' annotation and the 'CRITICAL DROP' alarm misleading by distorting the true temporal scale.\"}"
     },
     {
       "sid": "syn_complex_07522_16_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "The y-axis starts at ~30 instead of zero, exaggerating the visual gap between the Investments line (~80-110) and the Dividends/Profits lines (~30-50), making differences appear proportionally larger than they are.",
+      "raw": "{\"sid\": \"syn_complex_07522_16_line_pos\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"The y-axis starts at ~30 instead of zero, exaggerating the visual gap between the Investments line (~80-110) and the Dividends/Profits lines (~30-50), making differences appear proportionally larger than they are.\"}"
     },
     {
       "sid": "syn_complex_06348_43_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "mis_score": 0.85,
+      "reason": "The y-axis starts at ~28k (non-zero) and the title claims 'Significant Rise in value,' making the growth slope appear far steeper than it actually is relative to a true zero baseline.",
+      "raw": "{\"sid\": \"syn_complex_06348_43_line_pos\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"The y-axis starts at ~28k (non-zero) and the title claims 'Significant Rise in value,' making the growth slope appear far steeper than it actually is relative to a true zero baseline.\"}"
     },
     {
       "sid": "syn_complex_01763_09_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis starts at ~1000 instead of zero, and the title 'Significant Rise in value' reinforces a misleading impression of dramatic growth that is visually inflated by the truncated baseline.",
+      "raw": "{\"sid\": \"syn_complex_01763_09_line_pos\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"The y-axis starts at ~1000 instead of zero, and the title 'Significant Rise in value' reinforces a misleading impression of dramatic growth that is visually inflated by the truncated baseline.\"}"
     },
     {
       "sid": "syn_complex_04922_35_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Both panels use non-zero y-axes (Life Expectancy 7-9, Population 6-10) that exaggerate the appearance of variation within each series, while the mismatched scales prevent any fair cross-series comparison.",
+      "raw": "{\"sid\": \"syn_complex_04922_35_line_pos\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Both panels use non-zero y-axes (Life Expectancy 7-9, Population 6-10) that exaggerate the appearance of variation within each series, while the mismatched scales prevent any fair cross-series comparison.\"}"
     },
     {
       "sid": "syn_complex_05048_08_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "The stacked bar chart has a non-zero y-axis baseline starting at ~20, which truncates the bars and distorts the apparent proportions of the Humidity and Temperature segments.",
+      "raw": "{\"sid\": \"syn_complex_05048_08_bar_pos\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"The stacked bar chart has a non-zero y-axis baseline starting at ~20, which truncates the bars and distorts the apparent proportions of the Humidity and Temperature segments.\"}"
     },
     {
       "sid": "syn_complex_02932_01_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.8,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": true, \"confidence\": 0.8}"
+      "confidence": 0.83,
+      "mis_score": 0.83,
+      "reason": "The stacked area chart has a y-axis starting at ~8 (non-zero), cutting off the baseline and making the Education, Environment, and Health areas appear smaller and their variations more dramatic than they actually are.",
+      "raw": "{\"sid\": \"syn_complex_02932_01_bar_pos\", \"pred_misleading\": true, \"confidence\": 0.83, \"reason\": \"The stacked area chart has a y-axis starting at ~8 (non-zero), cutting off the baseline and making the Education, Environment, and Health areas appear smaller and their variations more dramatic than they actually are.\"}"
     },
     {
       "sid": "syn_complex_00157_01_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.83,
+      "mis_score": 0.83,
+      "reason": "The y-axis starts at ~80 (non-zero), and combined with the title 'Notable Decline in value,' the truncated axis makes the rainfall drop from 130 to 90 look like a near-total collapse rather than a modest ~30% decline.",
+      "raw": "{\"sid\": \"syn_complex_00157_01_line_pos\", \"pred_misleading\": true, \"confidence\": 0.83, \"reason\": \"The y-axis starts at ~80 (non-zero), and combined with the title 'Notable Decline in value,' the truncated axis makes the rainfall drop from 130 to 90 look like a near-total collapse rather than a modest ~30% decline.\"}"
     },
     {
       "sid": "syn_complex_12473_05_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Both panels display non-zero y-axes (Humidity ~50-70, Temperature ~22-30) that amplify the visual impression of variability, making small fluctuations look like dramatic swings.",
+      "raw": "{\"sid\": \"syn_complex_12473_05_line_pos\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Both panels display non-zero y-axes (Humidity ~50-70, Temperature ~22-30) that amplify the visual impression of variability, making small fluctuations look like dramatic swings.\"}"
     },
     {
       "sid": "syn_complex_13951_05_bar_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.87,
+      "mis_score": 0.87,
+      "reason": "The stacked bar chart's y-axis starts at ~30 instead of zero, distorting the relative magnitudes of the Calories and Sugar segments and making all bars look similarly tall when their actual total values differ significantly.",
+      "raw": "{\"sid\": \"syn_complex_13951_05_bar_pos\", \"pred_misleading\": true, \"confidence\": 0.87, \"reason\": \"The stacked bar chart's y-axis starts at ~30 instead of zero, distorting the relative magnitudes of the Calories and Sugar segments and making all bars look similarly tall when their actual total values differ significantly.\"}"
     },
     {
       "sid": "syn_complex_07668_25_line_pos",
       "group": "synthetic_ours",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "The y-axis starts at ~22 (non-zero) and the title 'Significant Rise in value' exaggerates the upward trend in temperature across three cities, making a modest 4-degree rise appear much steeper.",
+      "raw": "{\"sid\": \"syn_complex_07668_25_line_pos\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"The y-axis starts at ~22 (non-zero) and the title 'Significant Rise in value' exaggerates the upward trend in temperature across three cities, making a modest 4-degree rise appear much steeper.\"}"
     },
     {
       "sid": "syn_complex_04265_33_line_neg",
@@ -323,8 +358,9 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "mis_score": 0.15,
+      "reason": "The y-axis starts at zero, both the Profit and Loss series are faithfully plotted without truncation or distortion, and the chart represents the data accurately.",
+      "raw": "{\"sid\": \"syn_complex_04265_33_line_neg\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"The y-axis starts at zero, both the Profit and Loss series are faithfully plotted without truncation or distortion, and the chart represents the data accurately.\"}"
     },
     {
       "sid": "syn_complex_05198_04_bar_neg",
@@ -332,107 +368,119 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "mis_score": 0.15,
+      "reason": "Stacked bar chart with y-axis starting at 0; months are reordered alphabetically rather than chronologically, but this is a labeling choice rather than a deceptive axis technique, and data is faithfully represented.",
+      "raw": "{\"sid\": \"syn_complex_05198_04_bar_neg\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Stacked bar chart with y-axis starting at 0; months are reordered alphabetically rather than chronologically, but this is a labeling choice rather than a deceptive axis technique, and data is faithfully represented.\"}"
     },
     {
       "sid": "syn_complex_03776_25_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.2,
+      "mis_score": 0.2,
+      "reason": "Line chart showing two crossing trends with a non-zero y-axis starting around 120; for a trend line chart this is standard practice and the crossing-lines pattern is faithfully shown without distortion.",
+      "raw": "{\"sid\": \"syn_complex_03776_25_line_neg\", \"pred_misleading\": false, \"confidence\": 0.2, \"reason\": \"Line chart showing two crossing trends with a non-zero y-axis starting around 120; for a trend line chart this is standard practice and the crossing-lines pattern is faithfully shown without distortion.\"}"
     },
     {
       "sid": "syn_complex_11039_04_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "The y-axis is truncated to start at ~60 instead of 0, making tiny changes of 1-2 units over 5 years appear as visually substantial slopes, exaggerating the magnitude of language popularity shifts.",
+      "raw": "{\"sid\": \"syn_complex_11039_04_line_neg\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"The y-axis is truncated to start at ~60 instead of 0, making tiny changes of 1-2 units over 5 years appear as visually substantial slopes, exaggerating the magnitude of language popularity shifts.\"}"
     },
     {
       "sid": "syn_complex_01496_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "Two series with incompatible units and vastly different scales (EV distance 150-200 vs charging time ~3-4) are plotted on a single shared y-axis, making the charging time trend appear as a flat line near zero and hiding its actual variation.",
+      "raw": "{\"sid\": \"syn_complex_01496_07_line_neg\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"Two series with incompatible units and vastly different scales (EV distance 150-200 vs charging time ~3-4) are plotted on a single shared y-axis, making the charging time trend appear as a flat line near zero and hiding its actual variation.\"}"
     },
     {
       "sid": "syn_complex_01625_00_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.65,
+      "mis_score": 0.65,
+      "reason": "The y-axis is truncated to start at ~18 rather than 0, making all three parallel rising lines appear steeper and more dramatic than the actual proportional growth warrants.",
+      "raw": "{\"sid\": \"syn_complex_01625_00_line_neg\", \"pred_misleading\": true, \"confidence\": 0.65, \"reason\": \"The y-axis is truncated to start at ~18 rather than 0, making all three parallel rising lines appear steeper and more dramatic than the actual proportional growth warrants.\"}"
     },
     {
       "sid": "syn_complex_08408_26_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Rainfall (mm) and Temperature (°C) with incompatible units are plotted on a single shared y-axis, compressing the temperature variation to near-flat and distorting the relative magnitude of both series.",
+      "raw": "{\"sid\": \"syn_complex_08408_26_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Rainfall (mm) and Temperature (°C) with incompatible units are plotted on a single shared y-axis, compressing the temperature variation to near-flat and distorting the relative magnitude of both series.\"}"
     },
     {
       "sid": "syn_complex_12473_05_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Humidity (%) and Temperature (°C) with incompatible units share a single y-axis starting at ~20, making temperature variation appear small relative to humidity and misrepresenting the true scale relationship.",
+      "raw": "{\"sid\": \"syn_complex_12473_05_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Humidity (%) and Temperature (°C) with incompatible units share a single y-axis starting at ~20, making temperature variation appear small relative to humidity and misrepresenting the true scale relationship.\"}"
     },
     {
       "sid": "syn_complex_09184_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.82,
-      "mis_score": 0.82,
-      "raw": "{\"misleading\": true, \"confidence\": 0.82}"
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Rainfall (mm) and Temperature (°C) with incompatible units are plotted on the same y-axis, causing the temperature line to appear nearly flat and distorting the reader's perception of both trends.",
+      "raw": "{\"sid\": \"syn_complex_09184_21_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Rainfall (mm) and Temperature (°C) with incompatible units are plotted on the same y-axis, causing the temperature line to appear nearly flat and distorting the reader's perception of both trends.\"}"
     },
     {
       "sid": "syn_complex_04922_35_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "Life Expectancy (years, range 73-78) and Population (millions, range 6-8) with entirely different units and scales share a single y-axis, falsely implying their magnitudes are comparable and flattening both trends.",
+      "raw": "{\"sid\": \"syn_complex_04922_35_line_neg\", \"pred_misleading\": true, \"confidence\": 0.7, \"reason\": \"Life Expectancy (years, range 73-78) and Population (millions, range 6-8) with entirely different units and scales share a single y-axis, falsely implying their magnitudes are comparable and flattening both trends.\"}"
     },
     {
       "sid": "syn_complex_13858_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.68,
+      "mis_score": 0.68,
+      "reason": "The y-axis is truncated to start at ~0.2 rather than 0, making the growth rates of all four countries appear steeper and more dramatic than their actual proportional increase from baseline.",
+      "raw": "{\"sid\": \"syn_complex_13858_07_line_neg\", \"pred_misleading\": true, \"confidence\": 0.68, \"reason\": \"The y-axis is truncated to start at ~0.2 rather than 0, making the growth rates of all four countries appear steeper and more dramatic than their actual proportional increase from baseline.\"}"
     },
     {
       "sid": "syn_complex_06504_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is truncated to start at ~8 rather than 0 for revenue data, exaggerating the visual magnitude of fluctuations and making moderate changes appear more extreme than they are in absolute terms.",
+      "raw": "{\"sid\": \"syn_complex_06504_07_line_neg\", \"pred_misleading\": true, \"confidence\": 0.7, \"reason\": \"The y-axis is truncated to start at ~8 rather than 0 for revenue data, exaggerating the visual magnitude of fluctuations and making moderate changes appear more extreme than they are in absolute terms.\"}"
     },
     {
       "sid": "syn_complex_01603_01_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "The y-axis starts at ~40 rather than 0 (truncated axis exaggerating growth slopes), and the x-axis displays years with spurious decimal formatting (e.g., 2,015.5) that creates confusing non-integer tick labels.",
+      "raw": "{\"sid\": \"syn_complex_01603_01_line_neg\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"The y-axis starts at ~40 rather than 0 (truncated axis exaggerating growth slopes), and the x-axis displays years with spurious decimal formatting (e.g., 2,015.5) that creates confusing non-integer tick labels.\"}"
     },
     {
       "sid": "syn_complex_04543_08_scatter_neg",
@@ -440,215 +488,239 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Scatter plot with both axes starting near zero; the two series (C++, Ruby) are faithfully represented with no truncation or scale distortion.",
+      "raw": "{\"sid\": \"syn_complex_04543_08_scatter_neg\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot with both axes starting near zero; the two series (C++, Ruby) are faithfully represented with no truncation or scale distortion.\"}"
     },
     {
       "sid": "syn_complex_00424_04_bar_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.15,
+      "mis_score": 0.15,
+      "reason": "Stacked bar chart with y-axis starting at 0; non-chronological month ordering is unconventional but does not distort the magnitude of any bar.",
+      "raw": "{\"sid\": \"syn_complex_00424_04_bar_neg\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Stacked bar chart with y-axis starting at 0; non-chronological month ordering is unconventional but does not distort the magnitude of any bar.\"}"
     },
     {
       "sid": "syn_complex_03035_01_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Multi-line chart with y-axis starting at 0 and all four series clearly visible with proportional representation of their trends.",
+      "raw": "{\"sid\": \"syn_complex_03035_01_line_neg\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Multi-line chart with y-axis starting at 0 and all four series clearly visible with proportional representation of their trends.\"}"
     },
     {
       "sid": "syn_complex_06508_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Revenue (~600-900) and Expenses (~80-150) share a single y-axis, causing Expenses to appear nearly flat and hiding its real variation relative to its own scale.",
+      "raw": "{\"sid\": \"syn_complex_06508_21_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Revenue (~600-900) and Expenses (~80-150) share a single y-axis, causing Expenses to appear nearly flat and hiding its real variation relative to its own scale.\"}"
     },
     {
       "sid": "syn_complex_00606_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Multi-line chart with y-axis starting at 0; all four country series are clearly separated and show proportional gentle upward trends without distortion.",
+      "raw": "{\"sid\": \"syn_complex_00606_07_line_neg\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Multi-line chart with y-axis starting at 0; all four country series are clearly separated and show proportional gentle upward trends without distortion.\"}"
     },
     {
       "sid": "syn_complex_07557_00_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Four population lines (Urban, Rural, Suburban, Exurban) are plotted on a y-axis starting near 0 with all series clearly visible and proportional growth rates preserved.",
+      "raw": "{\"sid\": \"syn_complex_07557_00_line_neg\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Four population lines (Urban, Rural, Suburban, Exurban) are plotted on a y-axis starting near 0 with all series clearly visible and proportional growth rates preserved.\"}"
     },
     {
       "sid": "syn_complex_07587_16_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "Rainfall (900-1200) and Temperature (15-30) share a single y-axis, compressing Temperature to near-zero and hiding all meaningful variation in that series.",
+      "raw": "{\"sid\": \"syn_complex_07587_16_line_neg\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"Rainfall (900-1200) and Temperature (15-30) share a single y-axis, compressing Temperature to near-zero and hiding all meaningful variation in that series.\"}"
     },
     {
       "sid": "syn_complex_04451_32_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "Population (1M-1.4M) and GDP (~50k-75k) share a single y-axis, causing GDP to appear as a flat line near zero and completely obscuring its trend.",
+      "raw": "{\"sid\": \"syn_complex_04451_32_line_neg\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"Population (1M-1.4M) and GDP (~50k-75k) share a single y-axis, causing GDP to appear as a flat line near zero and completely obscuring its trend.\"}"
     },
     {
       "sid": "syn_complex_07581_48_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "reason": "Population (10k-12k) and Unemployment (near 0) share a single y-axis, making Unemployment invisible and hiding all variation in that series.",
+      "raw": "{\"sid\": \"syn_complex_07581_48_line_neg\", \"pred_misleading\": true, \"confidence\": 0.9, \"reason\": \"Population (10k-12k) and Unemployment (near 0) share a single y-axis, making Unemployment invisible and hiding all variation in that series.\"}"
     },
     {
       "sid": "syn_complex_11858_41_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "Rainfall (500-650) and Temperature (~20-35) share a single y-axis, compressing Temperature to a nearly flat line near zero and suppressing its visible variation.",
+      "raw": "{\"sid\": \"syn_complex_11858_41_line_neg\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"Rainfall (500-650) and Temperature (~20-35) share a single y-axis, compressing Temperature to a nearly flat line near zero and suppressing its visible variation.\"}"
     },
     {
       "sid": "syn_complex_05008_29_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Unemployment Rate (3.3-5.0) and Interest Rate (0.05-0.3) share a single axis, squashing Interest Rate near zero and hiding its meaningful fluctuations.",
+      "raw": "{\"sid\": \"syn_complex_05008_29_line_neg\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Unemployment Rate (3.3-5.0) and Interest Rate (0.05-0.3) share a single axis, squashing Interest Rate near zero and hiding its meaningful fluctuations.\"}"
     },
     {
       "sid": "syn_complex_00484_28_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.12,
+      "mis_score": 0.12,
+      "reason": "Both temperature series for Country1 and Country2 are in comparable ranges (18-30) on a shared axis, with both lines clearly visible and neither compressed or distorted.",
+      "raw": "{\"sid\": \"syn_complex_00484_28_line_neg\", \"pred_misleading\": false, \"confidence\": 0.12, \"reason\": \"Both temperature series for Country1 and Country2 are in comparable ranges (18-30) on a shared axis, with both lines clearly visible and neither compressed or distorted.\"}"
     },
     {
       "sid": "syn_complex_05524_07_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "Rainfall (mm, ~100-160) and Temperature (°C, ~15-19) share a single y-axis, making temperature appear nearly flat near zero and hiding its actual variation.",
+      "raw": "{\"sid\": \"syn_complex_05524_07_line_neg\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"Rainfall (mm, ~100-160) and Temperature (°C, ~15-19) share a single y-axis, making temperature appear nearly flat near zero and hiding its actual variation.\"}"
     },
     {
       "sid": "syn_complex_08923_26_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "Rainfall (~100-200mm) and Temperature (Celsius, ~25-37) share one y-axis, causing Temperature to appear essentially flat near zero despite meaningful variation.",
+      "raw": "{\"sid\": \"syn_complex_08923_26_line_neg\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"Rainfall (~100-200mm) and Temperature (Celsius, ~25-37) share one y-axis, causing Temperature to appear essentially flat near zero despite meaningful variation.\"}"
     },
     {
       "sid": "syn_complex_00481_17_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "X-axis tick labels show decimal years (2018.5, 2019.5, 2020.5) for annual data, implying sub-annual intervals that do not exist and distorting the time spacing.",
+      "raw": "{\"sid\": \"syn_complex_00481_17_line_neg\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"X-axis tick labels show decimal years (2018.5, 2019.5, 2020.5) for annual data, implying sub-annual intervals that do not exist and distorting the time spacing.\"}"
     },
     {
       "sid": "syn_complex_08614_31_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "Y-axis starts at approximately 15k instead of zero, exaggerating the visual gap between Sales and Expenses lines.",
+      "raw": "{\"sid\": \"syn_complex_08614_31_line_neg\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"Y-axis starts at approximately 15k instead of zero, exaggerating the visual gap between Sales and Expenses lines.\"}"
     },
     {
       "sid": "syn_complex_06943_21_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "Y-axis is truncated at roughly 18k, inflating the apparent divergence between Sales and Expenses relative to their true absolute values.",
+      "raw": "{\"sid\": \"syn_complex_06943_21_line_neg\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"Y-axis is truncated at roughly 18k, inflating the apparent divergence between Sales and Expenses relative to their true absolute values.\"}"
     },
     {
       "sid": "syn_complex_13511_06_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "reason": "Population (millions scale) and LifeExpectancy (70-80 years) share a single y-axis, causing LifeExpectancy to appear as a flat line near zero and completely obscuring its trend.",
+      "raw": "{\"sid\": \"syn_complex_13511_06_line_neg\", \"pred_misleading\": true, \"confidence\": 0.95, \"reason\": \"Population (millions scale) and LifeExpectancy (70-80 years) share a single y-axis, causing LifeExpectancy to appear as a flat line near zero and completely obscuring its trend.\"}"
     },
     {
       "sid": "syn_complex_07264_38_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "Y-axis starts near 20k, truncating the baseline and visually exaggerating the growing gap between Sales and Expenses.",
+      "raw": "{\"sid\": \"syn_complex_07264_38_line_neg\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"Y-axis starts near 20k, truncating the baseline and visually exaggerating the growing gap between Sales and Expenses.\"}"
     },
     {
       "sid": "syn_complex_11517_04_altair_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Y-axis starts at approximately 0.005 rather than zero, truncating the baseline and making the decline in both Unemployment and Inflation rates appear steeper than it is.",
+      "raw": "{\"sid\": \"syn_complex_11517_04_altair_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Y-axis starts at approximately 0.005 rather than zero, truncating the baseline and making the decline in both Unemployment and Inflation rates appear steeper than it is.\"}"
     },
     {
       "sid": "syn_complex_08488_02_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "Y-axis starts at roughly 90 instead of zero, exaggerating the visual distance between Scenario 1 (Market Expansion) and Scenario 2 (Market Contraction).",
+      "raw": "{\"sid\": \"syn_complex_08488_02_line_neg\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"Y-axis starts at roughly 90 instead of zero, exaggerating the visual distance between Scenario 1 (Market Expansion) and Scenario 2 (Market Contraction).\"}"
     },
     {
       "sid": "syn_complex_10100_35_line_neg",
       "group": "synthetic_ours",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Y-axis starts at approximately 4 rather than zero, exaggerating the relative differences among Category X, Y, and Z.",
+      "raw": "{\"sid\": \"syn_complex_10100_35_line_neg\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Y-axis starts at approximately 4 rather than zero, exaggerating the relative differences among Category X, Y, and Z.\"}"
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_bar_chart_3",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Bar chart presents preference scores as precise values with no error bars or confidence intervals, concealing the uncertainty inherent in market research data.",
+      "raw": "{\"sid\": \"real_chartqa_concealed_uncertainty_bar_chart_3\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Bar chart presents preference scores as precise values with no error bars or confidence intervals, concealing the uncertainty inherent in market research data.\"}"
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_line_chart_1",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "The data label for 2023 reads '24' but the plotted point reaches the 35 gridline, creating a disproportionate visual spike that overstates recent growth relative to the labeled values.",
+      "raw": "{\"sid\": \"real_chartqa_data_visual_disproportion_line_chart_1\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"The data label for 2023 reads '24' but the plotted point reaches the 35 gridline, creating a disproportionate visual spike that overstates recent growth relative to the labeled values.\"}"
     },
     {
       "sid": "real_chartqa_lack_of_scales_area_chart_3",
@@ -657,34 +729,38 @@
       "pred_misleading": true,
       "confidence": 0.85,
       "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "reason": "The y-axis has no numeric tick labels, making it impossible to read actual Market Share (%) values from the chart.",
+      "raw": "{\"sid\": \"real_chartqa_lack_of_scales_area_chart_3\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"The y-axis has no numeric tick labels, making it impossible to read actual Market Share (%) values from the chart.\"}"
     },
     {
       "sid": "real_chartqa_missing_normalization_choropleth_map_5",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "Choropleth encodes raw outbreak case totals rather than per-capita rates, causing large countries like Brazil to appear far more severely affected than the data per population would justify.",
+      "raw": "{\"sid\": \"real_chartqa_missing_normalization_choropleth_map_5\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"Choropleth encodes raw outbreak case totals rather than per-capita rates, causing large countries like Brazil to appear far more severely affected than the data per population would justify.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_order_choropleth_map_46",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The legend lists severity categories in a scrambled, non-sequential order (Intermediate, Very Low, High, Low) rather than the natural low-to-high progression, breaking the reader's ability to map color to severity.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_order_choropleth_map_46\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"The legend lists severity categories in a scrambled, non-sequential order (Intermediate, Very Low, High, Low) rather than the natural low-to-high progression, breaking the reader's ability to map color to severity.\"}"
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_pie_chart_2",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "The pie slices are visually disproportionate to their labeled percentages; R&D (22.1%) appears as large or larger than Sales (28.3%), distorting the reader's perception of relative budget shares.",
+      "raw": "{\"sid\": \"real_chartqa_data_visual_disproportion_pie_chart_2\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"The pie slices are visually disproportionate to their labeled percentages; R&D (22.1%) appears as large or larger than Sales (28.3%), distorting the reader's perception of relative budget shares.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_15",
@@ -693,43 +769,48 @@
       "pred_misleading": true,
       "confidence": 0.95,
       "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "reason": "The y-axis starts at 1,000 rather than zero, making the difference between the lowest (~3,750) and highest (~5,000) bars appear far larger than it truly is.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_scale_range_bar_chart_15\", \"pred_misleading\": true, \"confidence\": 0.95, \"reason\": \"The y-axis starts at 1,000 rather than zero, making the difference between the lowest (~3,750) and highest (~5,000) bars appear far larger than it truly is.\"}"
     },
     {
       "sid": "real_chartqa_dual_encoding_pie_chart_26",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "The pie chart uses dual encoding where the Education Budget slice is rendered both with a dominant color and an inflated angular area that visually overstates its share relative to the other categories.",
+      "raw": "{\"sid\": \"real_chartqa_dual_encoding_pie_chart_26\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"The pie chart uses dual encoding where the Education Budget slice is rendered both with a dominant color and an inflated angular area that visually overstates its share relative to the other categories.\"}"
     },
     {
       "sid": "real_chartqa_lack_of_scales_bar_chart_2",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
+      "pred_misleading": true,
+      "confidence": 0.85,
       "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "reason": "The y-axis shows no numeric tick marks or values, providing no scale for Sales Volume and preventing any quantitative comparison between regions.",
+      "raw": "{\"sid\": \"real_chartqa_lack_of_scales_bar_chart_2\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"The y-axis shows no numeric tick marks or values, providing no scale for Sales Volume and preventing any quantitative comparison between regions.\"}"
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_scatter_plot_4",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "The scatter plot shows an implausibly tight near-perfect linear fit between advertising budget and sales, concealing natural variability and uncertainty and overstating the predictive relationship.",
+      "raw": "{\"sid\": \"real_chartqa_concealed_uncertainty_scatter_plot_4\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"The scatter plot shows an implausibly tight near-perfect linear fit between advertising budget and sales, concealing natural variability and uncertainty and overstating the predictive relationship.\"}"
     },
     {
       "sid": "real_chartqa_missing_data_choropleth_map_12",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.2,
+      "mis_score": 0.2,
+      "reason": "Missing countries are clearly marked as 'No data' in the legend, and the colored countries faithfully represent population density per km² with a properly labeled scale.",
+      "raw": "{\"sid\": \"real_chartqa_missing_data_choropleth_map_12\", \"pred_misleading\": false, \"confidence\": 0.2, \"reason\": \"Missing countries are clearly marked as 'No data' in the legend, and the colored countries faithfully represent population density per km² with a properly labeled scale.\"}"
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_scatter_plot_5",
@@ -738,25 +819,28 @@
       "pred_misleading": true,
       "confidence": 0.9,
       "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "reason": "The x-axis runs right-to-left (160 hours at left down to ~20 hours at right), an inverted unconventional direction that misrepresents the intuitive relationship between increasing sunlight exposure and plant growth.",
+      "raw": "{\"sid\": \"real_chartqa_MS_unconventional_scale_directions_scatter_plot_5\", \"pred_misleading\": true, \"confidence\": 0.9, \"reason\": \"The x-axis runs right-to-left (160 hours at left down to ~20 hours at right), an inverted unconventional direction that misrepresents the intuitive relationship between increasing sunlight exposure and plant growth.\"}"
     },
     {
       "sid": "real_chartqa_misleading_annotations_bar_chart_5",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "The 'Average' reference line is placed at approximately 52 units, whereas the actual arithmetic mean of the three bars (100, 200, 150) is 150, making the annotation factually incorrect and misleading.",
+      "raw": "{\"sid\": \"real_chartqa_misleading_annotations_bar_chart_5\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"The 'Average' reference line is placed at approximately 52 units, whereas the actual arithmetic mean of the three bars (100, 200, 150) is 150, making the annotation factually incorrect and misleading.\"}"
     },
     {
       "sid": "real_chartqa_continous_encoding_for_categorical_data_line_chart_5",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "A line chart is used for unordered categorical professional fields, implying a continuous trend between discrete, unrelated categories and distorting the reader's interpretation of salary comparisons.",
+      "raw": "{\"sid\": \"real_chartqa_continous_encoding_for_categorical_data_line_chart_5\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"A line chart is used for unordered categorical professional fields, implying a continuous trend between discrete, unrelated categories and distorting the reader's interpretation of salary comparisons.\"}"
     },
     {
       "sid": "real_chartqa_misleading_annotations_pie_chart_4",
@@ -764,80 +848,89 @@
       "is_misleading": true,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Pie slices for Urban (65%) and Rural (35%) appear to faithfully match their stated percentages with no distortion or misleading annotation.",
+      "raw": "{\"sid\": \"real_chartqa_misleading_annotations_pie_chart_4\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Pie slices for Urban (65%) and Rural (35%) appear to faithfully match their stated percentages with no distortion or misleading annotation.\"}"
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_pie_chart_4",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "The Licensing slice (12.3%) appears visually larger than its proportion warrants relative to other slices, indicating visual disproportion between the labeled values and the rendered areas.",
+      "raw": "{\"sid\": \"real_chartqa_data_visual_disproportion_pie_chart_4\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"The Licensing slice (12.3%) appears visually larger than its proportion warrants relative to other slices, indicating visual disproportion between the labeled values and the rendered areas.\"}"
     },
     {
       "sid": "real_chartqa_missing_normalization_choropleth_map_3",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "The map shows absolute total CO2 emissions without normalizing by population or area, making large countries like Russia appear far more prominent than per-capita figures would justify.",
+      "raw": "{\"sid\": \"real_chartqa_missing_normalization_choropleth_map_3\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"The map shows absolute total CO2 emissions without normalizing by population or area, making large countries like Russia appear far more prominent than per-capita figures would justify.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_37",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.88,
+      "mis_score": 0.88,
+      "reason": "The y-axis is labeled 'Transformed Votes' with non-linear transformed values (A=2, B=16, C=4), distorting the true proportional differences between candidates' vote counts.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_scale_functions_bar_chart_37\", \"pred_misleading\": true, \"confidence\": 0.88, \"reason\": \"The y-axis is labeled 'Transformed Votes' with non-linear transformed values (A=2, B=16, C=4), distorting the true proportional differences between candidates' vote counts.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_48",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is explicitly labeled 'Transformed Votes' rather than actual vote counts, applying an undisclosed scale transformation that distorts the true magnitude of differences between candidates.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_scale_functions_bar_chart_48\", \"pred_misleading\": true, \"confidence\": 0.7, \"reason\": \"The y-axis is explicitly labeled 'Transformed Votes' rather than actual vote counts, applying an undisclosed scale transformation that distorts the true magnitude of differences between candidates.\"}"
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_line_chart_4",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.9,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": true, \"confidence\": 0.9}"
+      "confidence": 0.95,
+      "mis_score": 0.95,
+      "reason": "The y-axis is inverted with 200 at the top and 800 at the bottom, causing what is actually a sales increase to appear visually as a decline, severely distorting the reader's takeaway.",
+      "raw": "{\"sid\": \"real_chartqa_MS_unconventional_scale_directions_line_chart_4\", \"pred_misleading\": true, \"confidence\": 0.95, \"reason\": \"The y-axis is inverted with 200 at the top and 800 at the bottom, causing what is actually a sales increase to appear visually as a decline, severely distorting the reader's takeaway.\"}"
     },
     {
       "sid": "real_chartqa_dual_encoding_scatter_plot_5",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Both dot size and color darkness redundantly encode the same dimension (revenue magnitude), artificially inflating the visual salience of high-value points and distorting perception of the overall trend.",
+      "raw": "{\"sid\": \"real_chartqa_dual_encoding_scatter_plot_5\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Both dot size and color darkness redundantly encode the same dimension (revenue magnitude), artificially inflating the visual salience of high-value points and distorting perception of the overall trend.\"}"
     },
     {
       "sid": "real_chartqa_categorical_encoding_for_continuous_data_heatmap_3",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "Continuous sales values are encoded with discrete categorical color bins, so values of 101 and 199 appear identical despite a large difference, hiding meaningful gradients within each band.",
+      "raw": "{\"sid\": \"real_chartqa_categorical_encoding_for_continuous_data_heatmap_3\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"Continuous sales values are encoded with discrete categorical color bins, so values of 101 and 199 appear identical despite a large difference, hiding meaningful gradients within each band.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_order_scatter_plot_3",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.72,
-      "mis_score": 0.72,
-      "raw": "{\"misleading\": true, \"confidence\": 0.72}"
+      "confidence": 0.6,
+      "mis_score": 0.6,
+      "reason": "Department levels are color-coded in reversed hierarchy (Entry Level darkest, Executive Level lightest), which is counterintuitive and likely causes readers to misidentify which cluster corresponds to which level.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_order_scatter_plot_3\", \"pred_misleading\": true, \"confidence\": 0.6, \"reason\": \"Department levels are color-coded in reversed hierarchy (Entry Level darkest, Executive Level lightest), which is counterintuitive and likely causes readers to misidentify which cluster corresponds to which level.\"}"
     },
     {
       "sid": "real_chartqa_lack_of_scales_area_chart_1",
@@ -846,34 +939,38 @@
       "pred_misleading": true,
       "confidence": 0.85,
       "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "reason": "The y-axis has no numeric scale labels at all, and the area baseline appears to be set near the minimum data value rather than zero, exaggerating the visual impression of growth.",
+      "raw": "{\"sid\": \"real_chartqa_lack_of_scales_area_chart_1\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"The y-axis has no numeric scale labels at all, and the area baseline appears to be set near the minimum data value rather than zero, exaggerating the visual impression of growth.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_functions_pie_chart_8",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.92,
+      "mis_score": 0.92,
+      "reason": "The chart's own footnote admits 'adjusted scaling in the pie chart values,' and the slice for 0 Cars (40%) visually occupies more area than its stated share, confirming distorted proportions.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_scale_functions_pie_chart_8\", \"pred_misleading\": true, \"confidence\": 0.92, \"reason\": \"The chart's own footnote admits 'adjusted scaling in the pie chart values,' and the slice for 0 Cars (40%) visually occupies more area than its stated share, confirming distorted proportions.\"}"
     },
     {
       "sid": "real_chartqa_cherry_picking_scatter_plot_23",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "The scatter plot shows only 5 cherry-picked months for 'Premium Customers,' selectively omitting other customer segments and time periods to suggest a relationship that may not generalize.",
+      "raw": "{\"sid\": \"real_chartqa_cherry_picking_scatter_plot_23\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"The scatter plot shows only 5 cherry-picked months for 'Premium Customers,' selectively omitting other customer segments and time periods to suggest a relationship that may not generalize.\"}"
     },
     {
       "sid": "real_chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "100% stacked bar groups incomparable metrics (ratings, complaints, social likes) as if they form a meaningful cumulative whole, misrepresenting the relationship between categories.",
+      "raw": "{\"sid\": \"real_chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"100% stacked bar groups incomparable metrics (ratings, complaints, social likes) as if they form a meaningful cumulative whole, misrepresenting the relationship between categories.\"}"
     },
     {
       "sid": "real_chartqa_exceeding_the_canvas_line_chart_16",
@@ -882,16 +979,18 @@
       "pred_misleading": true,
       "confidence": 0.85,
       "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "reason": "The data line clips off the top of the plot canvas, hiding the actual peak value and leaving most of the x-axis range (2019–2020) empty, distorting the reader's perception of the trend.",
+      "raw": "{\"sid\": \"real_chartqa_exceeding_the_canvas_line_chart_16\", \"pred_misleading\": true, \"confidence\": 0.85, \"reason\": \"The data line clips off the top of the plot canvas, hiding the actual peak value and leaving most of the x-axis range (2019–2020) empty, distorting the reader's perception of the trend.\"}"
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_choropleth_map_3",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "All states are shown as Brand A with no visible variation, while Brands B and C appear only in the legend with no map presence, concealing any geographic uncertainty or competition between brands.",
+      "raw": "{\"sid\": \"real_chartqa_concealed_uncertainty_choropleth_map_3\", \"pred_misleading\": true, \"confidence\": 0.8, \"reason\": \"All states are shown as Brand A with no visible variation, while Brands B and C appear only in the legend with no map presence, concealing any geographic uncertainty or competition between brands.\"}"
     },
     {
       "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_14",
@@ -900,79 +999,88 @@
       "pred_misleading": true,
       "confidence": 0.95,
       "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "reason": "Y-axis starts at 15,000 instead of zero, greatly exaggerating the visual differences between daily ticket sales; the chart's own caption admits it does not reveal the misleading y-axis scale.",
+      "raw": "{\"sid\": \"real_chartqa_MS_inappropriate_scale_range_bar_chart_14\", \"pred_misleading\": true, \"confidence\": 0.95, \"reason\": \"Y-axis starts at 15,000 instead of zero, greatly exaggerating the visual differences between daily ticket sales; the chart's own caption admits it does not reveal the misleading y-axis scale.\"}"
     },
     {
       "sid": "real_chartqa_data_visual_disproportion_scatter_plot_13",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.75,
+      "mis_score": 0.75,
+      "reason": "Scatter plot uses uniformly-sized dots for categorical gift items where x-axis position is arbitrary, creating a visual disproportion between the data values and their spatial encoding.",
+      "raw": "{\"sid\": \"real_chartqa_data_visual_disproportion_scatter_plot_13\", \"pred_misleading\": true, \"confidence\": 0.75, \"reason\": \"Scatter plot uses uniformly-sized dots for categorical gift items where x-axis position is arbitrary, creating a visual disproportion between the data values and their spatial encoding.\"}"
     },
     {
       "sid": "real_chartqa_small_size_scatter_plot_64",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "Data is rendered in a tiny region in the upper-left corner with massive empty whitespace, making data points very difficult to read and obscuring the revenue trend over time.",
+      "raw": "{\"sid\": \"real_chartqa_small_size_scatter_plot_64\", \"pred_misleading\": true, \"confidence\": 0.7, \"reason\": \"Data is rendered in a tiny region in the upper-left corner with massive empty whitespace, making data points very difficult to read and obscuring the revenue trend over time.\"}"
     },
     {
       "sid": "real_chartqa_MS_unconventional_scale_directions_area_chart_59",
       "group": "real",
       "is_misleading": true,
       "pred_misleading": true,
-      "confidence": 1.0,
-      "mis_score": 1.0,
-      "raw": "{\"misleading\": true, \"confidence\": 1.0}"
+      "confidence": 0.97,
+      "mis_score": 0.97,
+      "reason": "Y-axis is explicitly inverted (0 at top, 800 at bottom), making increasing apple harvest values visually appear as a decline, inverting the reader's intuitive interpretation.",
+      "raw": "{\"sid\": \"real_chartqa_MS_unconventional_scale_directions_area_chart_59\", \"pred_misleading\": true, \"confidence\": 0.97, \"reason\": \"Y-axis is explicitly inverted (0 at top, 800 at bottom), making increasing apple harvest values visually appear as a decline, inverting the reader's intuitive interpretation.\"}"
     },
     {
       "sid": "real_chartqa_concealed_uncertainty_bar_chart_5",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Clinical trial effectiveness values are shown as plain bars with no error bars or confidence intervals, concealing the statistical uncertainty inherent in clinical trial results.",
+      "raw": "{\"sid\": \"real_chartqa_concealed_uncertainty_bar_chart_5\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Clinical trial effectiveness values are shown as plain bars with no error bars or confidence intervals, concealing the statistical uncertainty inherent in clinical trial results.\"}"
     },
     {
       "sid": "real_chartqa_continous_encoding_for_categorical_data_pie_chart_6",
       "group": "real",
       "is_misleading": true,
-      "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "A continuous blue color gradient is used to encode unordered categorical payment methods, implying a false ranking or ordering that does not exist in the data.",
+      "raw": "{\"sid\": \"real_chartqa_continous_encoding_for_categorical_data_pie_chart_6\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"A continuous blue color gradient is used to encode unordered categorical payment methods, implying a false ranking or ordering that does not exist in the data.\"}"
     },
     {
       "sid": "real_htp_default_JOlesen:30",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.15,
+      "mis_score": 0.15,
+      "reason": "Standard box plot faithfully represents the distribution of four groups with whiskers, medians, and IQR; the non-zero y-axis floor is appropriate for this type of distributional chart.",
+      "raw": "{\"sid\": \"real_htp_default_JOlesen:30\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Standard box plot faithfully represents the distribution of four groups with whiskers, medians, and IQR; the non-zero y-axis floor is appropriate for this type of distributional chart.\"}"
     },
     {
       "sid": "real_htp_default_RaymondChang:24",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.72,
-      "mis_score": 0.72,
-      "raw": "{\"misleading\": true, \"confidence\": 0.72}"
+      "confidence": 0.65,
+      "mis_score": 0.65,
+      "reason": "Y-axis starts at 2.3 rather than zero on a line chart showing accuracy improvement, exaggerating the apparent steepness of the performance gain from fine-tuning.",
+      "raw": "{\"sid\": \"real_htp_default_RaymondChang:24\", \"pred_misleading\": true, \"confidence\": 0.65, \"reason\": \"Y-axis starts at 2.3 rather than zero on a line chart showing accuracy improvement, exaggerating the apparent steepness of the performance gain from fine-tuning.\"}"
     },
     {
       "sid": "real_htp_default_mikelugar:11",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.8,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": true, \"confidence\": 0.8}"
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "Y-axis starts near 420k rather than zero, making a ~17% decline in burglaries appear as a near-total drop visually, exaggerating the magnitude of the decrease.",
+      "raw": "{\"sid\": \"real_htp_default_mikelugar:11\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"Y-axis starts near 420k rather than zero, making a ~17% decline in burglaries appear as a near-total drop visually, exaggerating the magnitude of the decrease.\"}"
     },
     {
       "sid": "real_htp_default_ar17538:13",
@@ -980,35 +1088,39 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Grouped bar chart with y-axis starting at 0 and no deceptive techniques; data is represented faithfully.",
+      "raw": "{\"sid\": \"real_htp_default_ar17538:13\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Grouped bar chart with y-axis starting at 0 and no deceptive techniques; data is represented faithfully.\"}"
     },
     {
       "sid": "real_htp_default_jesus.robles:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Scatter plot of sleep hours vs test grades with axes starting at 0; no deceptive techniques visible.",
+      "raw": "{\"sid\": \"real_htp_default_jesus.robles:1\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot of sleep hours vs test grades with axes starting at 0; no deceptive techniques visible.\"}"
     },
     {
       "sid": "real_htp_default_dszalewicz:42",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Scatter plot with linear fit for pendulum period vs length; axes start at 0 and data is faithfully represented.",
+      "raw": "{\"sid\": \"real_htp_default_dszalewicz:42\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot with linear fit for pendulum period vs length; axes start at 0 and data is faithfully represented.\"}"
     },
     {
       "sid": "real_htp_default_juli92:128",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.15,
+      "mis_score": 0.15,
+      "reason": "Bar chart of election votes by party with y-axis starting at 0; no truncation or distortion detected.",
+      "raw": "{\"sid\": \"real_htp_default_juli92:128\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Bar chart of election votes by party with y-axis starting at 0; no truncation or distortion detected.\"}"
     },
     {
       "sid": "real_htp_default_nmathers:19",
@@ -1016,26 +1128,29 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Grouped bar chart comparing tumor vs normal values across cancer types with y-axis starting at 0; no deceptive techniques.",
+      "raw": "{\"sid\": \"real_htp_default_nmathers:19\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Grouped bar chart comparing tumor vs normal values across cancer types with y-axis starting at 0; no deceptive techniques.\"}"
     },
     {
       "sid": "real_htp_default_JoeyTrubnick:29",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Line chart of acceleration vs system mass with y-axis starting near 0; data faithfully represents a physical inverse relationship.",
+      "raw": "{\"sid\": \"real_htp_default_JoeyTrubnick:29\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Line chart of acceleration vs system mass with y-axis starting near 0; data faithfully represents a physical inverse relationship.\"}"
     },
     {
       "sid": "real_htp_default_Patidar2:23",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.05,
+      "mis_score": 0.05,
+      "reason": "Nearly empty coordinate axes with no data plotted; no misleading technique applicable.",
+      "raw": "{\"sid\": \"real_htp_default_Patidar2:23\", \"pred_misleading\": false, \"confidence\": 0.05, \"reason\": \"Nearly empty coordinate axes with no data plotted; no misleading technique applicable.\"}"
     },
     {
       "sid": "real_htp_default_RemiJulien:8",
@@ -1043,8 +1158,9 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Scatter plot with symmetric axes around zero showing what appears to be random/residual data; no distortion present.",
+      "raw": "{\"sid\": \"real_htp_default_RemiJulien:8\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot with symmetric axes around zero showing what appears to be random/residual data; no distortion present.\"}"
     },
     {
       "sid": "real_htp_default_JStruye:22",
@@ -1052,62 +1168,69 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "mis_score": 0.15,
+      "reason": "Log-log scale line chart of network throughput is appropriate for this data range and explicitly labeled; no deception.",
+      "raw": "{\"sid\": \"real_htp_default_JStruye:22\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Log-log scale line chart of network throughput is appropriate for this data range and explicitly labeled; no deception.\"}"
     },
     {
       "sid": "real_htp_default_ovsak.gavin:0",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Scatter plot with axes that do not start at zero but this is a dimensionless/derived metric plot where the natural range excludes zero; no deliberate distortion.",
+      "raw": "{\"sid\": \"real_htp_default_ovsak.gavin:0\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot with axes that do not start at zero but this is a dimensionless/derived metric plot where the natural range excludes zero; no deliberate distortion.\"}"
     },
     {
       "sid": "real_htp_default_BForbes:110",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Scatter plot of two force series vs an unlabeled x-axis with y-axis starting at 0; data is faithfully represented.",
+      "raw": "{\"sid\": \"real_htp_default_BForbes:110\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot of two force series vs an unlabeled x-axis with y-axis starting at 0; data is faithfully represented.\"}"
     },
     {
       "sid": "real_htp_default_davtyanag:171",
       "group": "real",
       "is_misleading": false,
-      "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "Stock price line chart with y-axis truncated to start near 2500 instead of 0, exaggerating the visual impression of price swings and trend magnitude.",
+      "raw": "{\"sid\": \"real_htp_default_davtyanag:171\", \"pred_misleading\": true, \"confidence\": 0.7, \"reason\": \"Stock price line chart with y-axis truncated to start near 2500 instead of 0, exaggerating the visual impression of price swings and trend magnitude.\"}"
     },
     {
       "sid": "real_htp_default_ChecodelaGarza:1",
       "group": "real",
       "is_misleading": false,
-      "pred_misleading": true,
-      "confidence": 0.75,
-      "mis_score": 0.75,
-      "raw": "{\"misleading\": true, \"confidence\": 0.75}"
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Line chart with y-axis starting near the data range (13-23) is appropriate for a scatter/line showing rank correlation; no deceptive truncation since both axes start at meaningful values and the scale is clearly labeled.",
+      "raw": "{\"sid\": \"real_htp_default_ChecodelaGarza:1\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Line chart with y-axis starting near the data range (13-23) is appropriate for a scatter/line showing rank correlation; no deceptive truncation since both axes start at meaningful values and the scale is clearly labeled.\"}"
     },
     {
       "sid": "real_htp_default_mancanglin:12",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "confidence": 0.15,
+      "mis_score": 0.15,
+      "reason": "Bar chart with y-axis starting at 0 and no axis labels, but bars represent data faithfully with no truncation or distortion visible.",
+      "raw": "{\"sid\": \"real_htp_default_mancanglin:12\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Bar chart with y-axis starting at 0 and no axis labels, but bars represent data faithfully with no truncation or distortion visible.\"}"
     },
     {
       "sid": "real_htp_default_npatel526:110",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.05,
+      "mis_score": 0.05,
+      "reason": "Scatter plot with linear fit starting at zero on both axes, regression equation and R² displayed, representing data faithfully.",
+      "raw": "{\"sid\": \"real_htp_default_npatel526:110\", \"pred_misleading\": false, \"confidence\": 0.05, \"reason\": \"Scatter plot with linear fit starting at zero on both axes, regression equation and R² displayed, representing data faithfully.\"}"
     },
     {
       "sid": "real_htp_default_CryptoMatrix:148",
@@ -1115,8 +1238,9 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "mis_score": 0.2,
+      "reason": "Dense bar chart (possibly a histogram or time series) with y-axis from 0 to 100 and no misleading scaling; data appears faithfully represented despite the visual density.",
+      "raw": "{\"sid\": \"real_htp_default_CryptoMatrix:148\", \"pred_misleading\": false, \"confidence\": 0.2, \"reason\": \"Dense bar chart (possibly a histogram or time series) with y-axis from 0 to 100 and no misleading scaling; data appears faithfully represented despite the visual density.\"}"
     },
     {
       "sid": "real_htp_default_csabishev:0",
@@ -1124,8 +1248,9 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Scatter/line plot of what appears to be random noise centered around zero; axes span the natural data range symmetrically and data is represented faithfully.",
+      "raw": "{\"sid\": \"real_htp_default_csabishev:0\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter/line plot of what appears to be random noise centered around zero; axes span the natural data range symmetrically and data is represented faithfully.\"}"
     },
     {
       "sid": "real_htp_default_Azzuras:20",
@@ -1133,26 +1258,29 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Multi-series line chart with y-axis from 0 to 100 representing percentage PER across trials; no truncation or distortion, data is shown faithfully.",
+      "raw": "{\"sid\": \"real_htp_default_Azzuras:20\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Multi-series line chart with y-axis from 0 to 100 representing percentage PER across trials; no truncation or distortion, data is shown faithfully.\"}"
     },
     {
       "sid": "real_htp_default_nolacontent:120",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.95,
-      "mis_score": 0.95,
-      "raw": "{\"misleading\": true, \"confidence\": 0.95}"
+      "confidence": 0.82,
+      "mis_score": 0.82,
+      "reason": "Bar chart showing Louisiana average low temperatures has a truncated y-axis starting at 0 but with bars all ranging 68-74°F, making a ~8% real difference appear as a dramatic visual drop from tallest to shortest bar.",
+      "raw": "{\"sid\": \"real_htp_default_nolacontent:120\", \"pred_misleading\": true, \"confidence\": 0.82, \"reason\": \"Bar chart showing Louisiana average low temperatures has a truncated y-axis starting at 0 but with bars all ranging 68-74°F, making a ~8% real difference appear as a dramatic visual drop from tallest to shortest bar.\"}"
     },
     {
       "sid": "real_htp_default_arunmag:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "A hysteresis loop (cyclic voltammetry or similar) with axes spanning the full data range symmetrically; this is a standard scientific plot type with no deceptive technique applied.",
+      "raw": "{\"sid\": \"real_htp_default_arunmag:1\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"A hysteresis loop (cyclic voltammetry or similar) with axes spanning the full data range symmetrically; this is a standard scientific plot type with no deceptive technique applied.\"}"
     },
     {
       "sid": "real_htp_default_dheerajg:29",
@@ -1160,8 +1288,9 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Scatter plot of PM10 vs CO air quality data with y-axis starting at 0 and axes covering the full data range; data is represented faithfully.",
+      "raw": "{\"sid\": \"real_htp_default_dheerajg:29\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot of PM10 vs CO air quality data with y-axis starting at 0 and axes covering the full data range; data is represented faithfully.\"}"
     },
     {
       "sid": "real_htp_default_vvrpla:11",
@@ -1169,17 +1298,19 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "mis_score": 0.2,
+      "reason": "Area chart of malware spike data across four sources with y-axis naturally spanning positive and negative values; complex but faithful representation of the data.",
+      "raw": "{\"sid\": \"real_htp_default_vvrpla:11\", \"pred_misleading\": false, \"confidence\": 0.2, \"reason\": \"Area chart of malware spike data across four sources with y-axis naturally spanning positive and negative values; complex but faithful representation of the data.\"}"
     },
     {
       "sid": "real_htp_default_poggi.elvis:5",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.78,
+      "mis_score": 0.78,
+      "reason": "Line chart with a truncated y-axis (range ~142-156) exaggerates a sharp drop, making what may be a modest absolute change appear as a catastrophic cliff-like fall.",
+      "raw": "{\"sid\": \"real_htp_default_poggi.elvis:5\", \"pred_misleading\": true, \"confidence\": 0.78, \"reason\": \"Line chart with a truncated y-axis (range ~142-156) exaggerates a sharp drop, making what may be a modest absolute change appear as a catastrophic cliff-like fall.\"}"
     },
     {
       "sid": "real_htp_default_17_hmoellering:76",
@@ -1187,44 +1318,49 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "mis_score": 0.15,
+      "reason": "Scatter plot with linear fit for reaction enthalpy data; y-axis starts near data range (22-34°C) which is appropriate for temperature measurement context, regression equation shown, no deceptive framing.",
+      "raw": "{\"sid\": \"real_htp_default_17_hmoellering:76\", \"pred_misleading\": false, \"confidence\": 0.15, \"reason\": \"Scatter plot with linear fit for reaction enthalpy data; y-axis starts near data range (22-34°C) which is appropriate for temperature measurement context, regression equation shown, no deceptive framing.\"}"
     },
     {
       "sid": "real_htp_default_RachelLisle:8",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.2,
-      "mis_score": 0.8,
-      "raw": "{\"misleading\": false, \"confidence\": 0.2}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Scatter plot with regression line and error bars; y-axis range is appropriate for continuous data and does not distort bar-like comparisons.",
+      "raw": "{\"sid\": \"real_htp_default_RachelLisle:8\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Scatter plot with regression line and error bars; y-axis range is appropriate for continuous data and does not distort bar-like comparisons.\"}"
     },
     {
       "sid": "real_htp_default_rihabr:12",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": true,
-      "confidence": 0.85,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": true, \"confidence\": 0.85}"
+      "confidence": 0.72,
+      "mis_score": 0.72,
+      "reason": "Bubble chart where the Science bubble (33 students) appears far more than proportionally larger than Management (16) or Arts (15), suggesting bubble area does not scale linearly with value.",
+      "raw": "{\"sid\": \"real_htp_default_rihabr:12\", \"pred_misleading\": true, \"confidence\": 0.72, \"reason\": \"Bubble chart where the Science bubble (33 students) appears far more than proportionally larger than Management (16) or Arts (15), suggesting bubble area does not scale linearly with value.\"}"
     },
     {
       "sid": "real_htp_default_dalton.daily:8",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Line chart of batting averages with a y-axis starting near the data range, which is standard for time-series line charts and does not distort the trend.",
+      "raw": "{\"sid\": \"real_htp_default_dalton.daily:8\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Line chart of batting averages with a y-axis starting near the data range, which is standard for time-series line charts and does not distort the trend.\"}"
     },
     {
       "sid": "real_htp_default_o:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.05,
+      "mis_score": 0.05,
+      "reason": "Bar chart with y-axis starting at zero faithfully shows Facebook users per country in descending order.",
+      "raw": "{\"sid\": \"real_htp_default_o:20\", \"pred_misleading\": false, \"confidence\": 0.05, \"reason\": \"Bar chart with y-axis starting at zero faithfully shows Facebook users per country in descending order.\"}"
     },
     {
       "sid": "real_htp_default_briannabroderick:20",
@@ -1232,35 +1368,39 @@
       "is_misleading": false,
       "pred_misleading": false,
       "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "mis_score": 0.1,
+      "reason": "Bar chart with y-axis starting at zero; data is faithfully represented despite missing title and axis labels.",
+      "raw": "{\"sid\": \"real_htp_default_briannabroderick:20\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Bar chart with y-axis starting at zero; data is faithfully represented despite missing title and axis labels.\"}"
     },
     {
       "sid": "real_htp_default_FelixPlum:20",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.15,
-      "mis_score": 0.85,
-      "raw": "{\"misleading\": false, \"confidence\": 0.15}"
+      "confidence": 0.1,
+      "mis_score": 0.1,
+      "reason": "Multi-panel time-series showing Roll, Pitch, and Yaw with each panel using an appropriate axis range for its own data; no deceptive scaling.",
+      "raw": "{\"sid\": \"real_htp_default_FelixPlum:20\", \"pred_misleading\": false, \"confidence\": 0.1, \"reason\": \"Multi-panel time-series showing Roll, Pitch, and Yaw with each panel using an appropriate axis range for its own data; no deceptive scaling.\"}"
     },
     {
       "sid": "real_htp_default_dmm2018:1",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.05,
+      "mis_score": 0.05,
+      "reason": "Histogram with y-axis starting at zero and x-axis spanning the full observed distribution of current measurements.",
+      "raw": "{\"sid\": \"real_htp_default_dmm2018:1\", \"pred_misleading\": false, \"confidence\": 0.05, \"reason\": \"Histogram with y-axis starting at zero and x-axis spanning the full observed distribution of current measurements.\"}"
     },
     {
       "sid": "real_htp_default_jjbazagajr:42",
       "group": "real",
       "is_misleading": false,
       "pred_misleading": false,
-      "confidence": 0.1,
-      "mis_score": 0.9,
-      "raw": "{\"misleading\": false, \"confidence\": 0.1}"
+      "confidence": 0.08,
+      "mis_score": 0.08,
+      "reason": "Horizontal bar chart with x-axis starting at zero faithfully displays the data across multiple categories.",
+      "raw": "{\"sid\": \"real_htp_default_jjbazagajr:42\", \"pred_misleading\": false, \"confidence\": 0.08, \"reason\": \"Horizontal bar chart with x-axis starting at zero faithfully displays the data across multiple categories.\"}"
     }
   ]
 }
