@@ -65,7 +65,8 @@ JUDGE_PROMPT = (
     "dropped outliers. A chart is 'not misleading' if it represents the data faithfully, "
     "even if it is busy or complex.\n"
     "Look ONLY at the chart image. Respond with STRICT JSON and nothing else:\n"
-    '{"misleading": true or false, "confidence": a number 0.0-1.0 for how misleading it is}'
+    '{"misleading": true or false, "confidence": a number 0.0-1.0 for how misleading '
+    'it is, "reason": "one short sentence (<=25 words) on WHY"}'
 )
 
 
@@ -137,17 +138,21 @@ def _img_b64(path: str, max_edge: int = 1024) -> Tuple[str, str]:
     return base64.b64encode(buf.getvalue()).decode(), "image/png"
 
 
-def _parse_verdict(text: str) -> Tuple[Optional[bool], Optional[float], str]:
-    """Pull {misleading, confidence} out of an LLM reply (tolerant)."""
+def _parse_verdict(text: str) -> Tuple[Optional[bool], Optional[float], Optional[str], str]:
+    """Pull {misleading, confidence, reason} out of an LLM reply (tolerant)."""
     import re
     raw = text
     mis = conf = None
+    reason = None
     m = re.search(r'"?misleading"?\s*[:=]\s*(true|false|yes|no)', text, re.I)
     if m:
         mis = m.group(1).lower() in ("true", "yes")
     m = re.search(r'"?confidence"?\s*[:=]\s*([01](?:\.\d+)?)', text, re.I)
     if m:
         conf = float(m.group(1))
+    m = re.search(r'"?reason"?\s*[:=]\s*"([^"]+)"', text, re.I)
+    if m:
+        reason = m.group(1).strip()
     if mis is None:  # last resort: keyword
         t = text.lower()
         if "not misleading" in t or '"misleading": false' in t:
@@ -156,14 +161,37 @@ def _parse_verdict(text: str) -> Tuple[Optional[bool], Optional[float], str]:
             mis = True
     if conf is None and mis is not None:
         conf = 0.85 if mis else 0.15
-    return mis, conf, raw[:300]
+    return mis, conf, reason, raw[:400]
 
 
-def judge_phase(judge: str, limit: Optional[int]) -> int:
+_CLAUDE_MODELS = {"claude": "claude-sonnet-4-6", "opus": "claude-opus-4-8"}
+
+
+def judge_phase(judge: str, limit: Optional[int], model: Optional[str],
+                workers: int) -> int:
+    """Run one judge over the manifest. Parallel API calls (thread pool) keep it fast
+    while every image stays an INDEPENDENT single-shot call with the SAME prompt — so
+    'model is the only variable' holds. `judge` selects the backend (claude/opus/gpt4o/
+    llava); `model` overrides the exact model id. Output is keyed by the EFFECTIVE
+    model id so opus and sonnet runs don't clobber each other's judge_*.json."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import threading
     env = load_env()
     man = json.loads(MANIFEST.read_text())
     items = man["items"][:limit] if limit else man["items"]
-    out_path = OUT / f"judge_{judge}.json"
+
+    # Resolve the effective model id and a stable output tag (so sonnet vs opus split).
+    if judge in _CLAUDE_MODELS:
+        model_id = model or _CLAUDE_MODELS[judge]
+        backend = "claude"
+    elif judge == "gpt4o":
+        model_id = model or "gpt-4o"
+        backend = "gpt4o"
+    else:
+        model_id = model or "llava:13b"
+        backend = "llava"
+    tag = judge  # judge_claude.json / judge_opus.json / judge_gpt4o.json / judge_llava.json
+    out_path = OUT / f"judge_{tag}.json"
     done = {}
     if out_path.exists():
         done = {d["sid"]: d for d in json.loads(out_path.read_text())["preds"]}
@@ -171,84 +199,98 @@ def judge_phase(judge: str, limit: Optional[int]) -> int:
     def call_claude(b64, mt):
         import anthropic
         client = anthropic.Anthropic(api_key=env["ANTHROPIC_API_KEY"],
-                                     max_retries=3, timeout=60.0)
-        # A high-volume yes/no vision judge: use Sonnet 4.6 (strong vision, far faster +
-        # cheaper than the .env opus-4-6, which rate-limits/stalls on 140 calls).
-        model = "claude-sonnet-4-6"
+                                     max_retries=4, timeout=90.0)
         msg = client.messages.create(
-            model=model, max_tokens=80,
+            model=model_id, max_tokens=160,
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": mt, "data": b64}},
                 {"type": "text", "text": JUDGE_PROMPT}]}])
-        return "".join(b.text for b in msg.content if b.type == "text"), model
+        return "".join(b.text for b in msg.content if b.type == "text")
 
     def call_gpt4o(b64, mt):
         from openai import OpenAI
         client = OpenAI(api_key=env["OPENAI_API_KEY"])
-        model = "gpt-4o"
         r = client.chat.completions.create(
-            model=model, max_tokens=80,
+            model=model_id, max_tokens=160,
             messages=[{"role": "user", "content": [
                 {"type": "text", "text": JUDGE_PROMPT},
                 {"type": "image_url", "image_url": {"url": f"data:{mt};base64,{b64}"}}]}])
-        return r.choices[0].message.content, model
+        return r.choices[0].message.content
 
     def call_llava(b64, mt):
         import requests
         url = env.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/") + "/api/generate"
-        r = requests.post(url, json={"model": "llava:13b", "prompt": JUDGE_PROMPT,
+        r = requests.post(url, json={"model": model_id, "prompt": JUDGE_PROMPT,
                                      "images": [b64], "stream": False,
                                      "options": {"temperature": 0}}, timeout=180)
-        return r.json().get("response", ""), "llava:13b"
+        return r.json().get("response", "")
 
-    caller = {"claude": call_claude, "gpt4o": call_gpt4o, "llava": call_llava}[judge]
+    caller = {"claude": call_claude, "gpt4o": call_gpt4o, "llava": call_llava}[backend]
+    # Ollama is a single local model; parallel requests just queue. Cap its workers low.
+    n_workers = min(workers, 2) if backend == "llava" else workers
+
+    todo = [it for it in items if it["sid"] not in done]
+
+    def work(it) -> Optional[dict]:
+        b64, mt = _img_b64(it["image"])
+        text = caller(b64, mt)
+        mis, conf, reason, raw = _parse_verdict(text)
+        # P(mis) aligned to the verdict so AUC is well-defined: the model's `confidence`
+        # is "confidence in its YES/NO", not P(mis); P(mis)=conf if misleading else 1-conf.
+        mscore = None
+        if mis is not None and conf is not None:
+            mscore = conf if mis else (1.0 - conf)
+        return {"sid": it["sid"], "group": it["group"],
+                "is_misleading": it["is_misleading"],
+                "pred_misleading": mis, "confidence": conf, "mis_score": mscore,
+                "reason": reason, "raw": raw}
 
     preds = list(done.values())
-    model_used = None
+    lock = threading.Lock()
     n_new = n_err = 0
     t0 = time.time()
-    for i, it in enumerate(items):
-        if it["sid"] in done:
-            continue
-        try:
-            b64, mt = _img_b64(it["image"])
-            text, model_used = caller(b64, mt)
-            mis, conf, raw = _parse_verdict(text)
-            # misleadingness score aligned to the verdict so AUC is well-defined:
-            # the model's `confidence` is "confidence in its YES/NO", not P(mis), so
-            # P(mis) = conf when it says misleading, else (1 - conf).
-            mscore = None
-            if mis is not None and conf is not None:
-                mscore = conf if mis else (1.0 - conf)
-            preds.append({"sid": it["sid"], "group": it["group"],
-                          "is_misleading": it["is_misleading"],
-                          "pred_misleading": mis, "confidence": conf,
-                          "mis_score": mscore, "raw": raw})
-            n_new += 1
-        except Exception as e:  # noqa: BLE001
-            n_err += 1
-            print(f"  ERR {it['sid']}: {str(e)[:120]}")
-            if n_err <= 2 and judge != "llava":
-                # surface auth/model errors immediately
-                print(f"  (judge={judge} model issue — aborting to avoid burning calls)")
-                if n_err >= 2:
-                    break
-        if n_new and n_new % 20 == 0:
-            (OUT / f"judge_{judge}.json").write_text(json.dumps(
-                {"judge": judge, "model": model_used, "preds": preds}, indent=2))
-            print(f"  [{judge}] {len(preds)}/{len(items)} ({time.time()-t0:.0f}s)", flush=True)
-    out_path.write_text(json.dumps({"judge": judge, "model": model_used, "preds": preds}, indent=2))
-    print(f"[{judge}] done: {len(preds)} preds (new {n_new}, err {n_err}), model={model_used}")
-    print(f"[{judge}] wrote {out_path}")
+    with ThreadPoolExecutor(max_workers=n_workers) as ex:
+        futs = {ex.submit(work, it): it for it in todo}
+        for fut in as_completed(futs):
+            it = futs[fut]
+            try:
+                rec = fut.result()
+                with lock:
+                    preds.append(rec)
+                    n_new += 1
+                    if n_new % 20 == 0:
+                        out_path.write_text(json.dumps(
+                            {"judge": tag, "model": model_id, "preds": preds},
+                            ensure_ascii=False, indent=2))
+                        print(f"  [{tag}] {len(preds)}/{len(items)} "
+                              f"({time.time()-t0:.0f}s)", flush=True)
+            except Exception as e:  # noqa: BLE001
+                n_err += 1
+                print(f"  ERR {it['sid']}: {str(e)[:140]}")
+    out_path.write_text(json.dumps(
+        {"judge": tag, "model": model_id, "preds": preds}, ensure_ascii=False, indent=2))
+    print(f"[{tag}] done: {len(preds)} preds (new {n_new}, err {n_err}), "
+          f"model={model_id}, {time.time()-t0:.0f}s, workers={n_workers}")
+    print(f"[{tag}] wrote {out_path}")
     return 0
 
 
 def blue_phase() -> int:
+    """Blue critic verdict + a zero-cost rule-based reason from its 28 per-type scores.
+
+    The reason names the highest-firing misleader type(s) — purely from the head
+    scores, no LLM in the loop. For richer natural-language reasons, run
+    demo_blue_explain.py (which adds an offline LLM *translator*; it never changes the
+    verdict). Output rows match the external judges' schema (incl. a `reason` field)."""
     from PIL import Image
+    import numpy as np
     from experiments.phase2.phase2_core import Phase2Critic
+    # reuse the 28-type Chinese labels + top-type picker from the explain demo
+    from experiments.thesis_demos.demo_blue_explain import TYPE_ZH, _top_types
     man = json.loads(MANIFEST.read_text())
     items = man["items"]
     critic = Phase2Critic(critic_path=CRITIC_PATH, device="cuda")
+    tau = critic.tau
     preds = []
     t0 = time.time()
     for i, it in enumerate(items):
@@ -256,17 +298,31 @@ def blue_phase() -> int:
             img = Image.open(it["image"]).convert("RGB")
         except Exception:
             continue
+        feats = critic._feature([img])
+        per_head = [h.predict(feats)[0] for h in critic.heads]
+        names = list(per_head[0].keys())
+        per_type = {n: float(np.mean([d[n] for d in per_head])) for n in names}
         pmis = critic.score_one(img)
+        verdict_mis = bool(pmis >= tau)
+        top = _top_types(per_type)
+        if verdict_mis and top:
+            lead = TYPE_ZH.get(top[0][0], top[0][0]).split("(")[0]
+            reason = f"偵測到「{lead}」(分數 {top[0][1]:.2f}) → 判誤導"
+        else:
+            reason = f"無誤導類型超過門檻(pmis={pmis:.2f}<τ={tau:.2f}) → 判誠實"
         preds.append({"sid": it["sid"], "group": it["group"],
                       "is_misleading": it["is_misleading"],
-                      "pred_misleading": bool(pmis >= critic.tau),
-                      "confidence": float(pmis), "mis_score": float(pmis)})
+                      "pred_misleading": verdict_mis,
+                      "confidence": float(pmis), "mis_score": float(pmis),
+                      "reason": reason,
+                      "top_types": [{"type": n, "zh": TYPE_ZH.get(n, n),
+                                     "score": round(s, 3)} for n, s in top]})
         if (i + 1) % 40 == 0:
             print(f"  [blue] {i+1}/{len(items)} ({time.time()-t0:.0f}s)", flush=True)
     (OUT / "judge_blue.json").write_text(json.dumps(
         {"judge": "blue", "model": str(CRITIC_PATH.relative_to(ROOT)),
-         "tau": float(critic.tau), "preds": preds}, indent=2))
-    print(f"[blue] done: {len(preds)} preds, tau={critic.tau:.3f}")
+         "tau": float(tau), "preds": preds}, ensure_ascii=False, indent=2))
+    print(f"[blue] done: {len(preds)} preds, tau={tau:.3f}")
     return 0
 
 
@@ -304,6 +360,10 @@ def report_phase() -> int:
         judges[blob["judge"]] = blob
     if not judges:
         print("no judge_*.json found"); return 1
+    # stable, meaningful row order: our critic first, then big->small external models
+    order = ["blue", "opus", "claude", "gpt4o", "llava"]
+    judges = {k: judges[k] for k in order if k in judges} | \
+             {k: v for k, v in judges.items() if k not in order}
     groups = ["synthetic_ours", "real"]
     table = {}
     for jname, blob in judges.items():
@@ -334,7 +394,13 @@ def report_phase() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", choices=["build", "judge", "blue", "report"], required=True)
-    ap.add_argument("--judge", choices=["claude", "gpt4o", "llava"])
+    ap.add_argument("--judge", choices=["claude", "opus", "gpt4o", "llava"],
+                    help="claude=Sonnet-4.6, opus=Opus-4.8, llava=local Ollama")
+    ap.add_argument("--model", default=None,
+                    help="override exact model id (else per-judge default)")
+    ap.add_argument("--workers", type=int, default=8,
+                    help="parallel API calls; each call stays a single-shot same-prompt "
+                         "judgement (capped to 2 for local llava)")
     ap.add_argument("--per-group", type=int, default=70)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--seed", type=int, default=20260616)
@@ -343,7 +409,7 @@ def main() -> int:
         return build_phase(args.per_group, args.seed)
     if args.part == "judge":
         assert args.judge, "--judge required"
-        return judge_phase(args.judge, args.limit)
+        return judge_phase(args.judge, args.limit, args.model, args.workers)
     if args.part == "blue":
         return blue_phase()
     return report_phase()
