@@ -46,7 +46,7 @@
 
 Phase 1 完成後，訓練產出的 Blue Agent 已具備經過對抗考驗的誤導偵測能力，將其角色轉換為 Critic，用於引導 Phase 2 的 Generator Agent。Generator 的任務是針對給定的資料集，產生在六個品質維度（無誤導性、圖表類型適配度、視覺清晰度、資料墨水比、美學性、無障礙性）上均表現優異的視覺化圖表。
 
-Generator 的自進化迴圈如下：Generator 產出候選圖表 $\rightarrow$ Evolved Critic 評分並給予回饋 $\rightarrow$ Generator 根據回饋修正 $\rightarrow$ 重複迭代直到品質達標。此設計的核心假設是：「學會偵測問題」的能力可以有效轉化為「指導避免問題」的能力。需誠實說明的是，本研究中 Phase 2 主要作為系統的整體設計藍圖提出；在實作層面，Phase 1 的對抗訓練與 Phase 2 的生成自進化係以分離的實驗分別進行，兩階段端對端串聯（即以 Phase 1 產出的 Critic 直接、即時地驅動 Phase 2 生成迴圈）之完整訓練與驗證，留待後續工作。
+Generator 的自進化迴圈如下：Generator 產出候選圖表 $\rightarrow$ Evolved Critic 評分並給予回饋 $\rightarrow$ Generator 根據回饋修正 $\rightarrow$ 重複迭代直到品質達標。此設計的核心假設是：「學會偵測問題」的能力可以有效轉化為「指導避免問題」的能力。需說明實作的範圍：本研究中 Phase 1 的對抗訓練與 Phase 2 的生成自進化係以分離的實驗軌道進行——Phase 2 以 Phase 1 產出的 Blue 偵測器（凍結）作為 Critic 引導生成器自進化，實驗已驗證此引導確實能降低生成圖表的誤導性，並揭示出一條「攻擊遷移—補洞」的對抗軍備競賽鏈（詳見第五章 5.6 節）；惟兩階段在單一訓練迴圈中即時、端對端的完整串聯（即 Critic 與 Generator 同步協同更新）仍為部分達成，留待後續工作。
 
 \subsection{基礎設施層}
 
@@ -54,7 +54,7 @@ Generator 的自進化迴圈如下：Generator 產出候選圖表 $\rightarrow$ 
 
 \begin{itemize}
 \item \textbf{基礎模型：} Blue Agent 的分類頭建構於 Qwen2.5-VL-7B-Instruct（7B 參數的多模態視覺語言模型）的視覺編碼器之上；Red Agent 則採用較輕量的 Qwen2.5-VL-3B-Instruct 作為攻擊決策的生成後端，以降低對抗訓練中頻繁 rollout 的運算成本。兩者為各自獨立的模型，分別以自身的 LoRA 適配器進行訓練。
-\item \textbf{推論框架：} Red Agent 的 rollout 採用 HuggingFace generate；Blue Agent 的分類頭偵測則透過獨立的 HTTP 頭部推論服務\engterm{Head Inference Server}提供，使同一基礎模型可在 Red 與 Blue 兩個角色之間切換。
+\item \textbf{推論框架：} Red Agent 的 GRPO 取樣 rollout 採用 HuggingFace generate；Blue Agent 的分類頭偵測則透過獨立的 HTTP 頭部推論服務\engterm{Head Inference Server}提供，使同一基礎模型可在 Red 與 Blue 兩個角色之間切換。
 \item \textbf{微調框架：} Unsloth + TRL SFTTrainer，支援 \texttt{finetune\_vision\_layers=True} 的 Vision Encoder LoRA 訓練。
 \item \textbf{渲染引擎：} Matplotlib，將 ChartConfig 資料結構轉換為 PNG 圖表影像，作為系統的可驗證環境。
 \end{itemize}

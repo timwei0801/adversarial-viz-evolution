@@ -57,7 +57,7 @@
 
 每種誤導類型均定義了一組結構化的元資料（MisleaderMetadata），用於指導 Red Agent 的生成策略與 Blue Agent 的偵測策略，欄位包括：類型與類別（28 種類型之一、6 大類別之一）、偵測難度（整數 1--5，Blue Agent 識別該手法所需的推理複雜度）、生成難度（整數 1--5，Red Agent 施加該手法所需的配置修改複雜度）、嚴重度範圍（浮點數 0.0--1.0，以最小與最大嚴重度雙邊界表示）、視覺可偵測（布林值，決定 VISUAL\_ONLY 模式下是否可偵測）、需要原始資料（布林值，決定 COMPREHENSIVE 模式的必要性）、需要圖表配置（布林值，決定 CONFIG\_AWARE 模式的必要性）、視覺線索（文字列表）與配置線索（文字列表）。
 
-其中，三個布林值旗標（視覺可偵測、需要原始資料、需要圖表配置）直接決定了 Blue Agent 在不同偵測模式（VISUAL\_ONLY / CONFIG\_AWARE / COMPREHENSIVE）下能否偵測到該類型。例如，截斷軸的「需要圖表配置」為真，意味著在 VISUAL\_ONLY 模式下只能透過視覺觀察推測，但在 CONFIG\_AWARE 模式下可透過檢查 Y 軸最小值來確認。這三個旗標是消融實驗（第四章）中評估各偵測模態貢獻的設計基礎。
+其中，三個布林值旗標（視覺可偵測、需要原始資料、需要圖表配置）直接決定了 Blue Agent 在不同偵測模式（VISUAL\_ONLY / CONFIG\_AWARE / COMPREHENSIVE）下能否偵測到該類型。例如，截斷軸的「需要圖表配置」為真，意味著在 VISUAL\_ONLY 模式下只能透過視覺觀察推測，但在 CONFIG\_AWARE 模式下可透過檢查 Y 軸最小值來確認。這三個旗標在分類學中標示各類型可被偵測的模態，並作為第五章偵測模態消融實驗（VISUAL\_ONLY / CONFIG\_AWARE / COMPREHENSIVE）的設計基礎。
 
 \subsection{課程學習級別分配}
 
