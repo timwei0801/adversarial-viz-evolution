@@ -78,7 +78,7 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 
 \textbf{渲染器位移。} 當把外部評估集的渲染來源從原始的混合來源，改為與 Red 訓練分布一致的 Matplotlib 渲染（Misviz-synth）後，同一批偵測器的 Youden's J 由近乎 0（平均 0.011）躍升至明顯為正（平均 0.098，約 9 倍提升），平衡準確率亦由 0.506 升至 0.549，最佳偵測器達 0.556、J 為 0.113。這說明偵測器本身具備判別力，先前的天花板有相當比例源於「評估渲染器與訓練渲染器分布不一致」，而非偵測器無能力。
 
-為進一步刻畫此現象，本研究在同一組規格上以三種渲染引擎（Matplotlib、Plotly、未曾見過的 D3.js）各自渲染並評估，結果如圖~\ref{fig:renderer} 所示：偵測器在訓練渲染器（Matplotlib）上 AUC 為 0.856，在風格相近的 Plotly 上反而更高（0.897），但在從未見過的 D3.js 上退化至 0.730。此跨渲染器的退化幅度（相對 Plotly 下降 0.167）量化了渲染器位移對泛化的真實影響，亦誠實顯示偵測器在完全陌生的渲染風格上確有泛化落差。
+為進一步刻畫此現象，本研究在同一組規格上以三種渲染引擎（Matplotlib、Plotly、未曾見過的 D3.js）各自渲染並評估，結果如圖~\ref{fig:renderer} 所示：偵測器在訓練渲染器（Matplotlib）上 AUC 為 0.856，在風格相近的 Plotly 上反而更高（0.897），但在從未見過的 D3.js 上退化至 0.730。此跨渲染器的退化幅度（相對 Plotly 下降 0.167）量化了渲染器位移對泛化的真實影響，亦誠實顯示偵測器在完全陌生的渲染風格上確有泛化落差；三種渲染器對同一誤導規格的實際輸出如圖~\ref{fig:renderer-triplet} 所示——視覺上高度相近，偵測器卻在未見的 D3.js 上退化。
 
 \begin{figure}[H]
 \centering
@@ -87,13 +87,27 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 \label{fig:renderer}
 \end{figure}
 
-\textbf{複雜多序列版面。} 在複雜的多序列版面上，本研究先驗證了「複雜＝誤導」此一錯誤概念並不成立：偵測器在複雜多序列版面上區分「誠實版 vs 誤導版」的 AUC 達 0.853（集成 0.904），僅較單序列略低，遠高於「乾淨圖 vs 劣質圖」的 0.727。其分數分布如圖~\ref{fig:complex} 所示，誠實與誤導樣本明顯可分。在此基礎上，本研究透過系統性的盲區補訓（R4／R5），將部署偵測器在複雜版面測試集上的 AUC 維持於 0.97、假陽性率降至 0.016，HTP 假陽性率降至 0.033，並把原先盤點的 17 類視覺盲區補至僅剩 8 類。其中，3D 與透視類攻擊經以 Plotly 原生 3D 重新渲染驗證後，確認為偵測器的真實盲區（AUC 僅 0.42，透視更反向至 0.22），且修正渲染器亦無法救回——此類手法因此明確界定為後續工作。
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-renderer-triplet.png}
+\caption{同一誤導規格在三種渲染引擎下的呈現（Matplotlib／Plotly／D3.js）：三者視覺上高度相近，但偵測器僅在訓練渲染器及風格相近者上維持判別力，於未見的 D3.js 上退化}
+\label{fig:renderer-triplet}
+\end{figure}
+
+\textbf{複雜多序列版面。} 在複雜的多序列版面上，本研究先驗證了「複雜＝誤導」此一錯誤概念並不成立：偵測器在複雜多序列版面上區分「誠實版 vs 誤導版」的 AUC 達 0.853（集成 0.904），僅較單序列略低，遠高於「乾淨圖 vs 劣質圖」的 0.727。其分數分布如圖~\ref{fig:complex} 所示，誠實與誤導樣本明顯可分。在此基礎上，本研究透過系統性的盲區補訓（R4／R5），將部署偵測器在複雜版面測試集上的 AUC 維持於 0.97、假陽性率降至 0.016，HTP 假陽性率降至 0.033，並把原先盤點的 17 類視覺盲區補至僅剩 8 類。其中，3D 與透視類攻擊經以 Plotly 原生 3D 重新渲染驗證後，確認為偵測器的真實盲區（AUC 僅 0.42，透視更反向至 0.22），且修正渲染器亦無法救回——此類手法因此明確界定為後續工作（3D 透視扭曲的範例如圖~\ref{fig:3d-blindspot} 所示）。
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/fig5-complex.png}
 \caption{複雜多序列版面上偵測器的誤導機率分數分布（$n=200$，2--5 序列）：誠實與誤導樣本明顯可分，集成 AUC 0.904}
 \label{fig:complex}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig-3d-blindspot.png}
+\caption{3D／透視類攻擊的真實盲區（後續工作）：相同的市佔資料，2D 圓餅圖如實呈現，3D 透視則使前方切片在視覺上被放大；此類失真即使以原生 3D 重新渲染，偵測器仍無法可靠識別}
+\label{fig:3d-blindspot}
 \end{figure}
 
 \section{規則式與學習式融合的混合偵測}
@@ -137,6 +151,34 @@ CONFIG\_AWARE & 灰盒：＋軸配置 & 0.763 & +0.526 & 0.819\\
 \label{fig:modality}
 \end{figure}
 
+表~\ref{tab:pertype} 進一步列出 10 種實際出現型別的逐型 F1。不同模態的增益對應不同型別：雙軸操縱僅需軸配置規則（CONFIG）即由 0.824 升至 1.000，而圖表類型不適配、聚合欺騙、分箱操縱等則需讀取繪圖原始碼（COMPREHENSIVE）才提升；少數型別因採逐型門檻而有小幅波動，但巨集平均 F1 仍單調上升（0.632 $\to$ 0.646 $\to$ 0.659）。
+
+\begin{table}[H]
+\centering
+\caption{偵測模態消融的逐型 F1（Misviz-synth 測試集出現的 10 種型別，各型取自身 best-Youden 門檻）}
+\label{tab:pertype}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrccc}
+\toprule
+\textbf{誤導型別} & \textbf{n} & \textbf{VISUAL} & \textbf{CONFIG} & \textbf{COMPREHENSIVE}\\
+\midrule
+dual\_axis\_manipulation & 64 & 0.824 & \textbf{1.000} & 1.000\\
+chart\_type\_mismatch & 93 & 0.769 & 0.769 & \textbf{0.798}\\
+aggregation\_deception & 194 & 0.635 & 0.635 & \textbf{0.696}\\
+binning\_manipulation & 148 & 0.642 & 0.642 & \textbf{0.676}\\
+3d\_distortion & 57 & 1.000 & 1.000 & 1.000\\
+inconsistent\_intervals & 399 & 0.518 & \textbf{0.555} & 0.555\\
+inverted\_axis & 286 & 0.629 & 0.617 & 0.622\\
+misrepresentation & 140 & 0.570 & 0.570 & 0.570\\
+non\_linear\_scale & 92 & 0.491 & 0.387 & 0.387\\
+truncated\_axis & 20 & 0.244 & 0.284 & 0.284\\
+\midrule
+\textbf{macro-F1（10 型平均）} & --- & 0.632 & 0.646 & \textbf{0.659}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Phase 2 生成自進化與對抗軍備競賽}
 
 本節呈現 Phase 2 的實驗結果。需先說明範圍：Phase 2 以 Phase 1 訓練產出的 Blue 偵測器（凍結）作為 Critic，引導 Generator 的自進化；此為與 Phase 1 分離的實驗軌道，兩階段在單一訓練迴圈中即時、端對端的完整串聯仍為部分達成（留待後續工作）。
@@ -162,6 +204,26 @@ CONFIG\_AWARE & 灰盒：＋軸配置 & 0.763 & +0.526 & 0.819\\
 \caption{合成複雜對抗圖表上的判定者對照：領域內偵測器顯著優於通用大型模型}
 \label{fig:fourjudge}
 \end{figure}
+
+表~\ref{tab:fourjudge} 列出四方判定者的完整指標。本研究偵測器以假陽性率 0、AUC 0.997 顯著領先；通用大型模型中，Claude Opus 尚屬可用，Claude Sonnet 與 LLaVA 則因假陽性率過高（0.743、0.857，近乎將所有圖表都判為誤導）而落至接近隨機。
+
+\begin{table}[H]
+\centering
+\caption{四方判定者在合成複雜對抗圖表上的完整指標}
+\label{tab:fourjudge}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{判定者} & \textbf{平衡準確率} & \textbf{AUC} & \textbf{召回率} & \textbf{假陽性率}\\
+\midrule
+\textbf{本研究偵測器} & \textbf{0.943} & \textbf{0.997} & 0.886 & \textbf{0.000}\\
+Claude Opus & 0.743 & 0.887 & 0.571 & 0.086\\
+Claude Sonnet & 0.514 & 0.672 & 0.771 & 0.743\\
+LLaVA-13B & 0.457 & 0.629 & 0.771 & 0.857\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 需特別誠實指出的是，此對照僅在\textbf{合成}圖表上成立。在真實世界圖表上，所有判定者（含本研究偵測器）的表現均受資料來源差異干擾而不可直接解讀；本研究偵測器在真實 Misviz 子集上的 AUC 僅約 0.55（見 5.3--5.4 節），與合成圖上的 0.99 不可混為一談。本對照的正確結論是界定本系統的適用範疇（目標對抗圖域），而野生真實世界圖表的可靠偵測則屬本研究範疇外的未來工作。
 

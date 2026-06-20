@@ -32,7 +32,14 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 
 \subsection{Oracle 嚴重度門檻}
 
-為避免 Red Agent 學會施加「看似合法但實際幾乎不造成視覺誤導」的低強度攻擊，本研究引入輸入相對嚴重度 Oracle\engterm{Input-Relative Severity Oracle}。該 Oracle 針對每次攻擊，計算其修改相對於該圖表資料範圍與類型的實際嚴重程度，並以此作為攻擊強度的客觀度量。低於嚴重度門檻的攻擊不被獎勵，確保 Red Agent 將學習資源集中於對該特定圖表真正可感知的誤導手法，而非無關痛癢的微小改動。
+為避免 Red Agent 學會施加「看似合法但實際幾乎不造成視覺誤導」的低強度攻擊，本研究引入輸入相對嚴重度 Oracle\engterm{Input-Relative Severity Oracle}。該 Oracle 針對每次攻擊，計算其修改相對於該圖表資料範圍與類型的實際嚴重程度，並以此作為攻擊強度的客觀度量。低於嚴重度門檻的攻擊不被獎勵，確保 Red Agent 將學習資源集中於對該特定圖表真正可感知的誤導手法，而非無關痛癢的微小改動。圖~\ref{fig:red-ladder} 以截斷軸為例展示此嚴重度控制：在相同的底層資料下，Red Agent 可依嚴重度參數產生從「幾乎無誤導」（clean）到「嚴重誇大差異」（severity 0.9）的連續攻擊階梯。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-red-ladder.png}
+\caption{Red Agent 的嚴重度可控攻擊階梯（以截斷軸為例）：相同資料下，Y 軸截斷程度隨嚴重度參數遞增，類別間的視覺差異被逐步誇大}
+\label{fig:red-ladder}
+\end{figure}
 
 \subsection{設計演進：從規則式選擇到 Combo}
 
