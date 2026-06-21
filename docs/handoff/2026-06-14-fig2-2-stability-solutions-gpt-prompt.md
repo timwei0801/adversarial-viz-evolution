@@ -27,10 +27,12 @@
 
 ---
 
-## English Prompt
+## English-Output Prompt — 全英文圖（英文版 README／英文論文用）
+
+> 此版本要求圖內**所有文字一律英文**，不含任何中文字。
 
 ```
-Create a clean flat-design "Taxonomy of adversarial-training stability solutions" diagram for an academic thesis, white background, ~16:9 landscape, Traditional Chinese + English terms.
+Create a clean flat-design "Taxonomy of adversarial-training stability solutions" diagram for an academic thesis, white background, ~16:9 landscape. ALL TEXT INSIDE THE FIGURE MUST BE IN ENGLISH ONLY — no Chinese characters anywhere.
 
 Top: a dark rounded title bar: "Adversarial training stability challenge: one side too strong -> the other loses learning signal -> stagnation/collapse".
 Below: 5 equal-width solution cards, each with a colored header + light body + a bottom tag for "representative methods":

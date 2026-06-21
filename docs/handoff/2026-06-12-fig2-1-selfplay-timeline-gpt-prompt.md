@@ -47,10 +47,12 @@
 
 ---
 
-## English Prompt（若中文生圖文字會亂碼，改用英文版）
+## English-Output Prompt — 全英文圖（英文版 README／英文論文用；亦可救中文亂碼）
+
+> 此版本要求圖內**所有文字一律英文**，不含任何中文字。給英文版 README / 英文論文使用。
 
 ```
-Create a clean, professional flat-design "Self-play technology evolution timeline" diagram for an academic thesis, white background. A horizontal timeline (thin dark line with right arrow) on top with four year markers: 2017, 2019, 2025, 2026. Below each year, a vertical info card; four equal-width cards side by side, each with a colored header bar and light content area.
+Create a clean, professional flat-design "Self-play technology evolution timeline" diagram for an academic thesis. ALL TEXT INSIDE THE FIGURE MUST BE IN ENGLISH ONLY — no Chinese characters anywhere. White background. A horizontal timeline (thin dark line with right arrow) on top with four year markers: 2017, 2019, 2025, 2026. Below each year, a vertical info card; four equal-width cards side by side, each with a colored header bar and light content area.
 
 CARD 1 — 2017 "AlphaGo Zero / AlphaZero" (indigo header):
 - Subtitle: Silver et al., Nature 2017 / Science 2018

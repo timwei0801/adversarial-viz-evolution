@@ -26,10 +26,12 @@
 
 ---
 
-## English Prompt
+## English-Output Prompt — 全英文圖（英文版 README／英文論文用）
+
+> 此版本要求圖內**所有文字一律英文**，不含任何中文字。
 
 ```
-Create a clean flat-design "Vision-Language Model joint LoRA fine-tuning architecture" diagram for an academic thesis, white background, ~16:9 landscape, Traditional Chinese + English terms.
+Create a clean flat-design "Vision-Language Model joint LoRA fine-tuning architecture" diagram for an academic thesis, white background, ~16:9 landscape. ALL TEXT INSIDE THE FIGURE MUST BE IN ENGLISH ONLY — no Chinese characters anywhere.
 
 Main data flow of Qwen2.5-VL, left to right, three rounded-box components, each with a small "LoRA injected" marker below:
 (1) "Vision Encoder (ViT / SigLIP)": input a chart image thumbnail, output visual features.

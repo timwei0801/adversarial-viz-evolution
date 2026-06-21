@@ -29,10 +29,12 @@
 
 ---
 
-## English Prompt
+## English-Output Prompt — 全英文圖（英文版 README／英文論文用）
+
+> 此版本要求圖內**所有文字一律英文**，不含任何中文字。
 
 ```
-Create a clean flat-design "Red-Blue adversarial training loop" diagram for an academic thesis, white background, ~16:9 landscape, Traditional Chinese + English terms.
+Create a clean flat-design "Red-Blue adversarial training loop" diagram for an academic thesis, white background, ~16:9 landscape. ALL TEXT INSIDE THE FIGURE MUST BE IN ENGLISH ONLY — no Chinese characters anywhere.
 
 Main visual: a clockwise ring loop of arrows representing one Episode, with 5 nodes in order:
 1. "Data sampling" (difficulty by fixed-mix curriculum) - icon: data table + level tag

@@ -11,6 +11,8 @@ Author: **魏祺紘 (Chi-Hung Wei)** · Advisor: **高君豪 博士 (Chiun-How K
 [![Base model: Qwen2.5-VL](https://img.shields.io/badge/base--model-Qwen2.5--VL-purple.svg)](https://github.com/QwenLM/Qwen2.5-VL)
 [![Thesis](https://img.shields.io/badge/thesis-PDF-red.svg)](thesis-latex/main.pdf)
 
+📖 **Language / 語言:** **English** · [繁體中文](README.zh-TW.md)
+
 ---
 
 ## TL;DR

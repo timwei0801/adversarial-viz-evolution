@@ -31,10 +31,12 @@ Red 之後接「渲染引擎（Matplotlib）」方塊，標註「可驗證環境
 
 ---
 
-## English Prompt（中文生圖亂碼時改用）
+## English-Output Prompt — 全英文圖（英文版 README／英文論文用；亦可救中文亂碼）
+
+> 此版本要求圖內**所有文字一律英文**，不含任何中文字。這是英文版 README 的 Figure 1（取代中文的 `figures/fig3-1.png`）。
 
 ```
-Create a clean, professional flat-design system architecture diagram for an academic thesis, white background, ~16:10 landscape. Three stacked sections with light rounded borders, each labeled top-left.
+Create a clean, professional flat-design system architecture diagram for an academic thesis. ALL TEXT INSIDE THE FIGURE MUST BE IN ENGLISH ONLY — no Chinese characters anywhere. White background, ~16:10 landscape. Three stacked sections with light rounded borders, each labeled top-left.
 
 SECTION 1 — "Phase 1: Red-Blue Adversarial Training" (teal border):
 Left inputs: "Data source (Dataset + base chart)" and "Fixed-mix curriculum (L1/L2/L3 = 30/50/20, 5 levels)".
