@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Adversarial Evolution | Community Bug Discovery</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .diagonal-hatch {
+            background-image: repeating-linear-gradient(45deg, #F1F5F9, #F1F5F9 10px, #ffffff 10px, #ffffff 20px);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed": "#0b1c30",
+                        "error-container": "#ffdad6",
+                        "on-primary-container": "#7c839b",
+                        "inverse-surface": "#2d3133",
+                        "tertiary-fixed": "#fcdeb5",
+                        "primary-container": "#131b2e",
+                        "background": "#f7f9fb",
+                        "on-secondary-container": "#54647a",
+                        "surface-container-low": "#f2f4f6",
+                        "secondary-fixed": "#d3e4fe",
+                        "surface-container-high": "#e6e8ea",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "surface-tint": "#565e74",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-tertiary-fixed": "#271901",
+                        "on-surface": "#191c1e",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#98805d",
+                        "tertiary-fixed-dim": "#dec29a",
+                        "outline": "#76777d",
+                        "on-surface-variant": "#45464d",
+                        "on-primary-fixed": "#131b2e",
+                        "tertiary": "#000000",
+                        "surface-variant": "#e0e3e5",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "on-error-container": "#93000a",
+                        "on-background": "#191c1e",
+                        "inverse-on-surface": "#eff1f3",
+                        "primary-fixed-dim": "#bec6e0",
+                        "on-error": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container": "#eceef0",
+                        "error": "#ba1a1a",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "surface-dim": "#d8dadc",
+                        "surface": "#f7f9fb",
+                        "secondary": "#505f76",
+                        "on-primary": "#ffffff",
+                        "inverse-primary": "#bec6e0",
+                        "surface-bright": "#f7f9fb",
+                        "tertiary-container": "#271901",
+                        "outline-variant": "#c6c6cd",
+                        "surface-container-highest": "#e0e3e5",
+                        "primary-fixed": "#dae2fd",
+                        "primary": "#000000",
+                        "secondary-container": "#d0e1fb",
+                        "on-tertiary": "#ffffff",
+                        "accent-purple": "#9333ea"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "baseline": "4px",
+                        "container-padding": "32px",
+                        "gutter": "24px",
+                        "card-padding": "24px",
+                        "section-gap": "48px"
+                    },
+                    "fontFamily": {
+                        "data-lg": ["JetBrains Mono"],
+                        "headline-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "kicker": ["Inter"],
+                        "data-sm": ["JetBrains Mono"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-sm overflow-x-hidden">
+<!-- TopNavBar (Fixed) -->
+<header class="sticky top-0 z-50 bg-surface border-b border-outline-variant">
+<div class="flex justify-between items-center w-full px-container-padding max-w-[1440px] mx-auto h-20">
+<div class="font-display text-display text-primary uppercase tracking-tighter">Adversarial Evolution</div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Overview</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Critic Bench</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Arms Race</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1" href="#">Breakthroughs</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Conclusion</a>
+</nav>
+<div class="flex items-center gap-4">
+<span class="text-primary font-body-sm">中 / EN</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">account_balance</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">settings</span>
+</div>
+</div>
+</header>
+<main class="max-w-[1440px] mx-auto px-container-padding py-section-gap space-y-section-gap">
+<!-- Section Header -->
+<section class="space-y-4">
+<div class="inline-flex items-center px-3 py-1 bg-accent-purple/10 text-accent-purple rounded-full font-kicker text-kicker uppercase border border-accent-purple/20">
+                撞牆與診斷 (The wall · diagnosis)
+            </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">一個讓六週訓練全在『近-greedy』取樣的靜默 Bug <span class="text-on-surface-variant font-normal">(The silent bug)</span></h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-4xl">
+                文獻說一定有效的多樣性方法全部沒反應 —— 這個反常本身就是線索。<br/>
+<span class="text-on-surface-variant/70 text-body-sm">(Every diversity method the literature swears by did nothing — that anomaly was the clue.)</span>
+</p>
+</section>
+<!-- Mechanism Flow Chart -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<div class="lg:col-span-8 flex flex-col items-center space-y-4">
+<h3 class="w-full font-headline-md text-headline-md mb-4">機制流程圖 (Mechanism flow)</h3>
+<!-- Node 1 -->
+<div class="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant p-card-padding relative hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 bg-accent-purple text-white rounded-full flex items-center justify-center font-bold">1</div>
+<div>
+<div class="font-headline-md text-headline-md">我們設定 temperature = 1.0</div>
+<div class="text-on-surface-variant text-body-sm">(= 全域預設值) (We set temperature = 1.0, which equals the global default)</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-accent-purple">arrow_downward</span>
+<!-- Node 2 -->
+<div class="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant p-card-padding relative">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 bg-accent-purple text-white rounded-full flex items-center justify-center font-bold">2</div>
+<div>
+<div class="font-headline-md text-headline-md">transformers ≥ 4.50 判定『使用者沒改』</div>
+<div class="text-on-surface-variant text-body-sm">→ 靜默覆蓋 (judges 'user didn't change it' → silently overrides)</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-accent-purple">arrow_downward</span>
+<!-- Node 3 -->
+<div class="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant p-card-padding relative">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 bg-accent-purple text-white rounded-full flex items-center justify-center font-bold">3</div>
+<div>
+<div class="font-headline-md text-headline-md">改成 Qwen-VL 內建值</div>
+<div class="font-data-sm text-data-sm text-accent-purple">temperature = 1e-6, top_k = 1 (= greedy)</div>
+<div class="text-on-surface-variant text-body-sm">(replaced with Qwen's bundled near-greedy config)</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-accent-purple">arrow_downward</span>
+<!-- Node 4 -->
+<div class="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant p-card-padding relative">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 bg-accent-purple text-white rounded-full flex items-center justify-center font-bold">4</div>
+<div>
+<div class="font-headline-md text-headline-md">GRPO 群組 8 條 rollout 幾乎相同</div>
+<div class="text-on-surface-variant text-body-sm">(the 8 group rollouts come out nearly identical)</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-accent-purple">arrow_downward</span>
+<!-- Node 5 (Error State) -->
+<div class="w-full max-w-2xl bg-error-container/20 border-2 border-error p-card-padding relative">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 bg-error text-white rounded-full flex items-center justify-center font-bold">5</div>
+<div>
+<div class="font-headline-md text-headline-md text-error">群組內優勢歸零 → 方法失效</div>
+<div class="text-on-error-container text-body-sm">任何多樣性方法都不可能生效 (within-group advantage → 0, so no diversity method can work)</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Side Visual/Comparison -->
+<div class="lg:col-span-4 space-y-gutter">
+<div class="h-full bg-white border border-outline-variant p-card-padding flex flex-col">
+<h4 class="font-headline-md text-headline-md mb-6">故障特徵 (Bug Signature)</h4>
+<div class="flex-grow flex flex-col justify-center items-center text-center space-y-6">
+<div class="w-48 h-48 rounded-full border-8 border-error/20 flex items-center justify-center relative">
+<div class="absolute inset-0 rounded-full diagonal-hatch opacity-30"></div>
+<span class="font-data-lg text-data-lg text-error">Entropy ≈ 0</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+                            所有 Rollout 變成 Bit-equivalent。<br/>
+                            強化學習退化成監督式學習。
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Before/After Table -->
+<section class="space-y-6">
+<h3 class="font-headline-md text-headline-md">修復前後 (Before → after)</h3>
+<div class="overflow-x-auto border border-outline-variant">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="p-4 font-kicker text-kicker uppercase">版本 (version)</th>
+<th class="p-4 font-kicker text-kicker uppercase">修復前 top-1 佔比 (before)</th>
+<th class="p-4 font-kicker text-kicker uppercase">修復後 (after)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant bg-white">
+<tr>
+<td class="p-4 font-data-sm text-data-sm">v18</td>
+<td class="p-4 font-data-sm text-data-sm">1.000</td>
+<td class="p-4 font-data-sm text-data-sm">0.708</td>
+</tr>
+<tr>
+<td class="p-4 font-data-sm text-data-sm">v19a (+DAPO)</td>
+<td class="p-4 font-data-sm text-data-sm">1.000</td>
+<td class="p-4 font-data-sm text-data-sm">0.800</td>
+</tr>
+<tr>
+<td class="p-4 font-data-sm text-data-sm">v19b (+GAPO)</td>
+<td class="p-4 font-data-sm text-data-sm">1.000</td>
+<td class="p-4 font-data-sm text-data-sm">0.758</td>
+</tr>
+<tr class="bg-accent-purple/5">
+<td class="p-4 font-data-sm text-data-sm font-bold">v19d (全 stack / full stack)</td>
+<td class="p-4 font-data-sm text-data-sm">1.000</td>
+<td class="p-4 font-data-sm text-data-sm font-bold text-accent-purple">0.667 ⭐</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-4 bg-surface-container-low border-l-4 border-accent-purple font-body-sm text-on-surface-variant italic">
+                修復 = 4 行 patch（預設值各 bump 一個 ulp，使取樣不再 bit-equivalent）。修復後，2025 文獻 stack 方向上確實有效。
+            </div>
+</section>
+<!-- Insight Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-white border border-outline-variant p-card-padding hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-accent-purple">search</span>
+<h4 class="font-headline-md text-headline-md">觸發線索 (The tell)</h4>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+                    v19 文獻 stack 全數失效、Red top-1 攻擊組合佔比全程 = 1.00 不動 —— 太反常。
+                </p>
+</div>
+<!-- Card 2 -->
+<div class="bg-white border border-outline-variant p-card-padding hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-accent-purple">public</span>
+<h4 class="font-headline-md text-headline-md">回饋社群 (Gave back)</h4>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+                    完整 bug report → <span class="font-data-sm text-data-sm bg-surface-container p-0.5">huggingface/trl issue #5783</span>；事後查證為 <span class="font-data-sm text-data-sm bg-surface-container p-0.5">transformers #42762</span> 的獨立再發現（上游已修，但穩定版 TRL 0.24.x 用戶仍中招）。
+                </p>
+</div>
+<!-- Card 3 -->
+<div class="bg-white border border-outline-variant p-card-padding hover:shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-accent-purple">school</span>
+<h4 class="font-headline-md text-headline-md">教訓 (Lesson)</h4>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+                    「文獻方法全部沒反應」本身就是訊號 —— 先懷疑底層管線，而不是自己的假設。
+                </p>
+</div>
+</section>
+</main>
+<!-- Key Takeaway Footer Bar -->
+<div class="w-full bg-primary py-8 px-container-padding flex justify-center items-center">
+<div class="max-w-4xl text-center">
+<h2 class="font-headline-md text-headline-md text-on-primary">
+                當文獻保證有效的方法全部沒反應，先去查管線 —— 那次反常，挖出一個社群級的靜默 bug。<br/>
+<span class="text-on-primary/60 text-body-sm font-normal">(When methods that should work all go silent, audit the pipeline — that anomaly uncovered a community-level bug.)</span>
+</h2>
+</div>
+</div>
+<!-- Main Footer -->
+<footer class="bg-primary dark:bg-primary-container w-full py-spacing-gutter px-container-padding flex flex-col md:flex-row justify-between items-center gap-4">
+<div class="font-display text-body-lg text-on-primary">Adversarial Evolution Thesis</div>
+<div class="flex flex-wrap justify-center gap-6">
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity font-body-sm text-body-sm" href="#">Source Data</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity font-body-sm text-body-sm" href="#">Methodology</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity font-body-sm text-body-sm" href="#">Ethics Statement</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity font-body-sm text-body-sm" href="#">Contact</a>
+</div>
+<div class="text-on-primary opacity-80 font-body-sm text-body-sm">© 2024 Adversarial Self-Evolving Visualization Thesis</div>
+</footer>
+<script>
+        // Micro-interactions for flow nodes
+        document.querySelectorAll('.relative.hover\\:shadow-').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-2px)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0)';
+            });
+        });
+    </script>
+</body></html>

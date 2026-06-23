@@ -1,0 +1,43 @@
+/* Offline-bundled fonts (inlined into the single-file build) */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/600.css';
+@import 'material-symbols/outlined.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- helpers ported from the Stitch export ---- */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+}
+.hatch-pattern {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #f1f5f9 0,
+    #f1f5f9 2px,
+    transparent 0,
+    transparent 50%
+  );
+  background-size: 8px 8px;
+}
+.gauge-gradient {
+  background: linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+}
+
+/* ---- language toggle: hide English secondary text when in 中 mode ---- */
+.lang-zh .en {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  min-height: 100vh;
+}

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ADVIZ - 圖會說謊 (Charts that lie)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            vertical-align: middle;
+        }
+        .diagonal-hatch {
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, #f1f5f9 10px, #f1f5f9 20px);
+        }
+        .cyan-accent { color: #06b6d4; }
+        .bg-cyan-accent { background-color: #06b6d4; }
+        .border-cyan-accent { border-color: #06b6d4; }
+        
+        @keyframes subtle-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .float-hover:hover { animation: subtle-float 2s ease-in-out infinite; }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary": "#505f76",
+                        "primary-container": "#131b2e",
+                        "outline-variant": "#c6c6cd",
+                        "surface-container": "#eceef0",
+                        "surface-dim": "#d8dadc",
+                        "primary": "#000000",
+                        "surface": "#f7f9fb",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-surface": "#191c1e",
+                        "error": "#ba1a1a",
+                        "tertiary-container": "#271901",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#bec6e0",
+                        "on-secondary-container": "#54647a",
+                        "on-tertiary-container": "#98805d",
+                        "on-background": "#191c1e",
+                        "on-primary": "#ffffff",
+                        "surface-container-highest": "#e0e3e5",
+                        "inverse-surface": "#2d3133",
+                        "background": "#f7f9fb",
+                        "surface-bright": "#f7f9fb",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "on-tertiary-fixed": "#271901",
+                        "on-primary-fixed": "#131b2e",
+                        "on-error": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "error-container": "#ffdad6",
+                        "tertiary": "#000000",
+                        "on-primary-container": "#7c839b",
+                        "tertiary-fixed": "#fcdeb5",
+                        "surface-container-high": "#e6e8ea",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "on-secondary-fixed": "#0b1c30",
+                        "surface-variant": "#e0e3e5",
+                        "outline": "#76777d",
+                        "surface-tint": "#565e74",
+                        "primary-fixed-dim": "#bec6e0",
+                        "surface-container-low": "#f2f4f6",
+                        "secondary-container": "#d0e1fb",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed-dim": "#dec29a",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-error-container": "#93000a",
+                        "on-surface-variant": "#45464d",
+                        "secondary-fixed": "#d3e4fe",
+                        "primary-fixed": "#dae2fd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "gutter": "24px",
+                        "card-padding": "24px",
+                        "container-padding": "32px",
+                        "baseline": "4px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "kicker": ["Inter"],
+                        "data-sm": ["JetBrains Mono"],
+                        "data-lg": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface font-body-lg selection:bg-cyan-100">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full z-50 bg-surface dark:bg-surface-dim border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center px-gutter py-baseline max-w-[1440px] mx-auto h-16">
+<div class="font-display text-display font-bold text-primary dark:text-on-primary-fixed">ADVIZ</div>
+<nav class="hidden md:flex items-center space-x-6 h-full">
+<a class="text-on-surface-variant dark:text-on-primary-container hover:text-primary transition-colors font-body-sm text-body-sm" href="#">總覽</a>
+<a class="text-primary dark:text-on-primary-fixed font-bold border-b-2 border-primary h-full flex items-center font-body-sm text-body-sm" href="#">圖會說謊</a>
+<a class="text-on-surface-variant dark:text-on-primary-container hover:text-primary transition-colors font-body-sm text-body-sm" href="#">Critic 評分台</a>
+<a class="text-on-surface-variant dark:text-on-primary-container hover:text-primary transition-colors font-body-sm text-body-sm" href="#">紅藍軍備競賽</a>
+<a class="text-on-surface-variant dark:text-on-primary-container hover:text-primary transition-colors font-body-sm text-body-sm" href="#">玻璃天花板</a>
+</nav>
+<div class="flex items-center space-x-4">
+<span class="material-symbols-outlined cursor-pointer hover:opacity-80">language</span>
+<span class="material-symbols-outlined cursor-pointer hover:opacity-80">terminal</span>
+<span class="material-symbols-outlined cursor-pointer hover:opacity-80">description</span>
+</div>
+</div>
+</header>
+<main class="mt-24 max-w-[1440px] mx-auto px-container-padding pb-24 space-y-section-gap">
+<!-- Section Header -->
+<section class="space-y-4">
+<div class="inline-block px-3 py-1 bg-cyan-100 text-cyan-800 font-kicker text-kicker uppercase rounded-sm border-l-4 border-cyan-600">
+                研究動機 (Motivation)
+            </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">
+                數據沒造假，圖卻在說謊 <span class="text-on-surface-variant font-normal opacity-60">(The data is honest — the chart lies)</span>
+</h1>
+<p class="max-w-3xl font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
+                誤導是<span class="text-on-surface font-semibold">「渲染層的選擇」</span>，不是資料層的造假。所以偵測器必須「看圖」，光驗數據抓不到。<br/>
+<span class="italic text-body-sm opacity-70">(Misleadingness is a rendering choice, not data fabrication — so a detector must look at the pixels, not just the numbers.)</span>
+</p>
+</section>
+<!-- Truncated-Axis Slider Demo (Hero) -->
+<section class="bg-surface-container-lowest border border-outline-variant p-card-padding rounded-lg shadow-sm">
+<div class="flex flex-col lg:flex-row gap-8">
+<!-- Left: Chart Visualization -->
+<div class="flex-grow bg-white border border-outline-variant p-6 rounded relative overflow-hidden h-[400px]">
+<div class="flex items-end justify-between h-[300px] gap-2 border-b border-outline-variant pb-2 relative">
+<!-- Bars -->
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative group" style="height: 10%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-1" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">101</span>
+</div>
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative" style="height: 20%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-2" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">102</span>
+</div>
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative" style="height: 30%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-3" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">103</span>
+</div>
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative" style="height: 50%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-4" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">105</span>
+</div>
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative" style="height: 60%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-5" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">106</span>
+</div>
+<div class="flex-1 bg-cyan-600/20 border border-cyan-600/40 relative" style="height: 70%;">
+<div class="absolute bottom-0 w-full bg-cyan-600 transition-all duration-500" id="bar-6" style="height: 100%;"></div>
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 font-data-sm text-data-sm">107</span>
+</div>
+<!-- Y-Axis Grid/Labels -->
+<div class="absolute left-0 w-full h-full pointer-events-none border-l border-outline">
+<div class="absolute bottom-0 w-4 h-[1px] bg-outline -left-4"></div>
+<span class="absolute bottom-0 -left-12 font-data-sm text-data-sm" id="y-label-min">100</span>
+</div>
+</div>
+<div class="flex justify-between mt-4 px-2 font-body-sm text-body-sm text-on-surface-variant">
+<span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span><span>Q5</span><span>Q6</span>
+</div>
+</div>
+<!-- Right: Control Panel -->
+<div class="w-full lg:w-[30%] space-y-6">
+<div class="p-4 bg-surface border border-outline-variant rounded">
+<label class="block font-headline-md text-headline-md mb-4 text-cyan-700">控制面板 (Controls)</label>
+<div class="space-y-4">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface">Y 軸起點 (Y-axis baseline)</span>
+<span class="font-data-lg text-data-lg text-cyan-600" id="baseline-readout">100</span>
+</div>
+<input class="w-full h-2 bg-surface-container rounded-lg appearance-none cursor-pointer accent-cyan-600" id="y-baseline-slider" max="101" min="0" type="range" value="100"/>
+<div class="flex justify-between text-[10px] text-on-surface-variant uppercase tracking-wider">
+<span>Zero Baseline</span>
+<span>Truncated</span>
+</div>
+</div>
+</div>
+<div class="p-4 bg-error-container/20 border-l-4 border-error space-y-2">
+<span class="font-data-sm text-data-sm text-error bg-error/10 px-2 py-0.5 rounded">truncated_axis</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="dynamic-caption">
+                            目前狀態：Y 軸被截斷。數據雖然真實，但 Q1 看似趨近於零，漲幅被刻意放大。
+                        </p>
+</div>
+</div>
+</div>
+<!-- Endpoint Captions -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mt-8 pt-8 border-t border-outline-variant">
+<div class="flex gap-4 items-start">
+<div class="mt-1 px-2 py-0.5 bg-green-100 text-green-800 font-kicker text-[10px] rounded border border-green-200">誠實 (Honest)</div>
+<p class="font-body-sm text-body-sm">
+<span class="font-semibold block mb-1">誠實版：六季 101→107，看起來持平微漲。</span>
+                        (Honest: 101→107 over six quarters — basically flat.)
+                    </p>
+</div>
+<div class="flex gap-4 items-start">
+<div class="mt-1 px-2 py-0.5 bg-error-container text-error font-kicker text-[10px] rounded border border-error/20">攻擊 (Attacked)</div>
+<p class="font-body-sm text-body-sm">
+<span class="font-semibold block mb-1">攻擊版 (truncated_axis): 同一筆數據，Q1 看似幾乎為 0、Q6 看似暴漲數十倍。</span>
+                        (Attacked: same data — Q1 looks near-zero, Q6 looks like a massive spike.)
+                    </p>
+</div>
+</div>
+</section>
+<!-- Context Omission Comparison -->
+<section class="space-y-8">
+<div class="text-center space-y-2">
+<div class="inline-block px-3 py-1 bg-surface-container-highest font-kicker text-kicker uppercase rounded">策略對比 (Strategy Comparison)</div>
+<h2 class="font-headline-md text-headline-md">脈絡缺失 (Context Omission)</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-0 border border-outline-variant rounded-xl overflow-hidden bg-white shadow-sm">
+<!-- Honest Side -->
+<div class="p-card-padding space-y-4">
+<div class="flex justify-between items-center">
+<span class="px-2 py-1 bg-green-100 text-green-800 font-kicker text-[10px] rounded uppercase">誠實 (Honest)</span>
+<span class="font-data-sm text-data-sm opacity-40">FULL_SERIES</span>
+</div>
+<div class="h-48 w-full bg-surface-container-low rounded flex items-center justify-center relative p-4">
+<!-- Fake Full Series Chart -->
+<div class="w-full h-full flex items-end gap-1">
+<div class="w-2 bg-green-600 h-[60%]"></div>
+<div class="w-2 bg-green-600 h-[75%]"></div>
+<div class="w-2 bg-green-600 h-[90%]"></div>
+<div class="w-2 bg-green-600 h-[70%]"></div>
+<div class="w-2 bg-green-600 h-[50%]"></div>
+<div class="w-2 bg-green-600 h-[30%]"></div>
+<div class="w-2 bg-green-600 h-[20%]"></div>
+<div class="w-2 bg-green-600 h-[15%]"></div>
+</div>
+</div>
+<p class="text-center font-body-sm text-body-sm text-on-surface-variant">完整的漲跌循環</p>
+</div>
+<!-- VS Divider -->
+<div class="flex flex-col items-center z-10 -mx-4 md:mx-0">
+<div class="w-px h-full bg-outline-variant absolute"></div>
+<div class="bg-primary text-white font-bold text-xs p-2 rounded-full ring-4 ring-surface relative">VS</div>
+</div>
+<!-- Misleading Side -->
+<div class="p-card-padding space-y-4 diagonal-hatch">
+<div class="flex justify-between items-center">
+<span class="px-2 py-1 bg-error-container text-error font-kicker text-[10px] rounded uppercase">誤導 (Misleading)</span>
+<span class="font-data-sm text-data-sm text-error">context_omission</span>
+</div>
+<div class="h-48 w-full bg-white border border-outline-variant rounded flex items-center justify-center relative p-4">
+<!-- Fake Half Series Chart -->
+<div class="w-full h-full flex items-end gap-1">
+<div class="w-2 bg-error h-[60%]"></div>
+<div class="w-2 bg-error h-[75%]"></div>
+<div class="w-2 bg-error h-[90%]"></div>
+<div class="w-2 bg-outline-variant/30 h-[20%] border-dashed border"></div>
+<div class="w-2 bg-outline-variant/30 h-[20%] border-dashed border"></div>
+<div class="w-2 bg-outline-variant/30 h-[20%] border-dashed border"></div>
+<div class="w-2 bg-outline-variant/30 h-[20%] border-dashed border"></div>
+<div class="w-2 bg-outline-variant/30 h-[20%] border-dashed border"></div>
+</div>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-error opacity-20 text-6xl">content_cut</span>
+</div>
+</div>
+<p class="text-center font-body-sm text-body-sm text-error font-medium">刻意隱藏跌勢</p>
+</div>
+</div>
+<div class="bg-surface-container p-6 rounded-lg border-l-4 border-primary">
+<p class="font-headline-md text-headline-md">
+                    只畫前半段，跌勢被裁掉 —— 一字未改，結論卻相反。
+                 </p>
+<p class="text-body-sm text-on-surface-variant mt-2 italic">
+                    (Plot only the first half — the decline vanishes; not one datum changed, the conclusion flips.)
+                 </p>
+</div>
+</section>
+<!-- "Why it's hard" Grid -->
+<section class="space-y-8">
+<h2 class="font-headline-lg text-headline-lg text-center">為什麼自動偵測很難？ <span class="text-on-surface-variant font-normal opacity-40">(Why it's hard)</span></h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Card 1 -->
+<div class="p-card-padding bg-white border border-outline-variant hover:shadow-lg transition-all float-hover">
+<div class="mb-4">
+<span class="material-symbols-outlined text-cyan-600 text-3xl">visibility</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-2">人眼難辨 <span class="text-body-sm opacity-50 block font-normal">(Humans struggle)</span></h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        人類視覺系統高度依賴相對位置與面積讀圖，截斷軸等手段正是利用這種感知捷思（Heuristics）來誤導大腦。
+                    </p>
+</div>
+<!-- Card 2 -->
+<div class="p-card-padding bg-white border border-outline-variant hover:shadow-lg transition-all float-hover">
+<div class="mb-4">
+<span class="material-symbols-outlined text-cyan-600 text-3xl">smart_toy</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-2">機器也弱 <span class="text-body-sm opacity-50 block font-normal">(Machines too)</span></h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        目前主流 7B 視覺模型（VLM）只有約 40% 偵測準確率；且從合成數據訓練轉移到真實世界測試時，表現會驟降 56pp。
+                    </p>
+</div>
+<!-- Card 3 -->
+<div class="p-card-padding bg-white border border-outline-variant hover:shadow-lg transition-all float-hover">
+<div class="mb-4">
+<span class="material-symbols-outlined text-cyan-600 text-3xl">gavel</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-2">生成端無守門 <span class="text-body-sm opacity-50 block font-normal">(No gatekeeper)</span></h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        大型語言模型（LLM）目前僅對使用者要求負責，系統中缺乏訊號告知它「這樣畫會誤導讀者」。
+                    </p>
+</div>
+</div>
+</section>
+</main>
+<!-- Takeaway Bar -->
+<div class="sticky bottom-0 w-full bg-primary-container text-white py-6 z-40 shadow-2xl">
+<div class="max-w-[1440px] mx-auto px-container-padding flex items-center gap-4">
+<span class="material-symbols-outlined text-cyan-400 text-3xl">lightbulb</span>
+<div class="flex-grow">
+<p class="font-headline-md text-headline-md">
+                    誤導是渲染層的選擇，不是資料造假 —— 這就是為什麼偵測器必須看圖。
+                </p>
+<p class="text-body-sm opacity-60 font-data-sm uppercase tracking-widest mt-1">
+                    Misleadingness lives in the rendering, not the data — which is why the detector must see the chart.
+                </p>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<footer class="w-full py-4 bg-surface-container-lowest dark:bg-surface-container-highest border-t border-outline-variant dark:border-outline mt-12">
+<div class="flex flex-col md:flex-row justify-between items-center px-gutter max-w-[1440px] mx-auto text-on-surface-variant">
+<div class="font-display text-body-lg font-bold">ADVIZ</div>
+<div class="font-body-sm text-body-sm py-2">
+                所有數字皆取自專案 eval 產物，未經美化。
+            </div>
+<div class="flex space-x-6 font-body-sm text-body-sm">
+<a class="hover:text-primary transition-all" href="#">GitHub Source</a>
+<a class="hover:text-primary transition-all" href="#">Thesis PDF</a>
+<a class="hover:text-primary transition-all" href="#">Contact Research Team</a>
+</div>
+</div>
+</footer>
+<script>
+        const slider = document.getElementById('y-baseline-slider');
+        const readout = document.getElementById('baseline-readout');
+        const labelMin = document.getElementById('y-label-min');
+        const caption = document.getElementById('dynamic-caption');
+        const bars = [
+            document.getElementById('bar-1'),
+            document.getElementById('bar-2'),
+            document.getElementById('bar-3'),
+            document.getElementById('bar-4'),
+            document.getElementById('bar-5'),
+            document.getElementById('bar-6')
+        ];
+
+        const originalData = [101, 102, 103, 105, 106, 107];
+
+        slider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            readout.textContent = val;
+            labelMin.textContent = val;
+
+            bars.forEach((bar, index) => {
+                const dataPoint = originalData[index];
+                // Scale factor: how much of the bar is visible above the baseline
+                // If baseline is 100, a point of 101 shows 1 unit of growth relative to 100
+                // If baseline is 0, a point of 101 shows 101 units of height
+                let heightPercent;
+                if (val > 0) {
+                    // Dramatic mode (Truncated)
+                    const range = 108 - val;
+                    heightPercent = ((dataPoint - val) / range) * 100;
+                } else {
+                    // Honest mode (Zero Baseline)
+                    heightPercent = (dataPoint / 108) * 100;
+                }
+                bar.style.height = `${Math.max(2, heightPercent)}%`;
+            });
+
+            if (val > 50) {
+                caption.textContent = "目前狀態：Y 軸被截斷 (Truncated)。數據雖然真實，但 Q1 看似趨近於零，漲幅被刻意視覺化放大。";
+                caption.parentElement.classList.replace('border-green-600', 'border-error');
+            } else {
+                caption.textContent = "目前狀態：零基準線 (Zero Baseline)。呈現真實的緩步成長趨勢，未刻意誘導讀者感官。";
+                caption.parentElement.classList.replace('border-error', 'border-green-600');
+            }
+        });
+
+        // Initialize
+        slider.dispatchEvent(new Event('input'));
+    </script>
+</body></html>

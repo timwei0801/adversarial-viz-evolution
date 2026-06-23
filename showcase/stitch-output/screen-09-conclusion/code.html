@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ADVIZ Thesis - Screen 9: Conclusion</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#45464d",
+                        "on-secondary-container": "#54647a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-container": "#98805d",
+                        "outline-variant": "#c6c6cd",
+                        "surface-variant": "#e0e3e5",
+                        "surface-dim": "#d8dadc",
+                        "on-tertiary-fixed": "#271901",
+                        "inverse-surface": "#2d3133",
+                        "tertiary": "#000000",
+                        "surface-bright": "#f7f9fb",
+                        "on-primary-container": "#7c839b",
+                        "on-error-container": "#93000a",
+                        "on-background": "#191c1e",
+                        "error-container": "#ffdad6",
+                        "background": "#f7f9fb",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "secondary-fixed": "#d3e4fe",
+                        "secondary": "#505f76",
+                        "outline": "#76777d",
+                        "on-tertiary": "#ffffff",
+                        "secondary-container": "#d0e1fb",
+                        "inverse-primary": "#bec6e0",
+                        "tertiary-container": "#271901",
+                        "surface-container-high": "#e6e8ea",
+                        "on-surface": "#191c1e",
+                        "on-error": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "primary": "#1e3a8a", /* Deep Blue Accent */
+                        "on-primary-fixed": "#131b2e",
+                        "primary-container": "#131b2e",
+                        "surface-tint": "#565e74",
+                        "surface-container-highest": "#e0e3e5",
+                        "error": "#ba1a1a",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-secondary": "#ffffff",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "tertiary-fixed-dim": "#dec29a",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "on-secondary-fixed": "#0b1c30",
+                        "primary-fixed-dim": "#bec6e0",
+                        "primary-fixed": "#dae2fd",
+                        "inverse-on-surface": "#eff1f3",
+                        "tertiary-fixed": "#fcdeb5",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-container": "#eceef0",
+                        "surface": "#f7f9fb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "baseline": "4px",
+                        "gutter": "24px",
+                        "card-padding": "24px",
+                        "container-padding": "32px"
+                    },
+                    "fontFamily": {
+                        "data-sm": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "data-lg": ["JetBrains Mono"],
+                        "body-sm": ["Inter"],
+                        "kicker": ["Inter"]
+                    },
+                    "fontSize": {
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { background-color: #f7f9fb; color: #191c1e; }
+        .paper-card { background: white; border: 1px solid #e2e8f0; border-radius: 4px; }
+        .diagonal-hatch {
+            background-image: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #ffffff 10px, #ffffff 20px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="font-body-lg text-body-lg antialiased">
+<!-- TopNavBar -->
+<header class="bg-surface-bright dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-50">
+<nav class="flex justify-between items-center w-full px-container-padding max-w-[1440px] mx-auto h-20">
+<div class="font-display text-display text-primary dark:text-primary-fixed tracking-tighter">ADVIZ</div>
+<div class="hidden md:flex gap-8 items-center h-full">
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">核心理論 (Theory)</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">演化分析 (Evolution)</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">對抗模擬 (Adversarial)</a>
+<a class="text-primary dark:text-primary-fixed font-bold border-b-2 border-primary dark:border-primary-fixed pb-1" href="#">研究結論 (Verdict)</a>
+</div>
+<button class="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:opacity-90 transition-opacity">文獻回顧</button>
+</nav>
+</header>
+<main class="max-w-[1440px] mx-auto px-container-padding py-section-gap">
+<!-- Section Header -->
+<header class="mb-section-gap">
+<div class="inline-flex items-center px-3 py-1 bg-primary text-white rounded-full font-kicker text-kicker mb-4">
+                結論 (Conclusion)
+            </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">
+                對抗訓練煉出的 Critic，真的能教會 AI 不畫誤導圖 <span class="text-on-surface-variant font-normal">(It really teaches the AI)</span>
+</h1>
+<p class="text-on-surface-variant font-body-lg max-w-4xl">
+                RQ1 達成（0.8328 ≥ 0.65）；RQ2 在 pilot 規模成立，full run 驗證中、初步方向一致。<span class="italic">(RQ1 met; RQ2 holds at pilot scale, full run in progress and consistent.)</span>
+</p>
+</header>
+<!-- Bento Grid for Contributions and Stat Cards -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Contributions Table (Span 12 for impact) -->
+<section class="col-span-12 paper-card overflow-hidden">
+<div class="p-6 border-b border-outline-variant bg-slate-50 flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined">verified</span>
+                        貢獻總結 <span class="text-on-surface-variant font-normal text-body-sm">(Contributions)</span>
+</h2>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-kicker text-kicker uppercase tracking-widest border-b border-outline-variant">
+<th class="px-6 py-4 w-16">#</th>
+<th class="px-6 py-4">貢獻 (Contribution)</th>
+<th class="px-6 py-4">證據 (Evidence)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr class="hover:bg-surface-bright transition-colors">
+<td class="px-6 py-6 font-data-lg text-primary">1</td>
+<td class="px-6 py-6 font-semibold">第一個「對抗練 Critic → 回灌生成器」閉環系統，ablation 因果驗證</td>
+<td class="px-6 py-6 font-data-sm text-on-surface-variant">ON 0.349 vs OFF 0.506 方向相反；full run held-out ON −0.143 vs OFF −0.032 (live)</td>
+</tr>
+<tr class="hover:bg-surface-bright transition-colors">
+<td class="px-6 py-6 font-data-lg text-primary">2</td>
+<td class="px-6 py-6 font-semibold">混合偵測器：11 規則 linter × vision-LoRA critic 融合</td>
+<td class="px-6 py-6 font-data-sm text-on-surface-variant">Misviz BalAcc 0.8328 / J +0.666；複雜圖 AUC 0.971；真實圖 FPR 0.053</td>
+</tr>
+<tr class="hover:bg-surface-bright transition-colors">
+<td class="px-6 py-6 font-data-lg text-primary">3</td>
+<td class="px-6 py-6 font-semibold">社群級 bug 發現：transformers 靜默 generation-config 覆蓋 → GRPO 近-greedy</td>
+<td class="px-6 py-6 font-data-sm text-on-surface-variant">TRL #5783（+ transformers #42762）；4 行修復</td>
+</tr>
+<tr class="hover:bg-surface-bright transition-colors">
+<td class="px-6 py-6 font-data-lg text-primary">4</td>
+<td class="px-6 py-6 font-semibold">系統性負結果：7B RL stack 失效邊界、兩吸子結構、機制≠任務增益、渲染器偽影</td>
+<td class="px-6 py-6 font-data-sm text-on-surface-variant">25+ 版本、12 次外部評測、3-seed 全程記錄</td>
+</tr>
+<tr class="hover:bg-surface-bright transition-colors">
+<td class="px-6 py-6 font-semibold font-data-lg text-primary">5</td>
+<td class="px-6 py-6 font-semibold">可重現研究工法：28 型攻擊 action space、預登記 GATE、盲評協議</td>
+<td class="px-6 py-6 font-data-sm text-on-surface-variant">repo 內 60+ 分析文件</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Limitations vs Future (Split Grid) -->
+<section class="col-span-12 md:col-span-6 paper-card border-l-4 border-l-primary p-card-padding">
+<h3 class="font-headline-md text-headline-md text-primary mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined">warning</span>
+                    限制 (Limitations)
+                </h3>
+<ul class="space-y-4 text-on-surface-variant">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary scale-75 mt-1">circle</span>
+<span>Phase 2 目前是 pilot 規模證據（full run 在跑）</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary scale-75 mt-1">circle</span>
+<span>7B 單一模型家族</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary scale-75 mt-1">circle</span>
+<span>語意框架類誤導（圖文不一致）仍最弱</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary scale-75 mt-1">circle</span>
+<span>合成↔真實 gap 收窄但未消除</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary scale-75 mt-1">circle</span>
+<span>尚無人類受試者評估</span>
+</li>
+</ul>
+</section>
+<section class="col-span-12 md:col-span-6 paper-card p-card-padding">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined">forward</span>
+                    未來 (Future)
+                </h3>
+<div class="space-y-6">
+<div>
+<span class="font-bold text-primary block mb-1">近期 (Short-term)</span>
+<p class="text-on-surface-variant">full run GATE 判定寫入論文主結果</p>
+</div>
+<div>
+<span class="font-bold text-primary block mb-1">中期 (Mid-term)</span>
+<p class="text-on-surface-variant">人類評估、多渲染器訓練</p>
+</div>
+<div>
+<span class="font-bold text-primary block mb-1">長期 (Long-term)</span>
+<p class="text-on-surface-variant">把「誠實守門員」做成生成式 BI 工具標配元件</p>
+</div>
+</div>
+</section>
+<!-- Pull Quote Block (Full Width) -->
+<section class="col-span-12 py-12 flex flex-col items-center text-center relative overflow-hidden">
+<div class="absolute inset-0 diagonal-hatch opacity-20 -z-10"></div>
+<span class="material-symbols-outlined text-primary text-6xl opacity-20 mb-4" style="font-variation-settings: 'FILL' 1;">format_quote</span>
+<blockquote class="max-w-4xl px-container-padding">
+<p class="font-display text-display text-on-surface mb-6 leading-tight">
+                        "這個研究最初的賭注是：對抗訓練能不能煉出一個看得懂誤導的 AI？六個月的答案是：能 —— 但不是靠把 RL 調得更好，而是靠把每一次失敗的原因挖到底。"
+                    </p>
+<cite class="font-body-lg text-on-surface-variant italic not-italic">
+                        (The bet was whether adversarial training could forge an AI that understands misleadingness. After six months: yes — not by tuning RL harder, but by digging every failure to its root.)
+                    </cite>
+</blockquote>
+</section>
+<!-- Final Stat Cards Row -->
+<div class="col-span-12 md:col-span-4 paper-card p-card-padding flex flex-col items-center justify-center text-center">
+<span class="text-on-surface-variant font-body-sm mb-2">最終 Critic Misviz BalAcc</span>
+<div class="font-data-lg text-display text-primary">0.8328</div>
+<div class="mt-2 text-green-700 bg-green-50 px-2 py-0.5 rounded text-data-sm border border-green-200">誠實 (Honest)</div>
+</div>
+<div class="col-span-12 md:col-span-4 paper-card p-card-padding flex flex-col items-center justify-center text-center">
+<span class="text-on-surface-variant font-body-sm mb-2">Phase 2 critic 開/關 終點 P(mis)</span>
+<div class="font-data-lg text-display text-primary">0.349 <span class="text-headline-md text-on-surface-variant">vs</span> 0.506</div>
+<div class="mt-2 text-primary bg-primary/5 px-2 py-0.5 rounded text-data-sm border border-primary/20">Ablation Delta: -0.157</div>
+</div>
+<div class="col-span-12 md:col-span-4 paper-card p-card-padding flex flex-col items-center justify-center text-center">
+<span class="text-on-surface-variant font-body-sm mb-2">full run ON 臂 held-out 變化 (live)</span>
+<div class="font-data-lg text-display text-error">−0.143</div>
+<div class="mt-2 text-error bg-error/5 px-2 py-0.5 rounded text-data-sm border border-error/20">Misleading Trend Down</div>
+</div>
+<!-- Appendix Footer -->
+<footer class="col-span-12 mt-8 py-4 border-t border-outline-variant flex flex-wrap items-center gap-2">
+<span class="font-bold text-primary text-body-sm">備詢 (Appendix):</span>
+<span class="text-on-surface-variant text-body-sm">
+                    28 型攻擊分類細目、bug 時間線、v22 全介入明細、full run 即時狀態、60+ 分析文件。
+                    <span class="italic ml-1">(On request: attack taxonomy, bug timeline, v22 ablation, live status, 60+ docs.)</span>
+</span>
+</footer>
+</div>
+</main>
+<!-- Key Takeaway Footer Bar -->
+<div class="fixed bottom-0 left-0 right-0 bg-primary text-white py-4 px-container-padding z-50">
+<div class="max-w-[1440px] mx-auto flex justify-between items-center">
+<p class="font-headline-md text-headline-md">結語：對抗式自我演化視覺化研究驗證成功</p>
+<div class="flex items-center gap-4">
+<span class="text-body-sm opacity-80">論文序號: TH-2024-ADVIZ</span>
+<span class="material-symbols-outlined cursor-pointer hover:scale-110 transition-transform">download</span>
+</div>
+</div>
+</div>
+<!-- Page Footer -->
+<footer class="bg-primary-container dark:bg-on-primary-fixed w-full py-section-gap px-container-padding flex flex-col md:flex-row justify-between items-center gap-gutter text-on-primary-container mb-16">
+<div class="flex flex-col gap-2">
+<div class="font-headline-md text-headline-md text-on-primary">ADVIZ Research Lab</div>
+<p class="font-body-sm text-body-sm opacity-80">© 2024 ADVIZ Research Lab. Adversarial Self-Evolving Visualization Thesis.</p>
+</div>
+<div class="flex gap-6">
+<a class="text-on-primary-container opacity-80 hover:opacity-100 transition-opacity" href="#">研究方法 (Methodology)</a>
+<a class="text-on-primary-container opacity-80 hover:opacity-100 transition-opacity" href="#">實驗數據 (Dataset)</a>
+<a class="text-on-primary-container opacity-80 hover:opacity-100 transition-opacity" href="#">學術聯繫 (Contact)</a>
+<a class="text-on-primary-container opacity-80 hover:opacity-100 transition-opacity" href="#">隱私聲明 (Privacy)</a>
+</div>
+</footer>
+<script>
+        // Micro-interaction for table rows
+        document.querySelectorAll('tbody tr').forEach(row => {
+            row.addEventListener('mouseenter', () => {
+                row.querySelector('td:first-child').classList.add('translate-x-1');
+                row.querySelector('td:first-child').style.transition = 'transform 0.2s ease-out';
+            });
+            row.addEventListener('mouseleave', () => {
+                row.querySelector('td:first-child').classList.remove('translate-x-1');
+            });
+        });
+    </script>
+</body></html>

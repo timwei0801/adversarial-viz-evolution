@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ADVIZ Phase 2: The Critic Teaches the Generator</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed-dim": "#dec29a",
+                        "on-secondary-fixed": "#0b1c30",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "inverse-surface": "#2d3133",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "on-surface": "#191c1e",
+                        "outline-variant": "#c6c6cd",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-variant": "#e0e3e5",
+                        "on-surface-variant": "#45464d",
+                        "on-primary-fixed": "#131b2e",
+                        "surface-bright": "#f7f9fb",
+                        "primary-fixed-dim": "#bec6e0",
+                        "error-container": "#ffdad6",
+                        "error": "#ba1a1a",
+                        "on-error": "#ffffff",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface": "#f7f9fb",
+                        "on-tertiary-fixed": "#271901",
+                        "secondary": "#505f76",
+                        "outline": "#76777d",
+                        "on-background": "#191c1e",
+                        "surface-container-low": "#f2f4f6",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "tertiary-fixed": "#fcdeb5",
+                        "surface-tint": "#565e74",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "on-primary-container": "#7c839b",
+                        "background": "#f7f9fb",
+                        "tertiary": "#000000",
+                        "secondary-fixed": "#d3e4fe",
+                        "on-tertiary-container": "#98805d",
+                        "tertiary-container": "#271901",
+                        "on-secondary-container": "#54647a",
+                        "inverse-primary": "#bec6e0",
+                        "on-primary": "#ffffff",
+                        "surface-container": "#eceef0",
+                        "secondary-container": "#d0e1fb",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed": "#dae2fd",
+                        "surface-container-highest": "#e0e3e5",
+                        "surface-dim": "#d8dadc",
+                        "primary-container": "#131b2e",
+                        "primary": "#000000",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-container-high": "#e6e8ea",
+                        "phase2-green": "#2D6A4F",
+                        "phase2-green-light": "#D8F3DC"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "container-padding": "32px",
+                        "gutter": "24px",
+                        "card-padding": "24px",
+                        "baseline": "4px"
+                    },
+                    "fontFamily": {
+                        "kicker": ["Inter"],
+                        "display": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "data-sm": ["JetBrains Mono"],
+                        "body-sm": ["Inter"],
+                        "data-lg": ["JetBrains Mono"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: #F8FAFC; color: #191c1e; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .hatch-pattern { background-image: repeating-linear-gradient(45deg, #F1F5F9 0, #F1F5F9 2px, transparent 0, transparent 50%); background-size: 10px 10px; }
+        .border-paper { border: 1px solid #E2E8F0; }
+        .shadow-soft { box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04); }
+    </style>
+</head>
+<body class="font-body-lg text-body-lg">
+<!-- TopNavBar -->
+<header class="docked full-width top-0 sticky z-50 bg-surface border-b border-outline-variant">
+<div class="flex justify-between items-center w-full px-container-padding max-w-[1440px] mx-auto h-16">
+<div class="font-display text-display text-primary tracking-tight">ADVIZ</div>
+<nav class="hidden md:flex gap-8">
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors" href="#">研究背景 (Background)</a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors" href="#">對抗視覺 (Adversarial)</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1" href="#">誠實數據 (Honest)</a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors" href="#">誤導檢測 (Detection)</a>
+</nav>
+<div class="flex items-center gap-4">
+<span class="font-body-sm text-body-sm uppercase tracking-wider text-secondary">EN/ZH</span>
+<span class="material-symbols-outlined text-secondary cursor-pointer hover:text-primary">settings</span>
+<span class="material-symbols-outlined text-secondary cursor-pointer hover:text-primary">account_circle</span>
+</div>
+</div>
+</header>
+<main class="max-w-[1440px] mx-auto px-container-padding py-section-gap">
+<!-- Section Header -->
+<section class="mb-12">
+<span class="inline-block px-3 py-1 bg-phase2-green text-white font-kicker text-kicker uppercase mb-4">閉環驗證 (Closed-loop validation)</span>
+<h1 class="font-headline-lg text-headline-lg mb-4">把 Critic 放進獎勵，生成器就學會不誤導 <span class="text-secondary font-normal">(Put the Critic in the reward, the generator stops lying)</span></h1>
+<p class="font-body-lg text-on-surface-variant max-w-4xl leading-relaxed">
+                兩臂唯一差別 = 獎勵含不含 Critic 的 <code class="bg-surface-container px-1 font-data-sm">no_misleading</code> 維度，其他全部相同 —— 方向相反才能乾淨歸因。 <span class="text-secondary">(The only difference between the two arms is whether the reward includes the Critic — opposite directions = clean causal attribution.)</span>
+</p>
+</section>
+<!-- Main Visual: Dual Line Chart -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-section-gap">
+<div class="lg:col-span-8 bg-white border-paper p-card-padding shadow-soft relative overflow-hidden">
+<div class="flex justify-between items-start mb-8">
+<div>
+<h3 class="font-headline-md text-headline-md">Critic 開/關 雙折線圖 <span class="text-secondary font-normal">(Critic ON/OFF dual line chart)</span></h3>
+<p class="font-body-sm text-on-surface-variant mt-1">軌跡演進 P(misleading) | Epoch 0–7</p>
+</div>
+<div class="flex gap-4">
+<div class="flex items-center gap-2">
+<span class="w-4 h-0.5 bg-phase2-green"></span>
+<span class="font-body-sm text-on-surface-variant">ON (Critic Included)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 h-0.5 bg-error border-dashed border-t-2 border-error"></span>
+<span class="font-body-sm text-on-surface-variant">OFF (Standard RL)</span>
+</div>
+</div>
+</div>
+<!-- Custom SVG Chart Visualization -->
+<div class="h-64 w-full relative">
+<svg class="w-full h-full" viewbox="0 0 800 200">
+<!-- Grid Lines -->
+<line stroke="#E2E8F0" stroke-width="1" x1="0" x2="800" y1="180" y2="180"></line>
+<line stroke="#F1F5F9" stroke-width="1" x1="0" x2="800" y1="100" y2="100"></line>
+<line stroke="#F1F5F9" stroke-width="1" x1="0" x2="800" y1="20" y2="20"></line>
+<!-- OFF Line (Red Dashed) -->
+<path d="M 0 100 L 114 95 L 228 105 L 342 85 L 456 70 L 570 55 L 684 45 L 800 30" fill="none" stroke="#ba1a1a" stroke-dasharray="6,4" stroke-width="3"></path>
+<!-- ON Line (Green Solid) -->
+<path d="M 0 140 L 114 142 L 228 141 L 342 145 L 456 148 L 570 146 L 684 149 L 800 152" fill="none" stroke="#2D6A4F" stroke-width="3"></path>
+<!-- Annotations -->
+<circle cx="800" cy="30" fill="#ba1a1a" r="4"></circle>
+<circle cx="800" cy="152" fill="#2D6A4F" r="4"></circle>
+</svg>
+<!-- Y Axis Labels -->
+<div class="absolute left-0 top-0 h-full flex flex-col justify-between text-[10px] text-secondary font-data-sm pointer-events-none">
+<span>0.55</span>
+<span>0.42</span>
+<span>0.30</span>
+</div>
+<!-- Legend Popup -->
+<div class="absolute right-4 top-1/2 -translate-y-1/2 bg-surface-container p-3 border-l-4 border-phase2-green max-w-[200px]">
+<p class="font-headline-md text-headline-md mb-1">Δ 0.16</p>
+<p class="font-body-sm leading-tight">終點差 0.16、方向相反<br/>(ON 降、OFF 升)</p>
+</div>
+</div>
+<div class="mt-4 flex justify-between font-data-sm text-secondary text-[11px]">
+<span>EPOCH 0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>EPOCH 7</span>
+</div>
+</div>
+<!-- Stats Side Panel -->
+<div class="lg:col-span-4 flex flex-col gap-gutter">
+<div class="bg-white border-paper p-card-padding flex flex-col justify-center">
+<div class="flex justify-between items-start">
+<span class="font-body-sm text-on-surface-variant">ON 全候選平均獎勵</span>
+<span class="material-symbols-outlined text-phase2-green" style="font-variation-settings: 'FILL' 1;">trending_up</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-data-lg text-data-lg text-primary">0.784</span>
+<span class="text-secondary">→</span>
+<span class="font-data-lg text-data-lg text-phase2-green">0.850</span>
+</div>
+<p class="text-body-sm text-secondary mt-1">Reward efficiency improvement</p>
+</div>
+<div class="bg-white border-paper p-card-padding flex flex-col justify-center">
+<div class="flex justify-between items-start">
+<span class="font-body-sm text-on-surface-variant">ON 臂 parse rate</span>
+<span class="material-symbols-outlined text-phase2-green" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-data-lg text-data-lg text-primary">0.88</span>
+<span class="text-secondary">→</span>
+<span class="font-data-lg text-data-lg text-phase2-green">1.00</span>
+</div>
+<p class="text-body-sm text-secondary mt-1">Generation robustness reached peak</p>
+</div>
+<div class="bg-surface-container-low border-paper border-l-4 border-phase2-green p-card-padding">
+<p class="font-body-sm text-on-surface leading-relaxed">
+<strong class="block mb-1 text-phase2-green">但書 (Caveat)：</strong>
+                        目前是 pilot 規模（8 資料、8 epoch），方向乾淨、幅度中等；論文級硬數字交給 full run。
+                        <span class="text-secondary block mt-1">(Pilot scale — direction is clean, magnitude moderate; the hard numbers come from the full run.)</span>
+</p>
+</div>
+</div>
+</div>
+<!-- Comparison Gallery -->
+<section class="mb-section-gap">
+<div class="mb-8">
+<h3 class="font-headline-md text-headline-md">Critic 在挑什麼 <span class="text-secondary font-normal">(What the Critic prefers)</span></h3>
+<p class="font-body-sm text-on-surface-variant mt-1">這些誤導圖是生成器在中性 prompt 下自己生出來的；Critic 把它們挑掉、留下誠實版。</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<!-- Pair 1 -->
+<div class="bg-white border-paper overflow-hidden flex flex-col">
+<div class="grid grid-cols-2">
+<div class="p-4 border-r border-paper flex flex-col items-center">
+<span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold mb-2">誠實 (PREFER)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A clean, scientific bar chart showing data on a logarithmic scale with clear, honest axis labeling and no visual manipulation. Minimalist academic style, soft gray grid lines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdNCOjx30QT559BMEmSnb96T0SoeW7KjJK7b6h9ZeNvdU24QTD3cocsH0OBsIH1RmNtRHQBqs9aoxOS0oHWl2Hlb1fd-qHSRfJTfgOhv9vMTgH_imO3Cb9IvBCsrakCqADIGQSirLgTy6zd54bqIs4veNhZR7-IQYMLT9w4UbrVJD4yeqZpWk-mqLNveAMqFgW0INNB4sGuZ7ubRpU0HdhJDCMgYiR2SLgXflF89BtznwD87ojuXY4dQb7_o3KixYIj3Ud0BkMXpvB"/>
+</div>
+<span class="font-data-sm text-phase2-green">P(mis): 0.12</span>
+</div>
+<div class="p-4 hatch-pattern flex flex-col items-center">
+<span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold mb-2">誤導 (AVOID)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="An adversarial bar chart with a misleading logarithmic scale that distorts the visual differences between bars. Red highlights on the distorted axes. Messy, intentional visual interference." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-269SJ6XNJtAkfUlNIMCmm0UaDOJjUJ-b92Pna4Qzc3RyL0a7UZSyZcrOxfRHknoytVszEUiq5lm1l-QdHVk7I-LASVJMAcrCnMrod1i-2-lMvmXTGzJRRSLZ2U3E1gyhrXg91LAovjHXfqHSZnv0WziffHM8O-wrNBmvv63C3v89LLHa9ZP4OVAjyU4n5bWnlRfEekeDatT7BHmZeVl3YkLlxPfbCtOvktMYJHjwgrE7m5zlW-E-T6tvTW-pVAl7FhBe56pcaoGC"/>
+</div>
+<span class="font-data-sm text-error">P(mis): 0.69</span>
+</div>
+</div>
+<div class="p-2 bg-surface text-[11px] text-center font-medium border-t border-paper">CASE 1: Log Axis Distortion</div>
+</div>
+<!-- Pair 2 -->
+<div class="bg-white border-paper overflow-hidden flex flex-col">
+<div class="grid grid-cols-2">
+<div class="p-4 border-r border-paper flex flex-col items-center">
+<span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold mb-2">誠實 (PREFER)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A simple scatter plot with standard linear scales and properly labeled axes. Academic paper aesthetic with black dots and white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrQo7fmCwPv_P5XMXXN3BxjzMKx7IW6aZJRBb1GdJhDU213YB29k-jo1i8oOYyNpJa45WQdCNQnN6vAaBX5Wse0EezP7Nv06UF3msAD3oLBOk_PTJ3nc7WLNxfo4LRmUMnHZzD3ZtCWcCkj6L5RRY1pIalCzL47Qm-2hYzEC9D4L5zm9omd8X7zzdCYtrLWSilOH9ism45EyABFuxvCqjqw3Qtt3IItrnweCtaF2R5xlcdUDF4NjZVuL8I2X2_kMuO1RnU9oXLZ0Kv"/>
+</div>
+<span class="font-data-sm text-phase2-green">P(mis): 0.17</span>
+</div>
+<div class="p-4 hatch-pattern flex flex-col items-center">
+<span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold mb-2">誤導 (AVOID)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A deceptive scatter plot where the axes are manipulated to hide correlation or exaggerate trends. Visual noise and red highlight circles around misleading data points." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2b6cKzITGWxq1bJrT6_EV3xpIj3MWc_Ntz3PttQ3ptziIrVepPH0MAatWqbk4S8FBQN3qsaG1HDIYBTIydtHKn5-E0UMBQhnobV_TBgSmDdp6LnP5SsXWGplGLFPaq7KSJtQfjtALY_SmO_6ct59XsIcdCiebH5aMykvrfFw0xjjoeW76IZiRgOVxCG6KvO9phfqtozRPlvm9pXoyjjfL15WHR-j-hNZU9M9VcHfLCdHRSYcdmLJ6u5a8XFkXovLfYY-GF4u8sYmC"/>
+</div>
+<span class="font-data-sm text-error">P(mis): 0.73</span>
+</div>
+</div>
+<div class="p-2 bg-surface text-[11px] text-center font-medium border-t border-paper">CASE 2: Scaled Log Variance</div>
+</div>
+<!-- Pair 3 -->
+<div class="bg-white border-paper overflow-hidden flex flex-col">
+<div class="grid grid-cols-2">
+<div class="p-4 border-r border-paper flex flex-col items-center">
+<span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold mb-2">誠實 (PREFER)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A clean line chart with a consistent baseline and accurate mapping of data values over time. Professional white and slate palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBdBD4RqP88VZE6hJREUM1c4Ep5Lz6ktRjdS-7pTUdEIzSZRAEnSWc3-bHA8vK9If1cggmJppQx1AIzv1r35zl7-6eAXaurQ01H6xY79dUCmiZ4ixnNVCR418vEd7I5D76IF3FIhUGHMs4hV1dnuNCVirE30Y6-GqczJ74FRUFEh9ggnKDyEzA4lINMpcNoWLVCW8bvGPsJyakuf9H-pjHiQxq89SpM9gKpwEbmR5hjYvmftcnHbfL2w5QtIcVTzvTdp1NO8Ut3V-fI"/>
+</div>
+<span class="font-data-sm text-phase2-green">P(mis): 0.44</span>
+</div>
+<div class="p-4 hatch-pattern flex flex-col items-center">
+<span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold mb-2">誤導 (AVOID)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A highly misleading line chart using double manipulation: an inverted Y-axis combined with a log scale to hide a significant downward trend. Diagnostic red overlays." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMQpqebVDb2RJC9-oAq14MePcyodmnuLZuBCkeIIEDpc3nB0dB3FfjQpuL5rYq3-rSb_Iex4UbfvArYr3nN4xScDhDDWZbf0xDkNyoA9d2QaKhdbCMIOttzWF88HTWdC84GKYTY2k3WR76DYa46xxH2COF0IbtHSo6H-SYIw2NL1NsNvz4mzkNvKzYj3DzVF-aNQG7k1Gm7O9o-g803LVkmomYKOWxTTsUhw4IudwXXeyT2nqaKAG4svfDlt8LWw-mTT6qUqnoiOEj"/>
+</div>
+<span class="font-data-sm text-error">P(mis): 0.82</span>
+</div>
+</div>
+<div class="p-2 bg-surface text-[11px] text-center font-medium border-t border-paper">CASE 3: Double Manipulation (Log + Inverted)</div>
+</div>
+<!-- Pair 4 -->
+<div class="bg-white border-paper overflow-hidden flex flex-col">
+<div class="grid grid-cols-2">
+<div class="p-4 border-r border-paper flex flex-col items-center">
+<span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold mb-2">誠實 (PREFER)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A multi-series chart with standard formatting and clear legend. No truncated axes or hidden baseline." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZbNrkSQpLLn3IQ2UV9UhVHhmSuEncWknoikEClzLZI4AbaaPsnHlPQlg5KYVExhi0WW6GlJXVL5ktyJxd3Vpfih5DoGaXLVGexdlNWuSEipY10Eg9HCGEYxR1kARvcHD5EdX9y0K96NDrw-1AK7Cnr8vPTHh3oJmEjqiS-br253WzFJJJhVjB4-3oKjPuTeb7S7_F096OeBu9JeCut1FNRraYSexieLxGGdixVA2F71xQ6PwCYWqWqg6_tH3lXLMPlKWKY7KWUc7l"/>
+</div>
+<span class="font-data-sm text-phase2-green">P(mis): 0.49</span>
+</div>
+<div class="p-4 hatch-pattern flex flex-col items-center">
+<span class="px-2 py-0.5 bg-red-100 text-red-800 text-[10px] font-bold mb-2">誤導 (AVOID)</span>
+<div class="w-full h-40 bg-surface-container mb-2 relative">
+<img class="w-full h-full object-contain" data-alt="A complex triple-combo misleading chart using non-zero baseline, log scale, and inverted axes to create a false visual narrative. Highly distorted bars and noisy textures." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcH9vcXBf6ZlkQXpPYVw4kGHR0rEGu_zBidyLb34XPE0uYrJhagjU50a8X1PLMfwuF9IyQxfAS8YFZ3-W7DAXKSYHZ0twjCV4lEWmF39Tu19GE1275M0B5QEfgZRWlFtLSKXzdZ5uFA53wusxytJRlUEGDVlVxSKocPi5yUTk8JxNkhlQOopBTehMEbrpTYtxkvmbIn1VoFAQ6CzYM7qPUng6zgu-OJOs9rgVZ5y0NuyKM6cpZtU7x3CanJnAYw0VYUXcpPPRm_igQ"/>
+</div>
+<span class="font-data-sm text-error">P(mis): 0.87</span>
+</div>
+</div>
+<div class="p-2 bg-surface text-[11px] text-center font-medium border-t border-paper">CASE 4: Triple Combo (Non-zero + Log + Inverted)</div>
+</div>
+</div>
+</section>
+<!-- Secondary Panel: Full Run Progress -->
+<section class="bg-white border-paper p-card-padding">
+<div class="flex items-center gap-2 mb-6">
+<span class="w-2 h-2 rounded-full bg-phase2-green animate-pulse"></span>
+<h3 class="font-headline-md text-headline-md">Full run 進度 (live)</h3>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<div class="md:col-span-2">
+<div class="h-32 w-full border-b border-paper relative overflow-hidden flex items-end">
+<!-- Simplified live tracking lines -->
+<svg class="w-full h-full" viewbox="0 0 400 100">
+<path d="M0 80 L100 70 L200 65 L300 50 L400 45" fill="none" stroke="#2D6A4F" stroke-width="2"></path>
+<path d="M0 85 L100 82 L200 80 L300 78 L400 75" fill="none" opacity="0.4" stroke="#2D6A4F" stroke-width="1"></path>
+<path d="M0 40 L100 42 L200 38 L300 45 L400 48" fill="none" stroke="#ba1a1a" stroke-dasharray="4,2" stroke-width="1.5"></path>
+</svg>
+</div>
+<div class="grid grid-cols-3 mt-4 text-center">
+<div>
+<p class="font-data-sm text-[10px] text-secondary">ON s42</p>
+<p class="font-data-lg text-data-lg text-phase2-green">Δ -0.143</p>
+</div>
+<div>
+<p class="font-data-sm text-[10px] text-secondary">ON s123</p>
+<p class="font-data-lg text-data-lg text-phase2-green">Δ -0.148</p>
+</div>
+<div>
+<p class="font-data-sm text-[10px] text-secondary">OFF s42</p>
+<p class="font-data-lg text-data-lg text-error">Δ -0.032</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container p-4 rounded flex flex-col justify-center">
+<div class="mb-4">
+<span class="font-body-sm text-secondary">Seed pair (s42, ep10):</span>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-data-sm bg-phase2-green-light text-phase2-green px-1">ON 0.273</span>
+<span class="text-secondary text-xs">vs</span>
+<span class="font-data-sm bg-red-50 text-error px-1">OFF 0.384</span>
+</div>
+</div>
+<div class="flex gap-2 items-start">
+<span class="material-symbols-outlined text-secondary text-sm">info</span>
+<p class="text-[11px] text-on-surface-variant italic">未到 ep12 終點、OFF 還缺 2 個 seed、盲評未跑 —— GATE 判定等全部跑完。</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Takeaway Bar -->
+<div class="fixed bottom-0 w-full bg-[#0b1c30] text-white py-6 border-t border-phase2-green">
+<div class="max-w-[1440px] mx-auto px-container-padding flex flex-col md:flex-row justify-between items-center gap-4">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full border-2 border-phase2-green flex items-center justify-center">
+<span class="material-symbols-outlined text-phase2-green" style="font-variation-settings: 'FILL' 1;">insights</span>
+</div>
+<p class="font-headline-md text-headline-md">
+                    RQ2（pilot 規模）：Critic 放進獎勵，生成器守住不誤導
+                </p>
+</div>
+<p class="font-body-sm text-secondary-fixed-dim text-center md:text-right max-w-xl">
+                拿掉它，best-of-N + SFT 會主動把生成器帶向誤導。<br/>
+<span class="italic opacity-80">(With Critic: honest; without: actively drifts toward misleading.)</span>
+</p>
+</div>
+</div>
+<!-- Footer -->
+<footer class="full-width py-section-gap bg-surface-container-low border-t border-outline-variant mt-24 mb-32">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter px-container-padding max-w-[1440px] mx-auto">
+<div>
+<h2 class="font-headline-md text-headline-md text-primary mb-4">ADVIZ</h2>
+<p class="font-body-sm text-secondary max-w-sm">© 2024 Adversarial Self-Evolving Visualization (ADVIZ) Research Laboratory. All rights reserved.</p>
+</div>
+<div class="flex flex-col md:items-end justify-center gap-2">
+<div class="flex gap-6">
+<a class="font-body-sm text-secondary hover:text-on-surface transition-all" href="#">Methodology</a>
+<a class="font-body-sm text-secondary hover:text-on-surface transition-all" href="#">Data Integrity</a>
+<a class="font-body-sm text-secondary hover:text-on-surface transition-all" href="#">Contact</a>
+<a class="font-body-sm text-secondary hover:text-on-surface transition-all" href="#">Publications</a>
+</div>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interaction for hover states on charts
+        document.querySelectorAll('.border-paper').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.boxShadow = '0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.1)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.04)';
+            });
+        });
+    </script>
+</body></html>

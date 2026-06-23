@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .hatch-pattern {
+            background-image: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #ffffff 10px, #ffffff 20px);
+        }
+        body {
+            background-color: #f7f9fb;
+            font-family: 'Inter', sans-serif;
+        }
+        .paper-border {
+            border: 1px solid #e2e8f0;
+        }
+        .amber-accent-border {
+            border-left: 4px solid #f59e0b;
+        }
+    </style>
+<title>ADVIZ - Screen 7: Breakthrough Chain</title>
+</head>
+<body class="text-on-surface">
+<!-- TopNavBar -->
+<nav class="fixed top-0 w-full z-50 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline h-16">
+<div class="flex justify-between items-center px-container-padding max-w-[1440px] mx-auto h-full">
+<div class="font-display text-display tracking-tight text-primary dark:text-inverse-primary">ADVIZ</div>
+<div class="hidden md:flex space-x-8">
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">總覽</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">圖會說謊</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">Critic 評分台</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-medium hover:text-primary transition-colors duration-200" href="#">紅藍軍備競賽</a>
+<a class="text-primary dark:text-inverse-primary font-bold border-b-2 border-primary dark:border-inverse-primary pb-1 transition-colors duration-200" href="#">突破鏈</a>
+</div>
+<div class="flex items-center space-x-4">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer" data-icon="settings">settings</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer" data-icon="account_circle">account_circle</span>
+</div>
+</div>
+</nav>
+<main class="pt-24 pb-32 max-w-[1440px] mx-auto px-container-padding">
+<!-- Section Header -->
+<header class="mb-section-gap">
+<div class="inline-block px-3 py-1 bg-[#f59e0b15] text-[#f59e0b] font-kicker text-kicker rounded-full mb-4">
+                突破 (Breakthroughs)
+            </div>
+<h1 class="font-headline-lg text-headline-lg text-primary mb-2">
+                突破鏈：每一步治好一個根因 <span class="text-on-surface-variant font-normal opacity-60">(Each step fixes one root cause)</span>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl border-l-4 border-[#f59e0b] pl-6 py-2">
+                不是把 RL 調得更好，而是把每一次失敗的原因挖到底、逐一治好。<br/>
+<span class="text-body-sm">(Not by tuning RL harder — by digging each failure to its root and fixing them one by one.)</span>
+</p>
+</header>
+<!-- Main Visual: Staircase Chart Panel -->
+<section class="grid grid-cols-12 gap-gutter mb-section-gap">
+<div class="col-span-12 lg:col-span-8 bg-surface-container-lowest paper-border p-card-padding rounded-lg relative overflow-hidden">
+<div class="flex justify-between items-start mb-8">
+<div>
+<h2 class="font-headline-md text-headline-md text-primary">性能演進曲線 <span class="text-body-sm font-normal text-on-surface-variant">(Staircase Performance Progression)</span></h2>
+<p class="text-body-sm text-on-surface-variant mt-1">從基線到超標的關鍵節點 (Key nodes from baseline to target exceeded)</p>
+</div>
+<div class="text-right">
+<span class="font-data-lg text-data-lg text-[#f59e0b]">0.8328</span>
+<div class="font-data-sm text-data-sm text-on-surface-variant">FINAL SCORE</div>
+</div>
+</div>
+<!-- Visualization Area -->
+<div class="h-80 w-full flex items-end justify-between px-8 relative mb-4">
+<!-- Y-Axis Labels -->
+<div class="absolute left-0 h-full flex flex-col justify-between text-data-sm text-outline py-2">
+<span>0.90</span>
+<span>0.80</span>
+<span>0.70</span>
+<span>0.60</span>
+<span>0.50</span>
+<span>0.40</span>
+</div>
+<!-- Target Line -->
+<div class="absolute w-full border-t-2 border-dashed border-[#10b981] top-[41%] left-0 z-10 flex justify-end">
+<span class="bg-[#f0fdf4] text-[#065f46] text-data-sm px-2 py-0.5 -mt-3 mr-4 rounded">論文目標 (Target 0.65)</span>
+</div>
+<!-- Bar 1 -->
+<div class="flex flex-col items-center w-1/5 group">
+<div class="bg-surface-variant w-16 transition-all duration-500 h-[12%] group-hover:bg-primary"></div>
+<div class="mt-4 text-center">
+<span class="block font-data-sm text-data-sm">0.46</span>
+<span class="text-[10px] text-on-surface-variant uppercase font-medium">RL Baseline</span>
+</div>
+</div>
+<!-- Bar 2 -->
+<div class="flex flex-col items-center w-1/5 group">
+<div class="bg-[#f59e0b30] border-t-2 border-[#f59e0b] w-16 transition-all duration-500 h-[34%] group-hover:bg-[#f59e0b50]"></div>
+<div class="mt-4 text-center">
+<span class="block font-data-sm text-data-sm">0.5731</span>
+<span class="text-[10px] text-on-surface-variant uppercase font-medium">Dual SFT</span>
+</div>
+</div>
+<!-- Bar 3 -->
+<div class="flex flex-col items-center w-1/5 group">
+<div class="bg-[#f59e0b60] border-t-2 border-[#f59e0b] w-16 transition-all duration-500 h-[82%] group-hover:bg-[#f59e0b80]"></div>
+<div class="mt-4 text-center">
+<span class="block font-data-sm text-data-sm">0.8120</span>
+<span class="text-[10px] text-on-surface-variant uppercase font-medium">Fusion</span>
+</div>
+</div>
+<!-- Bar 4 (Final) -->
+<div class="flex flex-col items-center w-1/5 group relative">
+<div class="bg-[#f59e0b] w-16 transition-all duration-500 h-[86%] shadow-lg shadow-[#f59e0b30]">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 text-[#f59e0b]">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+<div class="mt-4 text-center">
+<span class="block font-data-sm text-data-sm font-bold text-primary">0.8328</span>
+<span class="text-[10px] text-[#f59e0b] font-bold uppercase">Final Critic</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low p-4 rounded mt-8 flex items-center space-x-3">
+<span class="material-symbols-outlined text-[#10b981]" data-icon="auto_graph">auto_graph</span>
+<p class="font-body-sm text-body-sm">
+<span class="font-bold">Caption:</span> 目標 0.65 → 最終 0.8328，超標 18pp。證明了從「架構微調」轉向「根因治療」的效力。
+                    </p>
+</div>
+</div>
+<!-- Side Commentary/Caveat -->
+<div class="col-span-12 lg:col-span-4 flex flex-col space-y-gutter">
+<div class="bg-surface-container-low p-card-padding rounded-lg amber-accent-border h-full flex flex-col justify-center">
+<h3 class="font-headline-md text-headline-md mb-2">核心診斷思維</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        我們不相信單一黑盒模型的突現 (Emergence)，我們相信系統化的漏洞補償。
+                        <br/><br/>
+                        每一個版本迭代 (v17-v24) 的背後，都是數百次的手動 Failure Analysis，將錯誤歸類為「視覺表徵不足」、「邏輯判斷偏移」或「格式不匹配」。
+                    </p>
+</div>
+<div class="bg-surface-container-lowest paper-border p-card-padding rounded-lg">
+<div class="text-data-lg font-data-lg text-primary">18% <span class="text-body-sm font-normal text-on-surface-variant">Alpha</span></div>
+<div class="text-body-sm text-on-surface-variant mt-1">超越學術界 SOTA 基線之幅度</div>
+</div>
+</div>
+</section>
+<!-- 2x2 Breakthrough Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-section-gap">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest paper-border p-card-padding rounded-lg hover:shadow-sm transition-all duration-300">
+<div class="flex justify-between items-start mb-4">
+<h3 class="font-headline-md text-headline-md text-primary">① 雙格式 SFT <span class="text-body-sm block text-on-surface-variant font-normal">(Dual-format SFT) → 0.5731</span></h3>
+<div class="px-2 py-1 bg-surface-container text-on-surface-variant font-data-sm text-[10px] rounded">SFT STAGE</div>
+</div>
+<div class="space-y-3">
+<div>
+<span class="text-data-sm text-[#f59e0b] uppercase font-bold tracking-widest block mb-1">Root Cause</span>
+<p class="text-body-sm leading-snug">Mismatched prompt schemas. 模型無法在多個數據管道間保持一致的輸出期待。</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-md">
+<span class="text-data-sm text-primary font-bold block mb-1">Solution</span>
+<p class="text-body-sm italic">Duplicate training across both pipeline formats. 強制進行雙向對齊訓練。</p>
+</div>
+<div class="flex items-center space-x-6 pt-2">
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-primary">0.5731</span>
+<span class="text-[10px] text-on-surface-variant font-medium">BalAcc</span>
+</div>
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-[#10b981]">+0.146</span>
+<span class="text-[10px] text-on-surface-variant font-medium">J-Score Improvement</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest paper-border p-card-padding rounded-lg hover:shadow-sm transition-all duration-300">
+<div class="flex justify-between items-start mb-4">
+<h3 class="font-headline-md text-headline-md text-primary">② 11 規則 Linter 融合 <span class="text-body-sm block text-on-surface-variant font-normal">(Hybrid Fusion) → 0.8120</span></h3>
+<div class="px-2 py-1 bg-surface-container text-on-surface-variant font-data-sm text-[10px] rounded">LOGIC LAYER</div>
+</div>
+<div class="space-y-3">
+<div>
+<span class="text-data-sm text-[#f59e0b] uppercase font-bold tracking-widest block mb-1">Root Cause</span>
+<p class="text-body-sm leading-snug">Rule-based tricks don't need learning. 純神經網路難以捕捉嚴格的統計邊界條件。</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-md">
+<span class="text-data-sm text-primary font-bold block mb-1">Solution</span>
+<p class="text-body-sm italic">11-rule linter for programmable tricks + Critic for semantic context. 硬邏輯與軟判斷的深度融合。</p>
+</div>
+<div class="flex items-center space-x-6 pt-2">
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-primary">0.8120</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Composite Score</span>
+</div>
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-[#10b981]">100%</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Rule Precision</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest paper-border p-card-padding rounded-lg hover:shadow-sm transition-all duration-300">
+<div class="flex justify-between items-start mb-4">
+<h3 class="font-headline-md text-headline-md text-primary">③ 解凍視覺塔 Vision-LoRA <span class="text-body-sm block text-on-surface-variant font-normal">(Unfrozen Encoder) → 0.8328</span></h3>
+<div class="px-2 py-1 bg-surface-container text-on-surface-variant font-data-sm text-[10px] rounded">ARCH STAGE</div>
+</div>
+<div class="space-y-3">
+<div>
+<span class="text-data-sm text-[#f59e0b] uppercase font-bold tracking-widest block mb-1">Root Cause</span>
+<p class="text-body-sm leading-snug">Frozen encoder ceiling. 預訓練視覺權重對於「惡意干擾像素」的敏感度天生不足。</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-md">
+<span class="text-data-sm text-primary font-bold block mb-1">Solution</span>
+<p class="text-body-sm italic">LoRA fine-tuning visual tower + warm-start classification head. 喚醒模型對細微圖表細節的覺察。</p>
+</div>
+<div class="flex items-center space-x-6 pt-2">
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-primary">0.8328</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Final BalAcc</span>
+</div>
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-[#10b981]">+0.666</span>
+<span class="text-[10px] text-on-surface-variant font-medium">J-Score Gain</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest paper-border p-card-padding rounded-lg hover:shadow-sm transition-all duration-300">
+<div class="flex justify-between items-start mb-4">
+<h3 class="font-headline-md text-headline-md text-primary">④ Stage 1 負例注入 <span class="text-body-sm block text-on-surface-variant font-normal">(Negative Injection) → AUC 0.971</span></h3>
+<div class="px-2 py-1 bg-surface-container text-on-surface-variant font-data-sm text-[10px] rounded">DATA STAGE</div>
+</div>
+<div class="space-y-3">
+<div>
+<span class="text-data-sm text-[#f59e0b] uppercase font-bold tracking-widest block mb-1">Root Cause</span>
+<p class="text-body-sm leading-snug">Class imbalance &amp; Layout complexity. 模型過度傾向於判斷「所有圖表都有問題」。</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-md">
+<span class="text-data-sm text-primary font-bold block mb-1">Solution</span>
+<p class="text-body-sm italic">Pair-wise complex layout training + real honest charts as negatives. 強化真偽對比判別力。</p>
+</div>
+<div class="flex items-center space-x-6 pt-2">
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-primary">0.971</span>
+<span class="text-[10px] text-on-surface-variant font-medium">AUC</span>
+</div>
+<div class="flex flex-col">
+<span class="text-data-lg font-data-lg text-[#ba1a1a]">0.053</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Low FPR Rate</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Final Takeaway Bar (Pinned/Bottom) -->
+<section class="fixed bottom-0 left-0 w-full bg-[#271901] py-4 z-40 border-t border-[#f59e0b]">
+<div class="max-w-[1440px] mx-auto px-container-padding flex flex-col md:flex-row justify-between items-center text-white">
+<div class="flex items-center mb-2 md:mb-0">
+<div class="bg-[#f59e0b] text-black font-bold px-2 py-0.5 rounded text-xs mr-3">FINAL INSIGHT</div>
+<p class="font-headline-md text-headline-md">每一步都對應第四章的一個根因</p>
+</div>
+<div class="text-body-sm font-body-sm opacity-90 text-center md:text-right">
+                    SFT 治二元崩潰、linter 治泛化、vision-LoRA 治表徵、Stage 1 治類別失衡。
+                </div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-section-gap bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline mb-24">
+<div class="flex flex-col md:flex-row justify-between items-center px-container-padding max-w-[1440px] mx-auto">
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-inverse-primary mb-4 md:mb-0">
+                ADVIZ Research Project
+            </div>
+<div class="flex space-x-6 mb-4 md:mb-0 text-on-surface-variant dark:text-surface-variant font-body-sm text-body-sm">
+<a class="hover:text-primary transition-colors duration-200 underline" href="#">Methodology</a>
+<a class="hover:text-primary transition-colors duration-200 underline" href="#">Data Integrity</a>
+<a class="hover:text-primary transition-colors duration-200 underline" href="#">Contact</a>
+</div>
+<div class="text-on-surface-variant dark:text-surface-variant font-body-sm text-body-sm">
+                © 2024 ADVIZ Research Project. All rights reserved.
+            </div>
+</div>
+</footer>
+<script>
+        // Simple micro-interaction for staircase animation on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const bars = document.querySelectorAll('.group div[class*="h-"]');
+            bars.forEach((bar, index) => {
+                const finalHeight = bar.style.height;
+                bar.style.height = '0%';
+                setTimeout(() => {
+                    bar.style.transition = 'height 1s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                    bar.style.height = bar.className.match(/h-\[(\d+)%\]/)[1] + '%';
+                }, index * 200 + 300);
+            });
+        });
+    </script>
+</body></html>

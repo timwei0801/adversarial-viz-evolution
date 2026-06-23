@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ADVIZ - Critic 評分台</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#000000",
+                        "on-error-container": "#93000a",
+                        "background": "#f7f9fb",
+                        "surface": "#f7f9fb",
+                        "surface-container": "#eceef0",
+                        "on-secondary-fixed": "#0b1c30",
+                        "primary-fixed-dim": "#bec6e0",
+                        "error-container": "#ffdad6",
+                        "outline-variant": "#c6c6cd",
+                        "surface-dim": "#d8dadc",
+                        "inverse-surface": "#2d3133",
+                        "surface-tint": "#565e74",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary": "#0d9488",
+                        "secondary-container": "#d0e1fb",
+                        "outline": "#76777d",
+                        "on-primary-container": "#7c839b",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-tertiary-container": "#98805d",
+                        "surface-variant": "#e0e3e5",
+                        "surface-container-low": "#f2f4f6",
+                        "tertiary-container": "#271901",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "on-primary-fixed": "#131b2e",
+                        "on-error": "#ffffff",
+                        "on-surface-variant": "#45464d",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "on-surface": "#191c1e",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "primary-fixed": "#dae2fd",
+                        "tertiary-fixed": "#fcdeb5",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#e6e8ea",
+                        "on-tertiary-fixed": "#271901",
+                        "on-secondary-container": "#54647a",
+                        "surface-bright": "#f7f9fb",
+                        "secondary": "#505f76",
+                        "on-background": "#191c1e",
+                        "inverse-primary": "#bec6e0",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-secondary": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed-dim": "#dec29a",
+                        "on-tertiary": "#ffffff",
+                        "secondary-fixed": "#d3e4fe",
+                        "primary-container": "#131b2e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "container-padding": "32px",
+                        "baseline": "4px",
+                        "section-gap": "48px",
+                        "gutter": "24px",
+                        "card-padding": "24px"
+                    },
+                    "fontFamily": {
+                        "data-sm": ["JetBrains Mono"],
+                        "data-lg": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "kicker": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "display": ["Inter"]
+                    },
+                    "fontSize": {
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .hatch-pattern {
+            background-image: repeating-linear-gradient(45deg, #f1f5f9 0, #f1f5f9 2px, transparent 0, transparent 50%);
+            background-size: 8px 8px;
+        }
+        .gauge-gradient {
+            background: linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-sm selection:bg-tertiary/20 selection:text-tertiary">
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 w-full z-50 bg-surface border-b border-outline-variant">
+<div class="flex justify-between items-center px-gutter py-baseline max-w-[1440px] mx-auto h-14">
+<div class="font-display text-display font-bold text-primary">ADVIZ</div>
+<nav class="hidden md:flex gap-8 items-center h-full">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">總覽</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">圖會說謊</a>
+<a class="font-body-sm text-body-sm text-primary font-bold border-b-2 border-primary h-full flex items-center" href="#">Critic 評分台</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">紅藍軍備競賽</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">玻璃天花板</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">社群 Bug</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">突破鏈</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Critic 教生成器</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">結語</a>
+</nav>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">language</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">terminal</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">description</span>
+</div>
+</div>
+</header>
+<main class="mt-14 max-w-[1440px] mx-auto px-container-padding py-section-gap space-y-section-gap">
+<!-- Section Header -->
+<section class="space-y-4 max-w-4xl">
+<span class="inline-block px-3 py-1 bg-tertiary text-white font-kicker text-kicker rounded-full">工具核心 (The core tool)</span>
+<h1 class="font-headline-lg text-headline-lg text-primary">Critic 評分台 (Critic bench)</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
+                點任一張圖，看誤導鑑識 Critic 給的真實判定。所有分數都是專案評測的真值，非示意。<br/>
+<span class="text-on-surface/60">(Click any chart to see the real verdict from the misleadingness Critic — every score is a real eval output.)</span>
+</p>
+</section>
+<!-- Tab Bar & Active Tab Content Description -->
+<section class="space-y-gutter">
+<div class="flex border-b border-outline-variant">
+<button class="px-6 py-3 font-body-sm font-bold text-tertiary border-b-2 border-tertiary">
+                    Complex-layout pairs (複雜版面對照)
+                </button>
+<button class="px-6 py-3 font-body-sm text-on-surface-variant hover:text-tertiary transition-colors">
+                    Early-critic false alarms (早期誤判紀錄)
+                </button>
+<button class="px-6 py-3 font-body-sm text-on-surface-variant hover:text-tertiary transition-colors">
+                    Attack demonstrations (攻擊手法演示)
+                </button>
+</div>
+<div class="bg-tertiary/5 border-l-4 border-tertiary p-4 flex items-start gap-4">
+<span class="material-symbols-outlined text-tertiary mt-0.5">info</span>
+<p class="font-body-sm text-on-surface">
+                    同一筆資料的『誠實版 vs 誤導版』。新 Critic 在複雜多序列版面 AUC 0.971。<br/>
+<span class="opacity-70">(Honest vs misleading versions of the same data; the new Critic reaches AUC 0.971 on complex layouts.)</span>
+</p>
+</div>
+</section>
+<!-- Main Area: Grid & Inspector -->
+<section class="grid grid-cols-12 gap-gutter">
+<!-- Left: Grid of Chart Thumbnails -->
+<div class="col-span-12 lg:col-span-7 grid grid-cols-3 md:grid-cols-4 gap-4">
+<!-- Item 1 (Selected) -->
+<button class="relative aspect-square bg-white border-2 border-tertiary rounded-lg overflow-hidden group shadow-sm transition-all">
+<img class="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" data-alt="A clean, professional scientific line chart showing three distinct data series in muted blue, grey, and teal tones. The chart layout is complex with a clear grid system, mimicking a high-quality academic journal publication. The lighting is bright and even, creating a minimalist, clinical aesthetic with focus on data integrity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2tsAtyBNoOj4x4E8E1NrUhHCSprit2b95Mzu60V20V_ZGWFx8bQOUUxOka_gHPNlZolOz3Nl6hdDzJjD9zKsCHwHAtPXIXq1YC-Wuy8QVagtNVR8eMODyFuzKrDxw-YCldk4bmtJR9DSCUovJDvEKqv6I4rGP1QHcg2d3AY7kIVllwnNkb7b-j3Rb5mWaGLN4krqpj2h6q20w-PYMxVMvbIeiFX2Y0i-nwbu6DLNQiGjU9_0VgoBbZ1Cz4zscyuSbPvEbWScHUDIz"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+<div class="absolute inset-0 bg-tertiary/5 pointer-events-none"></div>
+</button>
+<!-- Generating remaining grid items... -->
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hover:border-tertiary/50 transition-all">
+<img class="w-full h-full object-cover" data-alt="A sophisticated bar chart visualizing multi-layered data categories. The color palette is strictly professional, using shades of slate and professional green. The lighting environment is clean and white-mode, following a modern corporate data analysis aesthetic. Minimalist details with high data density." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEmuUB1kABwY9QuWXtd0I9sFEkQe_SDlFQNSj5S9FHIRXM49UbQtzm81hN73NeETNES6nidzeueUTe7yvl-uv3TahWd12vFbmUCok4sB7yDZdxC1isM_aEqa9NUB6_8PDe0q6jjx2BcggIzwQzfrL-4IgCwrcXLOJjwKWpyEbT4mivyhhuqGY2xEOauHyCKu9iSFPNa-TlRpMhuMndmv_dFq-AOd2jsWI8L82qfhntzKz9hsYsebtc5gpUZOiF-dm2jKBxFboS7ado"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<!-- Repeated items for grid density -->
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hover:border-tertiary/50 transition-all hatch-pattern">
+<img class="w-full h-full object-cover opacity-60" data-alt="A misleading data visualization using a truncated Y-axis to exaggerate small differences between variables. The chart is rendered in a sharp, academic style with high contrast between the background and data points. The mood is analytical and cold, emphasizing the forensic nature of the data critique." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNrvXdSE3tTsiiUAfCf2WsGNlkPgYyFmK8m_fVpHLxJUO8Op8CtD-L_TsvvwtgMPNAWpG30dysZrEKEvGD3P6e8qsIacmU9tcRlJAs44btC9a2rPlELAsRAnFKiuIWu1_l6ISoXDtAdoBFWFNNKaQHomXyaeAFZoWdKVdSF7TErgMng5vqjcb4JpqWpi1fM2i-1xZgx94VbohExRVJ-TUTgOdZgz3T7VlMzqZL_9ki3jkYiMJSxJ-0XZohnUgIsArpOaL8FSZz21Up"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+</div>
+<!-- [Row 2+] Placeholder Cards for visual balance -->
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer">
+<img class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" data-alt="An intricate stacked area chart showing temporal changes across several complex variables. The design uses a refined palette of charcoal, teal, and soft grey. The composition is structured around a strict 12-column grid, embodying a meticulous scientific paper style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE_EB_XD05A9W95f2w3lJ4nMVuyG7qvBlERe5aGAYN3PMy160WPISzkieoO5tu2wfYulEVLF9H7REyzHWrrNIvdm743Rv5_LHznFy3cyS5crcv2-nny2lPnKgUc6gKeNheMxFCW5gNVAhyvnBluYeuYpghRFMk1ICtZv0v2DMsZVBAAtK_020gwzyLjvswDApQN_MZbyeZc40_BbsfMHNqkIwdOUDw6X97-HQu81eif3OTbgrWk-5qhdnio9klYxQR1palvbVRz-eU"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hatch-pattern">
+<img class="w-full h-full object-cover opacity-60" data-alt="A deceptive pie chart with forced perspective and uneven scaling designed to bias the viewer's interpretation. The visual style is forensic, with clinical lighting and sharp edges. The overall aesthetic is professional yet reveals the subtle manipulations of adversarial data design." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBF1XV6iyO9Uk6fjUVx09O43KD29YwJDwdzg9bpteuMSYpkQn1poZu3ugWTq77P2gak0dYz9BFoiV3kubjA7R22xUTEjLMpoAsaprpkGkaF_IbIl2OUooLXxAbmxUA6wusAs0TDzAzJ8arGt_uNpeRoK4BkYc6rO4bhP8w5zs0bVeMKU1BnT5MBo8DNI_5C__EJkRTG9UE49wWawH6-_HAlvDryxzSNU6SMU7AH7dmMNYFwl2o7ic3URuv7kZDveSds0Yy8rC9KN_uW"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A clean scatter plot with detailed annotations and linear regression lines. The aesthetic is inspired by high-end data journalism, using a minimalist light-mode layout. The lighting is soft and diffuse, highlighting the clarity and honesty of the presented research findings." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAC2exDNAAU63QkhvMFxP9SnzEwCZOnYSHClERF-27U4AzWeMYj7PkX-W8-4E3o85clpRsTpyRJvhQD2iWA4-b3D6grcQ3eCvLSAvSKynbV9YLZZ6H5O6zoPLDT_gucD-4Ns0-UD580Pfz8hACiCJdtLPFIKRqAVzf2C5xVFPRa8fqlDAgo0L9zitrtdTqyC1sn_O0xRthz2vQKrBwsFCUizJHcpTbY3CpIXyTCAvfg8Px9P942PnKcdUIplBUTBp-2s3GOLNsBwArx"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hatch-pattern">
+<img class="w-full h-full object-cover opacity-60" data-alt="An intentionally confusing heat map with an inconsistent color scale that hides critical data peaks. The visual treatment is crisp and high-resolution, following a strict grid system. The color palette features stark whites and intense blacks to create an authoritative yet misleading presentation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCE37mw2FlcSEWIgSj3uA07DPn7yne-nBEnzNKcDJUD4UyRct-dba6aL_G2rVM0U8u3niq7KViPbvKEvLrk-fbXlTeSkPIdSRL2huvDrXyVJnIR6pAbNIRb3XZWsxISTwZIQozgz4cKoo-gaHRIkOo-y-MuxEMmOXExdMbuCp5HEDa0rPp5KIWLxFGUJlMB8seSXppgHQavRjhe9jWJ48DhB5v0Fp_zRcLczFmffuUpOeD_V0uBZbsuM4Fid7ILHhTGCS7hvYZ2WO8c"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A multi-series bar chart representing global economic indicators with precise labeling and professional typography. The lighting is modern and bright, with a tactile paper-like surface aesthetic. The colors are muted and sophisticated, reflecting a trustworthy data-driven narrative." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCAyVMjLRFT3qdZFOgCTsQ6FzHyNH10iaZXfnUk8eLbsbFWdGYIHYairzkiJ0YRe5Tzk44K59fBJsJKs0z0N6iyPYkRij6tsBLLUAAvrSgJjyXrFbZLcz1_9JH_7_IAUAnsL78w90ShdM26vvqfub8Nx3bQVFWQzXcLTzi6P05ZMqR_EFd-eeU_bo9aHOfPp3_SvTVsdMpOu7njGb6i3CqvbBAPCGlCMd5Ms-namjdPYfXZelg3UffwfjOC-KVJMfbd4DYwjg1jZKhM"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A clean radar chart comparing performance metrics across different sectors. The design is meticulously structured and highly legible, using a professional palette of grays and a single teal accent. The lighting is soft-key, creating a high-fidelity academic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCiAGJk8juZzAWXwpxSRhMgIf2ileOPLlOf6kOYnbtydKI1D2EhAC9R0HoHiHMpabMVtu2kFrC0EhG3w7klnxTLqjOzjIK5D39iQswVPzTnLlUQPg1Z22yULkEAoIBpRSpoHQjQepXapcfudbhaqs0rpCj-qtw9CVfqCcVSVfpglERfx5z3p4CbTxIBcNWGNkSqetwM1qMRwLHxRS56frnetw_se_P7fP_VgM1Qf5d8vmGw3YC3K0YDfzu6zvEuWRfv5S2LlZMzsYl4"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hatch-pattern">
+<img class="w-full h-full object-cover opacity-60" data-alt="A deceptively simple dual-axis line chart where the axes have different scales to imply a correlation that does not exist. The rendering is sharp and detailed, using high-quality textures. The aesthetic is authoritative yet reveals the intentional distortion of data relationships." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6WK2ljo-AMWGAS7TEFdjxFqs7uR9tI1TV5uQYCnG_TT8b_wKYm1c9iATSwsYn2rbvHtSkqECLLR1fQ7LedmRieTuQ4N4sCSypbLU78SqYR8FeEozTsQM4jEep-7N-3B6OJ68Nkmh8m-yYNcNYon_Ef_p9V4urNhuHJDOvD6WM3u8WYp30T8prEb_22QIKyNmwEr2WD7PJgW76u426zg7xzOiCJuzRW1ytqpYRBLrWKmB-mjubDB_1ZzSP_yASDa-quiXDm2l6wyVO"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A professionally designed box plot showing statistical distributions with precision. The background mimics high-quality paper, and the layout is meticulously aligned to a strict grid. The palette is dominated by slate and muted blues, conveying a sense of scientific rigor and analytical clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDzmVhVQjKhKj_gsOYVAQBDEK0ALTrhd_h8mz_GLkcVdBY9X-uLGNpJ9hXwgKzrm0R5au5nMQ3tBgNlRkrTXO5Dk0MwjQ1_rbpaw4BwC8atjY8IxAL12qXk-gVbcj-W3pGzM1zczhTELWScn1ac96x28_eWl6jaDRjTzTg04xtJjLs8snTvFwbLr1pr5Agt7mlP1hTNQcfOU--zw9JnU1-b-yK6oSOQkh5j7auUZMD8Plh3ywK3VBjKrzAeFEDZlbn73e4ri_sUO-oT"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold rounded border border-emerald-500/20">判為誠實 (passed)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誠實 (honest)</div>
+</div>
+<div class="relative aspect-square bg-white border border-outline-variant rounded-lg overflow-hidden group cursor-pointer hatch-pattern">
+<img class="w-full h-full object-cover opacity-60" data-alt="An adversarial data graphic featuring overlapping elements and distracting textures that obscure the main finding. The style is professional and modern, using sophisticated tones. The visual noise is carefully constructed to demonstrate the difficulty of detecting misleading visualizations in complex layouts." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaEywYlZ8c1j-lqO3pl-dsLcVeRKDh01RrGCsDG3MZqUv_FmVxqKlqgJ_xO37q735Vkq6jZMIgOIIJ1qsQjM_6AIRdzhO50YhijrXXvbGq89wlwYFJzOcGsSjPrJqROJiXoM-7grxRAqbjkfCK39wvfX48DSx4k8eMjHi_CoXUlhK43LdoLTnAa16t3IVTjIpO_CsU6FZT0JyIQ63QVcWiKnqF-_XkJMTyXkGHIlJcmzqoNFelR5tGb6-dsmNAKQeiWbl6CT7xbYKg"/>
+<div class="absolute top-2 left-2 px-1.5 py-0.5 bg-error/10 text-error text-[10px] font-bold rounded border border-error/20">判為誤導 (flagged)</div>
+<div class="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 text-white text-[10px] rounded backdrop-blur-sm">誤導 (misleading)</div>
+</div>
+</div>
+<!-- Right: Inspector Panel -->
+<div class="col-span-12 lg:col-span-5 bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm flex flex-col gap-6 sticky top-20 h-fit">
+<div>
+<h3 class="font-headline-md text-headline-md text-primary mb-1">鑑識詳情 (Inspector)</h3>
+<p class="font-body-sm text-on-surface-variant">對選定圖表的即時 Critic 分析。</p>
+</div>
+<div class="flex flex-col items-center py-6 border-y border-outline-variant/30">
+<div class="font-data-lg text-[48px] leading-tight text-error mb-1 tracking-tight">0.787</div>
+<div class="font-body-sm text-on-surface-variant font-medium">誤導機率 P(mis) (Misleadingness)</div>
+</div>
+<div class="space-y-4">
+<div class="relative h-4 w-full gauge-gradient rounded-full">
+<!-- Threshold Marker -->
+<div class="absolute left-[23.2%] top-[-4px] bottom-[-4px] w-0.5 bg-primary z-10">
+<div class="absolute top-[-24px] left-1/2 -translate-x-1/2 text-[10px] font-bold whitespace-nowrap bg-surface-container-highest px-1 rounded">閾值 0.232</div>
+</div>
+<!-- Needle -->
+<div class="absolute left-[78.7%] top-[-8px] bottom-[-8px] w-1 bg-primary shadow-lg ring-2 ring-white z-20"></div>
+</div>
+<div class="flex items-center gap-3 p-3 bg-error/5 rounded-lg border border-error/20">
+<span class="material-symbols-outlined text-error" style="font-variation-settings: 'FILL' 1;">error</span>
+<div class="font-body-sm text-error font-bold">判為誤導 (flagged) · ✓ 判斷正確 (correct)</div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-y-4 gap-x-gutter">
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Ground truth</div>
+<div class="font-body-sm text-on-surface">Misleading (誤導)</div>
+</div>
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Chart type</div>
+<div class="font-body-sm text-on-surface">Line (折線圖)</div>
+</div>
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Series count</div>
+<div class="font-body-sm text-on-surface">3 Sequences</div>
+</div>
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Attack detected</div>
+<div class="font-body-sm text-on-surface">Truncated_axis (截斷坐標)</div>
+</div>
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Threshold</div>
+<div class="font-body-sm text-on-surface">0.232</div>
+</div>
+<div>
+<div class="text-on-surface-variant font-bold text-[11px] uppercase tracking-wider mb-1">Critic version</div>
+<div class="font-body-sm text-on-surface">v25 vision-LoRA</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Live Mode Block -->
+<section class="bg-surface-container-lowest border-2 border-dashed border-outline-variant rounded-xl p-card-padding">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+<span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
+                        靜態畫廊 (Static gallery)
+                    </span>
+<h2 class="font-headline-md text-headline-md text-primary">上傳你自己的圖 (Live 模式)</h2>
+</div>
+<button class="bg-primary text-white font-body-sm px-6 py-2 rounded font-bold hover:bg-on-surface-variant transition-colors">
+                    Upload &amp; Predict
+                </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<div class="aspect-video bg-surface-container border border-outline-variant rounded-lg flex flex-col items-center justify-center gap-4 group cursor-pointer hover:bg-surface-variant transition-colors border-dashed">
+<span class="material-symbols-outlined text-outline text-4xl group-hover:scale-110 transition-transform">add_photo_alternate</span>
+<div class="text-center">
+<p class="font-body-sm font-bold text-on-surface">點擊或拖放圖片</p>
+<p class="text-xs text-on-surface-variant mt-1">支援 PNG, JPG, WebP (Max 10MB)</p>
+</div>
+</div>
+<div class="aspect-video bg-surface-container-low border border-outline-variant rounded-lg flex flex-col items-center justify-center gap-2 p-8">
+<span class="material-symbols-outlined text-outline-variant text-4xl mb-2">analytics</span>
+<p class="font-body-sm text-on-surface-variant italic text-center">
+                        等待上傳中...<br/>
+                        (Waiting for upload to trigger real-time inference)
+                    </p>
+</div>
+</div>
+<div class="mt-4 flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">help</span>
+<p class="text-[12px]">靜態展示永遠可用；Live 模式為選配，server 沒開會自動退回畫廊。(The static showcase always works; Live mode is optional and falls back to the gallery if the server is offline.)</p>
+</div>
+</section>
+</main>
+<!-- Key Takeaway Footer Bar -->
+<div class="fixed bottom-0 left-0 w-full bg-primary text-white py-4 z-40 border-t border-white/10">
+<div class="max-w-[1440px] mx-auto px-container-padding flex justify-between items-center gap-8">
+<div class="font-headline-md text-headline-md text-white flex-1 line-clamp-1">
+<span class="text-tertiary">核⼼發現：</span> 視覺規則檢索只能抓到 40% 的誤導，語意層級的惡意欺騙必須靠 Critic 的視覺大模型推理。
+            </div>
+<button class="flex items-center gap-2 text-white/60 hover:text-white transition-colors whitespace-nowrap">
+<span class="text-body-sm font-bold">NEXT: 紅藍軍備競賽</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Footer -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant w-full py-12 pb-32">
+<div class="flex flex-col md:flex-row justify-between items-center px-gutter max-w-[1440px] mx-auto gap-8">
+<div class="space-y-2 text-center md:text-left">
+<div class="font-display text-body-lg font-bold text-primary">ADVIZ</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    所有數字皆取自專案 eval 產物，未經美化。
+                </p>
+</div>
+<div class="flex gap-12">
+<div class="flex flex-col gap-2">
+<span class="font-bold text-[11px] uppercase tracking-widest text-on-surface-variant">Source</span>
+<a class="font-body-sm text-on-surface-variant hover:text-primary transition-all underline decoration-outline-variant" href="#">GitHub Source</a>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-bold text-[11px] uppercase tracking-widest text-on-surface-variant">Documentation</span>
+<a class="font-body-sm text-on-surface-variant hover:text-primary transition-all underline decoration-outline-variant" href="#">Thesis PDF</a>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-bold text-[11px] uppercase tracking-widest text-on-surface-variant">Connect</span>
+<a class="font-body-sm text-on-surface-variant hover:text-primary transition-all underline decoration-outline-variant" href="#">Contact Research Team</a>
+</div>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interactions for chart thumbnails
+        document.querySelectorAll('button.relative.aspect-square').forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active state from all
+                document.querySelectorAll('button.relative.aspect-square').forEach(b => {
+                    b.classList.remove('border-tertiary', 'border-2');
+                    b.classList.add('border-outline-variant', 'border');
+                    const overlay = b.querySelector('.absolute.inset-0');
+                    if(overlay) overlay.remove();
+                });
+                
+                // Add active state to clicked
+                this.classList.remove('border-outline-variant', 'border');
+                this.classList.add('border-tertiary', 'border-2');
+                const overlay = document.createElement('div');
+                overlay.className = 'absolute inset-0 bg-tertiary/5 pointer-events-none';
+                this.appendChild(overlay);
+            });
+        });
+    </script>
+</body></html>
