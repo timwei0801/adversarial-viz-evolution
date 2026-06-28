@@ -11,9 +11,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#000000',
+        // Academic editorial palette: deep ink-navy primary (not pure black),
+        // soft cool neutrals, generous whitespace.
+        primary: '#16202a',
         'on-primary': '#ffffff',
-        'primary-container': '#131b2e',
+        'primary-container': '#1e3a5f',
         'on-primary-container': '#7c839b',
         'primary-fixed': '#dae2fd',
         'primary-fixed-dim': '#bec6e0',
@@ -40,35 +42,36 @@ export default {
         'on-error': '#ffffff',
         'error-container': '#ffdad6',
         'on-error-container': '#93000a',
-        background: '#f7f9fb',
-        'on-background': '#191c1e',
-        surface: '#f7f9fb',
-        'on-surface': '#191c1e',
-        'surface-variant': '#e0e3e5',
-        'on-surface-variant': '#45464d',
+        background: '#f8f9fa',
+        'on-background': '#1c2024',
+        surface: '#f8f9fa',
+        'on-surface': '#1c2024',
+        'surface-variant': '#e4e7eb',
+        'on-surface-variant': '#5a626c',
         'surface-dim': '#d8dadc',
-        'surface-bright': '#f7f9fb',
+        'surface-bright': '#ffffff',
         'surface-container-lowest': '#ffffff',
-        'surface-container-low': '#f2f4f6',
-        'surface-container': '#eceef0',
-        'surface-container-high': '#e6e8ea',
-        'surface-container-highest': '#e0e3e5',
+        'surface-container-low': '#fafbfc',
+        'surface-container': '#f1f3f5',
+        'surface-container-high': '#e9ecef',
+        'surface-container-highest': '#e2e6ea',
         'inverse-surface': '#2d3133',
         'inverse-on-surface': '#eff1f3',
-        outline: '#76777d',
-        'outline-variant': '#c6c6cd',
-        'surface-tint': '#565e74',
+        outline: '#8a929c',
+        'outline-variant': '#dde2e7',
+        'surface-tint': '#1e3a5f',
 
         // Per-chapter accents (each screen picks one). The methods/critic accent
         // (#0d9488) matches Stitch's `tertiary`.
-        'accent-motiv': '#2563eb', // 動機 blue
-        'accent-hook': '#0891b2', // 圖會說謊 cyan
-        'accent-method': '#0d9488', // 方法 / critic teal
-        'accent-wall': '#dc2626', // 撞牆 red
-        'accent-break': '#d97706', // 突破 amber
-        'accent-phase2': '#059669', // Phase 2 green
-        'accent-bug': '#7c3aed', // bug purple
-        'accent-conclusion': '#1e3a8a', // 結語 deep blue
+        // Academic accents: deep, slightly desaturated — refined not neon.
+        'accent-motiv': '#1e3a5f', // 動機 deep navy
+        'accent-hook': '#0e7490', // 圖會說謊 deep cyan
+        'accent-method': '#0f766e', // 方法 / critic deep teal
+        'accent-wall': '#b91c1c', // 撞牆 deep red
+        'accent-break': '#b45309', // 突破 deep amber
+        'accent-phase2': '#2e6e4e', // Phase 2 ink green
+        'accent-bug': '#6d28d9', // bug deep purple
+        'accent-conclusion': '#1e3a5f', // 結語 deep navy
       },
       borderRadius: {
         DEFAULT: '0.125rem',
@@ -79,9 +82,9 @@ export default {
       spacing: {
         'container-padding': '32px',
         baseline: '4px',
-        'section-gap': '48px',
+        'section-gap': '64px',
         gutter: '24px',
-        'card-padding': '24px',
+        'card-padding': '28px',
       },
       fontFamily: {
         // Inter has no CJK glyphs → fall back to the OS's Traditional-Chinese font.
