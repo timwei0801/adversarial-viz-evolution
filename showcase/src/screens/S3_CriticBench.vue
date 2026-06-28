@@ -5,6 +5,7 @@ import GaugeBar from '../components/GaugeBar.vue'
 import VerdictPill from '../components/VerdictPill.vue'
 import TakeawayBar from '../components/TakeawayBar.vue'
 import gallery from '../data/gallery.json'
+import { live, probeBackend, scoreImage } from '../lib/critic.js'
 
 // inline every staged gallery image (data URIs in the single-file build)
 const modules = import.meta.glob('../assets/gallery/*.png', { eager: true, import: 'default' })
@@ -34,18 +35,47 @@ const pmisColor = computed(() => {
   return selected.value.flagged ? 'text-error' : 'text-emerald-600'
 })
 
-// live-mode probe (graceful fallback)
-const LIVE_URL = 'http://localhost:8077'
-const liveOnline = ref(false)
-onMounted(async () => {
-  pickTab('complex')
+// live-mode probe (shared with the lab; graceful fallback)
+const liveOnline = computed(() => live.online)
+onMounted(() => { pickTab('complex'); probeBackend() })
+
+// ── upload → real Critic score ─────────────────────────────────────────
+const fileInput = ref(null)
+const uploadUrl = ref(null)       // object URL of the previewed image
+const uploadResult = ref(null)    // {p_mis, detected, top_type, top_k, mode}
+const uploadBusy = ref(false)
+const uploadErr = ref('')
+const dragOver = ref(false)
+
+function pickFile() { fileInput.value?.click() }
+
+async function handleFile(file) {
+  if (!file) return
+  if (!/^image\//.test(file.type)) { uploadErr.value = '請選擇圖片檔 (PNG/JPG/WebP)'; return }
+  if (file.size > 10 * 1024 * 1024) { uploadErr.value = '檔案過大（上限 10MB）'; return }
+  uploadErr.value = ''
+  if (uploadUrl.value) URL.revokeObjectURL(uploadUrl.value)
+  uploadUrl.value = URL.createObjectURL(file)
+  uploadResult.value = null
+  if (!live.online) { uploadErr.value = 'Live 後端未連線，僅顯示預覽。'; return }
+  uploadBusy.value = true
   try {
-    const ctrl = new AbortController()
-    setTimeout(() => ctrl.abort(), 700)
-    const r = await fetch(`${LIVE_URL}/health`, { signal: ctrl.signal })
-    liveOnline.value = r.ok
-  } catch { liveOnline.value = false }
-})
+    uploadResult.value = await scoreImage(file)
+  } catch (e) {
+    uploadErr.value = '評分失敗：' + (e?.message || '無法連線')
+  } finally {
+    uploadBusy.value = false
+  }
+}
+
+function onFileChange(e) { handleFile(e.target.files?.[0]) }
+function onDrop(e) { dragOver.value = false; handleFile(e.dataTransfer?.files?.[0]) }
+
+const uploadPmisColor = computed(() =>
+  uploadResult.value
+    ? (uploadResult.value.detected ? 'text-error' : 'text-emerald-600')
+    : 'text-primary',
+)
 </script>
 
 <template>
@@ -168,25 +198,73 @@ onMounted(async () => {
           </span>
           <h2 class="font-headline-md text-headline-md text-primary">上傳你自己的圖 (Live 模式)</h2>
         </div>
-        <button class="bg-primary text-white font-body-sm px-6 py-2 rounded font-bold hover:bg-on-surface-variant transition-colors" :disabled="!liveOnline" :class="{ 'opacity-50 cursor-not-allowed': !liveOnline }">
-          Upload &amp; Predict
+        <button @click="pickFile" :disabled="!liveOnline || uploadBusy"
+          class="bg-primary text-white font-body-sm px-6 py-2 rounded font-bold hover:bg-on-surface-variant transition-colors inline-flex items-center gap-1.5"
+          :class="{ 'opacity-50 cursor-not-allowed': !liveOnline || uploadBusy }">
+          <span class="material-symbols-outlined text-base">{{ uploadBusy ? 'hourglass_empty' : 'upload' }}</span>
+          {{ uploadBusy ? '評分中…' : 'Upload & Predict' }}
         </button>
       </div>
+
+      <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="onFileChange" />
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
-        <div class="aspect-video bg-surface-container border border-dashed border-outline-variant rounded-lg flex flex-col items-center justify-center gap-4 group cursor-pointer hover:bg-surface-variant transition-colors">
-          <span class="material-symbols-outlined text-outline text-4xl group-hover:scale-110 transition-transform">add_photo_alternate</span>
-          <div class="text-center">
-            <p class="font-body-sm font-bold text-on-surface">點擊或拖放圖片</p>
-            <p class="text-xs text-on-surface-variant mt-1">支援 PNG, JPG, WebP (Max 10MB)</p>
-          </div>
+        <!-- dropzone / preview -->
+        <div
+          class="aspect-video rounded-lg flex flex-col items-center justify-center gap-3 overflow-hidden transition-colors"
+          :class="[
+            dragOver ? 'border-2 border-accent-method bg-accent-method/5' : 'border border-dashed border-outline-variant',
+            liveOnline ? 'cursor-pointer bg-surface-container hover:bg-surface-variant' : 'bg-surface-container opacity-70',
+          ]"
+          @click="liveOnline && pickFile()"
+          @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop"
+        >
+          <img v-if="uploadUrl" :src="uploadUrl" class="max-h-full max-w-full object-contain" />
+          <template v-else>
+            <span class="material-symbols-outlined text-outline text-4xl">add_photo_alternate</span>
+            <div class="text-center">
+              <p class="font-body-sm font-bold text-on-surface">{{ liveOnline ? '點擊或拖放圖片' : 'Live 後端未連線' }}</p>
+              <p class="text-xs text-on-surface-variant mt-1">支援 PNG, JPG, WebP (Max 10MB)</p>
+            </div>
+          </template>
         </div>
-        <div class="aspect-video bg-surface-container-low border border-outline-variant rounded-lg flex flex-col items-center justify-center gap-2 p-8">
-          <span class="material-symbols-outlined text-outline-variant text-4xl mb-2">analytics</span>
-          <p class="font-body-sm text-on-surface-variant italic text-center">
-            等待上傳中...<span class="en"><br />(Waiting for upload to trigger real-time inference)</span>
-          </p>
+
+        <!-- result panel -->
+        <div class="aspect-video bg-surface-container-low border border-outline-variant rounded-lg flex flex-col justify-center p-6">
+          <template v-if="uploadBusy">
+            <div class="flex flex-col items-center gap-2 text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
+              <p class="font-body-sm">Critic 評分中…</p>
+            </div>
+          </template>
+          <template v-else-if="uploadResult">
+            <div class="flex items-end gap-3 mb-2">
+              <div class="font-data-lg text-[44px] leading-none" :class="uploadPmisColor">{{ uploadResult.p_mis.toFixed(3) }}</div>
+              <div class="font-body-sm text-on-surface-variant mb-1">P(mis)</div>
+            </div>
+            <GaugeBar :value="uploadResult.p_mis" :threshold="uploadResult.threshold ?? THR" />
+            <div class="mt-5 flex items-center gap-3 flex-wrap">
+              <VerdictPill :flagged="uploadResult.detected" :correct="null" />
+              <span class="font-data-sm text-[11px] text-on-surface-variant">最可能：{{ uploadResult.top_type }}</span>
+              <span v-if="uploadResult.mode === 'fake'" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">假模型測試</span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              <span v-for="[name, p] in uploadResult.top_k.slice(0, 4)" :key="name"
+                class="font-data-sm text-[10px] px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant">
+                {{ name }} {{ p.toFixed(2) }}
+              </span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex flex-col items-center gap-2 text-on-surface-variant text-center">
+              <span class="material-symbols-outlined text-4xl">analytics</span>
+              <p class="font-body-sm italic">{{ uploadErr || '上傳一張圖，看真 Critic 即時評分' }}</p>
+              <p class="en text-[11px]">(Upload a chart for a real-time Critic score)</p>
+            </div>
+          </template>
         </div>
       </div>
+
       <div class="mt-4 flex items-center gap-2 text-on-surface-variant">
         <span class="material-symbols-outlined text-sm">help</span>
         <p class="text-[12px]">靜態展示永遠可用；Live 模式為選配，server 沒開會自動退回畫廊。<span class="en"> (The static showcase always works; Live mode is optional and falls back to the gallery if the server is offline.)</span></p>
