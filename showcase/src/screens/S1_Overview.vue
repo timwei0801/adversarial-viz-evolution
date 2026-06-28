@@ -9,8 +9,8 @@ const cards = [
   { value: '5.3%', zh: '真實誠實圖誤報率（原本 58.7%）', en: 'false-positive rate on real honest charts (was 58.7%)' },
   { value: '0.349 / 0.506', zh: 'Critic 開 / 關 兩臂的終點誤導機率（因果驗證）', en: 'endpoint misleadingness with the Critic ON / OFF' },
 ]
-const explore = ['charts-that-lie', 'critic-bench', 'glass-ceiling', 'phase2']
-const exploreScreens = explore.map((h) => screens.find((s) => s.hash === h))
+const explore = ['charts-that-lie', 'critic-bench', 'red-blue', 'wall-break', 'payoff']
+const exploreScreens = explore.map((h) => screens.find((s) => s.hash === h)).filter(Boolean)
 </script>
 
 <template>
