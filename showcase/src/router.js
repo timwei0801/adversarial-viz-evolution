@@ -9,6 +9,7 @@ import S6_CommunityBug from './screens/S6_CommunityBug.vue'
 import S7_Breakthroughs from './screens/S7_Breakthroughs.vue'
 import S8_Phase2 from './screens/S8_Phase2.vue'
 import S9_Conclusion from './screens/S9_Conclusion.vue'
+import S10_Battle from './screens/S10_Battle.vue'
 
 // Registry — order = top-nav order (matches the Stitch design).
 export const screens = [
@@ -16,6 +17,7 @@ export const screens = [
   { hash: 'charts-that-lie', zh: '圖會說謊', en: 'Charts that lie', accent: 'accent-hook', component: S2_ChartsThatLie },
   { hash: 'critic-bench', zh: 'Critic 評分台', en: 'Critic bench', accent: 'accent-method', component: S3_CriticBench },
   { hash: 'arms-race', zh: '紅藍軍備競賽', en: 'Arms race', accent: 'accent-method', component: S4_ArmsRace },
+  { hash: 'battle', zh: 'AI 對戰擂台', en: 'Red vs Blue arena', accent: 'accent-wall', component: S10_Battle },
   { hash: 'glass-ceiling', zh: '玻璃天花板', en: 'Glass ceiling', accent: 'accent-wall', component: S5_GlassCeiling },
   { hash: 'community-bug', zh: '社群 Bug', en: 'Community bug', accent: 'accent-bug', component: S6_CommunityBug },
   { hash: 'breakthroughs', zh: '突破鏈', en: 'Breakthroughs', accent: 'accent-break', component: S7_Breakthroughs },
