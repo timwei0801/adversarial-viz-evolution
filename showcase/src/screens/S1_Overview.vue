@@ -2,6 +2,7 @@
 import StatCard from '../components/StatCard.vue'
 import TakeawayBar from '../components/TakeawayBar.vue'
 import { screens, go } from '../router.js'
+import archFigure from '../assets/figures/system-architecture.png'
 
 const cards = [
   { value: '0.8328', zh: '最終 Critic 在 Misviz 外部基準 Balanced Accuracy（目標 0.65，超標 18pp）', en: 'final Critic BalAcc on the external Misviz benchmark (+18pp over target)' },
@@ -118,71 +119,21 @@ const rqs = [
       </div>
     </section>
 
-    <!-- 系統架構圖 -->
-    <section class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm space-y-5">
+    <!-- 系統架構圖 (論文圖 3-1) -->
+    <section class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm space-y-4">
       <div class="flex items-center gap-2">
         <span class="material-symbols-outlined text-accent-motiv">account_tree</span>
         <h2 class="font-headline-md text-headline-md text-primary">系統架構<span class="en text-on-surface-variant font-normal"> (System architecture)</span></h2>
       </div>
-
-      <div class="flex flex-col lg:flex-row items-stretch gap-3">
-        <!-- Phase 1 -->
-        <div class="flex-1 border-2 border-accent-method/30 rounded-xl p-4 bg-accent-method/5">
-          <div class="text-[10px] uppercase tracking-wider text-accent-method font-bold mb-2">Phase 1 · 對抗訓練</div>
-          <div class="flex items-center justify-center gap-3 py-3">
-            <div class="text-center">
-              <div class="w-14 h-14 rounded-xl bg-error/10 border border-error/30 flex items-center justify-center text-2xl">🔴</div>
-              <div class="text-[11px] font-bold text-error mt-1">Red<br>攻擊者</div>
-            </div>
-            <div class="flex flex-col items-center text-on-surface-variant">
-              <span class="material-symbols-outlined text-lg">swap_horiz</span>
-              <span class="text-[9px]">對抗</span>
-            </div>
-            <div class="text-center">
-              <div class="w-14 h-14 rounded-xl bg-accent-method/10 border border-accent-method/30 flex items-center justify-center text-2xl">🔵</div>
-              <div class="text-[11px] font-bold text-accent-method mt-1">Blue<br>偵測者</div>
-            </div>
-          </div>
-          <p class="text-[11px] text-on-surface-variant text-center">紅藍共演化 → 練出 Critic</p>
+      <figure class="space-y-2">
+        <div class="rounded-lg border border-outline-variant overflow-hidden bg-white">
+          <img :src="archFigure" alt="對抗式自進化視覺化系統整體架構" class="w-full h-auto" />
         </div>
-
-        <!-- arrow -->
-        <div class="flex lg:flex-col items-center justify-center text-on-surface-variant px-2">
-          <span class="material-symbols-outlined text-2xl">arrow_forward</span>
-        </div>
-
-        <!-- Critic -->
-        <div class="flex-1 border-2 border-accent-break/40 rounded-xl p-4 bg-accent-break/5 flex flex-col items-center justify-center">
-          <div class="w-16 h-16 rounded-xl bg-accent-break/10 border border-accent-break/30 flex items-center justify-center text-3xl">🛡️</div>
-          <div class="font-bold text-accent-break mt-2 text-center">Evolved Critic</div>
-          <div class="text-[11px] text-on-surface-variant text-center mt-1">誤導鑑識官<br>BalAcc 0.8328</div>
-        </div>
-
-        <!-- arrow -->
-        <div class="flex lg:flex-col items-center justify-center text-on-surface-variant px-2">
-          <span class="material-symbols-outlined text-2xl">arrow_forward</span>
-        </div>
-
-        <!-- Phase 2 -->
-        <div class="flex-1 border-2 border-accent-phase2/30 rounded-xl p-4 bg-accent-phase2/5">
-          <div class="text-[10px] uppercase tracking-wider text-accent-phase2 font-bold mb-2">Phase 2 · 自進化</div>
-          <div class="flex items-center justify-center gap-3 py-3">
-            <div class="text-center">
-              <div class="w-14 h-14 rounded-xl bg-accent-phase2/10 border border-accent-phase2/30 flex items-center justify-center text-2xl">🎨</div>
-              <div class="text-[11px] font-bold text-accent-phase2 mt-1">Generator<br>生成器</div>
-            </div>
-            <div class="flex flex-col items-center text-on-surface-variant">
-              <span class="material-symbols-outlined text-lg">replay</span>
-              <span class="text-[9px]">獎勵回饋</span>
-            </div>
-            <div class="text-center">
-              <div class="w-14 h-14 rounded-xl bg-accent-break/10 border border-accent-break/30 flex items-center justify-center text-2xl">🛡️</div>
-              <div class="text-[11px] font-bold text-accent-break mt-1">Critic<br>守門員</div>
-            </div>
-          </div>
-          <p class="text-[11px] text-on-surface-variant text-center">Critic 進獎勵 → 生成器學會不誤導</p>
-        </div>
-      </div>
+        <figcaption class="text-[12px] text-on-surface-variant text-center">
+          圖 3-1 · 對抗式自進化視覺化系統整體架構：Phase 1 紅藍對抗訓練 → Evolved Blue Agent（Critic）→ Phase 2 自進化生成。
+          <span class="en"> (Fig 3-1 · system architecture: Phase-1 adversarial training → evolved Critic → Phase-2 self-evolving generation.)</span>
+        </figcaption>
+      </figure>
     </section>
 
     <!-- 研究問題 -->
