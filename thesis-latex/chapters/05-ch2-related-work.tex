@@ -71,7 +71,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 \quad 缺少標準化 &  &  &  &  & \checkmark & \checkmark\\
 \quad 累積誤用 &  &  &  &  & \checkmark & \checkmark\\
 \midrule
-\textbf{涵蓋類型數} & 5 & 10 & 8 & 12 & 21 & 28\\
+\textbf{涵蓋類型數} & 5 & 12 & 8 & 12 & 21 & 28\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -101,7 +101,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 \midrule
 第二代 & DNN 分類器 & 圖表影像＋資料表 & (+) 可學習複雜視覺模式\newline ($-$) 依賴大量人工標註、黑箱不可解釋 & Fine-tuned 分類器約 45\% acc（真實圖表）\\
 \midrule
-第三代 & MLLM 零樣本推論 & 圖表影像＋文字提示 & (+) 無需任務特定訓練、可生成文字解釋\newline ($-$) 微妙誤導偵測不足、缺乏自我改進 & GPT-4.1 約 40\% acc（Misviz）；MLLM 平均 25.6\%\\
+第三代 & MLLM 零樣本推論 & 圖表影像＋文字提示 & (+) 無需任務特定訓練、可生成文字解釋\newline ($-$) 微妙誤導偵測不足、缺乏自我改進 & Misviz 上 MLLM 平均約 25.6\%~\cite{tonglet2025misviz}\\
 \midrule
 本研究 & 紅藍對抗＋分類頭偵測介面 & 影像＋配置＋資料 & (+) 自我改進、連續信心度、上下文感知\newline ($-$) 需要對抗訓練運算資源 & 詳見第五章實驗結果\\
 \bottomrule
@@ -130,7 +130,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 \textbf{資料集} & \textbf{規模} & \textbf{誤導類型數} & \textbf{標註方式} & \textbf{圖表來源} & \textbf{本研究用途}\\
 \midrule
 Misviz & 2,604（真實）＋57,665（合成） & 12 & PhD 級群眾外包，$\kappa$ = 0.53--0.78 & 社群媒體、新聞報導 & 主要基準\\
-Misleading ChartQA & 3,026 / 305（公開） & 21 & 研究團隊策展＋專家驗證 & D3.js 程式生成 & 補充基準\\
+Misleading ChartQA & 3,026 & 21 & 研究團隊策展＋專家驗證 & D3.js 程式生成 & 補充基準\\
 HTP & 92,522 & 0 & 無（預設正常） & Twitter/X 社群媒體 & 負樣本\\
 \bottomrule
 \end{tabular}
@@ -236,7 +236,7 @@ GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架
 
 多模態視覺語言模型\engterm{Vision-Language Model, VLM}結合了視覺編碼器\engterm{Vision Encoder}與語言模型\engterm{Language Model}，使模型能同時理解影像與文字資訊。當前主流的 VLM 架構通常由三個組件構成：(1) 預訓練的視覺編碼器（如 ViT~\cite{dosovitskiy2021vit}、SigLIP~\cite{zhai2023siglip}），負責將影像轉換為視覺特徵向量；(2) 跨模態連接器\engterm{Connector/Projector}，負責將視覺特徵映射到語言模型的嵌入空間；(3) 大型語言模型，負責基於視覺與文字輸入進行推理與生成。
 
-Qwen2.5-VL 系列~\cite{bai2025qwen} 在圖表理解任務上展現了優異的表現。其 7B 參數版本（Qwen2.5-VL-7B-Instruct）在保持合理推論速度的同時，具備足夠的視覺理解與語言推理能力，適合作為需要頻繁推論的對抗訓練中的基礎模型。相較於更大規模的模型（如 32B 或 72B），7B 模型在單卡 GPU（如 NVIDIA A6000 49GB）上即可部署，大幅降低了對抗訓練的運算資源需求。其他代表性的 VLM 包括：InternVL 系列~\cite{chen2024internvl}，在視覺推理任務上具有競爭力的表現；LLaVA 系列~\cite{liu2023llava}，以簡潔的 Projector 設計實現了高效的視覺-語言對齊；以及 GPT-4V/GPT-4o~\cite{openai2023gpt4v}，作為商用 API 服務，在圖表理解上提供了強大的基線參考。
+Qwen2.5-VL 系列~\cite{bai2025qwen} 在圖表理解任務上展現了優異的表現。其 7B 參數版本（Qwen2.5-VL-7B-Instruct）在保持合理推論速度的同時，具備足夠的視覺理解與語言推理能力，適合作為需要頻繁推論的對抗訓練中的基礎模型。相較於更大規模的模型（如 32B 或 72B），7B 模型在單卡 GPU（如 NVIDIA A6000 48GB）上即可部署，大幅降低了對抗訓練的運算資源需求。其他代表性的 VLM 包括：InternVL 系列~\cite{chen2024internvl}，在視覺推理任務上具有競爭力的表現；LLaVA 系列~\cite{liu2023llava}，以簡潔的 Projector 設計實現了高效的視覺-語言對齊；以及 GPT-4V/GPT-4o~\cite{openai2023gpt4v}，作為商用 API 服務，在圖表理解上提供了強大的基線參考。
 
 \subsection{LoRA：低秩適配微調技術}
 
@@ -257,7 +257,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{凍結表徵上的探針與分類頭}
 
-與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵往往已線性可分地編碼了豐富的任務相關資訊——換言之，「模型知道什麼」與「模型能否把它說出來」是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。
+與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵常已線性可分地編碼了任務相關資訊；亦即模型內部是否具備某項資訊，與模型能否將其輸出，是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。
 
 本研究的 Blue Agent 偵測介面設計直接受此啟發：以生成式 JSON 解碼作為偵測介面時，模型輸出的信心度收斂至雙峰分布而難以校準；改以凍結視覺編碼器搭配輕量 Sigmoid 分類頭（僅約 370 萬參數）後，同一組視覺表徵的平衡準確率由 0.57 提升至 0.70——證實瓶頸在解碼介面而非表徵容量（詳見 3.4 節與第五章）。此外，凍結編碼器使視覺特徵可預先抽取並快取，分類頭的訓練成本以秒計，這對需要頻繁更新偵測器的對抗訓練尤為重要。
 
@@ -268,7 +268,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程——先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。AlphaStar~\cite{vinyals2019} 的 League Training 可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
 
-本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。值得注意的是，傳統「依表現晉級」的動態課程設計隱含了一個單邊假設——環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
+本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。傳統「依表現晉級」的動態課程設計隱含一個單邊假設——環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
 
 \subsection{多臂老虎機與策略選擇}
 
