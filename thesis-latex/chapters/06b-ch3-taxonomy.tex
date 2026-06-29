@@ -53,6 +53,15 @@
 \item \textbf{統計欺騙\engterm{Statistical Deception}，4 種：} 本研究參考 Misleading ChartQA~\cite{chen2025mcqa} 新增的類別，涵蓋錯誤表徵（視覺編碼與數值不符）、隱藏不確定性（省略誤差線或信賴區間）、缺少標準化（未考慮人口或基準差異）及累積誤用（不當使用累積圖表）。
 \end{enumerate}
 
+為使六大類別的誤導效果更為具體，圖~\ref{fig:taxonomy-examples} 以「誠實版 vs 誤導版」的成對對照，分別示範六大類別中代表性手法的視覺效果——每一組皆使用相同的底層資料，僅改變渲染方式，即可使誠實的數據呈現出截然不同的視覺印象。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-taxonomy-examples.png}
+\caption{六大誤導類別的視覺範例對照：每組左為誠實版、右為誤導版，使用相同底層資料、僅變動渲染方式}
+\label{fig:taxonomy-examples}
+\end{figure}
+
 \subsection{類型元資料結構}
 
 每種誤導類型均定義了一組結構化的元資料（MisleaderMetadata），用於指導 Red Agent 的生成策略與 Blue Agent 的偵測策略，欄位包括：類型與類別（28 種類型之一、6 大類別之一）、偵測難度（整數 1--5，Blue Agent 識別該手法所需的推理複雜度）、生成難度（整數 1--5，Red Agent 施加該手法所需的配置修改複雜度）、嚴重度範圍（浮點數 0.0--1.0，以最小與最大嚴重度雙邊界表示）、視覺可偵測（布林值，決定 VISUAL\_ONLY 模式下是否可偵測）、需要原始資料（布林值，決定 COMPREHENSIVE 模式的必要性）、需要圖表配置（布林值，決定 CONFIG\_AWARE 模式的必要性）、視覺線索（文字列表）與配置線索（文字列表）。

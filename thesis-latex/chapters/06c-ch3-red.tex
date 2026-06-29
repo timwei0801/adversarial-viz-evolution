@@ -3,7 +3,14 @@
 %   - 舊圖 3-5（Red 流程含 UCB1/Freeform）、圖 3-6（UCB1 示意）已移除（過時）
 \section{Red Agent 誤導生成架構}
 
-Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導性修改以產生能夠欺騙 Blue Agent 的圖表。本節先說明攻擊面分析，再介紹最終採用的 Combo 結構化攻擊生成機制（包含可驗證操縱管線、Oracle 嚴重度門檻與冷啟動），最後扼要回顧達到此設計前所探索過的策略選擇機制。
+Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導性修改以產生能夠欺騙 Blue Agent 的圖表。本節先說明攻擊面分析，再介紹最終採用的 Combo 結構化攻擊生成機制（包含可驗證操縱管線、Oracle 嚴重度門檻與冷啟動），最後扼要回顧達到此設計前所探索過的策略選擇機制。Red Agent 的整體內部架構如圖~\ref{fig:red-arch} 所示，由攻擊面分析、Combo 結構化攻擊決策、可驗證操縱管線與嚴重度門檻四個階段依序串接而成。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-red-arch.png}
+\caption{Red Agent 內部架構：輸入經攻擊面分析（8 類弱點）後，由語言模型輸出結構化攻擊決策，交由 RedComboPipeline 執行並經 Oracle 嚴重度門檻把關，最終渲染為標籤正確的誤導圖表}
+\label{fig:red-arch}
+\end{figure}
 
 \subsection{攻擊面分析}
 
@@ -29,6 +36,15 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 此設計最關鍵的價值在於\textbf{保證標籤正確}：由於每個誤導手法都由固定且已驗證的函數施加，圖表所含的誤導類型標籤直接由「實際成功施加的手法集合」決定（多標籤、保留順序），而非由語言模型自行宣稱。管線同時內建無效操縱防護——若某個操縱未對圖表產生任何實際改變，該操縱會被拒絕。這與本研究早期探索的自由操縱模式形成鮮明對比：自由操縱模式讓 Red Agent 直接輸出配置欄位的修改，Blue Agent 必須反向推斷「觀察到的視覺失真對應哪個配置欄位」，導致標籤具有不確定性；而 Combo 管線直接執行已知正確的操縱，標籤由執行結果確定，徹底消除了標籤雜訊。
 
 \textbf{冷啟動微調。} 為使 Red Agent 在訓練第一個 Epoch 即能穩定輸出合法的結構化決策（而非從零學習此 JSON 格式），本研究以一組自動生成的冷啟動樣本（從資料池抽樣、隨機施加可用操縱、經管線驗證後產生「提示—正確結構化決策」配對）對 Red Agent 進行監督式微調。實驗證實此冷啟動使結構化決策的解析成功率在整個對抗訓練過程中穩定維持在 100\%。
+
+圖~\ref{fig:red-attack-flow} 以一次完整的攻擊為例，展示 Red Agent 如何在不更動任何資料數值的前提下，逐步將一張誠實圖變造為誤導圖：從接收原始圖表、攻擊面分析定位弱點、輸出 Combo 攻擊決策、經管線施加操縱，到輸出最終誤導圖表；而該誤導圖送交 Blue Agent 評分後，Blue 的偵測信心度再回饋為 Red 的可學習性獎勵，構成對抗迴圈。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-red-attack-flow.png}
+\caption{Red Agent 的攻擊流程：同一筆誠實資料經攻擊面分析、Combo 決策與管線操縱後被變造為誤導圖；Blue 的偵測信心度回饋為 Red 的可學習性獎勵}
+\label{fig:red-attack-flow}
+\end{figure}
 
 \subsection{Oracle 嚴重度門檻}
 
