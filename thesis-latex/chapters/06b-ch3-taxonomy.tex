@@ -4,6 +4,26 @@
 
 本研究建構了一套涵蓋 6 大類別、28 種誤導類型的統一分類學\engterm{Unified Taxonomy}，同時界定 Red Agent 可施加的攻擊範圍與 Blue Agent 須偵測的目標。本節說明分類學的設計依據、每種類型的元資料結構，以及上下文相依判斷機制。
 
+由於本研究在不同脈絡下使用了數個與「誤導類型數目」相關的數字，為避免混淆，表~\ref{tab:type-counts} 一併釐清各數字的確切含義。這些數字各有所指、彼此並不矛盾：28 是完整分類學的規模與分類頭的輸出維度，22 與 12 分別是攻擊端在程式實作與渲染驗證後的可達範圍，而 10 則是評估測試集中實際出現的類型數。
+
+\begin{table}[H]
+\centering
+\caption{誤導類型相關數字的含義對照}
+\label{tab:type-counts}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{cp{8.5cm}l}
+\toprule
+\textbf{數字} & \textbf{含義} & \textbf{出現脈絡}\\
+\midrule
+28 & 完整統一分類學的類型總數，亦為 Blue 分類頭的輸出維度 & 分類學、偵測介面\\
+22 & 攻擊操縱器登錄表（ManipulatorRegistry）已實作的類型數 & Red 程式實作\\
+12 & 經 Matplotlib 渲染驗證可正確施加、納入對抗訓練的類型數 & Red 對抗訓練實際使用\\
+10 & Misviz-synth 測試集中實際出現的誤導類型數 & 第四、五章評估\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{支援的圖表類型}
 
 在定義誤導分類學之前，需先界定系統所支援的圖表類型範圍，因為不同圖表類型對應不同的視覺編碼方式，進而決定了哪些誤導手法可被施加。本系統支援 10 種常見的統計圖表類型，涵蓋了資料視覺化中最廣泛使用的類別（詳見表~\ref{tab:charttypes}）：
