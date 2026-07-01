@@ -1,0 +1,226 @@
+% framed.sty  (self-contained, minimal `framed' environment for BasicTeX)
+% ------------------------------------------------------------------
+%  Provides the page-breakable `framed' environment with the same public
+%  interface as Donald Arseneau's classic public-domain framed.sty
+%  (\FrameCommand / \FirstFrameCommand / \MidFrameCommand /
+%  \LastFrameCommand, plus \MakeFramed/\endMakeFramed and \FrameRestore),
+%  but reimplemented from scratch so it can be dropped into a BasicTeX
+%  tree where the real package — and tlmgr — are unavailable.
+%
+%  Per-slice frame hooks (each takes the slice box as its argument):
+%     \FirstFrameCommand  first slice of a multi-page box   (ㄇ: top+sides)
+%     \MidFrameCommand    interior slices                   (sides only)
+%     \LastFrameCommand   last slice of a multi-page box    (ㄩ: bottom+sides)
+%     \FrameCommand       a box that fits on one page       (all four sides)
+%
+%  Tunable lengths: \FrameRule (rule thickness), \FrameSep (inner pad).
+%
+%  How it breaks across pages (deterministic, output-routine-free):
+%    The whole body is collected into one tall \vbox at a reduced width.
+%    We then repeatedly measure the room actually left on the current page
+%    from the live page geometry (\pagegoal/\pagetotal, made current by
+%    \par+\penalty0) and \vsplit off a slice of exactly that height, wrap
+%    it with the appropriate per-position painter, ship it, and \clearpage.
+%    Because every slice is sized to the *measured* remaining height (minus
+%    the frame's own overhead and a one-line safety margin), a slice can
+%    never overrun \textheight, so the footer page number is always clear,
+%    and the first slice fits on the same page as a preceding heading.
+%
+%  Only the frame painter is customised relative to upstream so that an
+%  "open" side is genuinely absent (the side rules still meet the present
+%  top/bottom rule at the corners), giving the ㄇ / ㄩ open-frame look.
+% ------------------------------------------------------------------
+\ProvidesPackage{framed}[2026/06/29 v1.0-local framed environment (BasicTeX)]
+
+% ---- user lengths -------------------------------------------------------
+\@ifundefined{FrameRule}{\newdimen\FrameRule}{}
+\@ifundefined{FrameSep}{\newdimen\FrameSep}{}
+\FrameRule=\fboxrule
+\FrameSep=3\fboxsep
+
+\newdimen\fb@frw
+\newdimen\fb@rulew   % captured frame width for top/bottom rules (before \box empties it)
+
+% ==================================================================
+%  Frame painter:  \fb@paint{<top flag>}{<bottom flag>}{<box reg>}
+%  Left/right rules always; top/bottom optional. Pad = \FrameSep all round.
+% ==================================================================
+\def\fb@paint#1#2#3{%
+  \fb@frw=\FrameRule
+  % 內容盒：slice（\vsplit 的 vbox，ht/dp 皆正確）上下各補 \FrameSep 內距。
+  % 直接 \vbox 疊放（不要包 \hbox——包 \hbox 會讓 vbox 高度塌成 0，導致左右
+  % 線與下框全部消失）。
+  \setbox\fb@contentbox\vbox{%
+    \kern\FrameSep
+    \box#3\relax
+    \kern\FrameSep
+  }%
+  % 中段：左直線 + 內容盒 + 右直線（此 hbox 即整框寬度；左右線高度=內容盒高）
+  \setbox\fb@midbox\hbox{%
+    \vrule \@width\fb@frw \@height\ht\fb@contentbox \@depth\dp\fb@contentbox
+    \hskip\FrameSep
+    \box\fb@contentbox
+    \hskip\FrameSep
+    \vrule \@width\fb@frw \@height\ht\fb@contentbox \@depth\dp\fb@contentbox
+  }%
+  % ★ 先把整框寬度存進 \fb@rulew；因為 \box\fb@midbox 會清空該 box register，
+  %   若在其後才讀 \wd\fb@midbox 會得到 0pt（下框線因此寬度為 0 而不可見——
+  %   這正是續頁 ㄩ 下框「消失」的真因）。上框線讀值在 \box 之前所以本來就對。
+  \fb@rulew=\wd\fb@midbox
+  % 由上而下堆：上橫線（等寬）／中段／下橫線（等寬），關閉行距 glue 避免縫隙。
+  \vbox{%
+    \offinterlineskip
+    \ifnum#1=\@ne \hrule \@height\fb@frw \@width\fb@rulew \fi
+    \box\fb@midbox
+    \ifnum#2=\@ne \hrule \@height\fb@frw \@width\fb@rulew \fi
+  }%
+}
+\providecommand\FrameCommand[1]{\fb@paint\@ne\@ne{#1}}
+\providecommand\FirstFrameCommand[1]{\fb@paint\@ne\z@{#1}}
+\providecommand\MidFrameCommand[1]{\fb@paint\z@\z@{#1}}
+\providecommand\LastFrameCommand[1]{\fb@paint\z@\@ne{#1}}
+
+% ==================================================================
+%  Internal state
+% ==================================================================
+\newbox\@framedbox        % collects the body inside the special vbox
+\newbox\fb@midbox         % middle strip (sides + content) in the painter
+\newbox\fb@contentbox     % slice + inner vertical pad, height-corrected
+\newdimen\fb@bodywidth    % reduced text width inside the frame
+\newdimen\fb@hsides       % horizontal overhead = 2*(rule+sep)
+\newdimen\fb@vsides       % vertical overhead reserved per slice
+\newskip\fb@saveparskip
+\newdimen\fb@saveparindent
+\newskip\fb@savebaselineskip
+
+% restore in-paragraph settings inside the framed vbox
+\def\FrameRestore{%
+  \let\par\@@par
+  \parindent\fb@saveparindent
+  \parskip\fb@saveparskip
+  \baselineskip\fb@savebaselineskip
+  \lineskip\normallineskip
+  \leftskip\z@skip \rightskip\z@skip \@rightskip\z@skip
+  \parfillskip\@flushglue
+  \hsize\fb@bodywidth \linewidth\fb@bodywidth
+  \@totalleftmargin\z@
+}
+
+% ==================================================================
+%  The framed environment.  Collects the body, then slices & ships it
+%  (see \fb@loop below).
+% ==================================================================
+\def\framed{\MakeFramed{\fb@setwidth}}
+\def\endframed{\endMakeFramed}
+
+% \fb@setwidth: called inside \MakeFramed's group; sets the reduced width.
+\def\fb@setwidth{%
+  \fb@hsides=\dimexpr 2\FrameRule+2\FrameSep\relax
+  \fb@bodywidth=\linewidth \advance\fb@bodywidth -\fb@hsides
+  \hsize\fb@bodywidth
+  \FrameRestore
+}
+
+% ------------------------------------------------------------------
+%  \MakeFramed{<settings>} ... \endMakeFramed
+% ------------------------------------------------------------------
+\def\MakeFramed#1{%
+  \par
+  % save ambient typography for \FrameRestore
+  \fb@saveparindent=\parindent
+  \fb@saveparskip=\parskip
+  \fb@savebaselineskip=\baselineskip
+  % vertical overhead a slice's frame adds (one rule + two pads, max case)
+  \fb@vsides=\dimexpr \FrameRule+2\FrameSep+2\p@\relax
+  % NB: use \vbox (not \vtop) so \ht\@framedbox is the FULL content height,
+  % which the slicing loop relies on.
+  \setbox\@framedbox\vbox\bgroup
+    \hsize\linewidth
+    \@parboxrestore
+    #1\relax       % set reduced \hsize and restore paragraph params
+    % Allow \vsplit to break *within* a paragraph (between any two lines),
+    % so a slice fills the page body down to the bottom instead of floating
+    % a whole paragraph to the next page (which left a big blank gap).
+    \interlinepenalty\z@ \clubpenalty\z@ \widowpenalty\z@
+    \brokenpenalty\z@ \predisplaypenalty\z@ \postdisplaypenalty\z@
+    \noindent\ignorespaces
+}
+
+\def\endMakeFramed{%
+    \par
+    \kern\z@   % make sure the last line's depth is contributed
+  \egroup % close \@framedbox
+  \fb@emitframedbox
+  \par
+  \ignorespacesafterend
+}
+
+% ------------------------------------------------------------------
+%  Slice & ship logic. We work deterministically on \@framedbox by
+%  \vsplit, but the *goal* per page is taken from the live page geometry
+%  measured AFTER a real page break, so it is exact. The very first slice
+%  is fitted to whatever room remains under the heading on the current
+%  page (measured via \pagegoal/\pagetotal made current by \par+\penalty).
+% ------------------------------------------------------------------
+\newdimen\fb@goal
+\newbox\fb@slice
+\newif\iffb@first
+
+\def\fb@measuregoal{%
+  \par\penalty\z@\relax
+  \ifdim\pagegoal<\maxdimen
+    \fb@goal=\dimexpr\pagegoal-\pagetotal\relax
+  \else
+    \fb@goal=\dimexpr\textheight-\pagetotal\relax
+  \fi
+  \ifdim\fb@goal>\textheight \fb@goal=\textheight \fi
+  \ifdim\fb@goal<\z@ \fb@goal=\textheight \fi
+  \advance\fb@goal -\fb@vsides
+  % Small slack only: reserve just enough so the slice clears the page number
+  % at the bottom, but still fills the text body (no big blank gap before the
+  % break). ~1.5 lines is enough; more would leave the frame stopping mid-page.
+  % Reserve only a hair (0.1 line) so line-rounding never overruns the text
+  % body into the footer zone; the footer (footskip=1.2cm) lives below
+  % \textheight, so the slice may fill essentially the whole body. This is
+  % what makes the first page fill down to the bottom instead of stopping
+  % mid-page (the earlier 1.5-line reserve left a visible blank gap).
+  \advance\fb@goal -0.1\baselineskip
+  \ifdim\fb@goal<2\baselineskip \fb@goal=2\baselineskip \fi
+}
+
+\def\fb@emitframedbox{%
+  \fb@firsttrue
+  \fb@loop
+}
+
+\def\fb@loop{%
+  \fb@measuregoal
+  \ifdim\ht\@framedbox>\fb@goal
+    % does not fit on the current page -> split a slice
+    \setbox\fb@slice\vsplit\@framedbox to \fb@goal
+    \fb@shipslice\z@   % not last
+    \clearpage
+    \expandafter\fb@loop
+  \else
+    % final slice
+    \setbox\fb@slice\box\@framedbox
+    \fb@shipslice\@ne  % last
+  \fi
+}
+
+% \fb@shipslice{<islast flag>}
+% The painter returns a \vbox; wrap it in an \hbox and drop it on the page's
+% *vertical* list (not inline via \noindent…\par). \nointerlineskip keeps it
+% flush so no stray baseline glue offsets the frame.
+\def\fb@shipslice#1{%
+  \par\nointerlineskip
+  \iffb@first
+    \ifnum#1=\@ne \hbox{\FrameCommand{\fb@slice}}\else \hbox{\FirstFrameCommand{\fb@slice}}\fi
+  \else
+    \ifnum#1=\@ne \hbox{\LastFrameCommand{\fb@slice}}\else \hbox{\MidFrameCommand{\fb@slice}}\fi
+  \fi
+  \par
+  \fb@firstfalse
+}
+
+\endinput

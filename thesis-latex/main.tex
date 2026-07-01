@@ -8,8 +8,10 @@
 
 \begin{document}
 
-% ===================== 前置部分（羅馬頁碼）=====================
-\pagenumbering{roman}
+% ===================== 前置部分（封面～摘要：無頁碼）=====================
+% 依規定：封面、誌謝、中英文摘要一律不顯示頁碼；羅馬數字頁碼從「目錄」才開始，
+% 且目錄為第 i 頁。故此段用 \pagestyle{empty} 全部關掉頁碼。
+\pagestyle{empty}
 
 % ---- 封面 ----
 \input{chapters/00-cover}
@@ -23,7 +25,10 @@
 % ---- 英文摘要 ----
 \input{chapters/03-abstract-en}
 
-% ---- 目錄 / 圖目錄 / 表目錄 ----
+% ---- 目錄 / 圖目錄 / 表目錄（此處起：羅馬頁碼，目錄=i）----
+\clearpage
+\pagenumbering{roman}   % 重設頁碼計數器，使目錄成為第 i 頁
+\pagestyle{plain}       % 恢復頁尾置中頁碼
 \tableofcontents
 \listoffigures
 \listoftables

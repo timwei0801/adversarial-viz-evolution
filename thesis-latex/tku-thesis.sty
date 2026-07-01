@@ -64,7 +64,7 @@
 \renewcommand{\@makeschapterhead}[1]{%
   \vspace*{-48pt}%                    % 抵銷 report/linespread 殘留，標題貼近上邊界(~2.5cm，與編號章對齊)
   {\parindent \z@ \centering \normalfont
-   \bfseries\fontsize{18pt}{24pt}\selectfont #1\par\nobreak
+   \bfseries\fontsize{24pt}{30pt}\selectfont #1\par\nobreak
    \vskip 18pt}%                      % 標題下方 18pt
 }
 \makeatother
@@ -140,5 +140,13 @@
 \renewcommand{\@dotsep}{1.8}
 \makeatother
 
+% ---------- 可跨頁外框（官方論文提要表單用）----------
+% BasicTeX 沒有 tcolorbox/mdframed/framed，且無 tlmgr 權限，
+% 故在 thesis-latex/ 內附自寫的 framed.sty（純內建 primitive 實作，可跨頁四邊框）。
+\RequirePackage{framed}
+\setlength{\FrameRule}{0.4pt}   % 框線寬度（與既有 \fbox 風格一致）
+\setlength{\FrameSep}{10pt}     % 框內左右留白約 10pt
+
 % ---------- 便利指令 ----------
 \newcommand{\engterm}[1]{(\textit{#1})}  % 英文術語
+
