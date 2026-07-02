@@ -21,15 +21,19 @@
   \advance\fbENlab by \fbENgap                         % 加固定間距 = 內容起點 x
   \hangindent=\fbENlab \hangafter=1
   \mbox{\textbf{#1}}\hspace{\fbENgap}\ignorespaces#2\par}
-% Title 佔左側 ~0.77 寬、Total pages 固定右上角。右欄放寬到 0.21（"Total pages: 109"
-% 實測 83.9pt，0.18\linewidth=79.4pt 放不下會把 109 擠到第二行；0.21≈92.6pt 才夠），
-% 並用 \mbox 包住整串使其永不斷行。
-\noindent\begin{minipage}[t]{0.77\linewidth}%
-  \parindent=0pt
-  \settowidth{\fbENlab}{\mbox{\textbf{Title of Thesis:}}}\advance\fbENlab by \fbENgap
-  \hangindent=\fbENlab \hangafter=1
-  \mbox{\textbf{Title of Thesis:}}\hspace{\fbENgap}\ignorespaces Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
-\end{minipage}\hfill\begin{minipage}[t]{0.21\linewidth}\raggedleft\mbox{\textbf{Total pages:} 109}\end{minipage}\par
+% Title 用與 \fbENfield 完全相同的段落機制（\parindent=0 + \hangindent），使標籤左緣
+% 與 Key words / Name of Institute 對齊到框內左緣（先前用 minipage 讓 Title 多縮 ~8pt）。
+% "Total pages: 109" 以 \rlap+\hfill 固定在該段右上角，且 \mbox 保證不斷行；Title 內容
+% 段落右邊界用 \fbENright（右欄寬）預留給 Total pages，避免與其重疊。
+\newlength{\fbENright}\setlength{\fbENright}{0.21\linewidth}
+\par\noindent\parindent=0pt
+\settowidth{\fbENlab}{\mbox{\textbf{Title of Thesis:}}}\advance\fbENlab by \fbENgap
+\hangindent=\fbENlab \hangafter=1
+\rlap{\hbox to\linewidth{\hfil\mbox{\textbf{Total pages:} 109}}}% 右上角，不佔段落流
+\mbox{\textbf{Title of Thesis:}}\hspace{\fbENgap}\ignorespaces
+\hsize=\dimexpr\linewidth-\fbENright\relax % 內容折行右界收窄，保留右欄給 Total pages
+Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
+\hsize=\linewidth
 
 \vspace{0.4em}
 \fbENfield{Key words:}{Adversarial Training, Misleading Visualization Detection, Vision-Language Model, Self-Play, LoRA Fine-tuning, Curriculum Learning}
