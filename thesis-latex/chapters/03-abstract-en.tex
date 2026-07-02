@@ -21,13 +21,15 @@
   \advance\fbENlab by \fbENgap                         % 加固定間距 = 內容起點 x
   \hangindent=\fbENlab \hangafter=1
   \mbox{\textbf{#1}}\hspace{\fbENgap}\ignorespaces#2\par}
-% Title 佔左側 0.80 寬、Total pages 固定右上角（不參與 Title 懸掛縮排）。
-\noindent\begin{minipage}[t]{0.80\linewidth}%
+% Title 佔左側 ~0.77 寬、Total pages 固定右上角。右欄放寬到 0.21（"Total pages: 109"
+% 實測 83.9pt，0.18\linewidth=79.4pt 放不下會把 109 擠到第二行；0.21≈92.6pt 才夠），
+% 並用 \mbox 包住整串使其永不斷行。
+\noindent\begin{minipage}[t]{0.77\linewidth}%
   \parindent=0pt
   \settowidth{\fbENlab}{\mbox{\textbf{Title of Thesis:}}}\advance\fbENlab by \fbENgap
   \hangindent=\fbENlab \hangafter=1
   \mbox{\textbf{Title of Thesis:}}\hspace{\fbENgap}\ignorespaces Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
-\end{minipage}\hfill\begin{minipage}[t]{0.18\linewidth}\raggedleft\textbf{Total pages:} 109\end{minipage}\par
+\end{minipage}\hfill\begin{minipage}[t]{0.21\linewidth}\raggedleft\mbox{\textbf{Total pages:} 109}\end{minipage}\par
 
 \vspace{0.4em}
 \fbENfield{Key words:}{Adversarial Training, Misleading Visualization Detection, Vision-Language Model, Self-Play, LoRA Fine-tuning, Curriculum Learning}
