@@ -10,18 +10,23 @@
 % 續頁開口朝上（ㄩ），頁碼正常顯示、不溢出版心。
 {\setstretch{1.3}
 \begin{framed}
-% 各欄位：標籤粗體，續行以懸掛縮排對齊到「標籤後內容起點」（非行首、非置中）。
-% \fbENfield{標籤}{內容} 量測標籤寬度作為 \hangindent，使第二行起對齊冒號後的文字。
+% 各欄位：標籤粗體（自身空格不被拉伸，因 \mbox），標籤後接固定間距 \fbENgap，
+% 內容從該處開始；續行 \hangindent = 標籤寬+間距 = 內容第一個字的 x 位置，
+% 故第二行起精準對齊到第一行內容首字（如 Key words 續行 L 對齊第一行 Adversarial 的 A）。
+\newlength{\fbENgap}\setlength{\fbENgap}{0.5em}
+\newlength{\fbENlab}
 \newcommand{\fbENfield}[2]{%
-  \noindent
-  \setbox0=\hbox{\textbf{#1} }% 標籤＋一個空格 → 內容起點
-  \hangindent=\wd0 \hangafter=1
-  \textbf{#1} #2\par}
-% Total pages 固定在右上角（不參與 Title 懸掛縮排），Title 佔左側 ~0.78 寬。
+  \par\noindent\parindent=0pt
+  \settowidth{\fbENlab}{\mbox{\textbf{#1}}}%           標籤自然寬（不受 justify 影響）
+  \advance\fbENlab by \fbENgap                         % 加固定間距 = 內容起點 x
+  \hangindent=\fbENlab \hangafter=1
+  \mbox{\textbf{#1}}\hspace{\fbENgap}\ignorespaces#2\par}
+% Title 佔左側 0.80 寬、Total pages 固定右上角（不參與 Title 懸掛縮排）。
 \noindent\begin{minipage}[t]{0.80\linewidth}%
-  \setbox0=\hbox{\textbf{Title of Thesis:} }%
-  \hangindent=\wd0 \hangafter=1
-  \textbf{Title of Thesis:} Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
+  \parindent=0pt
+  \settowidth{\fbENlab}{\mbox{\textbf{Title of Thesis:}}}\advance\fbENlab by \fbENgap
+  \hangindent=\fbENlab \hangafter=1
+  \mbox{\textbf{Title of Thesis:}}\hspace{\fbENgap}\ignorespaces Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
 \end{minipage}\hfill\begin{minipage}[t]{0.18\linewidth}\raggedleft\textbf{Total pages:} 109\end{minipage}\par
 
 \vspace{0.4em}
@@ -33,9 +38,12 @@
 \vspace{0.4em}\noindent\textbf{Graduate date:} June, 2026\hfill\textbf{Degree conferred:} Master
 
 \vspace{0.4em}\noindent
-% 左右兩欄；中文姓名/指導教授各自置中於對應英文名欄位下方。
-\begin{minipage}[t]{0.5\linewidth}\noindent\textbf{Name of student:} Chi-Hung Wei\\[0.2em]\centering 魏祺紘\end{minipage}%
-\begin{minipage}[t]{0.5\linewidth}\noindent\textbf{Advisor:} Chiun-How Kao, Ph.D.\\[0.2em]\centering 高君豪\ 博士\end{minipage}
+% 左右兩欄：英文名列貼欄邊（研究生欄靠左、指導教授欄靠右對齊各自欄寬），
+% 中文姓名置中於「該欄英文名列的正中間」下一行。
+\makebox[0.5\linewidth][l]{\textbf{Name of student:} Chi-Hung Wei}%
+\makebox[0.5\linewidth][r]{\textbf{Advisor:} Chiun-How Kao, Ph.D.}\\[0.2em]
+\makebox[0.5\linewidth][c]{魏祺紘}%
+\makebox[0.5\linewidth][c]{高君豪\ 博士}
 
 \vspace{0.6em}\noindent\textbf{Abstract:}
 
