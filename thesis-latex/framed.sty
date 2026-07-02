@@ -40,6 +40,8 @@
 
 \newdimen\fb@frw
 \newdimen\fb@rulew   % captured frame width for top/bottom rules (before \box empties it)
+\newdimen\fb@ch      % captured content-box height (before \box empties the register)
+\newdimen\fb@cd      % captured content-box depth  (before \box empties the register)
 
 % ==================================================================
 %  Frame painter:  \fb@paint{<top flag>}{<bottom flag>}{<box reg>}
@@ -55,13 +57,19 @@
     \box#3\relax
     \kern\FrameSep
   }%
+  % ★ 先把內容盒的高/深存進 \fb@ch/\fb@cd；因為下面 \box\fb@contentbox 會清空該
+  %   box register（ht/dp/wd 皆歸 0），若右直線在 \box 之後才讀 \ht/\dp\fb@contentbox
+  %   會得到 0pt → 右直線高度為 0 而不可見（這正是右框線「消失」的真因）。左直線讀值
+  %   在 \box 之前所以本來就對——右直線只是「碰巧」讀晚了。
+  \fb@ch=\ht\fb@contentbox
+  \fb@cd=\dp\fb@contentbox
   % 中段：左直線 + 內容盒 + 右直線（此 hbox 即整框寬度；左右線高度=內容盒高）
   \setbox\fb@midbox\hbox{%
-    \vrule \@width\fb@frw \@height\ht\fb@contentbox \@depth\dp\fb@contentbox
+    \vrule \@width\fb@frw \@height\fb@ch \@depth\fb@cd
     \hskip\FrameSep
     \box\fb@contentbox
     \hskip\FrameSep
-    \vrule \@width\fb@frw \@height\ht\fb@contentbox \@depth\dp\fb@contentbox
+    \vrule \@width\fb@frw \@height\fb@ch \@depth\fb@cd
   }%
   % ★ 先把整框寬度存進 \fb@rulew；因為 \box\fb@midbox 會清空該 box register，
   %   若在其後才讀 \wd\fb@midbox 會得到 0pt（下框線因此寬度為 0 而不可見——
