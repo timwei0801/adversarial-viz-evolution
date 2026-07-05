@@ -32,12 +32,16 @@
 \clearpage
 \pagenumbering{roman}   % 重設頁碼計數器，使目錄成為第 i 頁
 \pagestyle{plain}       % 恢復頁尾置中頁碼
+% 目錄/圖目錄/表目錄：條目間距一律 24pt（\tocfixedspacing 於群組內生效，不影響內文）
+\begingroup
+\tocfixedspacing
 \phantomsection\addcontentsline{toc}{chapter}{目錄}%
 \tableofcontents
 \clearpage\phantomsection\addcontentsline{toc}{chapter}{圖目錄}%
 \listoffigures
 \clearpage\phantomsection\addcontentsline{toc}{chapter}{表目錄}%
 \listoftables
+\endgroup
 
 % ===================== 正文（阿拉伯頁碼）=====================
 \clearpage

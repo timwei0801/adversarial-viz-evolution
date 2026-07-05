@@ -141,12 +141,13 @@
 
 % ---------- 章層級（\l@chapter）也加引導點 ----------
 % report 內建 \l@chapter 不畫引導點（章名與頁碼間留白）。改用 \@dottedtocline
-% 的機制：章名粗體、章名與頁碼間補上與 section 一致的引導點，頁碼粗體、章條目上方
-% 保留原本的 10pt 段距。縮排/頁碼欄寬沿用 report 目錄慣例（章 0em、寬 1.5em）。
+% 的機制：章名粗體、章名與頁碼間補上與 section 一致的引導點、頁碼粗體。章條目上方
+% 空白改用可調長度 \tocchapskip（預設 0pt），以便目錄整體採等距行距時章/節一致。
+\newlength{\tocchapskip}\setlength{\tocchapskip}{\z@}
 \renewcommand*\l@chapter[2]{%
   \ifnum \c@tocdepth >\m@ne
     \addpenalty{-\@highpenalty}%
-    \vskip 10\p@ \@plus\p@       % 章條目上方空白（同 report 預設）
+    \vskip \tocchapskip          % 章條目上方空白（預設 0；由目錄環境統一控管行距）
     \setlength\@tempdima{1.5em}% 章編號欄寬
     \begingroup
       \parindent \z@ \rightskip \@pnumwidth
@@ -160,6 +161,19 @@
     \endgroup
   \fi}
 \makeatother
+
+% ---------- 目錄專用：條目間距一律 24pt ----------
+% 僅作用於目錄/圖目錄/表目錄：把每條目行的行距鎖為 24pt（覆蓋全域 \linespread{1.667}），
+% 段距歸零、章條目額外空白歸零，使章/節/子節間距皆為固定 24pt。內文不受影響。
+% \tocfixedspacing 於 main.tex 三個 list 指令外圍呼叫。
+\newcommand{\tocfixedspacing}{%
+  % 章條目（含目錄類）在 24pt baselineskip 下，因章名字身較高、行距 glue 被部分吸收，
+  % 實測章間距僅 ~14.5pt；補 9.5pt 使章條目間距同為 24pt（與節/子節一致）。
+  \setlength{\tocchapskip}{9.5pt}%
+  \linespread{1}%                  取消全域行距放大
+  \setlength{\parskip}{0pt}%       段距歸零
+  \baselineskip=24pt \lineskip=0pt \lineskiplimit=0pt % 每條目行固定 24pt
+}
 
 % ---------- 可跨頁外框（官方論文提要表單用）----------
 % BasicTeX 沒有 tcolorbox/mdframed/framed，且無 tlmgr 權限，
