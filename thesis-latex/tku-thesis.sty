@@ -138,6 +138,27 @@
 % report 預設 \@dotsep=4.5（較稀疏）；改小讓引導點更密
 \makeatletter
 \renewcommand{\@dotsep}{1.8}
+
+% ---------- 章層級（\l@chapter）也加引導點 ----------
+% report 內建 \l@chapter 不畫引導點（章名與頁碼間留白）。改用 \@dottedtocline
+% 的機制：章名粗體、章名與頁碼間補上與 section 一致的引導點，頁碼粗體、章條目上方
+% 保留原本的 10pt 段距。縮排/頁碼欄寬沿用 report 目錄慣例（章 0em、寬 1.5em）。
+\renewcommand*\l@chapter[2]{%
+  \ifnum \c@tocdepth >\m@ne
+    \addpenalty{-\@highpenalty}%
+    \vskip 10\p@ \@plus\p@       % 章條目上方空白（同 report 預設）
+    \setlength\@tempdima{1.5em}% 章編號欄寬
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries        % 章名粗體
+      \advance\leftskip\@tempdima \hskip -\leftskip
+      #1\nobreak
+      \leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
+      \nobreak\hb@xt@\@pnumwidth{\hss #2}\par     % 頁碼（承 \bfseries 亦粗體）
+      \penalty\@highpenalty
+    \endgroup
+  \fi}
 \makeatother
 
 % ---------- 可跨頁外框（官方論文提要表單用）----------
