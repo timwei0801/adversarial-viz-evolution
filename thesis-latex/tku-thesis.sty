@@ -168,11 +168,16 @@
   \ifnum \c@tocdepth >\m@ne
     \addpenalty{-\@highpenalty}%
     \vskip \tocchapskip          % 章條目上方空白（預設 0；由目錄環境統一控管行距）
-    \setlength\@tempdima{1.5em}% 章編號欄寬
+    \setlength\@tempdima{4.5em}% 章編號欄寬（容納「第一章」等中文編號）
     \begingroup
       \parindent \z@ \rightskip \@pnumwidth
       \parfillskip -\@pnumwidth
       \leavevmode \bfseries        % 章名粗體
+      % 目錄章編號由阿拉伯「1」改為中文「第一章」（與內文標題一致）。攔截 \numberline，
+      % 把其參數（1、2…）以 \zhnumber 轉中文並包成「第 X 章」。參考文獻無 \numberline，
+      % 不受影響。
+      \let\fb@oldnl\numberline
+      \def\numberline##1{\fb@oldnl{第\zhnumber{##1}章}}%
       \advance\leftskip\@tempdima \hskip -\leftskip
       #1\nobreak
       \leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
