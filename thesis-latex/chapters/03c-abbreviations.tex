@@ -1,0 +1,45 @@
+% ===================== 符號與縮寫對照表 =====================
+% ★新增（2026-07-06）：置於表目錄之後、正文之前；列入目錄（chapter 層級）。
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{符號與縮寫對照表}
+\chapter*{符號與縮寫對照表}
+
+\begin{center}
+\setstretch{1.3}
+\begin{tabular}{p{3.6cm}p{10.2cm}}
+\toprule
+\textbf{縮寫／符號} & \textbf{全名與說明}\\
+\midrule
+VLM & Vision-Language Model，視覺語言模型\\
+LLM & Large Language Model，大型語言模型\\
+LoRA & Low-Rank Adaptation，低秩適配微調\\
+PEFT & Parameter-Efficient Fine-Tuning，參數高效微調\\
+SFT & Supervised Fine-Tuning，監督式微調\\
+RL & Reinforcement Learning，強化學習\\
+PPO & Proximal Policy Optimization，近端策略最佳化\\
+GRPO & Group Relative Policy Optimization，群組相對策略最佳化\\
+Dual-GRPO & 本研究的紅藍雙邊對抗訓練框架（3.5 節）\\
+RAE & Role-Conditioned Advantage Estimation，角色條件化優勢估計（SPIRAL）\\
+NGRPO & 組內優勢正規化機制（優勢上界 1.0，3.5 節）\\
+DAPO & 非對稱裁剪機制（Clip-Higher，3.5 節）\\
+GAPO & 組合頻率懲罰機制（3.5 節）\\
+BCE & Binary Cross-Entropy，二元交叉熵損失\\
+MLP & Multi-Layer Perceptron，多層感知機\\
+MAB／UCB1 & Multi-Armed Bandit 多臂老虎機／Upper Confidence Bound 選擇演算法\\
+PFSP & Prioritized Fictitious Self-Play，優先虛擬自我對弈\\
+BalAcc & Balanced Accuracy，平衡準確率（正負類召回率之平均）\\
+AUC & Area Under the ROC Curve，ROC 曲線下面積\\
+$J$ & Youden's J 指數（敏感度＋特異度$-1$）\\
+F1 & 精確率與召回率的調和平均\\
+FPR／TPR & False／True Positive Rate，假／真陽性率\\
+mid\_frac & 信心度中段佔比，雙峰坍縮之診斷指標（4.5 節）\\
+$P(\text{mis})$ & 偵測器輸出之誤導機率\\
+OOD & Out-of-Distribution，分布外\\
+Misviz-synth & 本研究主要訓練與評估用之合成資料集（4.2 節）\\
+HTP & Human-Twitter-Posted Charts，真實正常圖表基準\\
+Critic & Phase 2 中作為品質評估器的進化後 Blue 偵測器\\
+Combo & Red Agent 的結構化多手法攻擊決策（3.3 節）\\
+\bottomrule
+\end{tabular}
+\end{center}
+\clearpage
