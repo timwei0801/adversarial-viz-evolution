@@ -15,7 +15,7 @@
 
 \subsection{誤導性視覺化的定義與分類}
 
-誤導性視覺化的系統性研究可追溯至 Tufte~\cite{tufte1983} 在《The Visual Display of Quantitative Information》中提出的「謊言因子」\engterm{Lie Factor}概念——當視覺表徵所暗示的數據變化幅度與實際數據變化幅度不成比例時，圖表便構成了誤導。此後，Cleveland 與 McGill~\cite{cleveland1984} 在《Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods》一文中建立了圖形感知的實驗基礎，證實不同視覺編碼方式（位置、長度、角度、面積等）在人類感知準確度上存在顯著差異，為後續的誤導研究提供了認知心理學的理論基礎。
+誤導性視覺化的系統性研究可追溯至 Tufte~\cite{tufte1983} 在《The Visual Display of Quantitative Information》中提出的「謊言因子」\engterm{Lie Factor}概念：當視覺表徵所暗示的數據變化幅度與實際數據變化幅度不成比例時，圖表便構成了誤導。此後，Cleveland 與 McGill~\cite{cleveland1984} 在《Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods》一文中建立了圖形感知的實驗基礎，證實不同視覺編碼方式（位置、長度、角度、面積等）在人類感知準確度上存在顯著差異，為後續的誤導研究提供了認知心理學的理論基礎。
 
 Pandey、Rall、Satterthwaite、Nov 與 Bertini~\cite{pandey2015} 發表的《How Deceptive are Deceptive Visualizations? An Empirical Analysis of Common Distortion Techniques》（CHI 2015）是誤導性視覺化量化研究的里程碑。該研究透過大規模線上實驗，首次量化了多種誤導手法對人類判斷的影響程度，發現截斷 Y 軸可使受試者對數據差異的感知偏差高達 2 至 3 倍，而面積編碼的非線性縮放（如氣泡圖的半徑 vs. 面積混淆）同樣會導致顯著的判斷偏差。
 
@@ -23,7 +23,7 @@ Lo、Gupta、Shigyo、Wu、Bertini 與 Qu~\cite{lo2022} 在《Misinformed by Vis
 
 Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond Visual Tricks: How People Actually Lie with Charts》（CHI 2023）進一步將分類擴展至認知層面的操縱手法。該研究指出，最具欺騙性的誤導往往不是明顯的視覺技巧（如 3D 扭曲），而是透過語境省略\engterm{Context Omission}、因果推論謬誤\engterm{Correlation vs. Causation}、框架偏誤\engterm{Framing Bias}等認知利用手段，引導觀者在不知不覺中做出偏誤的推論。此發現對自動化偵測研究具有重要啟示：一個有效的偵測系統不能僅依賴視覺特徵分析，還必須具備語義層面的推理能力。
 
-在觀者能力的量測方面，Ge、Cui 與 Kay~\cite{ge2023calvi} 在 CHI 2023 提出 CALVI\engterm{Critical Thinking Assessment for Literacy in Visualizations}測驗，首次系統性地量測觀者對「誤導性」視覺化的批判性判讀能力——有別於既有視覺化素養測驗僅針對正確繪製的圖表。其以「誤導元素」\engterm{Misleader}為核心構建測驗題庫，施測結果顯示一般觀眾辨識誤導性視覺化的能力普遍偏低且個體差異大，凸顯自動化偵測工具作為輔助防線的必要性。
+在觀者能力的量測方面，Ge、Cui 與 Kay~\cite{ge2023calvi} 在 CHI 2023 提出 CALVI\engterm{Critical Thinking Assessment for Literacy in Visualizations}測驗，首次系統性地量測觀者對「誤導性」視覺化的批判性判讀能力，有別於既有視覺化素養測驗僅針對正確繪製的圖表。其以「誤導元素」\engterm{Misleader}為核心構建測驗題庫，施測結果顯示一般觀眾辨識誤導性視覺化的能力普遍偏低且個體差異大，凸顯自動化偵測工具作為輔助防線的必要性。
 
 \begin{table}[H]
 \centering
@@ -82,7 +82,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 
 \textbf{第一代：規則式方法。}早期的偵測工具主要基於專家知識撰寫的靜態規則。例如，檢查長條圖的 Y 軸是否從零開始、圓餅圖的百分比加總是否為 100\%、是否使用了 3D 效果等。此類方法的代表包括 Munzner~\cite{munzner2014} 在《Visualization Analysis and Design》中提出的設計原則檢查清單。規則式方法的優勢在於速度快（毫秒級）、可解釋性高（可明確指出違反了哪條規則），但其覆蓋率受限於預定義規則的數量，且缺乏上下文感知能力。
 
-\textbf{第二代：深度學習方法。}Tonglet、Zimny、Tuytelaars 與 Gurevych~\cite{tonglet2025misviz} 發表的《Is this chart lying to me? Automating the detection of misleading visualizations》是此類方法的代表性工作。該研究建構了 Misviz 資料集——包含 2,604 張經人工標註的真實世界圖表與 57,665 張合成圖表——並訓練深度神經網路進行誤導性分類。Misviz 的重要貢獻在於提供了首個大規模的誤導性視覺化基準資料集，但其實驗也揭示了一個關鍵問題：多模態大型語言模型（MLLM）在此資料集上的平均準確率僅為 25.6\%，接近隨機基線，顯示現有模型對視覺化誤導的理解能力仍嚴重不足。
+\textbf{第二代：深度學習方法。}Tonglet、Zimny、Tuytelaars 與 Gurevych~\cite{tonglet2025misviz} 發表的《Is this chart lying to me? Automating the detection of misleading visualizations》是此類方法的代表性工作。該研究建構了 Misviz 資料集（包含 2,604 張經人工標註的真實世界圖表與 57,665 張合成圖表），並訓練深度神經網路進行誤導性分類。Misviz 的重要貢獻在於提供了首個大規模的誤導性視覺化基準資料集，但其實驗也揭示了一個關鍵問題：多模態大型語言模型（MLLM）在此資料集上的平均準確率僅為 25.6\%，接近隨機基線，顯示現有模型對視覺化誤導的理解能力仍嚴重不足。
 
 \textbf{第三代：多模態 LLM 直接推論方法。}Lo 與 Qu~\cite{lo2024llm} 在《How Good (Or Bad) Are LLMs at Detecting Misleading Visualizations?》（IEEE TVCG）中系統性地評估了多個商用 LLM（包括 GPT-4V、Claude 3 等）在偵測誤導性圖表上的能力。結果顯示，這些模型對明顯的視覺技巧（如截斷軸、3D 扭曲）具有尚可的偵測率，但對微妙的誤導手法（如不當聚合方式、隱藏異常值、語境省略）的偵測能力明顯不足。Chen 等人~\cite{chen2025mcqa} 在《Unmasking Deceptive Visuals: Benchmarking Multimodal Large Language Models on Misleading Chart Question Answering》中進一步證實了這一發現，並提出了涵蓋 21 種誤導類型的 Misleading ChartQA 基準，對 24 個 SOTA MLLM 進行評估。上述三代視覺化誤導偵測方法的演進與優劣比較，如表~\ref{tab:detection-generations} 所示。
 
@@ -114,7 +114,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 
 \textbf{Misviz}~\cite{tonglet2025misviz}：包含 2,604 張真實世界圖表（來自社群媒體與新聞報導）與 57,665 張合成圖表，標註涵蓋 12 種誤導類型。該資料集的優勢在於真實世界圖表的收錄，使評估結果更具生態效度\engterm{Ecological Validity}；但其限制在於真實圖表的影像品質參差不齊，且部分類型的樣本數量不均衡。
 
-\textbf{Misleading ChartQA}~\cite{chen2025mcqa}：包含 3,026 個問答案例，涵蓋 21 種誤導類型與 10 種圖表類型，每個案例附有結構化的問答對（QA Pair）與誤導類型標註。該資料集的獨特之處在於其「問答」格式——不僅要求模型判斷圖表是否誤導，還要求模型回答關於誤導手法的具體問題，這對模型的推理能力提出了更高的要求。
+\textbf{Misleading ChartQA}~\cite{chen2025mcqa}：包含 3,026 個問答案例，涵蓋 21 種誤導類型與 10 種圖表類型，每個案例附有結構化的問答對（QA Pair）與誤導類型標註。該資料集的獨特之處在於其「問答」格式：不僅要求模型判斷圖表是否誤導，還要求模型回答關於誤導手法的具體問題，這對模型的推理能力提出了更高的要求。
 
 \textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。上述三個基準資料集在規模、誤導類型涵蓋與用途上的比較，如表~\ref{tab:benchmarks} 所示。
 
@@ -141,13 +141,13 @@ HTP & 92,522 & 0 & 無（預設正常） & Twitter/X 社群媒體 & 負樣本\\
 
 \subsection{生成對抗網路與對抗式訓練基礎}
 
-生成對抗網路\engterm{Generative Adversarial Network, GAN}由 Goodfellow 等人~\cite{goodfellow2014} 提出，其核心思想是透過生成器與判別器之間的 minimax 博弈來訓練模型。GAN 的成功證明了一個重要原理：在攻防對抗的框架下，雙方可以透過互相施加壓力來同時提升能力。此原理構成了本研究的方法論基礎——Red Agent（類比 Generator）嘗試產生能騙過偵測的誤導圖表，Blue Agent（類比 Discriminator）嘗試識破誤導，兩者在對抗中共同進化。然而，GAN 訓練的不穩定性問題（模式崩潰、訓練震盪、梯度消失等）同樣是本研究需要面對的挑戰。在 GAN 文獻中，解決此類問題的方法包括 Wasserstein 距離、梯度懲罰、漸進式訓練等，這些思路為本研究的訓練穩定性設計提供了參考。
+生成對抗網路\engterm{Generative Adversarial Network, GAN}由 Goodfellow 等人~\cite{goodfellow2014} 提出，其核心思想是透過生成器與判別器之間的 minimax 博弈來訓練模型。GAN 的成功證明了一個重要原理：在攻防對抗的框架下，雙方可以透過互相施加壓力來同時提升能力。此原理構成了本研究的方法論基礎：Red Agent（類比 Generator）嘗試產生能騙過偵測的誤導圖表，Blue Agent（類比 Discriminator）嘗試識破誤導，兩者在對抗中共同進化。然而，GAN 訓練的不穩定性問題（模式崩潰、訓練震盪、梯度消失等）同樣是本研究需要面對的挑戰。在 GAN 文獻中，解決此類問題的方法包括 Wasserstein 距離、梯度懲罰、漸進式訓練等，這些思路為本研究的訓練穩定性設計提供了參考。
 
 \subsection{自我對弈在強化學習中的應用}
 
 自我對弈\engterm{Self-play}的概念在 Silver 等人~\cite{silver2017} 的 AlphaGo Zero 中達到了標誌性的突破。AlphaGo Zero 不依賴任何人類棋譜，從隨機初始策略出發，透過純粹的自我對弈在圍棋上達到超人類水準；隨後的 AlphaZero~\cite{silver2018} 更將同一套方法推廣至西洋棋與將棋，僅用數小時的訓練便超越了當時最強的專用程式。其關鍵啟示在於：在規則明確、勝負可判定的環境中，自我對弈可以發現超越人類認知的策略與知識。
 
-DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的即時策略遊戲 StarCraft II，提出了 League Training 機制——同時維護多個版本的智能體，透過 Prioritized Fictitious Self-Play（PFSP）決定訓練對手的選擇，避免單一對手導致的過度擬合問題。AlphaStar League 中的三種智能體類型（Main Agent、Main Exploiter、League Exploiter）為多智能體對抗訓練的穩定性提供了重要的工程經驗。綜觀自我對弈技術從棋類遊戲、即時戰略到大型語言模型的演進歷程，如圖~\ref{fig:selfplay-timeline} 所示：其發展主軸由 2017 年 AlphaGo Zero 的純自我對弈、2019 年 AlphaStar 的聯盟訓練，延伸至 2025 年大型語言模型的攻防對弈（下一小節詳述），而本研究則是首次將此範式引入視覺化誤導偵測（圖中最右側 2026 年節點）。
+DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的即時策略遊戲 StarCraft II，提出了 League Training 機制：同時維護多個版本的智能體，透過 Prioritized Fictitious Self-Play（PFSP）決定訓練對手的選擇，避免單一對手導致的過度擬合問題。AlphaStar League 中的三種智能體類型（Main Agent、Main Exploiter、League Exploiter）為多智能體對抗訓練的穩定性提供了重要的工程經驗。綜觀自我對弈技術從棋類遊戲、即時戰略到大型語言模型的演進歷程，如圖~\ref{fig:selfplay-timeline} 所示：其發展主軸由 2017 年 AlphaGo Zero 的純自我對弈、2019 年 AlphaStar 的聯盟訓練，延伸至 2025 年大型語言模型的攻防對弈（下一小節詳述），而本研究則是首次將此範式引入視覺化誤導偵測（圖中最右側 2026 年節點）。
 
 \begin{figure}[H]
 \centering
@@ -204,15 +204,15 @@ Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與
 
 上述多數自我對弈研究的底層最佳化方法為策略梯度類演算法。其中，近端策略最佳化\engterm{Proximal Policy Optimization, PPO}~\cite{schulman2017ppo} 長期是 LLM 強化學習的主流選擇，但其需要額外訓練一個與策略模型規模相當的價值網路\engterm{Value Network}來估計優勢，在大型模型上的記憶體與計算成本高昂。
 
-群組相對策略最佳化\engterm{Group Relative Policy Optimization, GRPO}由 Shao 等人~\cite{shao2024grpo} 在 DeepSeekMath 中提出，其核心思想是：對同一輸入取樣一組（Group）多個輸出，以組內獎勵的平均值與標準差對每個輸出的獎勵進行正規化，直接以組內相對表現作為優勢估計——完全免去價值網路。此設計大幅降低了強化學習微調的資源門檻，並在 DeepSeek-R1~\cite{deepseek2025r1} 中被驗證可在大規模推理訓練中穩定運作，使 GRPO 成為近年開源社群中最廣泛採用的 LLM 強化學習演算法之一。
+群組相對策略最佳化\engterm{Group Relative Policy Optimization, GRPO}由 Shao 等人~\cite{shao2024grpo} 在 DeepSeekMath 中提出，其核心思想是：對同一輸入取樣一組（Group）多個輸出，以組內獎勵的平均值與標準差對每個輸出的獎勵進行正規化，直接以組內相對表現作為優勢估計，完全免去價值網路。此設計大幅降低了強化學習微調的資源門檻，並在 DeepSeek-R1~\cite{deepseek2025r1} 中被驗證可在大規模推理訓練中穩定運作，使 GRPO 成為近年開源社群中最廣泛採用的 LLM 強化學習演算法之一。
 
 GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 分別訓練 Red Agent 與 Blue Agent（Dual-GRPO，見 3.5 節）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使紅藍雙方得以在單卡 GPU 上以 LoRA 適配器交替訓練。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
 
 \subsection{對抗訓練的穩定性與平衡問題}
 
-對抗式訓練的核心挑戰在於維持攻防雙方的能力平衡。當一方過強時，另一方將無法獲得有效的學習信號，導致訓練停滯或崩潰。此問題在本研究的早期實驗中得到了直接的驗證——Blue Agent 的偵測準確率快速收斂至 0.72--0.85，而 Red Agent 的勝率降至接近零，Curriculum 因固定門檻（0.90）無法晉級，訓練在第 28 個 Epoch 因缺乏進展而提前停止。針對此類問題，文獻中提出了多種解決方案：
+對抗式訓練的核心挑戰在於維持攻防雙方的能力平衡。當一方過強時，另一方將無法獲得有效的學習信號，導致訓練停滯或崩潰。此問題在本研究的早期實驗中得到了直接的驗證：Blue Agent 的偵測準確率快速收斂至 0.72--0.85，而 Red Agent 的勝率降至接近零，Curriculum 因固定門檻（0.90）無法晉級，訓練在第 28 個 Epoch 因缺乏進展而提前停止。針對此類問題，文獻中提出了多種解決方案：
 
-\textbf{Learnability Reward（可學習性獎勵）。}AZR~\cite{zhao2025azr} 與 R-Zero~\cite{huang2025rzero} 提出獎勵攻擊方產生「處於防禦方能力邊界」的攻擊——防禦方偵測率為 40--60\% 時給予最高獎勵，太簡單（100\% 偵測）或太難（0\% 偵測）的攻擊都不獲獎勵。此設計確保雙方都處於最有學習價值的區間。
+\textbf{Learnability Reward（可學習性獎勵）。}AZR~\cite{zhao2025azr} 與 R-Zero~\cite{huang2025rzero} 提出獎勵攻擊方產生「處於防禦方能力邊界」的攻擊：防禦方偵測率為 40--60\% 時給予最高獎勵，太簡單（100\% 偵測）或太難（0\% 偵測）的攻擊都不獲獎勵。此設計確保雙方都處於最有學習價值的區間。
 
 \textbf{Prioritized Fictitious Self-Play（PFSP，優先虛擬自我對弈）。}源自 AlphaStar~\cite{vinyals2019} 的 League Training 機制，PFSP 讓當前版本的智能體不只與最新的對手對抗，而是按照優先權重從歷史版本庫中抽樣對手。Heinrich、Lanctot 與 Silver~\cite{heinrich2015} 在《Fictitious Self-Play in Extensive-Form Games》中為此方法提供了理論基礎，Chen 等人~\cite{chen2024ofsp} 則提出了 Offline FSP 變體，使虛擬自我對弈可在固定資料集上進行，避免了反覆推論歷史模型的計算成本。
 
@@ -259,16 +259,16 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵常已線性可分地編碼了任務相關資訊；亦即模型內部是否具備某項資訊，與模型能否將其輸出，是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。
 
-本研究的 Blue Agent 偵測介面設計直接受此啟發：以生成式 JSON 解碼作為偵測介面時，模型輸出的信心度收斂至雙峰分布而難以校準；改以凍結視覺編碼器搭配輕量 Sigmoid 分類頭（僅約 370 萬參數）後，同一組視覺表徵的平衡準確率由 0.57 提升至 0.70——證實瓶頸在解碼介面而非表徵容量（詳見 3.4 節與第五章）。此外，凍結編碼器使視覺特徵可預先抽取並快取，分類頭的訓練成本以秒計，這對需要頻繁更新偵測器的對抗訓練尤為重要。
+本研究的 Blue Agent 偵測介面設計直接受此啟發：以生成式 JSON 解碼作為偵測介面時，模型輸出的信心度收斂至雙峰分布而難以校準；改以凍結視覺編碼器搭配輕量 Sigmoid 分類頭（僅約 370 萬參數）後，同一組視覺表徵的平衡準確率由 0.57 提升至 0.70（詳見 3.4 節與第五章）。此外，凍結編碼器使視覺特徵可預先抽取並快取，分類頭的訓練成本以秒計，這對需要頻繁更新偵測器的對抗訓練尤為重要。
 
 % ===================== 2.4 課程學習與策略選擇 =====================
 \section{課程學習與策略選擇機制}
 
 \subsection{課程學習}
 
-課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程——先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。AlphaStar~\cite{vinyals2019} 的 League Training 可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
+課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程：先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。AlphaStar~\cite{vinyals2019} 的 League Training 可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
 
-本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。傳統「依表現晉級」的動態課程設計隱含一個單邊假設——環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
+本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。傳統「依表現晉級」的動態課程設計隱含一個單邊假設：環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
 
 \subsection{多臂老虎機與策略選擇}
 
@@ -276,9 +276,9 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 \begin{equation}
 \text{UCB}_i = \bar{x}_i + \sqrt{\frac{2 \ln n}{n_i}}
 \end{equation}
-其中 $\bar{x}_i$ 為第 $i$ 臂的平均獎勵、$n$ 為總嘗試次數、$n_i$ 為第 $i$ 臂的嘗試次數。UCB1 具有次線性的後悔界\engterm{Sublinear Regret Bound}，確保在有限次嘗試中趨近最優策略。其優勢在於不需要大量歷史資料即可開始有效運作、具有數學上的最優性保證，且簡單可解釋——可以清楚看到每個選項的歷史成功率與嘗試次數。
+其中 $\bar{x}_i$ 為第 $i$ 臂的平均獎勵、$n$ 為總嘗試次數、$n_i$ 為第 $i$ 臂的嘗試次數。UCB1 具有次線性的後悔界\engterm{Sublinear Regret Bound}，確保在有限次嘗試中趨近最優策略。其優勢在於不需要大量歷史資料即可開始有效運作、具有數學上的最優性保證，且簡單可解釋，能清楚看到每個選項的歷史成功率與嘗試次數。
 
-在本研究的設計演進初期，Red Agent 曾以 UCB1 作為誤導策略選擇器——每種誤導類型對應 MAB 的一個臂，由 UCB1 在「已知成功率高的類型」（利用）與「不確定性高的類型」（探索）之間權衡。然而，UCB1 將每次攻擊建模為單臂選擇，無法表達多種誤導手法的協同組合，亦無法依輸入圖表的特性調整選擇；最終的架構改由 GRPO 直接訓練語言模型在結構化動作空間中學習「何時施加哪些手法的組合」，UCB1 機制退居為設計演進階段的方案（見 3.3.4 節）。其所體現的探索-利用原則，仍以多樣性獎勵的形式保留在 Red Agent 的獎勵設計中。
+在本研究的設計演進初期，Red Agent 曾以 UCB1 作為誤導策略選擇器：每種誤導類型對應 MAB 的一個臂，由 UCB1 在「已知成功率高的類型」（利用）與「不確定性高的類型」（探索）之間權衡。然而，UCB1 將每次攻擊建模為單臂選擇，無法表達多種誤導手法的協同組合，亦無法依輸入圖表的特性調整選擇；最終的架構改由 GRPO 直接訓練語言模型在結構化動作空間中學習「何時施加哪些手法的組合」，UCB1 機制退居為設計演進階段的方案（見 3.3.4 節）。其所體現的探索-利用原則，仍以多樣性獎勵的形式保留在 Red Agent 的獎勵設計中。
 
 % ===================== 2.5 研究定位 =====================
 \section{研究定位與文獻差距分析}
@@ -287,9 +287,9 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 綜觀上述四個領域的文獻，可歸納出以下三個主要的研究缺口：
 
-\textbf{缺口一：視覺化領域缺乏對抗式自我進化的方法論。}Self-play 與對抗式訓練在棋類遊戲~\cite{silver2017,silver2018}、數學推理~\cite{zhao2025azr}、通用推理~\cite{huang2025rzero}、LLM 安全性~\cite{liu2025selfredteam} 等領域已展現強大的學習效果，但在視覺化領域——無論是誤導偵測還是品質提升——至今尚無任何研究嘗試應用此範式。現有的 AI 視覺化工具（LIDA、ChartGPT、MatPlotAgent 等）均停留在「一次性生成」的靜態範式。
+\textbf{缺口一：視覺化領域缺乏對抗式自我進化的方法論。}Self-play 與對抗式訓練在棋類遊戲~\cite{silver2017,silver2018}、數學推理~\cite{zhao2025azr}、通用推理~\cite{huang2025rzero}、LLM 安全性~\cite{liu2025selfredteam} 等領域已展現強大的學習效果，但在視覺化領域（無論誤導偵測或品質提升），至今尚無任何研究嘗試應用此範式。現有的 AI 視覺化工具（LIDA、ChartGPT、MatPlotAgent 等）均停留在「一次性生成」的靜態範式。
 
-\textbf{缺口二：誤導偵測的多模態融合與上下文感知不足。}現有的偵測方法——無論是規則式、DNN 或 LLM 直接推論——普遍只利用單一模態的資訊（圖表影像或配置數據），缺乏跨模態的融合分析。更重要的是，現有方法幾乎不具備上下文感知能力，無法根據數據領域（如股票、氣溫、一般統計）調整判斷標準。
+\textbf{缺口二：誤導偵測的多模態融合與上下文感知不足。}現有的偵測方法（無論規則式、DNN 或 LLM 直接推論）普遍只利用單一模態的資訊（圖表影像或配置數據），缺乏跨模態的融合分析。更重要的是，現有方法幾乎不具備上下文感知能力，無法根據數據領域（如股票、氣溫、一般統計）調整判斷標準。
 
 \textbf{缺口三：缺乏對「偵測介面」的系統性研究與端對端對抗微調。}現有的 VLM 評估研究（如 Lo 與 Qu~\cite{lo2024llm} 的評估）均直接使用預訓練模型以生成式介面進行零樣本\engterm{Zero-shot}推論，未探索微調對偵測能力的提升潛力；更未有研究比較「生成式解碼」與「分類頭」兩種偵測介面對同一模型偵測能力的影響。此外，在視覺化偵測任務中以對抗訓練微調 VLM（無論透過 LoRA 或輕量任務頭）的研究亦尚未出現。
 
