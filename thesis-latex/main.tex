@@ -26,11 +26,17 @@
 \input{chapters/03-abstract-en}
 
 % ---- 目錄 / 圖目錄 / 表目錄（此處起：羅馬頁碼，目錄=i）----
+% 三者本身皆列入目錄（chapter 層級，各指向自己的起始頁）。\addcontentsline 於各 list
+% 指令「之前」呼叫，此時 \thepage 正好是該 list 的起始頁；\phantomsection 讓 hyperref
+% 錨點對到正確頁。目錄列自己＝第 i 頁。
 \clearpage
 \pagenumbering{roman}   % 重設頁碼計數器，使目錄成為第 i 頁
 \pagestyle{plain}       % 恢復頁尾置中頁碼
+\phantomsection\addcontentsline{toc}{chapter}{目錄}%
 \tableofcontents
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{圖目錄}%
 \listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{表目錄}%
 \listoftables
 
 % ===================== 正文（阿拉伯頁碼）=====================
