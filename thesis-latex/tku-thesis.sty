@@ -113,6 +113,26 @@
 \renewcommand{\listfigurename}{圖目錄}
 \renewcommand{\listtablename}{表目錄}
 
+% ---------- 圖目錄/表目錄：編號前加「圖」「表」前綴 ----------
+% .lof/.lot 條目原為 \numberline{2-1}（僅編號）。重定義 \l@figure/\l@table，
+% 在其內把 \numberline 暫改為前綴版（\figurename~/\tablename~ + 編號），再交給
+% \@dottedtocline 排版。只影響圖/表目錄條目，內文 \caption 不變（不會出現「圖 圖」）。
+% 編號欄寬由預設 2.3em 加寬到 3.8em，容納「圖 2-1」並讓圖說文字仍對齊。
+\makeatletter
+\renewcommand*\l@figure[2]{%
+  \begingroup
+    \let\fb@oldnl\numberline
+    \def\numberline##1{\fb@oldnl{\figurename\ ##1}}%
+    \@dottedtocline{1}{1.5em}{3.8em}{#1}{#2}%
+  \endgroup}
+\renewcommand*\l@table[2]{%
+  \begingroup
+    \let\fb@oldnl\numberline
+    \def\numberline##1{\fb@oldnl{\tablename\ ##1}}%
+    \@dottedtocline{1}{1.5em}{3.8em}{#1}{#2}%
+  \endgroup}
+\makeatother
+
 % ---------- 表格 ----------
 \RequirePackage{booktabs}
 \RequirePackage{array}
