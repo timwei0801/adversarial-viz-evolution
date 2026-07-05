@@ -38,7 +38,9 @@ from .visual import (
 )
 from .data import (
     DATA_MANIPULATORS,
+    AggregationDeceptionManipulator,
     BaselineManipulator,
+    BinningManipulator,
     CherryPickingManipulator,
     OutlierHidingManipulator,
 )
@@ -173,10 +175,14 @@ IMPLEMENTED_MANIPULATORS = {
     MisleaderType.CHART_TYPE_MISMATCH: ChartTypeMismatchManipulator,
     MisleaderType.LEGEND_MANIPULATION: LegendManipulationManipulator,
     MisleaderType.FRAMING_BIAS: FramingBiasManipulator,
-    # Data Manipulation (3) — 修6: data-layer manipulators
+    # Data Manipulation (5) — data-layer manipulators
     MisleaderType.CHERRY_PICKING: CherryPickingManipulator,
     MisleaderType.OUTLIER_HIDING: OutlierHidingManipulator,
     MisleaderType.BASELINE_MANIPULATION: BaselineManipulator,
+    MisleaderType.BINNING_MANIPULATION: BinningManipulator,
+    MisleaderType.AGGREGATION_DECEPTION: AggregationDeceptionManipulator,
 }
 
-# Total: 20 implemented manipulators out of 28 types (修6: added 3 data-layer)
+# Total: 22 implemented manipulators out of 28 types (kept in sync with
+# _register_all_manipulators(); the registry built from *_MANIPULATORS lists
+# is the source of truth — this dict is a documentation summary only)
