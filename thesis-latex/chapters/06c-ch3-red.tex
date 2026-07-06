@@ -32,7 +32,7 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 \end{verbatim}
 
 {\sloppy
-\textbf{可驗證操縱管線（RedComboPipeline）。} Red Agent 的攻擊決策交由一條固定的操縱管線執行。該管線僅支援 12 種經實際渲染驗證可正確施加的誤導手法（\texttt{truncated\_axis}, \texttt{inverted\_axis}, \texttt{non\_linear\_scale}, \texttt{aspect\_ratio\_distortion}, \texttt{chart\_type\_mismatch}, \texttt{cherry\_picking}, \texttt{outlier\_hiding}, \texttt{baseline\_manipulation}, \texttt{binning\_manipulation}, \texttt{aggregation\_deception}, \texttt{framing\_bias}, \texttt{misleading\_annotation}）。之所以限定為 12 種而非全部 28 種，是因為其餘類型在 Matplotlib 渲染管線上存在無法可靠施加或渲染的落差，將其納入訓練只會讓 Red Agent 學會發出渲染引擎無法執行的攻擊。
+\textbf{可驗證操縱管線（RedComboPipeline）。} Red Agent 的攻擊決策交由一條固定的操縱管線執行。該管線僅支援 12 種經實際渲染驗證可正確施加的誤導手法（\texttt{truncated\_axis}, \texttt{inverted\_axis}, \texttt{non\_linear\_scale}, \texttt{aspect\_ratio\_distortion}, \texttt{chart\_type\_mismatch}, \texttt{cherry\_picking}, \texttt{outlier\_hiding}, \texttt{baseline\_manipulation}, \texttt{binning\_manipulation}, \texttt{aggregation\_deception}, \texttt{framing\_bias}, \texttt{misleading\_annotation}）。之所以限定為 12 種而非全部 28 種，是因為其餘類型在 Matplotlib 渲染管線上存在無法可靠施加或渲染的落差，將其納入訓練只會讓 Red Agent 學會發出渲染引擎無法執行的攻擊。本研究後續已修復其中 8 種的渲染缺口，並以前導實驗驗證動作空間可擴充至 20 種且偵測端效能無退化（見 6.5 節）；本文正文的對抗訓練結果均基於上述 12 種動作字彙。
 \par}
 
 此設計最關鍵的價值在於\textbf{保證標籤正確}：由於每個誤導手法都由固定且已驗證的函數施加，圖表所含的誤導類型標籤直接由「實際成功施加的手法集合」決定（多標籤、保留順序），而非由語言模型自行宣稱。管線同時內建無效操縱防護：若某個操縱未對圖表產生任何實際改變，該操縱會被拒絕。這與本研究早期探索的自由操縱模式形成鮮明對比：自由操縱模式讓 Red Agent 直接輸出配置欄位的修改，Blue Agent 必須反向推斷「觀察到的視覺失真對應哪個配置欄位」，導致標籤具有不確定性；而 Combo 管線直接執行已知正確的操縱，標籤由執行結果確定，徹底消除了標籤雜訊。
