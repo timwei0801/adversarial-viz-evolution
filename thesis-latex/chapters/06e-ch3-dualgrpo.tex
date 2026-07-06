@@ -30,7 +30,13 @@ GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組�
 
 GRPO 在 Red 端的核心機制（組內相對優勢估計）如圖~\ref{fig:grpo-concept} 所示：同一輸入的一組取樣彼此互為基準，優勢訊號完全來自組內比較，因此對抗訓練無需為 Red 另訓一個與策略同規模的價值網路，這是紅藍雙方得以在單卡 GPU 上交替訓練的關鍵。
 
-\input{figures/fig3-grpo-concept-tikz}
+% GPT 生成版（2026-07-06，公式已逐字核對）；TikZ 版備援：figures/fig3-grpo-concept-tikz.tex
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3-grpo-concept.png}
+\caption[GRPO 群組相對優勢估計示意]{GRPO 群組相對優勢估計示意（Red 端）：對同一輸入取樣一組 $G=8$ 個攻擊決策，各自經管線渲染與 Blue 評分取得獎勵後，以組內平均與標準差正規化為相對優勢，直接作為策略梯度的權重；優勢來自組內相對比較，無需如 PPO 另訓價值網路}
+\label{fig:grpo-concept}
+\end{figure}
 
 \subsection{獎勵設計}
 
