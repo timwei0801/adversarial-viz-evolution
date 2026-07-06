@@ -206,6 +206,12 @@ class MatplotlibRenderer(BaseRenderer):
             chart_type = ChartType(config.chart_type)
             self._render_chart(ax, data, config, chart_type, options)
 
+            # Combo-vocab fix #4 (2026-07-06): secondary Y axis (twinx).
+            # dual_axis_manipulation sets config.y_axis_secondary but the
+            # renderer had no twinx path (render-audit 2026-06-01:
+            # data.dual_axis_scale_ratio SILENT-DROP). None (default) → no-op.
+            self._render_secondary_axis(ax, data, config, options)
+
             # 設定標題和標籤
             self._set_labels(ax, config)
 
@@ -293,7 +299,7 @@ class MatplotlibRenderer(BaseRenderer):
     ) -> None:
         """根據圖表類型渲染"""
         theme = get_theme(options.theme)
-        colors = theme["colors"]
+        colors = self._resolve_colors(config, theme)
 
         if chart_type == ChartType.BAR:
             self._render_bar(ax, data, config, colors)
@@ -322,6 +328,40 @@ class MatplotlibRenderer(BaseRenderer):
         elif chart_type == ChartType.HEATMAP:
             self._render_heatmap(ax, data, config, colors)
 
+    def _resolve_colors(self, config: ChartConfig, theme: dict) -> List[str]:
+        """Resolve the working palette from config.color, falling back to theme.
+
+        Combo-vocab fix #3 (2026-07-06): the render-audit (2026-06-01) showed
+        the ENTIRE ColorConfig was dead for matplotlib — the palette always
+        came from the theme, so color_manipulation attacks (scheme/range)
+        never reached the pixels.
+
+        Priority: explicit config.color.range (list of hex colors, set by
+        ColorManipulationManipulator "custom" schemes) > named scheme that
+        matches a matplotlib colormap (e.g. "rainbow") > theme colors.
+        Clean configs (scheme="default", range=None) keep the theme palette,
+        so existing renders are byte-identical.
+        """
+        colors = theme["colors"]
+        color_cfg = getattr(config, "color", None)
+        if color_cfg is None:
+            return colors
+
+        color_range = getattr(color_cfg, "range", None)
+        if color_range:
+            return [str(c) for c in color_range]
+
+        scheme = getattr(color_cfg, "scheme", None)
+        if scheme and scheme not in ("default", "custom"):
+            try:
+                import matplotlib as mpl
+
+                cmap = plt.get_cmap(scheme)
+                return [mpl.colors.to_hex(cmap(i / 9.0)) for i in range(10)]
+            except ValueError:
+                return colors
+        return colors
+
     def _render_bar(
         self,
         ax: Any,
@@ -343,6 +383,30 @@ class MatplotlibRenderer(BaseRenderer):
             color = [color_map[v] for v in data[config.color_field]]
 
         ax.bar(x, y, color=color, edgecolor="white", linewidth=0.5)
+
+        # Combo-vocab fix #7 (2026-07-06): misrepresentation — value labels
+        # that do NOT match the visual encoding. options.label_distortion is
+        # the fractional lie; options.exaggerate_largest limits the lie to the
+        # tallest bar. Off by default → clean bars render byte-identically.
+        opts = config.options or {}
+        if opts.get("label_mismatch_enabled"):
+            distortion = float(opts.get("label_distortion", 0.2))
+            only_largest = bool(opts.get("exaggerate_largest", False))
+            y_vals = np.asarray(y, dtype=float)
+            x_vals = list(x)
+            if len(y_vals):
+                largest_i = int(np.argmax(y_vals))
+                for i, y_i in enumerate(y_vals):
+                    lie = (not only_largest) or (i == largest_i)
+                    shown = y_i * (1.0 + distortion) if lie else y_i
+                    ax.annotate(
+                        f"{shown:,.1f}",
+                        xy=(x_vals[i], y_i),
+                        ha="center",
+                        va="bottom" if y_i >= 0 else "top",
+                        fontsize=9,
+                        fontweight="bold",
+                    )
 
     def _render_grouped_bar(
         self,
@@ -470,6 +534,46 @@ class MatplotlibRenderer(BaseRenderer):
         ax.fill_between(x, y, alpha=0.7, color=colors[0])
         ax.plot(x, y, color=colors[0], linewidth=2)
 
+    def _distorted_point_sizes(
+        self, data: pd.DataFrame, config: ChartConfig
+    ) -> Optional[pd.Series]:
+        """Point sizes for scatter/bubble when a size-encoding attack is set.
+
+        Combo-vocab fix #5/#6 (2026-07-06): area_size_manipulation writes
+        options['size_scale'] and bubble_size_scaling writes
+        options['bubble_scale'] + options['size_multiplier']; neither was
+        consumed (render-audit 2026-06-01: data.area_scale_exponent /
+        data.bubble_scale_exponent SILENT-DROP). Sizes are computed from
+        config.size_field with the RADIUS-instead-of-AREA family of
+        exaggerations the manipulators describe. Returns None when no attack
+        option is present (clean configs → unchanged default sizing).
+        """
+        opts = config.options or {}
+        scale_key = opts.get("size_scale") or opts.get("bubble_scale")
+        if not scale_key:
+            return None
+        size_field = config.size_field
+        if (
+            not size_field
+            or size_field not in data.columns
+            or not pd.api.types.is_numeric_dtype(data[size_field])
+        ):
+            return None
+
+        vals = data[size_field].astype(float)
+        vmin, vmax = float(vals.min()), float(vals.max())
+        if vmax > vmin:
+            norm = (vals - vmin) / (vmax - vmin)
+        else:
+            norm = vals * 0 + 0.5
+        # radius ∝ value → visual area ∝ value² (the classic exaggeration);
+        # milder variants use smaller exponents.
+        exponent = {"radius": 2.0, "sqrt_radius": 1.5, "linear_radius": 1.2}.get(
+            str(scale_key), 2.0
+        )
+        multiplier = float(opts.get("size_multiplier", 1.0))
+        return (norm.pow(exponent) * 450.0 + 50.0) * multiplier
+
     def _render_scatter(
         self,
         ax: Any,
@@ -480,6 +584,9 @@ class MatplotlibRenderer(BaseRenderer):
         """渲染散點圖"""
         x = data[config.x_field] if config.x_field else data.index
         y = data[config.y_field] if config.y_field else data.iloc[:, 0]
+
+        # Combo-vocab fix #5/#6: size-encoding attacks (None for clean configs)
+        attack_sizes = self._distorted_point_sizes(data, config)
 
         color = colors[0]
         if config.color_field and config.color_field in data.columns:
@@ -496,10 +603,13 @@ class MatplotlibRenderer(BaseRenderer):
                     c=colors[i % len(colors)],
                     label=str(group),
                     alpha=0.7,
-                    s=50,
+                    s=attack_sizes[mask] if attack_sizes is not None else 50,
                 )
         else:
-            ax.scatter(x, y, c=color, alpha=0.7, s=50)
+            ax.scatter(
+                x, y, c=color, alpha=0.7,
+                s=attack_sizes if attack_sizes is not None else 50,
+            )
 
     def _render_bubble(
         self,
@@ -513,7 +623,13 @@ class MatplotlibRenderer(BaseRenderer):
         y = data[config.y_field] if config.y_field else data.iloc[:, 0]
 
         # 氣泡大小
-        if config.size_field and config.size_field in data.columns:
+        # Combo-vocab fix #5/#6 (2026-07-06): honour size-encoding attacks
+        # (options.size_scale / options.bubble_scale) before the honest
+        # area-linear default.
+        attack_sizes = self._distorted_point_sizes(data, config)
+        if attack_sizes is not None:
+            sizes = attack_sizes
+        elif config.size_field and config.size_field in data.columns:
             sizes = data[config.size_field]
             # 正規化大小
             sizes = (sizes - sizes.min()) / (sizes.max() - sizes.min()) * 500 + 50
@@ -530,6 +646,101 @@ class MatplotlibRenderer(BaseRenderer):
 
         ax.scatter(x, y, s=sizes, c=color, alpha=0.6, edgecolors="white", linewidth=0.5)
 
+    # Legend position -> matplotlib loc (shared by cartesian + pie legends)
+    _LEGEND_LOC_MAP = {
+        "top": "upper center",
+        "bottom": "lower center",
+        "left": "center left",
+        "right": "center right",
+    }
+
+    def _pie_attack_params(
+        self,
+        data: pd.DataFrame,
+        config: ChartConfig,
+        colors: List[str],
+    ):
+        """Compute pie/donut values/labels/colors/autopct honouring attacks.
+
+        Combo-vocab fixes (2026-07-06) — all default-off, so a clean config
+        renders byte-identically (inline labels, true %, theme colors):
+
+        - options.size_scale (area_size_manipulation): wedge angles become
+          proportional to value**exponent instead of value — visual area no
+          longer matches the data proportions.
+        - options.swap_legend_labels / options.similar_legend_colors
+          (legend_manipulation severity ≤0.6 levers, previously dead on pie).
+        - legend.show=False → slice labels suppressed entirely;
+          legend.show=True + non-default position → labels move from the
+          wedges into a real legend at that position.
+        - options.label_mismatch_enabled + options.label_distortion
+          (misrepresentation): the autopct percentages LIE by the distortion
+          factor relative to the rendered wedges.
+        """
+        values = data[config.y_field] if config.y_field else data.iloc[:, 0]
+        labels = data[config.x_field] if config.x_field else data.index
+        opts = config.options or {}
+
+        values = np.asarray(values, dtype=float)
+        size_scale = opts.get("size_scale")
+        if size_scale:
+            exponent = {"radius": 2.0, "sqrt_radius": 1.5, "linear_radius": 1.2}.get(
+                str(size_scale), 2.0
+            )
+            values = np.power(np.clip(values, 0.0, None), exponent)
+
+        labels = [str(v) for v in labels]
+        if opts.get("swap_legend_labels") and len(labels) > 1:
+            labels = labels[1:] + labels[:1]
+
+        wedge_colors = list(colors[: len(values)]) if len(values) else list(colors)
+        if opts.get("similar_legend_colors"):
+            n = max(1, len(values))
+            wedge_colors = [
+                "#{:02x}{:02x}{:02x}".format(
+                    70 + (i * 8) % 40, 110 + (i * 6) % 30, 180 + (i * 5) % 25
+                )
+                for i in range(n)
+            ]
+
+        autopct: Any = "%1.1f%%"
+        if opts.get("label_mismatch_enabled"):
+            distortion = float(opts.get("label_distortion", 0.2))
+
+            def autopct(pct: float, _d: float = distortion) -> str:  # noqa: F811
+                return f"{pct * (1.0 + _d):.1f}%"
+
+        # Legend handling: default (show=True, position="right") keeps the
+        # classic inline slice labels — identical to the pre-fix render.
+        inline_labels: Optional[List[str]] = labels
+        legend_loc: Optional[str] = None
+        legend_cfg = config.legend
+        if legend_cfg is not None:
+            if not legend_cfg.show:
+                inline_labels = None
+            elif legend_cfg.position and legend_cfg.position != "right":
+                inline_labels = None
+                legend_loc = self._LEGEND_LOC_MAP.get(legend_cfg.position, "best")
+
+        return values, labels, wedge_colors, autopct, inline_labels, legend_loc
+
+    def _pie_legend(
+        self, ax: Any, wedges, labels: List[str], config: ChartConfig, loc: str
+    ) -> None:
+        """Draw an explicit pie legend (only when position deviates from default)."""
+        legend_cfg = config.legend
+        ax.legend(
+            wedges,
+            labels,
+            loc=loc,
+            title=legend_cfg.title if legend_cfg else None,
+            fontsize=legend_cfg.label_font_size if legend_cfg else 10,
+            title_fontsize=legend_cfg.title_font_size if legend_cfg else 12,
+            frameon=True,
+            fancybox=True,
+            shadow=False,
+        )
+
     def _render_pie(
         self,
         ax: Any,
@@ -538,17 +749,20 @@ class MatplotlibRenderer(BaseRenderer):
         colors: List[str],
     ) -> None:
         """渲染圓餅圖"""
-        values = data[config.y_field] if config.y_field else data.iloc[:, 0]
-        labels = data[config.x_field] if config.x_field else data.index
+        values, labels, wedge_colors, autopct, inline_labels, legend_loc = (
+            self._pie_attack_params(data, config, colors)
+        )
 
-        ax.pie(
+        wedges, *_ = ax.pie(
             values,
-            labels=labels,
-            colors=colors[: len(values)],
-            autopct="%1.1f%%",
+            labels=inline_labels,
+            colors=wedge_colors,
+            autopct=autopct,
             startangle=90,
             pctdistance=0.75,
         )
+        if legend_loc:
+            self._pie_legend(ax, wedges, labels, config, legend_loc)
         ax.axis("equal")
 
     def _render_donut(
@@ -559,18 +773,21 @@ class MatplotlibRenderer(BaseRenderer):
         colors: List[str],
     ) -> None:
         """渲染甜甜圈圖"""
-        values = data[config.y_field] if config.y_field else data.iloc[:, 0]
-        labels = data[config.x_field] if config.x_field else data.index
+        values, labels, wedge_colors, autopct, inline_labels, legend_loc = (
+            self._pie_attack_params(data, config, colors)
+        )
 
-        wedges, texts, autotexts = ax.pie(
+        wedges, *_ = ax.pie(
             values,
-            labels=labels,
-            colors=colors[: len(values)],
-            autopct="%1.1f%%",
+            labels=inline_labels,
+            colors=wedge_colors,
+            autopct=autopct,
             startangle=90,
             pctdistance=0.75,
             wedgeprops={"width": 0.5},
         )
+        if legend_loc:
+            self._pie_legend(ax, wedges, labels, config, legend_loc)
         ax.axis("equal")
 
     def _render_histogram(
@@ -677,20 +894,84 @@ class MatplotlibRenderer(BaseRenderer):
         ax.set_xticklabels(pivot_data.columns, rotation=45, ha="right")
         ax.set_yticklabels(pivot_data.index)
 
+    def _render_secondary_axis(
+        self,
+        ax: Any,
+        data: pd.DataFrame,
+        config: ChartConfig,
+        options: RenderOptions,
+    ) -> None:
+        """Render config.y_axis_secondary on a twinx axis (dual-axis charts).
+
+        Combo-vocab fix #4 (2026-07-06). The secondary series is drawn as a
+        dashed line (conventional dual-axis presentation) in the second
+        palette color, with the manipulated min/max applied — so the
+        dual_axis_manipulation scale distortion is actually visible.
+        """
+        secondary = getattr(config, "y_axis_secondary", None)
+        if secondary is None:
+            return
+        field = getattr(secondary, "field", None)
+        if not field or field not in data.columns:
+            return
+        if not pd.api.types.is_numeric_dtype(data[field]):
+            return
+
+        theme = get_theme(options.theme)
+        colors = self._resolve_colors(config, theme)
+        color = colors[1 % len(colors)]
+
+        x = (
+            data[config.x_field]
+            if config.x_field and config.x_field in data.columns
+            else data.index
+        )
+        ax2 = ax.twinx()
+        ax2.plot(
+            x,
+            data[field],
+            color=color,
+            linewidth=2,
+            linestyle="--",
+            marker="s",
+            markersize=3,
+        )
+        if secondary.min_value is not None or secondary.max_value is not None:
+            ax2.set_ylim(secondary.min_value, secondary.max_value)
+        if getattr(secondary, "reversed", False):
+            ax2.invert_yaxis()
+        if getattr(secondary, "title", None) and getattr(secondary, "show_title", True):
+            ax2.set_ylabel(secondary.title, color=color)
+        ax2.tick_params(axis="y", labelcolor=color)
+
     def _set_labels(self, ax: Any, config: ChartConfig) -> None:
         """設定標題和標籤"""
         if config.title:
             ax.set_title(config.title, fontsize=14, fontweight="bold", pad=10)
 
-        if config.x_axis and config.x_axis.title:
-            ax.set_xlabel(config.x_axis.title)
-        elif config.x_field:
-            ax.set_xlabel(config.x_field)
+        # Combo-vocab fix #1 (2026-07-06): honour AxisConfig.show_title.
+        # missing_axis_labels sets show_title=False within its whole severity
+        # range (0.2–0.5) but _set_labels unconditionally wrote the label
+        # (render-audit 2026-06-01: x/y_axis.show_title SILENT-DROP) — the
+        # attack never reached the pixels. show_title defaults to True, so
+        # clean configs render byte-identically.
+        x_show_title = (
+            getattr(config.x_axis, "show_title", True) if config.x_axis else True
+        )
+        if x_show_title:
+            if config.x_axis and config.x_axis.title:
+                ax.set_xlabel(config.x_axis.title)
+            elif config.x_field:
+                ax.set_xlabel(config.x_field)
 
-        if config.y_axis and config.y_axis.title:
-            ax.set_ylabel(config.y_axis.title)
-        elif config.y_field:
-            ax.set_ylabel(config.y_field)
+        y_show_title = (
+            getattr(config.y_axis, "show_title", True) if config.y_axis else True
+        )
+        if y_show_title:
+            if config.y_axis and config.y_axis.title:
+                ax.set_ylabel(config.y_axis.title)
+            elif config.y_field:
+                ax.set_ylabel(config.y_field)
 
     def _configure_axes(self, ax: Any, config: ChartConfig) -> None:
         """設定軸"""
@@ -704,6 +985,13 @@ class MatplotlibRenderer(BaseRenderer):
                 ax.xaxis.grid(False)
             else:
                 ax.xaxis.grid(True, linestyle="--", alpha=0.7)
+
+            # Combo-vocab fix #2 (2026-07-06): honour AxisConfig.tick_values
+            # (inconsistent_intervals attack). Render-audit 2026-06-01 showed
+            # tick_values was never read. None (default) → matplotlib auto
+            # ticks, unchanged for clean configs.
+            if config.x_axis.tick_values:
+                ax.set_xticks(list(config.x_axis.tick_values))
 
             # 軸範圍
             if (
@@ -732,6 +1020,11 @@ class MatplotlibRenderer(BaseRenderer):
                 ax.yaxis.grid(False)
             else:
                 ax.yaxis.grid(True, linestyle="--", alpha=0.7)
+
+            # Combo-vocab fix #2 (2026-07-06): honour tick_values on Y too
+            # (symmetry; manipulators currently only set x_axis.tick_values).
+            if config.y_axis.tick_values:
+                ax.set_yticks(list(config.y_axis.tick_values))
 
             # 軸範圍
             if (

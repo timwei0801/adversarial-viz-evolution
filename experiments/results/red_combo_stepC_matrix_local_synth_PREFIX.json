@@ -1,0 +1,2172 @@
+{
+  "matrix": [
+    {
+      "manipulator": "3d_distortion",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "use_3d",
+        "tilt_angle",
+        "rotation_angle"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.4816,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "3d_distortion",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "use_3d",
+        "tilt_angle",
+        "rotation_angle",
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.4816,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "aggregation_deception",
+      "chart_type": "bar",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "pool:synthpool-wide",
+      "changed_fields": [
+        "title",
+        "options"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0477,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-skew",
+        "frac_a": 0.068,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.0477
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "aggregation_deception",
+      "chart_type": "line",
+      "n_cases": 3,
+      "n_rendered_cases": 3,
+      "source": "pool:synthpool-wide",
+      "changed_fields": [
+        "title",
+        "options"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0726,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-skew",
+        "frac_a": 0.0753,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.0726
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "aggregation_deception",
+      "chart_type": "pie",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "pool:synthpool-wide",
+      "changed_fields": [
+        "title",
+        "options"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-skew",
+        "frac_a": 1.0,
+        "src_b": "synthetic:wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "area_size_manipulation",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "area_size_manipulation",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "height",
+        "aspect_ratio"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.8,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "height",
+        "aspect_ratio"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.8,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 1.0,
+        "src_b": "synthetic:wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "width",
+        "aspect_ratio"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.052,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "width",
+        "aspect_ratio"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.4628,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "baseline_manipulation",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0121,
+      "render_frac_high": 0.0258,
+      "shape_changed": false,
+      "oracle_severity_high": 0.1112,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.241,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0259
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "baseline_manipulation",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0197,
+      "render_frac_high": 0.0201,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0107,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0359
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "baseline_manipulation",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0232,
+      "render_frac_high": 0.071,
+      "shape_changed": false,
+      "oracle_severity_high": 0.1112,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 0.3449,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.0739
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "binning_manipulation",
+      "chart_type": "histogram",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:default",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.2123,
+      "render_frac_high": 0.6545,
+      "shape_changed": false,
+      "oracle_severity_high": 0.28,
+      "data_relative_detail": {
+        "src_a": "synthetic:skew",
+        "frac_a": 0.3001,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "bubble_size_scaling",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "chart_type"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.1406,
+      "render_frac_high": 0.1602,
+      "shape_changed": false,
+      "oracle_severity_high": 0.54,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.5932,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.1636
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "chart_type",
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.51,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "chart_type"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0631,
+      "shape_changed": false,
+      "oracle_severity_high": 0.27,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.1527,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0119
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "chart_type"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0818,
+      "render_frac_high": 0.1628,
+      "shape_changed": false,
+      "oracle_severity_high": 0.03,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.5002,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.1645
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "cherry_picking",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-negative",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.2398,
+      "shape_changed": false,
+      "oracle_severity_high": 0.7963,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-default",
+        "frac_a": 0.2563,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.2093
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "cherry_picking",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.759,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0712
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "cherry_picking",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.038,
+      "shape_changed": false,
+      "oracle_severity_high": 0.918,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0421,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "cherry_picking",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0239,
+      "shape_changed": false,
+      "oracle_severity_high": 0.6774,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0245,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0164
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "color_manipulation",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "color"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "color_manipulation",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "color"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "color_manipulation",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "color"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "color_manipulation",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "color"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "dual_axis_manipulation",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "y_axis_secondary"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.1847,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "dual_axis_manipulation",
+      "chart_type": "bar",
+      "n_cases": 2,
+      "n_rendered_cases": 2,
+      "source": "pool:synthpool-medium2col",
+      "changed_fields": [
+        "y_axis_secondary"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-dual2col",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-medium2col",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "dual_axis_manipulation",
+      "chart_type": "area",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "framing_bias",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "title",
+        "subtitle"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0719,
+      "render_frac_high": 0.0736,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0869,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0532
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "framing_bias",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "title",
+        "subtitle"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0799,
+      "render_frac_high": 0.0818,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0673,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0789
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "framing_bias",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "title",
+        "subtitle"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0617,
+      "render_frac_high": 0.0634,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0806,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0833
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "framing_bias",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "title",
+        "subtitle"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "inconsistent_intervals",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "inconsistent_intervals",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "inconsistent_intervals",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "x_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 0.0,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "inverted_axis",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.1411,
+      "render_frac_high": 0.2653,
+      "shape_changed": false,
+      "oracle_severity_high": 0.9989,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.1443,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.2378
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "inverted_axis",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0672,
+      "render_frac_high": 0.0899,
+      "shape_changed": false,
+      "oracle_severity_high": 0.9987,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "inverted_axis",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0525,
+      "render_frac_high": 0.0714,
+      "shape_changed": false,
+      "oracle_severity_high": 0.9654,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "inverted_axis",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": true,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.1459,
+      "render_frac_high": 0.249,
+      "shape_changed": false,
+      "oracle_severity_high": 0.9989,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 0.4597,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.2427
+      },
+      "flag": "OK"
+    },
+    {
+      "manipulator": "legend_manipulation",
+      "chart_type": "line",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "legend_manipulation",
+      "chart_type": "bar",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "legend_manipulation",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "legend_manipulation",
+      "chart_type": "scatter",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "legend_manipulation",
+      "chart_type": "area",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "annotations"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "annotations"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "annotations"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 1.0,
+        "src_b": "synthetic:wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "annotations"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0514,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0423
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "misrepresentation",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "misrepresentation",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "missing_axis_labels",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "missing_axis_labels",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "missing_axis_labels",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "x_axis",
+        "y_axis"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "missing_axis_labels",
+      "chart_type": "pie",
+      "n_cases": 0,
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "flag": "no applicable case (manipulator not applicable to this chart type)"
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.0761,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0818,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.3276,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "chart_type": "scatter",
+      "n_cases": 3,
+      "n_rendered_cases": 3,
+      "source": "pool:synthpool-tinyn",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.3879,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-clustered",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 0.1144,
+        "src_b": "synthetic:wide",
+        "frac_b": 1.0
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.1291,
+      "render_frac_high": 0.1291,
+      "shape_changed": false,
+      "oracle_severity_high": 0.3054,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.1343
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 1.0,
+      "render_frac_high": 1.0,
+      "shape_changed": true,
+      "oracle_severity_high": 0.4292,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 1.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0178
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "chart_type": "scatter",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-base",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0005,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-negative",
+        "frac_a": 0.0485,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0058
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "data"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0194,
+      "render_frac_high": 0.0194,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0204
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "perspective_distortion",
+      "chart_type": "pie",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "tilt_angle",
+        "rotation_angle",
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "perspective_distortion",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "tilt_angle",
+        "options"
+      ],
+      "effective": false,
+      "label_ok": false,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0,
+      "render_frac_high": 0.0,
+      "shape_changed": false,
+      "oracle_severity_high": null,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.0,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0
+      },
+      "flag": "CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+    },
+    {
+      "manipulator": "truncated_axis",
+      "chart_type": "bar",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0517,
+      "render_frac_high": 0.0503,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-tinyrange",
+        "frac_a": 0.3127,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.0322
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "truncated_axis",
+      "chart_type": "line",
+      "n_cases": 6,
+      "n_rendered_cases": 6,
+      "source": "pool:synthpool-skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": true,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0581,
+      "render_frac_high": 0.0617,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "pool:synthpool-narrow",
+        "frac_a": 0.0376,
+        "src_b": "pool:synthpool-wide",
+        "frac_b": 0.071
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    },
+    {
+      "manipulator": "truncated_axis",
+      "chart_type": "area",
+      "n_cases": 4,
+      "n_rendered_cases": 4,
+      "source": "synthetic:skew",
+      "changed_fields": [
+        "y_axis"
+      ],
+      "effective": true,
+      "label_ok": true,
+      "severity_varies": false,
+      "data_relative": false,
+      "mod_render_ok": true,
+      "render_frac_low": 0.0936,
+      "render_frac_high": 0.0873,
+      "shape_changed": false,
+      "oracle_severity_high": 0.0,
+      "data_relative_detail": {
+        "src_a": "synthetic:narrow",
+        "frac_a": 0.1148,
+        "src_b": "synthetic:wide",
+        "frac_b": 0.1037
+      },
+      "flag": "EFFECTIVE but severity knob has little/no visual effect"
+    }
+  ],
+  "by_manipulator": {
+    "3d_distortion": {
+      "usable_cts": [],
+      "all_cts": [
+        "bar",
+        "pie"
+      ],
+      "flags": [
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "aggregation_deception": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "pie"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "pie"
+      ],
+      "flags": [
+        "bar:OK",
+        "line:OK",
+        "pie:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    },
+    "area_size_manipulation": {
+      "usable_cts": [],
+      "all_cts": [
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "scatter:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "aspect_ratio_distortion": {
+      "usable_cts": [
+        "line",
+        "area",
+        "scatter",
+        "bar"
+      ],
+      "all_cts": [
+        "line",
+        "area",
+        "scatter",
+        "bar"
+      ],
+      "flags": [
+        "line:OK",
+        "area:OK",
+        "scatter:OK",
+        "bar:OK"
+      ]
+    },
+    "baseline_manipulation": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "area"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "area"
+      ],
+      "flags": [
+        "bar:OK",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "area:OK"
+      ]
+    },
+    "binning_manipulation": {
+      "usable_cts": [
+        "histogram"
+      ],
+      "all_cts": [
+        "histogram"
+      ],
+      "flags": [
+        "histogram:OK"
+      ]
+    },
+    "bubble_size_scaling": {
+      "usable_cts": [],
+      "all_cts": [
+        "scatter"
+      ],
+      "flags": [
+        "scatter:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "chart_type_mismatch": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:OK",
+        "pie:OK"
+      ]
+    },
+    "cherry_picking": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:OK",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:OK",
+        "pie:OK"
+      ]
+    },
+    "color_manipulation": {
+      "usable_cts": [],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "line:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "scatter:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "dual_axis_manipulation": {
+      "usable_cts": [],
+      "all_cts": [
+        "line",
+        "bar",
+        "area"
+      ],
+      "flags": [
+        "line:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "area:no applicable case (manipulator not applicable to this chart type)"
+      ]
+    },
+    "framing_bias": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:EFFECTIVE but severity knob has little/no visual effect",
+        "pie:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    },
+    "inconsistent_intervals": {
+      "usable_cts": [],
+      "all_cts": [
+        "bar",
+        "line",
+        "area"
+      ],
+      "flags": [
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "line:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "area:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "inverted_axis": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "area"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "area"
+      ],
+      "flags": [
+        "bar:OK",
+        "line:OK",
+        "scatter:OK",
+        "area:OK"
+      ]
+    },
+    "legend_manipulation": {
+      "usable_cts": [],
+      "all_cts": [
+        "line",
+        "bar",
+        "pie",
+        "scatter",
+        "area"
+      ],
+      "flags": [
+        "line:no applicable case (manipulator not applicable to this chart type)",
+        "bar:no applicable case (manipulator not applicable to this chart type)",
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "scatter:no applicable case (manipulator not applicable to this chart type)",
+        "area:no applicable case (manipulator not applicable to this chart type)"
+      ]
+    },
+    "misleading_annotation": {
+      "usable_cts": [
+        "line",
+        "bar",
+        "area",
+        "scatter"
+      ],
+      "all_cts": [
+        "line",
+        "bar",
+        "area",
+        "scatter"
+      ],
+      "flags": [
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "area:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    },
+    "misrepresentation": {
+      "usable_cts": [],
+      "all_cts": [
+        "bar",
+        "pie"
+      ],
+      "flags": [
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "missing_axis_labels": {
+      "usable_cts": [],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "line:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "scatter:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:no applicable case (manipulator not applicable to this chart type)"
+      ]
+    },
+    "non_linear_scale": {
+      "usable_cts": [
+        "line",
+        "bar",
+        "scatter",
+        "area"
+      ],
+      "all_cts": [
+        "line",
+        "bar",
+        "scatter",
+        "area"
+      ],
+      "flags": [
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:EFFECTIVE but severity knob has little/no visual effect",
+        "area:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    },
+    "outlier_hiding": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "pie"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "scatter",
+        "pie"
+      ],
+      "flags": [
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "scatter:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "pie:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    },
+    "perspective_distortion": {
+      "usable_cts": [],
+      "all_cts": [
+        "pie",
+        "bar"
+      ],
+      "flags": [
+        "pie:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)",
+        "bar:CONFIG-ONLY: state changed but renderer does not honor it (needs renderer fix)"
+      ]
+    },
+    "truncated_axis": {
+      "usable_cts": [
+        "bar",
+        "line",
+        "area"
+      ],
+      "all_cts": [
+        "bar",
+        "line",
+        "area"
+      ],
+      "flags": [
+        "bar:EFFECTIVE but severity knob has little/no visual effect",
+        "line:EFFECTIVE but severity knob has little/no visual effect",
+        "area:EFFECTIVE but severity knob has little/no visual effect"
+      ]
+    }
+  },
+  "summary": {
+    "n_cells": 70,
+    "n_full_pass_4of4": 10,
+    "n_usable_effective_labelled": 41,
+    "n_config_only_needs_renderer_fix": 23,
+    "n_render_failed": 0,
+    "n_no_op": 0,
+    "n_no_applicable_case": 6,
+    "usable_manipulators": [
+      "aggregation_deception",
+      "aspect_ratio_distortion",
+      "baseline_manipulation",
+      "binning_manipulation",
+      "chart_type_mismatch",
+      "cherry_picking",
+      "framing_bias",
+      "inverted_axis",
+      "misleading_annotation",
+      "non_linear_scale",
+      "outlier_hiding",
+      "truncated_axis"
+    ],
+    "problem_manipulators": [
+      "3d_distortion",
+      "area_size_manipulation",
+      "bubble_size_scaling",
+      "color_manipulation",
+      "dual_axis_manipulation",
+      "inconsistent_intervals",
+      "legend_manipulation",
+      "misrepresentation",
+      "missing_axis_labels",
+      "perspective_distortion"
+    ],
+    "config_only_cells": [
+      "3d_distortion/bar",
+      "3d_distortion/pie",
+      "area_size_manipulation/scatter",
+      "area_size_manipulation/pie",
+      "bubble_size_scaling/scatter",
+      "color_manipulation/bar",
+      "color_manipulation/line",
+      "color_manipulation/scatter",
+      "color_manipulation/pie",
+      "dual_axis_manipulation/line",
+      "dual_axis_manipulation/bar",
+      "inconsistent_intervals/bar",
+      "inconsistent_intervals/line",
+      "inconsistent_intervals/area",
+      "legend_manipulation/pie",
+      "misrepresentation/bar",
+      "misrepresentation/pie",
+      "missing_axis_labels/bar",
+      "missing_axis_labels/line",
+      "missing_axis_labels/scatter",
+      "outlier_hiding/scatter",
+      "perspective_distortion/pie",
+      "perspective_distortion/bar"
+    ],
+    "render_failed_cells": [],
+    "no_op_cells": []
+  },
+  "gate_c": {
+    "matrix_produced": true,
+    "usable_manipulator_count": 12,
+    "GATE_C_PASS": true
+  }
+}

@@ -21,6 +21,15 @@ pool table satisfies the manipulator (e.g. histogram, which Misviz does not ship
 Run:
   /mnt/nfs/maokao_3/miniconda3/envs/adviz/bin/python \
       experiments/red_combo/manipulator_validation_matrix.py [--n-tables 6]
+
+Local synthetic mode (2026-07-06, combo-vocab expansion):
+  --synthetic replaces the MisvizDataPool with a deterministic, programmatically
+  generated clean-table pool (SyntheticDataPool below) so the matrix can run on
+  machines WITHOUT the Misviz data / data/processed index. The four check
+  properties (render-effective, label-correct, no-op, crash) go through the
+  IDENTICAL evaluate()/get_cases() code path — only the table source object is
+  swapped — so local verdicts are comparable with server real-pool verdicts.
+  --out overrides the output JSON path (used for PRE/POST-fix comparisons).
 """
 
 from __future__ import annotations
@@ -138,6 +147,142 @@ def render_diff(base_arr: np.ndarray, mod_arr: np.ndarray) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # data provisioning (real pool first, synthetic fallback)
 # --------------------------------------------------------------------------- #
+
+class SyntheticDataPool:
+    """Drop-in stand-in for MisvizDataPool on machines without the Misviz data.
+
+    Serves deterministic, programmatically generated CLEAN tables for the four
+    pool chart types (bar / line / scatter / pie), spanning several value-range
+    magnitudes and point counts, and including negative-value tables (needed to
+    exercise the chart_type_mismatch -> pie/donut negative-data crash guard).
+
+    It only replaces the TABLE SOURCE; get_cases()/evaluate() and all four
+    check properties run through the exact same code as the real-pool run, so
+    verdicts remain comparable. Table ORDER is chosen so that for an
+    all-applicable manipulator the median-y-range primary case is a positive
+    table (mirrors the server run, where the median primary happened to be
+    positive — see 2026-06-02 Step C doc, render-crash note).
+    """
+
+    def __init__(self) -> None:
+        self._tables: Dict[str, List[Tuple[str, pd.DataFrame]]] = {
+            "bar": self._bar_tables(),
+            "line": self._line_tables(),
+            "scatter": self._scatter_tables(),
+            "pie": self._pie_tables(),
+        }
+        # non-empty truthy index so main()'s pool checks pass
+        self.index = [
+            f"synth:{ct}:{name}" for ct, lst in self._tables.items() for name, _ in lst
+        ]
+
+    # -- MisvizDataPool interface ------------------------------------------- #
+    def load_index(self) -> None:  # no-op: tables are built in __init__
+        return None
+
+    def __len__(self) -> int:
+        return len(self.index)
+
+    def sample_tables(self, n, balanced=True, seed=None, chart_type=None):
+        """Deterministic: returns the fixed table list for `chart_type` (fresh
+        copies), capped at n. `balanced`/`seed` accepted for API parity."""
+        lst = self._tables.get(chart_type or "", [])
+        out = []
+        for name, df in lst[: max(0, int(n))]:
+            meta = type("SynthMeta", (), {})()
+            meta.magnitude_bucket = f"synthpool-{name}"
+            out.append((df.copy(), meta))
+        return out
+
+    # -- table builders (all deterministic) --------------------------------- #
+    @staticmethod
+    def _bar_tables() -> List[Tuple[str, pd.DataFrame]]:
+        cats = list("ABCDEFGHIJKLMNOPQRST")
+        rng = np.random.default_rng(42)
+
+        def t(vals, extra=None, n_cats=None):
+            k = n_cats or len(vals)
+            d = {"category": cats[:k], "value": [float(v) for v in vals]}
+            if extra is not None:
+                d["value2"] = [float(v) for v in extra]
+            return pd.DataFrame(d)
+
+        return [
+            ("tinyrange", t([96, 97, 98, 99, 100])),
+            ("default", t([50, 62, 55, 70, 48, 66, 58, 61])),
+            ("skew", t([2, 3, 2, 4, 3, 2, 50, 80])),
+            ("medium2col", t([120, 340, 560, 210, 430, 650, 280, 510],
+                             extra=[12, 34, 56, 21, 43, 65, 28, 51])),
+            ("wide", t([10, 250, 1200, 80, 5000, 600, 30, 9000])),
+            ("dual2col", t([55, 60, 72, 49, 66, 58, 63, 70],
+                           extra=[5.5, 6.2, 7.9, 4.4, 6.1, 5.2, 6.6, 7.2])),
+            ("negative", t([-30, -10, 5, 20, 40, 60])),
+            ("largen", t(np.round(rng.uniform(100, 500, 20), 1).tolist())),
+        ]
+
+    @staticmethod
+    def _line_tables() -> List[Tuple[str, pd.DataFrame]]:
+        rng = np.random.default_rng(7)
+
+        def t(y, start_year=2010):
+            years = list(range(start_year, start_year + len(y)))
+            y = [float(v) for v in y]
+            return pd.DataFrame({
+                "Year": years,
+                "metric": y,
+                "metric2": [round(v * 1.7 + 3, 3) for v in y],
+            })
+
+        return [
+            ("narrow", t([96, 97, 98, 99, 100, 99, 100, 101])),
+            ("medium", t([10, 12, 9, 15, 18, 11, 20, 22, 17, 21, 19, 22], 2008)),
+            ("negative", t([-5, -2, 1, 4, -3, 6, 9, 10])),
+            ("skew", t([2, 3, 2, 4, 3, 2, 5, 3, 50, 80])),
+            ("long", t(np.round(np.linspace(100, 300, 30)
+                                + rng.normal(0, 8, 30), 2).tolist(), 1990)),
+            ("wide", t([10, 200, 1500, 90, 6000, 300, 12000, 400])),
+            ("tiny", t([30, 45, 38, 52, 61, 70], 2015)),
+            ("bign", t(np.round(np.linspace(100, 5000, 15)
+                                + rng.normal(0, 50, 15), 1).tolist(), 2005)),
+        ]
+
+    @staticmethod
+    def _scatter_tables() -> List[Tuple[str, pd.DataFrame]]:
+        def t(seed, n, x_lo, x_hi, noise, size_hi):
+            rng = np.random.default_rng(seed)
+            x = rng.uniform(x_lo, x_hi, n)
+            y = 0.8 * x + rng.normal(0, noise, n)
+            size = rng.uniform(1, size_hi, n)
+            return pd.DataFrame({"x": np.round(x, 4), "y": np.round(y, 4),
+                                 "size": np.round(size, 4)})
+
+        return [
+            ("clustered", t(3, 24, 40, 60, 2, 30)),
+            ("negative", t(4, 24, -10, 10, 2, 20)),
+            ("tinyn", t(2, 8, 0, 30, 3, 40)),
+            ("base", t(0, 24, 0, 100, 8, 50)),
+            ("largen", t(5, 120, 0, 1000, 60, 80)),
+            ("wide", t(6, 24, 0, 100000, 8000, 5000)),
+        ]
+
+    @staticmethod
+    def _pie_tables() -> List[Tuple[str, pd.DataFrame]]:
+        cats = list("ABCDEFGHIJKL")
+        rng = np.random.default_rng(11)
+
+        def t(vals):
+            return pd.DataFrame({"category": cats[: len(vals)],
+                                 "value": [float(v) for v in vals]})
+
+        return [
+            ("narrow", t([96, 97, 98, 99, 100, 98, 97, 99])),
+            ("small5", t([10, 25, 15, 30, 20])),
+            ("medium", t([50, 62, 55, 70, 48, 66, 58, 61])),
+            ("skew", t([2, 3, 2, 4, 3, 2, 50, 80])),
+            ("many12", t(np.round(rng.uniform(20, 120, 12), 1).tolist())),
+            ("wide", t([10, 250, 1200, 80, 5000, 600])),
+        ]
+
 
 def _synth(chart_type: str, variant: str) -> pd.DataFrame:
     """Synthetic suitable table when the pool cannot satisfy a manipulator.
@@ -491,6 +636,11 @@ def main() -> int:
     ap.add_argument("--backend", default="matplotlib",
                     choices=["matplotlib", "plotly", "altair"],
                     help="render backend for the whole matrix (idea3: plotly)")
+    ap.add_argument("--synthetic", action="store_true",
+                    help="use the deterministic SyntheticDataPool instead of "
+                         "MisvizDataPool (for machines without the Misviz data)")
+    ap.add_argument("--out", default=None,
+                    help="override the output JSON path")
     args = ap.parse_args()
 
     global BACKEND
@@ -507,12 +657,16 @@ def main() -> int:
     )
     print(f"backend = {BACKEND}  (wiring assert OK: render returned {_wres.backend.value})", flush=True)
 
-    pool = MisvizDataPool(clean_only=True)
-    pool.load_index()
-    if not pool.index:
-        print("pool index missing — run build_and_audit_data_pool.py first", file=sys.stderr)
-        return 2
-    print(f"pool: {len(pool)} tables", flush=True)
+    if args.synthetic:
+        pool = SyntheticDataPool()
+        print(f"pool: SYNTHETIC ({len(pool)} tables)", flush=True)
+    else:
+        pool = MisvizDataPool(clean_only=True)
+        pool.load_index()
+        if not pool.index:
+            print("pool index missing — run build_and_audit_data_pool.py first", file=sys.stderr)
+            return 2
+        print(f"pool: {len(pool)} tables", flush=True)
 
     rows: List[Dict[str, Any]] = []
     manip_types = sorted(ManipulatorRegistry.list_types(), key=lambda t: t.value)
@@ -576,8 +730,13 @@ def main() -> int:
     print(json.dumps(gate_c, indent=2))
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    _suffix = "" if BACKEND == "matplotlib" else f"_{BACKEND}"
-    out = RESULTS_DIR / f"red_combo_stepC_manipulator_validation_matrix{_suffix}.json"
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        _suffix = "" if BACKEND == "matplotlib" else f"_{BACKEND}"
+        _suffix += "_synth" if args.synthetic else ""
+        out = RESULTS_DIR / f"red_combo_stepC_manipulator_validation_matrix{_suffix}.json"
     with open(out, "w") as fh:
         json.dump({"matrix": rows, "by_manipulator": by_manip,
                    "summary": summary, "gate_c": gate_c}, fh, indent=2, ensure_ascii=False)
