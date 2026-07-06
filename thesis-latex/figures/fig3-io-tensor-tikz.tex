@@ -1,0 +1,81 @@
+% ===== 圖：紅藍兩端輸入/輸出張量流（TikZ，2026-07-06）=====
+% 依 code 事實繪製：
+%   Red: 文字提示 → VL-3B+LoRA → JSON(≤512 tok) → RedComboPipeline → PNG 800×600 + y∈{0,1}^28
+%   Blue: PNG → patch token+提示模板 → 凍結 VL-7B → 末層 1×L×3584 → mean-pool → 3584
+%         → Linear(3584→1024)+ReLU+Dropout(0.1) → Linear(1024→28) → Sigmoid → p∈[0,1]^28
+%   交叉：PNG→Blue 輸入（走兩排間空層）；y 與 p 以 BCE 對齊；p 沿外圈上緣回饋 Red
+% 注意：node 文字中 \\ 不可包在 {\scriptsize ...} 群組內（會炸 tikz）。
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rounded corners=2pt, draw, align=center, inner sep=4pt, minimum height=12mm},
+  data/.style={box, fill=gray!8},                               % 資料/張量
+  trainR/.style={box, fill=red!12, draw=red!60!black, thick},   % Red 可訓練
+  trainB/.style={box, fill=blue!12, draw=blue!60!black, thick}, % Blue 可訓練
+  frozen/.style={box, fill=gray!22},                            % 凍結模組
+  proc/.style={box, fill=orange!12},                            % 確定性程序
+  arr/.style={-{Latex[length=2.2mm]}, thick},
+  dimlab/.style={font=\scriptsize, midway, above},
+  fb/.style={-{Latex[length=2.2mm]}, thick, dashed},
+  node distance=8mm and 9mm,
+]
+% ============ Red 端（上排） ============
+\node[data]                         (rin)  {輸入提示\\[-1pt]{\scriptsize 資料表摘要＋基礎配置}\\[-2pt]{\scriptsize ＋攻擊面弱點＋可用手法}};
+\node[trainR, right=of rin]         (rlm)  {Qwen2.5-VL-3B\\[-1pt]{\scriptsize ＋LoRA（$r{=}16$，可訓練）}};
+\node[data, right=13mm of rlm]      (rjs)  {JSON 攻擊決策\\[-1pt]{\scriptsize \texttt{attacks:[\{type,sev\}]}}};
+\node[proc, right=of rjs]           (rpp)  {RedComboPipeline\\[-1pt]{\scriptsize 確定性操縱＋渲染}};
+\node[data, right=9mm of rpp, yshift=10mm]  (rpng) {誤導圖表 PNG\\[-1pt]{\scriptsize $800\times600\times3$}};
+\node[data, right=9mm of rpp, yshift=-10mm] (rlab) {標籤 $\mathbf{y}\in\{0,1\}^{28}$\\[-1pt]{\scriptsize multi-hot（保證正確）}};
+\draw[arr] (rin)--(rlm);
+\draw[arr] (rlm)--(rjs) node[dimlab]{$\le$512 tok};
+\draw[arr] (rjs)--(rpp);
+\draw[arr] (rpp.east) -- ++(3mm,0) |- (rpng.west);
+\draw[arr] (rpp.east) -- ++(3mm,0) |- (rlab.west);
+% ============ Blue 端（下排） ============
+\node[data,   below=34mm of rin]    (bpr)  {視覺 patch token\\[-1pt]{\scriptsize ＋固定提示模板}};
+\node[frozen, right=of bpr]         (bvl)  {凍結 Qwen2.5-VL-7B\\[-1pt]{\scriptsize 視覺編碼器＋語言模型骨幹}};
+\node[data,   right=15mm of bvl]    (bpo)  {平均池化\\[-1pt]{\scriptsize 沿序列維度 $L$}};
+\node[trainB, right=of bpo]         (bml)  {Linear $3584{\to}1024$\\[-1pt]{\scriptsize ReLU＋Dropout $p{=}0.1$}};
+\node[trainB, right=of bml]         (bfc)  {Linear $1024{\to}28$\\[-1pt]{\scriptsize ＋Sigmoid（逐維獨立）}};
+\node[data,   right=of bfc]         (bou)  {$\mathbf{p}\in[0,1]^{28}$\\[-1pt]{\scriptsize $\max_i p_i \to$ 信心度}\\[-2pt]{\scriptsize 門檻 $\to$ 二元判定}};
+\draw[arr] (bpr)--(bvl);
+\draw[arr] (bvl)--(bpo) node[dimlab]{$1{\times}L{\times}3584$};
+\draw[arr] (bpo)--(bml) node[dimlab]{$3584$};
+\draw[arr] (bml)--(bfc) node[dimlab]{$1024$};
+\draw[arr] (bfc)--(bou) node[dimlab]{$28$};
+% ============ 交叉連接 ============
+% (1) PNG → Blue 輸入：自 PNG 左側出線，走兩排之間的空層
+\coordinate (midrail) at ($(rin.south)!0.55!(bpr.north)$);
+\coordinate (pngjog) at ($(rpng.west)+(-3mm,0)$);
+\draw[arr] (rpng.west) -- (pngjog) -- (pngjog |- midrail) -- (bpr.north |- midrail)
+  node[midway, above, font=\scriptsize]{攻擊圖送交偵測} -- (bpr.north);
+% (2) y 與 p 以 BCE 對齊：BCE 放在 rlab 正下方的空區
+\node[box, fill=green!12] (bce) at ($(rlab.south)+(-4mm,-14mm)$) {BCE$(\mathbf{p},\mathbf{y})$\\[-1pt]{\scriptsize 監督更新分類頭}};
+\draw[fb] (rlab.south) -- ($(bce.north)+(4mm,0)$);
+\draw[fb] (bou.north west) -- (bce.south east);
+\draw[fb, green!40!black] (bce.west) -- ($(bfc.north)+(3mm,0)$);
+% (3) p → Red 可學習性獎勵：沿外圈右側與上緣回饋
+\coordinate (fbx) at ($(bou.east)+(6mm,0)$);       % 右側迴路 x（取最右框再外推）
+\coordinate (fbtop) at ($(rpng.north)+(0,6mm)$);   % 上緣迴路 y
+\draw[fb, red!60!black] (bou.east) -- (fbx |- bou.east) -- (fbx |- fbtop)
+  -- (rlm.north |- fbtop)
+  node[midway, above, font=\scriptsize]{信心度回饋：可學習性獎勵 $R_{\mathrm{learn}}(p)$}
+  -- (rlm.north);
+% ============ 圖例（同一 picture 內；不可用巢狀 \tikz） ============
+\coordinate (legbase) at ($(bpr.south west)+(0,-11mm)$);
+\node[trainR, minimum height=4mm, minimum width=8mm, inner sep=1pt, anchor=west] (lg1) at (legbase) {};
+\node[right=1mm of lg1, font=\scriptsize, anchor=west] (lt1) {可訓練（Red LoRA）};
+\node[trainB, minimum height=4mm, minimum width=8mm, inner sep=1pt, right=5mm of lt1] (lg2) {};
+\node[right=1mm of lg2, font=\scriptsize, anchor=west] (lt2) {可訓練（Blue 分類頭）};
+\node[frozen, minimum height=4mm, minimum width=8mm, inner sep=1pt, right=5mm of lt2] (lg3) {};
+\node[right=1mm of lg3, font=\scriptsize, anchor=west] (lt3) {凍結};
+\node[proc, minimum height=4mm, minimum width=8mm, inner sep=1pt, right=5mm of lt3] (lg4) {};
+\node[right=1mm of lg4, font=\scriptsize, anchor=west] (lt4) {確定性程序};
+\node[data, minimum height=4mm, minimum width=8mm, inner sep=1pt, right=5mm of lt4] (lg5) {};
+\node[right=1mm of lg5, font=\scriptsize, anchor=west] (lt5) {資料／張量};
+\end{tikzpicture}}
+\caption{紅藍兩端的輸入／輸出資料流與張量維度：Red 端由語言模型（VL-3B＋LoRA）輸出 JSON 攻擊決策，經確定性管線渲染為 $800\times600$ 影像並產生 28 維 multi-hot 標籤 $\mathbf{y}$；Blue 端將影像經凍結 VL-7B 抽取 $1\times L\times 3584$ 隱藏狀態、平均池化後由分類頭（$3584\to1024\to28$）輸出機率向量 $\mathbf{p}$。$\mathbf{y}$ 與 $\mathbf{p}$ 的 28 維排序一致，直接以 BCE 對齊；$\mathbf{p}$ 同時回饋為 Red 的可學習性獎勵}
+\label{fig:io-tensor-flow}
+\end{figure}
