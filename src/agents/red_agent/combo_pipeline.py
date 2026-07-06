@@ -53,9 +53,11 @@ _TYPE_INDEX: Dict[str, int] = {name: i for i, name in enumerate(TYPE_NAMES)}
 # 2026-07-06 after renderer-gap fixes verified by the local synthetic matrix
 # (docs/analysis/2026-07-06-combo-vocab-expansion-local.md). The remaining 2
 # (3d_distortion, perspective_distortion) stay excluded — matplotlib 2D backend
-# cannot render them. NOTE: the 8 new entries are pending re-confirmation on
-# the server's real Misviz pool (run manipulator_validation_matrix.py without
-# --synthetic); trim any type that fails there before adversarial training.
+# cannot render them. RE-CONFIRMED 2026-07-06 on the server's real Misviz pool
+# (experiments/results/red_combo_stepC_matrix_realpool_vocab20.json): all 20
+# usable, original 12 cell-identical (zero regression, 42 cells), +16 new cells
+# (total 58). Only per-chart trim: color_manipulation dropped from scatter
+# (CONFIG-ONLY on the real pool) — the type itself stays (usable bar/line/pie).
 USABLE_COMBO_TYPES: List[str] = [
     # -- original 12 (unchanged) --
     "truncated_axis",
@@ -110,8 +112,11 @@ USABLE_MANIPULATORS_BY_CHART_TYPE: Dict[str, List[str]] = {
         "inverted_axis", "non_linear_scale", "aspect_ratio_distortion",
         "chart_type_mismatch", "cherry_picking", "framing_bias",
         "misleading_annotation",
-        # added 2026-07-06
-        "missing_axis_labels", "color_manipulation", "area_size_manipulation",
+        # added 2026-07-06; color_manipulation dropped from scatter on
+        # 2026-07-06 real-pool re-check (GATE 1): CONFIG-ONLY there
+        # (render_frac 0.0028 < threshold) — the type stays usable on
+        # bar/line/pie, just not scatter. area_size/bubble confirmed usable.
+        "missing_axis_labels", "area_size_manipulation",
         "bubble_size_scaling",
     ],
     "pie": [
