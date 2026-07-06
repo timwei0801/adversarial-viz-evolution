@@ -8,7 +8,7 @@ Blue Agent 的職責是判斷給定的圖表是否包含誤導性設計，並指
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-blue-arch.png}
-\caption{Blue Agent 內部架構：核心為凍結視覺編碼器之上的分類頭，輔以規則式與統計式分析層（11 條確定性規則，灰盒 4 條＋白盒 7 條）與未知模式偵測，於融合層產出二元誤導判定、誤導類型與嚴重度}
+\caption[Blue Agent 內部架構]{Blue Agent 內部架構：核心為凍結視覺編碼器之上的分類頭，輔以規則式與統計式分析層（11 條確定性規則，灰盒 4 條＋白盒 7 條）與未知模式偵測，於融合層產出二元誤導判定、誤導類型與嚴重度}
 \label{fig:blue-arch}
 \end{figure}
 
@@ -31,7 +31,7 @@ Blue Agent 的職責是判斷給定的圖表是否包含誤導性設計，並指
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-blue-detect-flow.png}
-\caption{Blue Agent 的偵測流程：看圖 $\to$ 凍結編碼器抽取 3584 維特徵 $\to$ 分類頭輸出 28 維誤導機率 $\to$ 規則層交叉驗證 $\to$ 融合判定；圖中以截斷軸為例，最終判為誤導且 $P(\text{mis})=0.92$}
+\caption[Blue Agent 的偵測流程]{Blue Agent 的偵測流程：看圖 $\to$ 凍結編碼器抽取 3584 維特徵 $\to$ 分類頭輸出 28 維誤導機率 $\to$ 規則層交叉驗證 $\to$ 融合判定；圖中以截斷軸為例，最終判為誤導且 $P(\text{mis})=0.92$}
 \label{fig:blue-detect-flow}
 \end{figure}
 

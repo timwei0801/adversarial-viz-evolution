@@ -16,7 +16,7 @@
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{figures/fig5-interface.png}
-\caption{三種偵測介面的平衡準確率對照（Misviz-synth 測試集）：生成式解碼 0.57 $\to$ 分類頭 0.70 $\to$ 融合 0.83}
+\caption[三種偵測介面的平衡準確率對照]{三種偵測介面的平衡準確率對照（Misviz-synth 測試集）：生成式解碼 0.57 $\to$ 分類頭 0.70 $\to$ 融合 0.83}
 \label{fig:interface-bar}
 \end{figure}
 
@@ -53,7 +53,7 @@
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5-bimodal-hist.png}
-\caption{雙峰坍縮的實測證據——兩種偵測介面的 Critic 信心度分布。左：生成式解碼介面，信心度坍縮至兩端、中段佔比約 0（$n=87$）；右：Sigmoid 分類頭，信心度呈連續分布、中段佔比 0.26（$n=2{,}343$）。垂直虛線為信心度門檻 0.4；兩子圖共用橫軸（信心度 $0\to1$）與縱軸（樣本比例），數值皆為單次決定性前向之實測結果}
+\caption[雙峰坍縮的實測證據：兩種偵測介面的信心度分布]{雙峰坍縮的實測證據——兩種偵測介面的 Critic 信心度分布。左：生成式解碼介面，信心度坍縮至兩端、中段佔比約 0（$n=87$）；右：Sigmoid 分類頭，信心度呈連續分布、中段佔比 0.26（$n=2{,}343$）。垂直虛線為信心度門檻 0.4；兩子圖共用橫軸（信心度 $0\to1$）與縱軸（樣本比例），數值皆為單次決定性前向之實測結果}
 \label{fig:bimodal-hist}
 \end{figure}
 
@@ -85,7 +85,7 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.78\textwidth]{figures/fig5-ood-attractors.png}
-\caption{分布外基準（ChartQA＋HTP）上 Phase-1 偵測器的雙吸引子坍縮：橫軸為假陽性率、縱軸為召回率，虛斜線為隨機線（FPR＝Recall）。偵測器坍縮為過度標記型（紅，聚右上）與過度保守型（灰，聚左下）兩群，皆貼合隨機線；左上理想區（綠框）空缺。實心標記為實測操作點，空心標記為依文中載明之偵測器範圍補繪}
+\caption[分布外基準上 Phase-1 偵測器的雙吸引子坍縮]{分布外基準（ChartQA＋HTP）上 Phase-1 偵測器的雙吸引子坍縮：橫軸為假陽性率、縱軸為召回率，虛斜線為隨機線（FPR＝Recall）。偵測器坍縮為過度標記型（紅，聚右上）與過度保守型（灰，聚左下）兩群，皆貼合隨機線；左上理想區（綠框）空缺。實心標記為實測操作點，空心標記為依文中載明之偵測器範圍補繪}
 \label{fig:ood-attractors}
 \end{figure}
 
@@ -100,14 +100,14 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.56\textwidth]{figures/fig5-renderer.png}
-\caption{跨渲染器泛化：偵測器在訓練渲染器（Matplotlib）與相近的 Plotly 上維持高 AUC，但在未見過的 D3.js 上退化至 0.730}
+\caption[跨渲染器泛化的 AUC 對照]{跨渲染器泛化：偵測器在訓練渲染器（Matplotlib）與相近的 Plotly 上維持高 AUC，但在未見過的 D3.js 上退化至 0.730}
 \label{fig:renderer}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig-renderer-triplet.png}
-\caption{同一誤導規格在三種渲染引擎下的呈現（Matplotlib／Plotly／D3.js）：三者視覺上高度相近，但偵測器僅在訓練渲染器及風格相近者上維持判別力，於未見的 D3.js 上退化}
+\caption[同一誤導規格在三種渲染引擎下的呈現]{同一誤導規格在三種渲染引擎下的呈現（Matplotlib／Plotly／D3.js）：三者視覺上高度相近，但偵測器僅在訓練渲染器及風格相近者上維持判別力，於未見的 D3.js 上退化}
 \label{fig:renderer-triplet}
 \end{figure}
 
@@ -116,14 +116,14 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/fig5-complex.png}
-\caption{複雜多序列版面上偵測器的誤導機率分數分布（$n=200$，2--5 序列）：誠實與誤導樣本明顯可分，集成 AUC 0.904}
+\caption[複雜多序列版面上的誤導機率分數分布]{複雜多序列版面上偵測器的誤導機率分數分布（$n=200$，2--5 序列）：誠實與誤導樣本明顯可分，集成 AUC 0.904}
 \label{fig:complex}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{figures/fig-3d-blindspot.png}
-\caption{3D／透視類攻擊的真實盲區（後續工作）：相同的市佔資料，2D 圓餅圖如實呈現，3D 透視則使前方切片在視覺上被放大；此類失真即使以原生 3D 重新渲染，偵測器仍無法可靠識別}
+\caption[3D／透視類攻擊的真實盲區]{3D／透視類攻擊的真實盲區（後續工作）：相同的市佔資料，2D 圓餅圖如實呈現，3D 透視則使前方切片在視覺上被放大；此類失真即使以原生 3D 重新渲染，偵測器仍無法可靠識別}
 \label{fig:3d-blindspot}
 \end{figure}
 
@@ -134,7 +134,7 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/fig5-linter.png}
-\caption{規則式 linter 中 4 條軸結構規則的精確度：三條達 100\%（零假陽性），反轉軸為 0.855}
+\caption[規則式 linter 軸結構規則的精確度]{規則式 linter 中 4 條軸結構規則的精確度：三條達 100\%（零假陽性），反轉軸為 0.855}
 \label{fig:linter}
 \end{figure}
 
@@ -146,7 +146,7 @@ v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
 
 \begin{table}[H]
 \centering
-\caption{偵測模態消融（Misviz-synth 測試集，凍結分類頭，各模態取自身 best-Youden 操作點）}
+\caption[偵測模態消融]{偵測模態消融（Misviz-synth 測試集，凍結分類頭，各模態取自身 best-Youden 操作點）}
 \label{tab:modality}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -164,7 +164,7 @@ CONFIG\_AWARE & 灰盒：＋軸配置 & 0.763 & +0.526 & 0.819\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{figures/fig5-modality.png}
-\caption{偵測模態消融：偵測能力隨資訊存取量單調上升（VISUAL\_ONLY $\to$ CONFIG\_AWARE $\to$ COMPREHENSIVE，平衡準確率 +10.1 個百分點）}
+\caption[偵測模態消融的單調增益]{偵測模態消融：偵測能力隨資訊存取量單調上升（VISUAL\_ONLY $\to$ CONFIG\_AWARE $\to$ COMPREHENSIVE，平衡準確率 +10.1 個百分點）}
 \label{fig:modality}
 \end{figure}
 
@@ -172,7 +172,7 @@ CONFIG\_AWARE & 灰盒：＋軸配置 & 0.763 & +0.526 & 0.819\\
 
 \begin{table}[H]
 \centering
-\caption{偵測模態消融的逐型 F1（Misviz-synth 測試集出現的 10 種型別，各型取自身 best-Youden 門檻）}
+\caption[偵測模態消融的逐型 F1]{偵測模態消融的逐型 F1（Misviz-synth 測試集出現的 10 種型別，各型取自身 best-Youden 門檻）}
 \label{tab:pertype}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -205,7 +205,7 @@ truncated\_axis & 20 & 0.244 & 0.284 & 0.284\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{figures/fig5-phase2.png}
-\caption{Phase 2 自進化：Critic 開啟組在保留集上的誤導機率持續下降（3 種子平均 $\pm$ 範圍），對照組維持不變}
+\caption[Phase 2 自進化的保留集誤導機率變化]{Phase 2 自進化：Critic 開啟組在保留集上的誤導機率持續下降（3 種子平均 $\pm$ 範圍），對照組維持不變}
 \label{fig:phase2}
 \end{figure}
 
@@ -214,7 +214,7 @@ truncated\_axis & 20 & 0.244 & 0.284 & 0.284\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5-arms-race.png}
-\caption{對抗軍備競賽時間軸：橫軸為 Phase 2 自進化的五個對抗回合（R1 初訓 $\to$ R5）。上方紅框為各輪生成器遷移出的主攻誤導手法，下方藍框為各輪 Blue 補上的規則武器，墨綠折線為保留集誤導機率 P(mis)（0.41 $\to$ 0.04）。垂直虛線標示 R3$\to$R4 間 Critic 聚合方式由 agg=mean 改為 agg=min，前後兩段絕對值不可直接比較}
+\caption[對抗軍備競賽時間軸]{對抗軍備競賽時間軸：橫軸為 Phase 2 自進化的五個對抗回合（R1 初訓 $\to$ R5）。上方紅框為各輪生成器遷移出的主攻誤導手法，下方藍框為各輪 Blue 補上的規則武器，墨綠折線為保留集誤導機率 P(mis)（0.41 $\to$ 0.04）。垂直虛線標示 R3$\to$R4 間 Critic 聚合方式由 agg=mean 改為 agg=min，前後兩段絕對值不可直接比較}
 \label{fig:arms-race}
 \end{figure}
 
@@ -225,7 +225,7 @@ truncated\_axis & 20 & 0.244 & 0.284 & 0.284\\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.66\textwidth]{figures/fig5-fourjudge.png}
-\caption{合成複雜對抗圖表上的判定者對照：領域內偵測器顯著優於通用大型模型}
+\caption[合成複雜對抗圖表上的判定者對照]{合成複雜對抗圖表上的判定者對照：領域內偵測器顯著優於通用大型模型}
 \label{fig:fourjudge}
 \end{figure}
 
@@ -261,7 +261,7 @@ LLaVA-13B & 0.457 & 0.629 & 0.771 & 0.857\\
 
 \begin{table}[H]
 \centering
-\caption{統計檢定彙整：檢定方法、統計量與 $p$ 值、效果量與 95\% 信賴區間。Panel A／B 為 $N{=}3$ 種子（效果量與信賴區間為主要佐證）；Panel C 為固定測試集上的 McNemar 與 bootstrap，其「效果量」欄為 bootstrap 平均平衡準確率差、信賴區間為其 bootstrap 95\% 區間。}
+\caption[統計檢定彙整]{統計檢定彙整：檢定方法、統計量與 $p$ 值、效果量與 95\% 信賴區間。Panel A／B 為 $N{=}3$ 種子（效果量與信賴區間為主要佐證）；Panel C 為固定測試集上的 McNemar 與 bootstrap，其「效果量」欄為 bootstrap 平均平衡準確率差、信賴區間為其 bootstrap 95\% 區間。}
 \label{tab:stats}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -312,28 +312,28 @@ COMPREHENSIVE vs VISUAL & McNemar & $\chi^2{=}133.0$；$<10^{-30}$ & ${+}.101$ &
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig5-showcase-overview.png}
-\caption{互動式成果展示系統——總覽門面：整合研究動機、核心理念、系統架構與四項關鍵成果指標}
+\caption[互動式成果展示系統：總覽門面]{互動式成果展示系統——總覽門面：整合研究動機、核心理念、系統架構與四項關鍵成果指標}
 \label{fig:showcase-overview}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5-showcase-lab.png}
-\caption{誤導圖實驗室：左圖為固定的真實數據，使用者透過右側控制台即時將右圖變造為誤導圖。圖中已觸發反轉軸、非線性刻度與不均勻間隔三項手法，部署版 Critic 的誤導機率評分 P(mis) 隨即升至 0.980}
+\caption[誤導圖實驗室互動介面]{誤導圖實驗室：左圖為固定的真實數據，使用者透過右側控制台即時將右圖變造為誤導圖。圖中已觸發反轉軸、非線性刻度與不均勻間隔三項手法，部署版 Critic 的誤導機率評分 P(mis) 隨即升至 0.980}
 \label{fig:showcase-lab}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5-showcase-critic.png}
-\caption{Critic 評分台：左側圖庫以「誠實 vs 誤導」成對呈現並標註 Critic 判定，右側鑑識面板顯示選定圖表的完整 Critic 分析（誤導機率、Ground Truth、圖表類型與判定正確性）}
+\caption[Critic 評分台互動介面]{Critic 評分台：左側圖庫以「誠實 vs 誤導」成對呈現並標註 Critic 判定，右側鑑識面板顯示選定圖表的完整 Critic 分析（誤導機率、Ground Truth、圖表類型與判定正確性）}
 \label{fig:showcase-critic}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5-showcase-battle.png}
-\caption{紅藍對抗擂台：使用者扮演紅方勾選誤導手法變造右圖，再送交藍方 Critic 評分，親身體驗對抗訓練的攻擊—偵測動態}
+\caption[紅藍對抗擂台互動介面]{紅藍對抗擂台：使用者扮演紅方勾選誤導手法變造右圖，再送交藍方 Critic 評分，親身體驗對抗訓練的攻擊—偵測動態}
 \label{fig:showcase-battle}
 \end{figure}
 

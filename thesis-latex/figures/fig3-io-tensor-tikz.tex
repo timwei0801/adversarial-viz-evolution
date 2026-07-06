@@ -76,6 +76,6 @@
 \node[data, minimum height=4mm, minimum width=8mm, inner sep=1pt, right=5mm of lt4] (lg5) {};
 \node[right=1mm of lg5, font=\scriptsize, anchor=west] (lt5) {資料／張量};
 \end{tikzpicture}}
-\caption{紅藍兩端的輸入／輸出資料流與張量維度：Red 端由語言模型（VL-3B＋LoRA）輸出 JSON 攻擊決策，經確定性管線渲染為 $800\times600$ 影像並產生 28 維 multi-hot 標籤 $\mathbf{y}$；Blue 端將影像經凍結 VL-7B 抽取 $1\times L\times 3584$ 隱藏狀態、平均池化後由分類頭（$3584\to1024\to28$）輸出機率向量 $\mathbf{p}$。$\mathbf{y}$ 與 $\mathbf{p}$ 的 28 維排序一致，直接以 BCE 對齊；$\mathbf{p}$ 同時回饋為 Red 的可學習性獎勵}
+\caption[紅藍兩端的輸入／輸出資料流與張量維度]{紅藍兩端的輸入／輸出資料流與張量維度：Red 端由語言模型（VL-3B＋LoRA）輸出 JSON 攻擊決策，經確定性管線渲染為 $800\times600$ 影像並產生 28 維 multi-hot 標籤 $\mathbf{y}$；Blue 端將影像經凍結 VL-7B 抽取 $1\times L\times 3584$ 隱藏狀態、平均池化後由分類頭（$3584\to1024\to28$）輸出機率向量 $\mathbf{p}$。$\mathbf{y}$ 與 $\mathbf{p}$ 的 28 維排序一致，直接以 BCE 對齊；$\mathbf{p}$ 同時回饋為 Red 的可學習性獎勵}
 \label{fig:io-tensor-flow}
 \end{figure}

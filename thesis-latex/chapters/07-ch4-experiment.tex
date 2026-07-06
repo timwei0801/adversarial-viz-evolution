@@ -58,7 +58,7 @@
 \node[font=\scriptsize, anchor=north] at ($(ho)+(0,-1.5mm)$) {信心度 0 $\to$ 1};
 \node[align=center, font=\scriptsize, anchor=north] at ($(ho)+(0,-6mm)$) {連續分布：\\可校準、具區別度};
 \end{tikzpicture}}
-\caption{兩種偵測介面的信心度分布示意（概念圖）：生成式解碼介面易發生雙峰坍縮，分類頭介面天然產生連續可校準的分布}
+\caption[兩種偵測介面的信心度分布示意（概念圖）]{兩種偵測介面的信心度分布示意（概念圖）：生成式解碼介面易發生雙峰坍縮，分類頭介面天然產生連續可校準的分布}
 \label{fig:interface-compare}
 \end{figure}
 
@@ -91,7 +91,7 @@
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig4-2.png}
-\caption{測試集誤導樣本的逐類型分布（n = 1{,}493，每樣本標註單一主要類型）}
+\caption[測試集誤導樣本的逐類型分布]{測試集誤導樣本的逐類型分布（n = 1{,}493，每樣本標註單一主要類型）}
 \label{fig:type-dist}
 \end{figure}
 
@@ -223,7 +223,7 @@ LoRA rank / alpha & 16 / 32 & 微調語言、注意力與 MLP 層\\
 \draw[arr] (img.south) |- (lint.west);
 \draw[arr] (lint.east) -| (fuse.south);
 \end{tikzpicture}}
-\caption{Blue Agent 的評估與融合推論管線：分類頭路徑（凍結編碼器 $\to$ MLP $\to$ 校準）與規則式 linter 路徑於融合層匯合，產出二元誤導判定}
+\caption[Blue Agent 的評估與融合推論管線]{Blue Agent 的評估與融合推論管線：分類頭路徑（凍結編碼器 $\to$ MLP $\to$ 校準）與規則式 linter 路徑於融合層匯合，產出二元誤導判定}
 \label{fig:eval-pipeline}
 \end{figure}
 

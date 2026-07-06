@@ -39,7 +39,7 @@ GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-dual-grpo-detail.png}
-\caption{Dual-GRPO 的非對稱對抗訓練機制：左 Red 端為生成式對抗（GRPO，含四維獎勵與 RAE/DAPO/GAPO 穩定化），右 Blue 端為判別式穩定（BCE 監督；四項訊號分解屬備用之 Blue-GRPO 設計選項）；兩端於同一對抗迴圈中交替施壓}
+\caption[Dual-GRPO 的非對稱對抗訓練機制]{Dual-GRPO 的非對稱對抗訓練機制：左 Red 端為生成式對抗（GRPO，含四維獎勵與 RAE/DAPO/GAPO 穩定化），右 Blue 端為判別式穩定（BCE 監督；四項訊號分解屬備用之 Blue-GRPO 設計選項）；兩端於同一對抗迴圈中交替施壓}
 \label{fig:dual-grpo-detail}
 \end{figure}
 
@@ -54,6 +54,6 @@ GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-8.png}
-\caption{Dual-GRPO 單一 Epoch 的紅藍交替訓練流程：Red 以 GRPO 對抗式更新、Blue 以二元交叉熵監督式更新，於同一可驗證環境中交替施壓。圖中紅、藍兩側的色碼凸顯本框架的非對稱設計：紅方為生成式對抗（強化學習），藍方為判別式監督（BCE）}
+\caption[Dual-GRPO 單一 Epoch 的紅藍交替訓練流程]{Dual-GRPO 單一 Epoch 的紅藍交替訓練流程：Red 以 GRPO 對抗式更新、Blue 以二元交叉熵監督式更新，於同一可驗證環境中交替施壓。圖中紅、藍兩側的色碼凸顯本框架的非對稱設計：紅方為生成式對抗（強化學習），藍方為判別式監督（BCE）}
 \label{fig:dual-grpo-loop}
 \end{figure}

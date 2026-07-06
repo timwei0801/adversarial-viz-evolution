@@ -8,7 +8,7 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-red-arch.png}
-\caption{Red Agent 內部架構：輸入經攻擊面分析（8 類弱點）後，由語言模型輸出結構化攻擊決策，交由 RedComboPipeline 執行並經 Oracle 嚴重度門檻把關，最終渲染為標籤正確的誤導圖表}
+\caption[Red Agent 內部架構]{Red Agent 內部架構：輸入經攻擊面分析（8 類弱點）後，由語言模型輸出結構化攻擊決策，交由 RedComboPipeline 執行並經 Oracle 嚴重度門檻把關，最終渲染為標籤正確的誤導圖表}
 \label{fig:red-arch}
 \end{figure}
 
@@ -44,7 +44,7 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3-red-attack-flow.png}
-\caption{Red Agent 的攻擊流程：同一筆誠實資料經攻擊面分析、Combo 決策與管線操縱後被變造為誤導圖；Blue 的偵測信心度回饋為 Red 的可學習性獎勵}
+\caption[Red Agent 的攻擊流程]{Red Agent 的攻擊流程：同一筆誠實資料經攻擊面分析、Combo 決策與管線操縱後被變造為誤導圖；Blue 的偵測信心度回饋為 Red 的可學習性獎勵}
 \label{fig:red-attack-flow}
 \end{figure}
 
@@ -55,7 +55,7 @@ Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig-red-ladder.png}
-\caption{Red Agent 的嚴重度可控攻擊階梯（以截斷軸為例）：相同資料下，Y 軸截斷程度隨嚴重度參數遞增，類別間的視覺差異被逐步誇大}
+\caption[Red Agent 的嚴重度可控攻擊階梯]{Red Agent 的嚴重度可控攻擊階梯（以截斷軸為例）：相同資料下，Y 軸截斷程度隨嚴重度參數遞增，類別間的視覺差異被逐步誇大}
 \label{fig:red-ladder}
 \end{figure}
 
