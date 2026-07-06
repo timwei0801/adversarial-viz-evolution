@@ -115,7 +115,7 @@ Blue Agent 的核心偵測器為一個建構於凍結視覺編碼器之上的分
 
 \subsection{基礎設施}
 
-系統的微調以 Unsloth~\cite{han2023unsloth} 搭配 TRL~\cite{vonwerra2020trl} 實作，支援視覺編碼器層的 LoRA 訓練。如 3.1.3 節所述，Red Agent 的 GRPO 取樣 rollout 採用 HuggingFace generate；Blue Agent 的分類頭偵測則透過獨立的頭部推論服務（Head Inference Server）提供 HTTP 介面，使同一基礎模型可在 Red 與 Blue 兩個角色之間切換載入。圖表渲染統一由 Matplotlib 執行，作為系統的可驗證環境。
+系統的微調以 Unsloth~\cite{han2023unsloth} 搭配 TRL~\cite{vonwerra2020trl} 實作，支援視覺編碼器層的 LoRA 訓練。如 3.1.3 節所述，Red Agent 的 GRPO 取樣 rollout 採用 HuggingFace generate；Blue Agent 的分類頭偵測則透過獨立的頭部推論服務（Head Inference Server）提供 HTTP 介面，使 Red 的訓練與 Blue 的偵測服務得以在同一張 GPU 上交替運作。圖表渲染統一由 Matplotlib 執行，作為系統的可驗證環境。
 
 \section{Phase 1 對抗訓練設定}
 

@@ -48,7 +48,7 @@
 \midrule
 模型規模 & 以 7B 參數級別的視覺語言模型（Qwen2.5-VL-7B-Instruct）作為基礎模型。\\
 \midrule
-訓練方法 & LoRA 微調搭配 SFT（Supervised Fine-Tuning）訓練策略，並輔以分類頭監督式訓練。\\
+訓練方法 & Blue 端以分類頭監督式訓練為主（選配視覺編碼器 LoRA 輔助）；Red 端以 LoRA 微調搭配 GRPO 對抗式訓練（冷啟動階段輔以 SFT）。\\
 \bottomrule
 \end{tabular}
 \end{table}

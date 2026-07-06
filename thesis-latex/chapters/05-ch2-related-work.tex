@@ -166,7 +166,7 @@ Self-Rewarding Language Models 由 Yuan 等人~\cite{yuan2024selfreward} 提出�
 
 \textbf{雙模型分離式對抗。}AZR（Absolute Zero Reasoner）由 Zhao 等人~\cite{zhao2025azr} 提出（《Absolute Zero: Reinforced Self-Play Reasoning with Zero Data》，NeurIPS 2025）。AZR 讓單一 LLM 同時扮演 Proposer（出題）與 Solver（解題），使用程式碼執行器\engterm{Code Executor}作為可驗證環境\engterm{Verifiable Environment}，完全不依賴外部資料。AZR 在程式設計與數學推理任務上達到 SOTA，超越了使用數萬筆人工標註資料訓練的模型。AZR 的架構與本研究高度類似——本研究以圖表渲染引擎作為可驗證環境，Red Agent 類比 Proposer，Blue Agent 類比 Solver。
 
-R-Zero 由 Huang 等人~\cite{huang2025rzero} 提出（《R-Zero: Self-Evolving Reasoning LLM from Zero Data》）。與 AZR 不同的是，R-Zero 使用兩個獨立模型：Challenger（出題者）與 Solver（解題者），分別進行優化。Challenger 被獎勵提出接近 Solver 能力邊界的任務，Solver 被獎勵解決越來越困難的任務。在 Qwen3-4B-Base 上的實驗顯示數學推理提升 +6.49、通用推理提升 +7.54。然而，R-Zero 的一個重要發現是訓練穩定性問題：僅 3 次迭代（45 步）後模型便開始退化，這為本研究的雙 Agent LoRA 分離式訓練設計提供了重要的警示。
+R-Zero 由 Huang 等人~\cite{huang2025rzero} 提出（《R-Zero: Self-Evolving Reasoning LLM from Zero Data》）。與 AZR 不同的是，R-Zero 使用兩個獨立模型：Challenger（出題者）與 Solver（解題者），分別進行優化。Challenger 被獎勵提出接近 Solver 能力邊界的任務，Solver 被獎勵解決越來越困難的任務。在 Qwen3-4B-Base 上的實驗顯示數學推理提升 +6.49、通用推理提升 +7.54。然而，R-Zero 的一個重要發現是訓練穩定性問題：僅 3 次迭代（45 步）後模型便開始退化，這為本研究紅藍雙模型分離的訓練設計提供了重要的警示。
 
 SPIRAL 由 Liu 等人~\cite{liu2025spiral} 提出（《Self-Play on Zero-Sum Games Incentivizes Reasoning via Multi-Agent Multi-Turn Reinforcement Learning》）。SPIRAL 透過多回合零和遊戲（如 Kuhn Poker）進行 Self-play，其關鍵貢獻在於提出角色條件化優勢估計\engterm{Role-Conditioned Advantage Estimation, RAE}機制——為對抗中的每個角色分別維護基線\engterm{Baseline}，避免因角色間獎勵分布不對稱而導致的梯度不穩定與「思考崩潰」\engterm{Thinking Collapse}現象。實驗顯示，使用 RAE 後梯度範數在整個訓練期間保持穩定，勝率維持在 50--52\% 的理想範圍。SPIRAL 的 RAE 機制對本研究具有直接的借鑑意義，因為 Red Agent 與 Blue Agent 之間的角色非對稱性（Blue 擁有完整的圖表分析視角，Red 僅透過輸出圖表觀察回饋）與 SPIRAL 中 first-mover/second-mover 的非對稱性在結構上完全對應；本研究的對抗訓練框架即採用 RAE 的 per-role 基線設計（見 3.5 節）。
 
@@ -195,7 +195,7 @@ MAE~\cite{chen2025mae} & 三角色 & RL + SFT & Quality Filtering + Half Referen
 MALT~\cite{motwani2024malt} & 三角色 Pipeline & SFT + Value Iteration & 多智能體搜索樹 & 數學推理\\
 SeRL~\cite{fang2025serl} & 單模型 & RL & 三維度 Online Filtering & 有限資料推理\\
 Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與生成同步提升 & 開放生成\\
-本研究 & 雙模型分離（VL-3B/VL-7B＋雙 LoRA） & Dual-GRPO＋分類頭監督 & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
+本研究 & 雙模型分離（VL-3B LoRA＋VL-7B 分類頭） & Dual-GRPO＋分類頭監督 & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -206,7 +206,7 @@ Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與
 
 群組相對策略最佳化\engterm{Group Relative Policy Optimization, GRPO}由 Shao 等人~\cite{shao2024grpo} 在 DeepSeekMath 中提出，其核心思想是：對同一輸入取樣一組（Group）多個輸出，以組內獎勵的平均值與標準差對每個輸出的獎勵進行正規化，直接以組內相對表現作為優勢估計，完全免去價值網路。此設計大幅降低了強化學習微調的資源門檻，並在 DeepSeek-R1~\cite{deepseek2025r1} 中被驗證可在大規模推理訓練中穩定運作，使 GRPO 成為近年開源社群中最廣泛採用的 LLM 強化學習演算法之一。
 
-GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 分別訓練 Red Agent 與 Blue Agent（Dual-GRPO，見 3.5 節）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使紅藍雙方得以在單卡 GPU 上以 LoRA 適配器交替訓練。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
+GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 訓練攻擊端的 Red Agent（Dual-GRPO，見 3.5 節；防禦端的 Blue Agent 則採分類頭監督式更新）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使 Red 端得以在單卡 GPU 上以 LoRA 適配器訓練，並與 Blue 端的分類頭更新共享同一張 GPU。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
 
 \subsection{對抗訓練的穩定性與平衡問題}
 
@@ -242,7 +242,7 @@ Qwen2.5-VL 系列~\cite{bai2025qwen} 在圖表理解任務上展現了優異的�
 
 LoRA\engterm{Low-Rank Adaptation}由 Hu 等人~\cite{hu2022lora} 提出（ICLR 2022），是目前最廣泛使用的參數高效微調\engterm{Parameter-Efficient Fine-Tuning, PEFT}方法之一。LoRA 的核心思想是：在預訓練模型的權重矩陣 $W_0 \in \mathbb{R}^{d \times k}$ 旁注入低秩分解矩陣 $\Delta W = BA$，其中 $B \in \mathbb{R}^{d \times r}$、$A \in \mathbb{R}^{r \times k}$、$r \ll \min(d, k)$。訓練時僅更新 $A$ 和 $B$，凍結原始權重 $W_0$，大幅減少可訓練參數量（通常僅為全量微調的 0.1\%--1\%）。
 
-LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中，Red Agent 與 Blue Agent 需要交替進行微調，LoRA 使得每次微調的計算成本大幅降低，使頻繁的交替訓練在工程上成為可行。第二，LoRA 適配器可以動態載入與卸載，允許推論服務在同一基礎模型上快速切換不同版本的 Agent 適配器，這對於訓練過程中同時維護 Red 與 Blue 兩個 Agent 的推論服務至關重要。
+LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中，Red Agent 需在每個 Epoch 內反覆進行策略更新，LoRA 使得每次微調的計算成本大幅降低，使頻繁的交替訓練在工程上成為可行；對 Blue 端而言，LoRA 亦是對視覺編碼器施加輔助微調的手段（見 2.3.3 節）。第二，LoRA 適配器可以動態載入與卸載，允許訓練流程在同一張 GPU 上於 Red 的訓練適配器與 Blue 的偵測服務之間快速切換，這對於在有限運算資源下維持對抗迴圈的運作至關重要。
 
 \subsection{Vision Encoder LoRA 與聯合微調}
 
