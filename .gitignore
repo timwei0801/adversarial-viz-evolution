@@ -214,3 +214,7 @@ experiments/thesis_demos/d3render/node_modules/
 
 # Large re-generatable export (contents tracked in docs/handoff/ppt-package/)
 docs/handoff/pptx-export.zip
+
+# Word 自動備份檔與 coverage 複本
+*_backup_*.docx
+.coverage[ ]*
