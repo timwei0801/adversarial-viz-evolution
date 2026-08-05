@@ -1,33 +1,36 @@
-# experiments/ 導覽
+# experiments/ Guide
 
-實驗腳本與設定檔。每個實驗的**結果分析**在 [docs/analysis/](../docs/analysis/)，
-**執行產出**在 [outputs/](../outputs/)（該處有實驗 ↔ 論文章節對照表）。
+📖 **Language / 語言:** **English** · [繁體中文](README.zh-TW.md)
 
-## 重點入口
+Experiment scripts and configs. Each experiment's **result analysis** lives in
+[docs/analysis/](../docs/analysis/), and its **run artifacts** in [outputs/](../outputs/README.md)
+(which has the experiment ↔ thesis-section mapping table).
 
-| 位置 | 內容 |
-|------|------|
-| [configs/](configs/) | 全部實驗的正式 YAML 設定檔（100+，依 exp 編號命名；exp30/exp31 為 Dual-GRPO 定版、v25cls 為分類頭） |
-| `v25cls_*.py` | **分類頭主結果**：特徵抽取 → 訓練 → 評測三部曲 |
-| `exp7_vl7b_adversarial.py` | Phase 1 Dual-GRPO 對抗訓練主 runner |
-| `run_full_fusion_ablation.py`、`run_modality_ablation.py` | §5.5 融合消融、模態消融 |
-| `run_*_eval.py`、`aggregate_external_eval.py` | 外部基準評測與彙整 |
-| [results/](results/) | 實驗結果 JSON（依實驗＋seed＋時間戳命名） |
+## Key entry points
 
-## 子資料夾
+| Location | Contents |
+|----------|----------|
+| [configs/](configs/) | Canonical YAML configs for all experiments (100+, named by exp number; exp30/exp31 = final Dual-GRPO, v25cls = classifier head) |
+| `v25cls_*.py` | **Classifier-head main result**: feature extraction → training → evaluation trilogy |
+| `exp7_vl7b_adversarial.py` | Phase 1 Dual-GRPO adversarial training main runner |
+| `run_full_fusion_ablation.py`, `run_modality_ablation.py` | §5.5 fusion ablation, modality ablation |
+| `run_*_eval.py`, `aggregate_external_eval.py` | External benchmark evaluation and aggregation |
+| [results/](results/) | Result JSON files (named by experiment + seed + timestamp) |
 
-| 資料夾 | 內容 |
-|--------|------|
-| `analysis/` | 結果分析輔助腳本 |
-| `phase2/` | Phase 2 Generator 自進化實驗腳本 |
-| `red_combo/` | Red combo 攻擊管線實驗（含渲染驗證矩陣） |
-| `stage1/` | Stage 1 藍方複雜圖補訓練 |
-| `blindspot17/` | 17 類盲點掃描 |
-| `oracle_step1/`、`oracle_audit/` | Oracle 標註實驗與稽核 |
-| `render_audit/` | 渲染器稽核 |
-| `idea3/` | 第三方渲染器（Plotly）重現實驗 |
-| `scout/` | 前導掃描（scout run）腳本 |
-| `thesis_demos/` | 論文展示圖表生成 |
-| `templates/` | 實驗模板 |
-| `validation_charts_v7e/`、`validation_results/` | Claude judge 驗證圖表與結果 |
-| `audit/` | 實驗稽核 |
+## Subfolders
+
+| Folder | Contents |
+|--------|----------|
+| `analysis/` | Result-analysis helper scripts |
+| `phase2/` | Phase 2 generator self-evolution experiment scripts |
+| `red_combo/` | Red combo attack-pipeline experiments (incl. render validation matrix) |
+| `stage1/` | Stage 1 Blue complex-chart supplementary training |
+| `blindspot17/` | 17-class blind-spot scan |
+| `oracle_step1/`, `oracle_audit/` | Oracle labeling experiments and audits |
+| `render_audit/` | Renderer audits |
+| `idea3/` | Third-party renderer (Plotly) reproduction experiments |
+| `scout/` | Scout-run (pilot scan) scripts |
+| `thesis_demos/` | Thesis demo chart generation |
+| `templates/` | Experiment templates |
+| `validation_charts_v7e/`, `validation_results/` | Claude-judge validation charts and results |
+| `audit/` | Experiment audits |

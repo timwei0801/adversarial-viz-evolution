@@ -266,9 +266,9 @@ adversarial-viz-evolution/
 └── checkpoints/ logs/         # 訓練後適配器與訓練日誌（僅本機，git-ignored）
 ```
 
-> **各主要資料夾都有自己的 README 導覽**（docs/、experiments/、outputs/、data/、scripts/），
-> 從任何入口點進來都不會迷路。想了解研究歷程請從 [docs/README.md](docs/README.md) 開始；
-> 想從論文結果回溯到實驗產出，請看 [outputs/README.md](outputs/README.md)。
+> **各主要資料夾都有自己的中英雙語 README 導覽**（docs/、experiments/、outputs/、data/、scripts/），
+> 從任何入口點進來都不會迷路。想了解研究歷程請從 [docs/README.zh-TW.md](docs/README.zh-TW.md) 開始；
+> 想從論文結果回溯到實驗產出，請看 [outputs/README.zh-TW.md](outputs/README.zh-TW.md)。
 
 ---
 
