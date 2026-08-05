@@ -6,12 +6,23 @@
 
 Author: **魏祺紘 (Chi-Hung Wei)** · Advisor: **高君豪 博士 (Chiun-How Kao, Ph.D.)** · Graduate date: July 2026
 
+[![CI](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml/badge.svg)](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/live-demo-brightgreen.svg)](https://timwei0801.github.io/adversarial-viz-evolution/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Base model: Qwen2.5-VL](https://img.shields.io/badge/base--model-Qwen2.5--VL-purple.svg)](https://github.com/QwenLM/Qwen2.5-VL)
 [![Thesis](https://img.shields.io/badge/thesis-PDF-red.svg)](thesis-latex/main.pdf)
 
 📖 **Language / 語言:** **English** · [繁體中文](README.zh-TW.md)
+
+<p align="center">
+  <img src="docs/readme-assets/system-architecture.png" alt="Two-phase system: red-blue adversarial self-evolution, then critic-guided cooperative generation" width="820">
+</p>
+
+<p align="center">
+  🕹️ <b><a href="https://timwei0801.github.io/adversarial-viz-evolution/">Try the interactive showcase</a></b> —
+  play as the Red attacker and see if the trained Blue Critic catches your misleading chart.
+</p>
 
 ---
 
@@ -38,6 +49,7 @@ characterize honestly (and trace partly to *renderer shift*).
 - [How It Works](#how-it-works)
 - [Research Questions & Hypotheses](#research-questions--hypotheses)
 - [Key Findings](#key-findings)
+- [Live Demo](#live-demo)
 - [Design Highlights](#design-highlights)
 - [Project Structure](#project-structure)
 - [Installation](#installation)
@@ -219,6 +231,27 @@ itself a contribution to adversarial-evaluation methodology.
 > **Scope honesty.** In-distribution gains are robust; the wild-chart generalization gap is
 > characterized candidly and left as future work. The thesis presents this as a deliberate
 > dual narrative: *mechanistic breakthrough in-distribution* + *honest ceiling out-of-distribution*.
+
+---
+
+## Live Demo
+
+**→ [timwei0801.github.io/adversarial-viz-evolution](https://timwei0801.github.io/adversarial-viz-evolution/)**
+
+An interactive, single-page walkthrough of the whole thesis story — no install needed.
+The centerpiece: **you play the Red attacker.** Pick misleading techniques (truncated axis,
+cherry-picking, 3D distortion, …), apply them to a live chart, and submit it to the trained
+Blue Critic. If your chart is genuinely misleading *and* Blue misses it, you found a blind
+spot and win the round.
+
+<div align="center">
+  <a href="https://timwei0801.github.io/adversarial-viz-evolution/">
+    <img src="docs/readme-assets/showcase-battle.png" width="88%" alt="Interactive showcase: play as the Red attacker, pick misleading techniques, and challenge the Blue Critic.">
+  </a>
+  <br>
+  <sub><i>The "beat the Critic" game inside the showcase. Also included: a lab for
+  composing attacks, the Critic benchmark explorer, and the Phase-2 arms-race story.</i></sub>
+</div>
 
 ---
 

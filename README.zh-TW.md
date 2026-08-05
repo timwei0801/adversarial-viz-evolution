@@ -6,12 +6,23 @@
 
 作者：**魏祺紘（Chi-Hung Wei）** · 指導教授：**高君豪 博士（Chiun-How Kao, Ph.D.）** · 畢業時間：2026 年 7 月
 
+[![CI](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml/badge.svg)](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/live-demo-brightgreen.svg)](https://timwei0801.github.io/adversarial-viz-evolution/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Base model: Qwen2.5-VL](https://img.shields.io/badge/base--model-Qwen2.5--VL-purple.svg)](https://github.com/QwenLM/Qwen2.5-VL)
 [![Thesis](https://img.shields.io/badge/thesis-PDF-red.svg)](thesis-latex/main.pdf)
 
 📖 **Language / 語言:** [English](README.md) · **繁體中文**
+
+<p align="center">
+  <img src="docs/readme-assets/system-architecture.png" alt="兩階段系統：紅藍對抗自進化，再由 Critic 引導合作生成" width="820">
+</p>
+
+<p align="center">
+  🕹️ <b><a href="https://timwei0801.github.io/adversarial-viz-evolution/">開啟互動展示</a></b> —
+  換你當 Red 攻擊方，看訓練後的 Blue Critic 能不能抓到你的誤導圖。
+</p>
 
 ---
 
@@ -31,6 +42,7 @@
 - [運作原理](#運作原理)
 - [研究問題與假設](#研究問題與假設)
 - [核心發現](#核心發現)
+- [互動展示（Live Demo）](#互動展示live-demo)
 - [設計重點](#設計重點)
 - [專案結構](#專案結構)
 - [安裝](#安裝)
@@ -192,6 +204,25 @@ RQ1、RQ2 為核心；RQ3–RQ4 刻畫邊界。
 
 > **範圍誠實性。** 分布內提升穩健；野生圖表的泛化落差如實刻畫並列為未來工作。論文以一條刻意的雙主軸呈現：
 > *分布內的機制性突破* ＋ *分布外的誠實天花板*。
+
+---
+
+## 互動展示（Live Demo）
+
+**→ [timwei0801.github.io/adversarial-viz-evolution](https://timwei0801.github.io/adversarial-viz-evolution/)**
+
+單頁互動網站，把整篇論文的故事走一遍，免安裝。最好玩的部分：**換你當 Red 攻擊方**——
+勾選誤導手法（截斷 Y 軸、cherry-picking、3D 透視……）套用到即時圖表上，送給訓練後的
+Blue Critic 評分。如果你的圖真的誤導、而 Blue 又漏看，就是找到 AI 盲點、贏一局。
+
+<div align="center">
+  <a href="https://timwei0801.github.io/adversarial-viz-evolution/">
+    <img src="docs/readme-assets/showcase-battle.png" width="88%" alt="互動展示：換你當 Red 攻擊方，勾選誤導手法挑戰 Blue Critic。">
+  </a>
+  <br>
+  <sub><i>展示中的「挑戰 Critic」對戰模式。另含攻擊組合實驗室、Critic 基準測試瀏覽器、
+  以及 Phase 2 軍備競賽故事。</i></sub>
+</div>
 
 ---
 

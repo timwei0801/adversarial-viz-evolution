@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the thesis below."
+title: "Adversarial Self-Evolving Visualization System"
+authors:
+  - family-names: "Wei"
+    given-names: "Chi-Hung"
+    alias: "魏祺紘"
+repository-code: "https://github.com/timwei0801/adversarial-viz-evolution"
+url: "https://timwei0801.github.io/adversarial-viz-evolution/"
+license: MIT
+keywords:
+  - adversarial training
+  - data visualization
+  - misleading charts
+  - vision-language models
+  - GRPO
+  - self-evolution
+preferred-citation:
+  type: thesis
+  title: "對抗式自進化視覺化系統：透過紅藍對抗訓練 AI 視覺化智能體 (Adversarial Self-Evolving Visualization System: Training AI Visualization Agents through Red-Blue Adversarial Self-Play)"
+  authors:
+    - family-names: "Wei"
+      given-names: "Chi-Hung"
+      alias: "魏祺紘"
+  year: 2026
+  institution:
+    name: "Tamkang University, Master's Program in Applied Statistics, Department of Statistics and Data Science"
+  thesis-type: "Master's thesis"
