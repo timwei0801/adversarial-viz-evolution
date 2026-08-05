@@ -47,11 +47,19 @@ _TYPE_INDEX: Dict[str, int] = {name: i for i, name in enumerate(TYPE_NAMES)}
 # ---------------------------------------------------------------------------
 # Step C usable-manipulator action space (single source of truth)
 # ---------------------------------------------------------------------------
-# The 12 manipulators the Step C validation matrix confirmed RENDER-EFFECTIVE +
-# label-correct on >= 1 chart type (the other 10 are renderer-gaps — excluded
-# from the trainable action space so Red never emits attacks the renderer drops).
-# See docs/analysis/2026-06-02-red-combo-stepABC-result.md.
+# Manipulators the Step C validation matrix confirmed RENDER-EFFECTIVE +
+# label-correct on >= 1 chart type. Originally 12 (see
+# docs/analysis/2026-06-02-red-combo-stepABC-result.md); expanded to 20 on
+# 2026-07-06 after renderer-gap fixes verified by the local synthetic matrix
+# (docs/analysis/2026-07-06-combo-vocab-expansion-local.md). The remaining 2
+# (3d_distortion, perspective_distortion) stay excluded — matplotlib 2D backend
+# cannot render them. RE-CONFIRMED 2026-07-06 on the server's real Misviz pool
+# (experiments/results/red_combo_stepC_matrix_realpool_vocab20.json): all 20
+# usable, original 12 cell-identical (zero regression, 42 cells), +16 new cells
+# (total 58). Only per-chart trim: color_manipulation dropped from scatter
+# (CONFIG-ONLY on the real pool) — the type itself stays (usable bar/line/pie).
 USABLE_COMBO_TYPES: List[str] = [
+    # -- original 12 (unchanged) --
     "truncated_axis",
     "inverted_axis",
     "non_linear_scale",
@@ -64,6 +72,15 @@ USABLE_COMBO_TYPES: List[str] = [
     "aggregation_deception",
     "framing_bias",
     "misleading_annotation",
+    # -- added 2026-07-06 (renderer-gap fixes) --
+    "missing_axis_labels",
+    "inconsistent_intervals",
+    "color_manipulation",
+    "dual_axis_manipulation",
+    "area_size_manipulation",
+    "bubble_size_scaling",
+    "legend_manipulation",
+    "misrepresentation",
 ]
 
 # Per canonical chart-type, which of the 12 are usable+applicable there (from the
@@ -78,25 +95,43 @@ USABLE_MANIPULATORS_BY_CHART_TYPE: Dict[str, List[str]] = {
         "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
         "outlier_hiding", "baseline_manipulation", "aggregation_deception",
         "framing_bias", "misleading_annotation",
+        # added 2026-07-06 (renderer-gap fixes; local synthetic matrix)
+        "missing_axis_labels", "inconsistent_intervals", "color_manipulation",
+        "dual_axis_manipulation", "misrepresentation",
     ],
     "line": [
         "truncated_axis", "inverted_axis", "non_linear_scale",
         "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
         "outlier_hiding", "baseline_manipulation", "aggregation_deception",
         "framing_bias", "misleading_annotation",
+        # added 2026-07-06
+        "missing_axis_labels", "inconsistent_intervals", "color_manipulation",
+        "dual_axis_manipulation",
     ],
     "scatter": [
         "inverted_axis", "non_linear_scale", "aspect_ratio_distortion",
         "chart_type_mismatch", "cherry_picking", "framing_bias",
         "misleading_annotation",
+        # added 2026-07-06; color_manipulation dropped from scatter on
+        # 2026-07-06 real-pool re-check (GATE 1): CONFIG-ONLY there
+        # (render_frac 0.0028 < threshold) — the type stays usable on
+        # bar/line/pie, just not scatter. area_size/bubble confirmed usable.
+        "missing_axis_labels", "area_size_manipulation",
+        "bubble_size_scaling",
     ],
     "pie": [
         "chart_type_mismatch", "cherry_picking", "outlier_hiding",
         "aggregation_deception", "framing_bias",
+        # added 2026-07-06
+        "color_manipulation", "legend_manipulation",
     ],
     "area": [
         "truncated_axis", "inverted_axis", "non_linear_scale",
         "aspect_ratio_distortion", "baseline_manipulation", "misleading_annotation",
+        # added 2026-07-06 (dual_axis theoretically applicable — confirm on
+        # the server's real pool before adding; no 2-numeric-column area case
+        # in the local synthetic tables)
+        "inconsistent_intervals",
     ],
     "histogram": ["binning_manipulation"],
 }

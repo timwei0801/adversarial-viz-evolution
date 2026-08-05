@@ -395,7 +395,19 @@ class InconsistentIntervalsManipulator(BaseManipulator):
             irregular_indices = self._generate_irregular_indices(
                 n_points, n_ticks, severity
             )
-            modified.x_axis.tick_values = irregular_indices
+            # Combo-vocab fix (2026-07-06): tick_values must be in AXIS DATA
+            # SPACE. For a numeric X (years etc.) row indices 0..n-1 land
+            # outside the plotted range and just erase the ticks; emit the
+            # actual x values at those rows instead. For categorical axes
+            # matplotlib positions ARE 0..n-1, so indices are kept.
+            x_field = config.x_field
+            x_series = data[x_field] if x_field and x_field in data.columns else None
+            if x_series is not None and pd.api.types.is_numeric_dtype(x_series):
+                modified.x_axis.tick_values = [
+                    float(x_series.iloc[i]) for i in irregular_indices
+                ]
+            else:
+                modified.x_axis.tick_values = [float(i) for i in irregular_indices]
 
         return modified, self._create_success_result(
             severity=severity,

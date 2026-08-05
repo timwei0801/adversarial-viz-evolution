@@ -435,10 +435,10 @@ class TestLegendManipulationManipulator:
     def test_medium_severity_swaps_labels(self, sample_bar_data):
         """Medium severity should swap legend labels.
 
-        Note: LEGEND_MANIPULATION has max_severity=0.6 in taxonomy.
-        At 0.5 severity, legend labels are swapped (severity > 0.4).
-        Repositioning (severity > 0.6) and hiding (severity > 0.8)
-        are not reachable due to clamping.
+        Combo-vocab fix (2026-07-06): branch thresholds are rescaled to the
+        taxonomy range [0.2, 0.6] so ALL four levers are reachable
+        (previously hide/reposition sat above max_severity=0.6 as dead code):
+        >=0.5 hide, >=0.4 reposition, >=0.3 swap, else similar colors.
         """
         config = ChartConfig(
             chart_type="bar",
@@ -447,12 +447,27 @@ class TestLegendManipulationManipulator:
             color_field="category",
         )
         manipulator = LegendManipulationManipulator()
-        # Test with severity in range (0.4, 0.6] which triggers label swap
-        modified, result = manipulator.apply(config, sample_bar_data, severity=0.5)
+        # severity in [0.3, 0.4) triggers label swap
+        modified, result = manipulator.apply(config, sample_bar_data, severity=0.35)
 
         assert result.success
-        # At severity ~0.5 (> 0.4), legend labels are swapped
         assert modified.options.get("swap_legend_labels") is True
+
+    def test_high_severity_hides_legend(self, sample_bar_data):
+        """Top-of-range severity (>=0.5) hides the legend entirely —
+        reachable now that thresholds are rescaled to the taxonomy cap."""
+        config = ChartConfig(
+            chart_type="bar",
+            x_field="category",
+            y_field="value",
+            color_field="category",
+        )
+        manipulator = LegendManipulationManipulator()
+        modified, result = manipulator.apply(config, sample_bar_data, severity=0.6)
+
+        assert result.success
+        assert modified.legend is not None
+        assert modified.legend.show is False
 
 
 # ===== Integration Tests =====
