@@ -35,7 +35,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import yaml
-
 from loguru import logger
 
 from src.training.grpo_result_schema import (
@@ -43,7 +42,6 @@ from src.training.grpo_result_schema import (
     GRPOWorkerResult,
 )
 from src.training.trainer import AdversarialTrainer, TrainerConfig
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -140,9 +138,9 @@ class TestGRPOWorkerResultSchema:
         assert r.blue_real_critiques == 5
         assert r.per_completion_fields == [["y_axis.min_value"], []]
         # No unknown-key warning for v14b-shaped payload
-        assert not any("unknown keys" in str(m) for m in captured), (
-            f"Unexpected warnings: {captured}"
-        )
+        assert not any(
+            "unknown keys" in str(m) for m in captured
+        ), f"Unexpected warnings: {captured}"
 
     def test_from_dict_unknown_keys_warn_and_drop(self):
         """Unknown keys trigger a loguru warning and are dropped."""
@@ -183,6 +181,7 @@ class TestGRPOWorkerResultSchema:
         d = orig.to_dict()
         # JSON-safe (no non-serialisable types)
         import json
+
         roundtripped = GRPOWorkerResult.from_dict(json.loads(json.dumps(d)))
         assert roundtripped == orig
 
@@ -200,9 +199,7 @@ class TestGRPOWorkerResultSchema:
 class TestResolvePriorAdapter:
     """Adapter-chaining resolution for both Red and Blue agents."""
 
-    def test_red_returns_last_when_disk_path_exists(
-        self, trainer, fake_adapter_dir
-    ):
+    def test_red_returns_last_when_disk_path_exists(self, trainer, fake_adapter_dir):
         trainer._red_grpo_last_adapter_path = str(fake_adapter_dir)
         # Mock finetuner so the second branch can't accidentally win
         trainer.red_lora_finetuner = MagicMock(coldstart_adapter_path=None)
@@ -342,9 +339,7 @@ class TestSwitchRedAgentModelShortCircuit:
         trainer.config.training_mode = "dual_grpo"
         client = self._make_red_with_vllm(trainer)
 
-        trainer._switch_red_agent_model(
-            "new-adapter", adapter_path="/tmp/red_adapter"
-        )
+        trainer._switch_red_agent_model("new-adapter", adapter_path="/tmp/red_adapter")
 
         client.register_adapter.assert_not_called()
         assert client.model == "Qwen/Qwen2.5-VL-3B-Instruct"
@@ -353,9 +348,7 @@ class TestSwitchRedAgentModelShortCircuit:
         trainer.config.training_mode = "grpo"
         client = self._make_red_with_vllm(trainer)
 
-        trainer._switch_red_agent_model(
-            "new-adapter", adapter_path="/tmp/red_adapter"
-        )
+        trainer._switch_red_agent_model("new-adapter", adapter_path="/tmp/red_adapter")
 
         client.register_adapter.assert_not_called()
         assert client.model == "Qwen/Qwen2.5-VL-3B-Instruct"

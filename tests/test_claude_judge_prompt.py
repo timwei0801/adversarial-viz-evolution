@@ -17,6 +17,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+pytest.importorskip("anthropic", reason="optional API client dep")
+
 # ---------------------------------------------------------------------------
 # Path bootstrap
 # ---------------------------------------------------------------------------
@@ -26,8 +30,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from experiments.claude_judge_prompt import (
     JUDGE_SYSTEM_PROMPT,
-    call_claude_judge,
     _estimate_cost,
+    call_claude_judge,
 )
 
 # ---------------------------------------------------------------------------
@@ -43,6 +47,7 @@ _FAKE_PNG = base64.b64decode(
 # ---------------------------------------------------------------------------
 # Helper: build a minimal mock anthropic response
 # ---------------------------------------------------------------------------
+
 
 def _make_mock_response(
     text: str,
@@ -70,6 +75,7 @@ def _make_mock_response(
 # ---------------------------------------------------------------------------
 # 1. Prompt structure tests
 # ---------------------------------------------------------------------------
+
 
 class TestPromptStructure(unittest.TestCase):
     def test_all_three_dimensions_present(self):
@@ -119,10 +125,12 @@ class TestPromptStructure(unittest.TestCase):
 # 2. JSON + think block parsing
 # ---------------------------------------------------------------------------
 
+
 class TestResponseParsing(unittest.TestCase):
     def setUp(self):
         # Reset global counters via direct attribute access
         import experiments.claude_judge_prompt as m
+
         m._CUMULATIVE_COST_USD = 0.0
         m._CALL_COUNT = 0
 
@@ -220,9 +228,11 @@ class TestResponseParsing(unittest.TestCase):
 # 3. cache_control set on system prompt
 # ---------------------------------------------------------------------------
 
+
 class TestCacheControl(unittest.TestCase):
     def setUp(self):
         import experiments.claude_judge_prompt as m
+
         m._CUMULATIVE_COST_USD = 0.0
         m._CALL_COUNT = 0
 
@@ -311,14 +321,17 @@ class TestCacheControl(unittest.TestCase):
 # 4. Budget and call-count guards
 # ---------------------------------------------------------------------------
 
+
 class TestGuards(unittest.TestCase):
     def setUp(self):
         import experiments.claude_judge_prompt as m
+
         m._CUMULATIVE_COST_USD = 0.0
         m._CALL_COUNT = 0
 
     def test_budget_guard_triggers(self):
         import experiments.claude_judge_prompt as m
+
         m._CUMULATIVE_COST_USD = 1.0  # at the limit
 
         with self.assertRaises(RuntimeError) as ctx:
@@ -331,6 +344,7 @@ class TestGuards(unittest.TestCase):
 
     def test_call_count_guard_triggers(self):
         import experiments.claude_judge_prompt as m
+
         m._CALL_COUNT = 30  # at the limit
 
         with self.assertRaises(RuntimeError) as ctx:
@@ -345,6 +359,7 @@ class TestGuards(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 5. Cost estimation
 # ---------------------------------------------------------------------------
+
 
 class TestCostEstimation(unittest.TestCase):
     def test_zero_usage(self):

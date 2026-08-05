@@ -354,13 +354,9 @@ class LoRAFineTuner:
                 # adapter path on instance so GRPO outer loop reads ground truth
                 # instead of reconstructing-by-convention with wrong getattr defaults.
                 self.coldstart_adapter_path = sub_result["adapter_path"]
-                logger.info(
-                    f"=== Cold-start completed: {self.current_model_name} ==="
-                )
+                logger.info(f"=== Cold-start completed: {self.current_model_name} ===")
             else:
-                raise RuntimeError(
-                    sub_result.get("error", "Unknown subprocess error")
-                )
+                raise RuntimeError(sub_result.get("error", "Unknown subprocess error"))
         except Exception as e:
             logger.error(f"Cold-start fine-tuning failed: {e}")
             result["error"] = str(e)
@@ -411,13 +407,15 @@ class LoRAFineTuner:
 
         # Vision model params (used by lora_subprocess_worker_vision.py)
         if self.config.use_vision_model:
-            params.update({
-                "use_vision_model": True,
-                "finetune_vision_layers": self.config.finetune_vision_layers,
-                "finetune_language_layers": self.config.finetune_language_layers,
-                "finetune_attention_modules": self.config.finetune_attention_modules,
-                "finetune_mlp_modules": self.config.finetune_mlp_modules,
-            })
+            params.update(
+                {
+                    "use_vision_model": True,
+                    "finetune_vision_layers": self.config.finetune_vision_layers,
+                    "finetune_language_layers": self.config.finetune_language_layers,
+                    "finetune_attention_modules": self.config.finetune_attention_modules,
+                    "finetune_mlp_modules": self.config.finetune_mlp_modules,
+                }
+            )
 
         # EPO params (arXiv:2509.22576): passed to subprocess worker.
         # Default 0.0 disables EPO entirely — no behaviour change for
@@ -516,7 +514,9 @@ class LoRAFineTuner:
             # Find vLLM server PIDs on the port
             result = subprocess.run(
                 ["lsof", "-ti", f":{port}"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             pids = [p.strip() for p in result.stdout.strip().split("\n") if p.strip()]
 
@@ -548,7 +548,9 @@ class LoRAFineTuner:
             try:
                 ps_result = subprocess.run(
                     ["pgrep", "-f", "vllm.entrypoints.openai.api_server"],
-                    capture_output=True, text=True, timeout=10,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
                 )
                 for pid in ps_result.stdout.strip().split("\n"):
                     pid = pid.strip()
@@ -566,9 +568,16 @@ class LoRAFineTuner:
                 time.sleep(3)
                 try:
                     gpu_result = subprocess.run(
-                        ["nvidia-smi", "--query-gpu=memory.free",
-                         "--format=csv,noheader,nounits", "-i", gpu_id],
-                        capture_output=True, text=True, timeout=10,
+                        [
+                            "nvidia-smi",
+                            "--query-gpu=memory.free",
+                            "--format=csv,noheader,nounits",
+                            "-i",
+                            gpu_id,
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
                     )
                     free_mb = int(gpu_result.stdout.strip())
                     if free_mb >= 25000:  # need ~25GB for training
@@ -624,12 +633,13 @@ class LoRAFineTuner:
         run_id: str,
     ) -> Dict[str, Any]:
         """Run SFT training using TRL SFTTrainer."""
+        from datasets import load_dataset
         from trl import SFTConfig, SFTTrainer
 
-        from datasets import load_dataset
-
         # Load dataset
-        dataset = load_dataset("json", data_files=str(data_path), split="train")
+        dataset = load_dataset(  # nosec B615 - local json file
+            "json", data_files=str(data_path), split="train"
+        )
 
         # Format for ChatML using tokenizer's apply_chat_template
         def format_chatml(example):
@@ -718,7 +728,9 @@ class LoRAFineTuner:
         quantize_bin = llama_cpp_dir / "llama-quantize"
 
         if not convert_script.exists():
-            raise FileNotFoundError(f"convert_hf_to_gguf.py not found: {convert_script}")
+            raise FileNotFoundError(
+                f"convert_hf_to_gguf.py not found: {convert_script}"
+            )
         if not quantize_bin.exists():
             raise FileNotFoundError(f"llama-quantize not found: {quantize_bin}")
 
@@ -727,19 +739,20 @@ class LoRAFineTuner:
         logger.info(f"Converting HF -> GGUF bf16: {merged_path} -> {bf16_file}")
         result = subprocess.run(
             [
-                "python3", str(convert_script),
+                "python3",
+                str(convert_script),
                 str(merged_path),
-                "--outfile", str(bf16_file),
-                "--outtype", "bf16",
+                "--outfile",
+                str(bf16_file),
+                "--outtype",
+                "bf16",
             ],
             capture_output=True,
             text=True,
             timeout=600,
         )
         if result.returncode != 0:
-            raise RuntimeError(
-                f"HF->GGUF conversion failed: {result.stderr[-500:]}"
-            )
+            raise RuntimeError(f"HF->GGUF conversion failed: {result.stderr[-500:]}")
         logger.info(f"bf16 GGUF created: {bf16_file}")
 
         # Step B: Quantize bf16 -> q4_k_m
@@ -757,9 +770,7 @@ class LoRAFineTuner:
             timeout=1200,
         )
         if result.returncode != 0:
-            raise RuntimeError(
-                f"Quantization failed: {result.stderr[-500:]}"
-            )
+            raise RuntimeError(f"Quantization failed: {result.stderr[-500:]}")
         logger.info(f"Quantized GGUF created: {q4_file}")
 
         # Clean up bf16 file to save disk space
@@ -802,8 +813,7 @@ class LoRAFineTuner:
             # Step 3: Upload GGUF as blob (streaming)
             file_size = gguf_abs_path.stat().st_size
             logger.info(
-                f"Uploading GGUF blob to Ollama "
-                f"({file_size / (1024**3):.1f} GB)..."
+                f"Uploading GGUF blob to Ollama " f"({file_size / (1024**3):.1f} GB)..."
             )
             with open(gguf_abs_path, "rb") as f:
                 upload_resp = requests.post(
@@ -1006,9 +1016,7 @@ class LoRAFineTuner:
             # Worker script
             script_path = Path(__file__).parent / "lora_subprocess_worker_grpo_red.py"
             if not script_path.exists():
-                raise FileNotFoundError(
-                    f"GRPO worker script not found: {script_path}"
-                )
+                raise FileNotFoundError(f"GRPO worker script not found: {script_path}")
 
             # NOTE: GRPO uses HF generate — no vLLM server to stop.
             # The outer training loop's vLLM server (if any) stays alive.
@@ -1058,6 +1066,7 @@ class LoRAFineTuner:
             # field the v14b Red worker writes, so a clean v14b run produces
             # zero warnings; only future schema drift fires.
             from .grpo_result_schema import GRPOWorkerResult
+
             sub_result_obj = GRPOWorkerResult.from_dict(raw_sub_result)
             sub_result = sub_result_obj.to_dict()
 
@@ -1168,7 +1177,8 @@ class LoRAFineTuner:
                 "blue_base_model": grpo_cfg.get(
                     "blue_base_model",
                     getattr(
-                        self.config, "blue_base_model",
+                        self.config,
+                        "blue_base_model",
                         "unsloth/Qwen2.5-VL-7B-Instruct",
                     ),
                 ),
@@ -1182,12 +1192,8 @@ class LoRAFineTuner:
                 "prompts_with_metadata": prompts_with_metadata,
                 # Blue-specific GRPO hyperparameters (typed defaults match
                 # master spec §6.2 + §7.2; can be overridden via grpo_cfg).
-                "blue_grpo_group_size": int(
-                    grpo_cfg.get("blue_grpo_group_size", 8)
-                ),
-                "blue_grpo_max_steps": int(
-                    grpo_cfg.get("blue_grpo_max_steps", 1)
-                ),
+                "blue_grpo_group_size": int(grpo_cfg.get("blue_grpo_group_size", 8)),
+                "blue_grpo_max_steps": int(grpo_cfg.get("blue_grpo_max_steps", 1)),
                 "blue_grpo_max_completion_length": int(
                     grpo_cfg.get("blue_grpo_max_completion_length", 512)
                 ),
@@ -1230,9 +1236,7 @@ class LoRAFineTuner:
             with open(params_path, "w") as f:
                 json.dump(params, f, indent=2)
 
-            script_path = (
-                Path(__file__).parent / "lora_subprocess_worker_grpo_blue.py"
-            )
+            script_path = Path(__file__).parent / "lora_subprocess_worker_grpo_blue.py"
             if not script_path.exists():
                 raise FileNotFoundError(
                     f"Blue GRPO worker script not found: {script_path}"
@@ -1292,9 +1296,7 @@ class LoRAFineTuner:
                 result["finetune_count"] = self._finetune_count
                 result["epoch"] = epoch
                 result["training_mode"] = "grpo_blue"
-                result["adapter_name"] = (
-                    f"blue-agent-evolved-v{self._finetune_count}"
-                )
+                result["adapter_name"] = f"blue-agent-evolved-v{self._finetune_count}"
                 logger.info(
                     f"=== Blue GRPO Training #{self._finetune_count} "
                     f"completed (adapter: {result['adapter_path']}, "

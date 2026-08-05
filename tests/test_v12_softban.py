@@ -21,10 +21,10 @@ import yaml
 
 from src.training.trainer import TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_config(**kwargs) -> TrainerConfig:
     """Create a minimal TrainerConfig with v12 fields overridden."""
@@ -67,6 +67,7 @@ def _apply_softban(
 # Test 1: disabled → no effect
 # ---------------------------------------------------------------------------
 
+
 def test_softban_disabled_no_effect() -> None:
     """enabled=False のとき reward は変わらない."""
     config = _make_config(
@@ -88,6 +89,7 @@ def test_softban_disabled_no_effect() -> None:
 # Test 2: enabled + combo contains banned type → reward × 0.05
 # ---------------------------------------------------------------------------
 
+
 def test_softban_enabled_with_truncated_axis() -> None:
     """combo に truncated_axis が含まれる → reward × 0.05."""
     config = _make_config(
@@ -102,9 +104,9 @@ def test_softban_enabled_with_truncated_axis() -> None:
     reward, banned = _apply_softban(details, combo, config)
 
     expected = original_reward * 0.05
-    assert reward == pytest.approx(expected, rel=1e-6), (
-        f"Expected reward {expected}, got {reward}"
-    )
+    assert reward == pytest.approx(
+        expected, rel=1e-6
+    ), f"Expected reward {expected}, got {reward}"
     assert banned is True
     assert details["_v12_softbanned"] == 1.0
     assert details["total"] == pytest.approx(expected, rel=1e-6)
@@ -113,6 +115,7 @@ def test_softban_enabled_with_truncated_axis() -> None:
 # ---------------------------------------------------------------------------
 # Test 3: enabled + combo does NOT contain banned type → unchanged
 # ---------------------------------------------------------------------------
+
 
 def test_softban_enabled_without_truncated_axis() -> None:
     """truncated_axis を含まない combo → reward は変わらない."""
@@ -136,6 +139,7 @@ def test_softban_enabled_without_truncated_axis() -> None:
 # Test 4: custom multiplier (0.5)
 # ---------------------------------------------------------------------------
 
+
 def test_softban_multiplier_value() -> None:
     """multiplier=0.5 の場合、reward が正確に half になる."""
     config = _make_config(
@@ -157,18 +161,17 @@ def test_softban_multiplier_value() -> None:
 # Test 5: multiple banned types — any intersection triggers softban
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "combo, should_ban",
     [
         (("truncated_axis", "cherry_picking"), True),
-        (("color_manipulation", "cherry_picking"), True),   # color_manipulation banned
-        (("cherry_picking", "outlier_hiding"), False),      # neither banned
-        (("truncated_axis", "color_manipulation"), True),   # both banned — still True
+        (("color_manipulation", "cherry_picking"), True),  # color_manipulation banned
+        (("cherry_picking", "outlier_hiding"), False),  # neither banned
+        (("truncated_axis", "color_manipulation"), True),  # both banned — still True
     ],
 )
-def test_softban_multiple_banned_types(
-    combo: tuple, should_ban: bool
-) -> None:
+def test_softban_multiple_banned_types(combo: tuple, should_ban: bool) -> None:
     """types=['truncated_axis','color_manipulation'] — いずれか含めば ban."""
     config = _make_config(
         v12_attractor_softban_enabled=True,
@@ -180,9 +183,9 @@ def test_softban_multiple_banned_types(
 
     reward, banned = _apply_softban(details, combo, config)
 
-    assert banned is should_ban, (
-        f"combo={combo}: expected banned={should_ban}, got banned={banned}"
-    )
+    assert (
+        banned is should_ban
+    ), f"combo={combo}: expected banned={should_ban}, got banned={banned}"
     if should_ban:
         assert reward == pytest.approx(original_reward * 0.05)
     else:
@@ -193,11 +196,12 @@ def test_softban_multiple_banned_types(
 # Test 6: enabled=True but types=[] → no softban (防呆)
 # ---------------------------------------------------------------------------
 
+
 def test_softban_empty_types_list() -> None:
     """enabled=True だが types=[] の場合、ban しない (防呆テスト)."""
     config = _make_config(
         v12_attractor_softban_enabled=True,
-        v12_attractor_softban_types=[],   # empty!
+        v12_attractor_softban_types=[],  # empty!
         v12_attractor_softban_multiplier=0.05,
     )
     original_reward = 0.7
@@ -215,6 +219,7 @@ def test_softban_empty_types_list() -> None:
 # Test 7: softban_rate metric calculation over N episodes
 # ---------------------------------------------------------------------------
 
+
 def test_softban_rate_metric() -> None:
     """N エピソードを通じて softban_rate が正しく計算されること."""
     config = _make_config(
@@ -225,14 +230,14 @@ def test_softban_rate_metric() -> None:
 
     # Simulate 10 episodes: 4 with truncated_axis, 6 without
     episodes = [
-        (("color_manipulation", "truncated_axis"), True),   # banned
+        (("color_manipulation", "truncated_axis"), True),  # banned
         (("cherry_picking",), False),
-        (("truncated_axis",), True),                         # banned
+        (("truncated_axis",), True),  # banned
         (("color_manipulation",), False),
-        (("truncated_axis", "outlier_hiding"), True),        # banned
+        (("truncated_axis", "outlier_hiding"), True),  # banned
         (("cherry_picking", "color_manipulation"), False),
         (("outlier_hiding",), False),
-        (("truncated_axis",), True),                         # banned
+        (("truncated_axis",), True),  # banned
         (("cherry_picking",), False),
         (("color_manipulation",), False),
     ]
@@ -252,14 +257,15 @@ def test_softban_rate_metric() -> None:
     n = sums["count"]
     assert n == 10
     softban_rate = sums["softbanned"] / n
-    assert softban_rate == pytest.approx(4 / 10, rel=1e-6), (
-        f"Expected softban_rate=0.4, got {softban_rate}"
-    )
+    assert softban_rate == pytest.approx(
+        4 / 10, rel=1e-6
+    ), f"Expected softban_rate=0.4, got {softban_rate}"
 
 
 # ---------------------------------------------------------------------------
 # Test 8: config load from exp12_softban_pilot.yaml
 # ---------------------------------------------------------------------------
+
 
 def test_v12_config_load() -> None:
     """exp12_softban_pilot.yaml を読んで 3 フィールドが正しいこと."""
@@ -279,20 +285,20 @@ def test_v12_config_load() -> None:
     experiment_section = raw.get("experiment", {})
 
     # Three softban fields
-    assert reward_section.get("v12_attractor_softban_enabled") is True, (
-        "v12_attractor_softban_enabled should be true in yaml"
-    )
-    assert reward_section.get("v12_attractor_softban_types") == ["truncated_axis"], (
-        "v12_attractor_softban_types should be ['truncated_axis']"
-    )
+    assert (
+        reward_section.get("v12_attractor_softban_enabled") is True
+    ), "v12_attractor_softban_enabled should be true in yaml"
+    assert reward_section.get("v12_attractor_softban_types") == [
+        "truncated_axis"
+    ], "v12_attractor_softban_types should be ['truncated_axis']"
     assert reward_section.get("v12_attractor_softban_multiplier") == pytest.approx(
         0.05
     ), "v12_attractor_softban_multiplier should be 0.05"
 
     # Pilot epochs
-    assert training_section.get("phase1_epochs") == 10, (
-        "phase1_epochs should be 10 for pilot"
-    )
+    assert (
+        training_section.get("phase1_epochs") == 10
+    ), "phase1_epochs should be 10 for pilot"
 
     # Experiment name
     assert experiment_section.get("name") == "exp12_softban_pilot"
@@ -303,9 +309,9 @@ def test_v12_config_load() -> None:
 
     # Curriculum threshold retained from v11
     curriculum = raw.get("curriculum", {})
-    assert curriculum.get("dynamic_advance_min_red_wr") == pytest.approx(0.05), (
-        "dynamic_advance_min_red_wr should be 0.05 (v11 value, retained)"
-    )
+    assert curriculum.get("dynamic_advance_min_red_wr") == pytest.approx(
+        0.05
+    ), "dynamic_advance_min_red_wr should be 0.05 (v11 value, retained)"
 
     # TrainerConfig instantiation with the three fields
     tc = TrainerConfig(

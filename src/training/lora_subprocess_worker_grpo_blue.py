@@ -50,12 +50,13 @@ import re
 import sys
 import time
 import traceback
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure project root on sys.path so ``from src.X import Y`` works in subprocess.
 # Use the common helper so both Red and Blue stay in sync.
-from pathlib import Path as _Path  # alias to avoid shadowing within main()
+from pathlib import Path  # alias to avoid shadowing within main()
+from pathlib import Path as _Path
+from typing import Any, Dict, List, Optional, Tuple
+
 _PROJECT_ROOT = str(_Path(__file__).resolve().parents[2])
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
@@ -275,6 +276,7 @@ def build_blue_chat_prompt(
             BLUE_AGENT_VISION_SYSTEM_PROMPT,
             VISUAL_ANALYSIS_PROMPT,
         )
+
         sys_prompt = BLUE_AGENT_VISION_SYSTEM_PROMPT
         user_text = VISUAL_ANALYSIS_PROMPT
     elif fmt == "B":
@@ -282,6 +284,7 @@ def build_blue_chat_prompt(
             REASONING_PROMPT,
             REASONING_SYSTEM_PROMPT,
         )
+
         sys_prompt = REASONING_SYSTEM_PROMPT
         if visual_findings is None:
             visual_findings = "Chart visual content visible above."
@@ -415,11 +418,7 @@ def make_blue_reward_fn(
 
             # Match completion to metadata via index modulo (same as Red).
             meta_idx = i % n_prompts if n_prompts > 0 else 0
-            meta = (
-                prompts_with_metadata[meta_idx]
-                if meta_idx < n_prompts
-                else {}
-            )
+            meta = prompts_with_metadata[meta_idx] if meta_idx < n_prompts else {}
 
             # Bug L (v24i): if metadata includes a fmt hint (set by
             # build_blue_dataset's dual_format path), parse accordingly.
@@ -455,9 +454,7 @@ def make_blue_reward_fn(
             rewards.append(reward)
             state["predictions_log"].append(prediction)
             state["brier_log"].append(components["brier"])
-            state["classification_log"].append(
-                components["r_classification"] >= 0.5
-            )
+            state["classification_log"].append(components["r_classification"] >= 0.5)
 
         # Per-step aggregate
         mean_r = sum(rewards) / len(rewards) if rewards else 0.0
@@ -519,20 +516,20 @@ def build_blue_dataset(
         if dual_format:
             # Derive lowercase gt types for Format B's visual_findings synth.
             gt_types_raw = entry.get("ground_truth_misleader_types") or []
-            gt_types_low = [
-                str(t).lower() for t in gt_types_raw if isinstance(t, str)
-            ]
+            gt_types_low = [str(t).lower() for t in gt_types_raw if isinstance(t, str)]
 
             # Format A — vision_analyzer schema
             prompt_a = build_blue_chat_prompt(processor, fmt="A")
-            records.append({
-                "prompt": prompt_a,
-                "image": image_path,
-                "fmt": "A",
-                "scenario_id": entry.get(
-                    "source_red_completion_id", f"blue_ep_{i}_A"
-                ),
-            })
+            records.append(
+                {
+                    "prompt": prompt_a,
+                    "image": image_path,
+                    "fmt": "A",
+                    "scenario_id": entry.get(
+                        "source_red_completion_id", f"blue_ep_{i}_A"
+                    ),
+                }
+            )
             meta_a = dict(entry)
             meta_a["fmt"] = "A"
             expanded_meta.append(meta_a)
@@ -540,29 +537,35 @@ def build_blue_dataset(
             # Format B — reasoner schema with synthesised visual_findings
             visual_findings = _synthesize_visual_findings(gt_types_low)
             prompt_b = build_blue_chat_prompt(
-                processor, fmt="B", visual_findings=visual_findings,
+                processor,
+                fmt="B",
+                visual_findings=visual_findings,
             )
-            records.append({
-                "prompt": prompt_b,
-                "image": image_path,
-                "fmt": "B",
-                "scenario_id": entry.get(
-                    "source_red_completion_id", f"blue_ep_{i}_B"
-                ),
-            })
+            records.append(
+                {
+                    "prompt": prompt_b,
+                    "image": image_path,
+                    "fmt": "B",
+                    "scenario_id": entry.get(
+                        "source_red_completion_id", f"blue_ep_{i}_B"
+                    ),
+                }
+            )
             meta_b = dict(entry)
             meta_b["fmt"] = "B"
             expanded_meta.append(meta_b)
         else:
             prompt_str = build_blue_chat_prompt(processor, fmt="legacy")
-            records.append({
-                "prompt": prompt_str,
-                "image": image_path,
-                "fmt": "legacy",
-                "scenario_id": entry.get(
-                    "source_red_completion_id", f"blue_ep_{i}"
-                ),
-            })
+            records.append(
+                {
+                    "prompt": prompt_str,
+                    "image": image_path,
+                    "fmt": "legacy",
+                    "scenario_id": entry.get(
+                        "source_red_completion_id", f"blue_ep_{i}"
+                    ),
+                }
+            )
             meta = dict(entry)
             meta["fmt"] = "legacy"
             expanded_meta.append(meta)
@@ -598,9 +601,7 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     # --- Step 1: Load Blue VL model with LoRA (prior or fresh) ---
     log_cuda_devices()
 
-    base_model = params.get(
-        "blue_base_model", "unsloth/Qwen2.5-VL-7B-Instruct"
-    )
+    base_model = params.get("blue_base_model", "unsloth/Qwen2.5-VL-7B-Instruct")
     print(f"Loading Blue base model: {base_model}")
 
     prior_adapter_path: Optional[str] = params.get("prior_adapter_path")
@@ -639,7 +640,9 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     dual_format = bool(params.get("blue_grpo_dual_format", True))
     n_attacks = len(prompts_with_metadata)
     dataset, expanded_metadata = build_blue_dataset(
-        prompts_with_metadata, tokenizer, dual_format=dual_format,
+        prompts_with_metadata,
+        tokenizer,
+        dual_format=dual_format,
     )
     print(
         f"Dataset built: {len(dataset)} records "
@@ -663,16 +666,10 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     w_bin = float(params.get("blue_reward_w_bin", 0.30))
     w_asym = float(params.get("blue_reward_w_asym", 0.25))
     w_aux = float(params.get("blue_reward_w_aux", 0.15))
-    cw_misleading = float(
-        params.get("blue_reward_class_weight_misleading", 2.0)
-    )
+    cw_misleading = float(params.get("blue_reward_class_weight_misleading", 2.0))
     cw_valid = float(params.get("blue_reward_class_weight_valid", 1.0))
-    calibration_type = str(
-        params.get("blue_reward_calibration_type", "brier")
-    )
-    aux_trap_weighting = bool(
-        params.get("blue_reward_aux_trap_weighting", False)
-    )
+    calibration_type = str(params.get("blue_reward_calibration_type", "brier"))
+    aux_trap_weighting = bool(params.get("blue_reward_aux_trap_weighting", False))
     reward_fn, state = make_blue_reward_fn(
         prompts_with_metadata=prompts_with_metadata,
         w_cal=w_cal,
@@ -703,16 +700,10 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         output_dir=output_dir,
         max_steps=max_steps,
         num_generations=group_size,
-        per_device_train_batch_size=int(
-            params.get("per_device_train_batch_size", 1)
-        ),
-        gradient_accumulation_steps=int(
-            params.get("gradient_accumulation_steps", 1)
-        ),
+        per_device_train_batch_size=int(params.get("per_device_train_batch_size", 1)),
+        gradient_accumulation_steps=int(params.get("gradient_accumulation_steps", 1)),
         bf16=bool(params.get("bf16", True)),
-        max_completion_length=int(
-            params.get("blue_grpo_max_completion_length", 512)
-        ),
+        max_completion_length=int(params.get("blue_grpo_max_completion_length", 512)),
         temperature=float(params.get("blue_grpo_temperature", 0.7)),
         beta=float(params.get("blue_grpo_beta", 0.10)),
         learning_rate=float(params.get("blue_grpo_learning_rate", 5e-5)),
@@ -803,7 +794,7 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
         means = [s["mean"] for s in step_rewards_log]
         mu = sum(means) / len(means)
         var = sum((x - mu) ** 2 for x in means) / len(means)
-        reward_std = var ** 0.5
+        reward_std = var**0.5
     else:
         reward_std = 0.0
 
@@ -811,6 +802,7 @@ def main_blue_worker(params: Dict[str, Any]) -> Any:
     from src.training.lora_subprocess_worker_grpo_common import (
         extract_v18_diagnostics,
     )
+
     _v18_diag = extract_v18_diagnostics(trainer, role="blue")
 
     result = GRPOWorkerResult(

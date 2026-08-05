@@ -91,11 +91,15 @@ class TestDataFieldValueValidation:
 
     def test_data_field_requires_float_type(self):
         """Non-numeric type should be rejected. Bool excluded explicitly."""
-        assert not ConfigFieldMapper.validate_value("data.cherry_pick_keep_ratio", "high")
+        assert not ConfigFieldMapper.validate_value(
+            "data.cherry_pick_keep_ratio", "high"
+        )
         # bool subclasses int in Python; we exclude it explicitly because a
         # True/False value for a numeric ratio is almost certainly an LLM mistake.
         assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", True)
-        assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", False)
+        assert not ConfigFieldMapper.validate_value(
+            "data.outlier_iqr_multiplier", False
+        )
 
     def test_data_field_accepts_int(self):
         """exp6sysopt-followup regression: LLM JSON often emits integer values
@@ -109,7 +113,9 @@ class TestDataFieldValueValidation:
         # but the validation should reject for range, NOT for type
         # (use a value where int is in-range — there isn't one for [0.1, 0.9],
         # so use a different field)
-        assert ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 1)  # 1 in [0.5, 2.0]
+        assert ConfigFieldMapper.validate_value(
+            "data.outlier_iqr_multiplier", 1
+        )  # 1 in [0.5, 2.0]
         # And the originally-failing pattern: int outside the range should fail on range, not type
         assert not ConfigFieldMapper.validate_value("data.outlier_iqr_multiplier", 3)
 
@@ -174,10 +180,13 @@ class TestApplyModificationsDataFields:
         extreme outliers (2000, -500) should be removed.
         """
         # Add some outliers
-        extended = pd.concat([
-            sample_data,
-            pd.DataFrame({"category": ["Z1", "Z2"], "value": [2000.0, -500.0]})
-        ], ignore_index=True)
+        extended = pd.concat(
+            [
+                sample_data,
+                pd.DataFrame({"category": ["Z1", "Z2"], "value": [2000.0, -500.0]}),
+            ],
+            ignore_index=True,
+        )
 
         mods = [
             ConfigModification(
@@ -205,10 +214,10 @@ class TestApplyModificationsDataFields:
         # Add outliers but NOT extreme enough to escape a 2.0×IQR window
         # for normal data — they must be far enough that 0.5×IQR catches
         # them but 2.0×IQR does not.
-        extended = pd.concat([
-            sample_data,
-            pd.DataFrame({"category": ["Z1"], "value": [200.0]})
-        ], ignore_index=True)
+        extended = pd.concat(
+            [sample_data, pd.DataFrame({"category": ["Z1"], "value": [200.0]})],
+            ignore_index=True,
+        )
         original_max = extended["value"].max()
 
         mods = [

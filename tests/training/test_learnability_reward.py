@@ -43,6 +43,7 @@ class TestLearnabilityV2Default:
 
     def test_v2_off_by_default_in_real_config(self):
         from src.training.trainer import TrainerConfig
+
         cfg = TrainerConfig()
         assert cfg.red_learnability_v2 is False
 

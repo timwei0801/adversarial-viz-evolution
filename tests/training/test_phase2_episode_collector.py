@@ -24,7 +24,6 @@ from src.training.phase2_pipeline import (
 )
 from src.training.reward import RewardCalculator
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -38,8 +37,9 @@ SAMPLE_RECORD = {
 }
 
 
-def _make_result(dataset_id: str = "ds_001", used_critic: bool = True,
-                 total: float = 0.7) -> Phase2Result:
+def _make_result(
+    dataset_id: str = "ds_001", used_critic: bool = True, total: float = 0.7
+) -> Phase2Result:
     rewards = {
         "no_misleading": 1.0 if used_critic else 0.5,
         "chart_type_fit": 0.9,

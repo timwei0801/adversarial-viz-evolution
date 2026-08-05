@@ -19,6 +19,7 @@ GATE A is encoded directly:
 All tests are pure-Python, CPU-only — the head MLP runs on CPU and the
 7B vision encoder is never loaded.
 """
+
 from __future__ import annotations
 
 import inspect

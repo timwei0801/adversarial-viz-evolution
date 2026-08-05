@@ -16,12 +16,14 @@ Our impl uses paper eq 6 verbatim (biased estimator, divide by G+1) which
 yields slightly different numbers (~6% off Figure 3); test asserts against
 mathematically derived expected values, not the figure.
 """
+
 from __future__ import annotations
 
 import math
 
 import pytest
-import torch
+
+torch = pytest.importorskip("torch", reason="server-side training dep")
 
 from src.training.ngrpo_advantage import (
     compute_combined_advantages,
@@ -30,13 +32,14 @@ from src.training.ngrpo_advantage import (
     update_rae_baseline,
 )
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 
-def _ngrpo_expected_scalar(rewards: list[float], r_max: float = 1.0) -> tuple[float, float]:
+def _ngrpo_expected_scalar(
+    rewards: list[float], r_max: float = 1.0
+) -> tuple[float, float]:
     """Hand-compute (mu', sigma') with biased estimator over R ∪ {r_max}."""
     aug = rewards + [r_max]
     n = len(aug)
@@ -100,17 +103,19 @@ def test_ngrpo_advantage_sum_always_negative():
     for _ in range(10):
         rewards = torch.rand(1, 8)  # random rewards in [0, 1)
         adv = compute_ngrpo_advantages(rewards, r_max=1.0)
-        assert adv.sum().item() < 0, (
-            f"NGRPO advantages should sum to negative; got {adv.sum().item()}"
-        )
+        assert (
+            adv.sum().item() < 0
+        ), f"NGRPO advantages should sum to negative; got {adv.sum().item()}"
 
 
 def test_ngrpo_multi_group_batch_independent():
     """Two groups in a batch should be standardized independently."""
-    rewards = torch.tensor([
-        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],  # group 0: all zero
-        [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0],  # group 1: high accuracy
-    ])
+    rewards = torch.tensor(
+        [
+            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],  # group 0: all zero
+            [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0],  # group 1: high accuracy
+        ]
+    )
     adv = compute_ngrpo_advantages(rewards, r_max=1.0)
     assert adv.shape == (2, 8)
     # Group 0 advantages are all equal and negative.
@@ -139,7 +144,7 @@ def test_ngrpo_preserves_dtype_and_device():
 
 def test_rae_ema_cold_start_zero():
     """Cold-start baseline 0.0 with batch_reward 0.5, alpha 0.9:
-        b_new = 0.9 * 0.0 + 0.1 * 0.5 = 0.05
+    b_new = 0.9 * 0.0 + 0.1 * 0.5 = 0.05
     """
     assert update_rae_baseline(0.0, 0.5, alpha=0.9) == pytest.approx(0.05)
 
@@ -190,9 +195,7 @@ def test_rae_advantage_preserves_variance():
 
 def test_combined_grpo_mode_when_both_flags_off():
     rewards = torch.tensor([[0.0, 1.0, 0.5, 0.5]])
-    adv, diag = compute_combined_advantages(
-        rewards, use_ngrpo=False, use_rae=False
-    )
+    adv, diag = compute_combined_advantages(rewards, use_ngrpo=False, use_rae=False)
     assert diag["mode"] == "grpo"
     assert diag["rae_baseline_used"] is None
     assert diag["ngrpo_r_max_used"] is None

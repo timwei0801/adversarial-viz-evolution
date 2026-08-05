@@ -44,7 +44,6 @@ from src.training.adapter_swap_manager import AdapterSwapManager
 from src.training.grpo_result_schema import GRPOWorkerResult
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -92,10 +91,12 @@ def dual_grpo_trainer(tmp_path):
 @pytest.fixture
 def synthetic_dataset():
     """Minimal pandas DataFrame used as the prompt-build source."""
-    return pd.DataFrame({
-        "x": ["a", "b", "c", "d"] * 5,
-        "y": list(range(20)),
-    })
+    return pd.DataFrame(
+        {
+            "x": ["a", "b", "c", "d"] * 5,
+            "y": list(range(20)),
+        }
+    )
 
 
 @pytest.fixture
@@ -106,7 +107,9 @@ def attack_image(tmp_path) -> Path:
     return p
 
 
-def _make_red_result(epoch: int, adapter_path: str, attack_paths: List[str]) -> Dict[str, Any]:
+def _make_red_result(
+    epoch: int, adapter_path: str, attack_paths: List[str]
+) -> Dict[str, Any]:
     """Canned Red worker result merged-from-GRPOWorkerResult shape."""
     attacks = [
         {
@@ -209,7 +212,9 @@ def _patch_red_prompts(trainer):
 
 
 class TestBuildBlueTrainingData:
-    def test_strategy_combo_maps_to_misleading_label(self, dual_grpo_trainer, attack_image):
+    def test_strategy_combo_maps_to_misleading_label(
+        self, dual_grpo_trainer, attack_image
+    ):
         attacks = [
             {
                 "rendered_image_path": str(attack_image),
@@ -225,7 +230,9 @@ class TestBuildBlueTrainingData:
         assert out[0]["ground_truth_misleader_types"] == ["truncated_axis"]
         assert out[0]["source_red_completion_id"] == "ep0_g0_c0"
 
-    def test_empty_strategy_combo_maps_to_valid_label(self, dual_grpo_trainer, attack_image):
+    def test_empty_strategy_combo_maps_to_valid_label(
+        self, dual_grpo_trainer, attack_image
+    ):
         attacks = [
             {
                 "rendered_image_path": str(attack_image),
@@ -308,7 +315,9 @@ class TestRunDualGrpoEpochFullMock:
         _patch_red_prompts(dual_grpo_trainer)
 
         attacks = _attack_paths(tmp_path, 2)
-        red_result = _make_red_result(epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks)
+        red_result = _make_red_result(
+            epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks
+        )
         blue_result = _make_blue_result(epoch=0, adapter_path="/tmp/blue_v0")
 
         dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = red_result
@@ -322,7 +331,9 @@ class TestRunDualGrpoEpochFullMock:
         parent = MagicMock()
         parent.attach_mock(dual_grpo_trainer.red_lora_finetuner.train_grpo, "red")
         parent.attach_mock(mgr.stop_server, "stop")
-        parent.attach_mock(dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue, "blue")
+        parent.attach_mock(
+            dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue, "blue"
+        )
         parent.attach_mock(mgr.start_server, "start")
         # Since attach_mock can't retroactively bind already-called mocks,
         # we instead assert by counting calls + final state.
@@ -333,8 +344,12 @@ class TestRunDualGrpoEpochFullMock:
 
         # --- prior_adapter_path propagation: epoch 0 has no prior, so it
         #     should resolve to None for both agents. ---
-        red_call_kwargs = dual_grpo_trainer.red_lora_finetuner.train_grpo.call_args.kwargs
-        blue_call_kwargs = dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.call_args.kwargs
+        red_call_kwargs = (
+            dual_grpo_trainer.red_lora_finetuner.train_grpo.call_args.kwargs
+        )
+        blue_call_kwargs = (
+            dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.call_args.kwargs
+        )
         assert red_call_kwargs["grpo_config"]["prior_adapter_path"] is None
         assert blue_call_kwargs["grpo_config"]["prior_adapter_path"] is None
 
@@ -348,14 +363,24 @@ class TestRunDualGrpoEpochFullMock:
 
         # --- Return-dict spec keys all present ---
         for key in (
-            "epoch", "training_mode",
-            "red_reward_mean", "red_reward_std", "red_parse_success_rate",
-            "red_lora_delta", "red_combo_top1_share", "red_combo_entropy",
+            "epoch",
+            "training_mode",
+            "red_reward_mean",
+            "red_reward_std",
+            "red_parse_success_rate",
+            "red_lora_delta",
+            "red_combo_top1_share",
+            "red_combo_entropy",
             "red_win_rate",
-            "blue_reward_mean", "blue_reward_std", "blue_lora_delta",
-            "blue_brier_mean", "blue_accuracy",
-            "adapter_swap_elapsed_sec", "adapter_swap_vram_peak_gb",
-            "dual_grpo_red_success", "dual_grpo_blue_success",
+            "blue_reward_mean",
+            "blue_reward_std",
+            "blue_lora_delta",
+            "blue_brier_mean",
+            "blue_accuracy",
+            "adapter_swap_elapsed_sec",
+            "adapter_swap_vram_peak_gb",
+            "dual_grpo_red_success",
+            "dual_grpo_blue_success",
         ):
             assert key in out, f"missing metric key: {key}"
 
@@ -368,7 +393,10 @@ class TestRunDualGrpoEpochFullMock:
         # red_<prefix> verbatim merge
         assert out["red_per_completion_combos"] == red_result["per_completion_combos"]
         # blue_<prefix> verbatim merge
-        assert out["blue_per_completion_predictions"] == blue_result["per_completion_predictions"]
+        assert (
+            out["blue_per_completion_predictions"]
+            == blue_result["per_completion_predictions"]
+        )
 
     def test_epoch_with_no_attacks_skips_blue_gracefully(
         self,
@@ -381,7 +409,9 @@ class TestRunDualGrpoEpochFullMock:
         mgr = _patched_manager(dual_grpo_trainer)
         _patch_red_prompts(dual_grpo_trainer)
 
-        red_result = _make_red_result(epoch=0, adapter_path="/tmp/red_v0", attack_paths=[])
+        red_result = _make_red_result(
+            epoch=0, adapter_path="/tmp/red_v0", attack_paths=[]
+        )
         dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = red_result
 
         out = dual_grpo_trainer._run_dual_grpo_epoch(synthetic_dataset, epoch=0)
@@ -424,8 +454,11 @@ class TestAdapterChainingAcrossEpochs:
 
         # Each epoch returns the next path.
         red_results = [
-            _make_red_result(epoch=i, adapter_path=red_paths[i],
-                             attack_paths=_attack_paths(tmp_path / f"ep{i}", 2))
+            _make_red_result(
+                epoch=i,
+                adapter_path=red_paths[i],
+                attack_paths=_attack_paths(tmp_path / f"ep{i}", 2),
+            )
             for i in range(3)
         ]
         blue_results = [
@@ -446,7 +479,9 @@ class TestAdapterChainingAcrossEpochs:
 
         # Inspect prior_adapter_path each epoch saw.
         red_calls = dual_grpo_trainer.red_lora_finetuner.train_grpo.call_args_list
-        blue_calls = dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.call_args_list
+        blue_calls = (
+            dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.call_args_list
+        )
 
         # Epoch 0 sees None.  Epoch i (i>=1) sees epoch i-1's adapter.
         assert red_calls[0].kwargs["grpo_config"]["prior_adapter_path"] is None
@@ -454,8 +489,12 @@ class TestAdapterChainingAcrossEpochs:
         assert red_calls[2].kwargs["grpo_config"]["prior_adapter_path"] == red_paths[1]
 
         assert blue_calls[0].kwargs["grpo_config"]["prior_adapter_path"] is None
-        assert blue_calls[1].kwargs["grpo_config"]["prior_adapter_path"] == blue_paths[0]
-        assert blue_calls[2].kwargs["grpo_config"]["prior_adapter_path"] == blue_paths[1]
+        assert (
+            blue_calls[1].kwargs["grpo_config"]["prior_adapter_path"] == blue_paths[0]
+        )
+        assert (
+            blue_calls[2].kwargs["grpo_config"]["prior_adapter_path"] == blue_paths[1]
+        )
 
         # Final state pointers
         assert dual_grpo_trainer._red_grpo_last_adapter_path == red_paths[2]
@@ -488,7 +527,9 @@ class TestTrainPhase1Dispatch:
 
         # _train_phase1 also touches curriculum.update + log_manager.  We
         # patch those to no-ops.
-        dual_grpo_trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
+        dual_grpo_trainer.curriculum.update = MagicMock(
+            return_value=MagicMock(value="stay")
+        )
         dual_grpo_trainer.log_manager.log_epoch = MagicMock()
         dual_grpo_trainer.log_manager.save_episode_logs = MagicMock()
         dual_grpo_trainer.config.phase1_epochs = 2
@@ -512,7 +553,9 @@ class TestTrainPhase1Dispatch:
         )
         dual_grpo_trainer._run_phase1_epoch = MagicMock()
 
-        dual_grpo_trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
+        dual_grpo_trainer.curriculum.update = MagicMock(
+            return_value=MagicMock(value="stay")
+        )
         dual_grpo_trainer.log_manager.log_epoch = MagicMock()
         dual_grpo_trainer.log_manager.save_episode_logs = MagicMock()
         dual_grpo_trainer.config.phase1_epochs = 1

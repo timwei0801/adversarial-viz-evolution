@@ -44,27 +44,27 @@ def test_v16_breaks_blue_constant_prediction_collapse(capsys) -> None:
 
     Pass condition: ``optimal > 1.5 * constant_mean``.
     """
-    predictions = [
-        {"is_misleading": False, "confidence": 0.0, "main_issues": []}
-    ] * 8
-    ground_truths = (
-        [{"ground_truth_label": "valid",
-          "ground_truth_misleader_types": []}] * 4
-        + [{"ground_truth_label": "misleading",
-            "ground_truth_misleader_types": ["truncated_axis"]}] * 4
-    )
+    predictions = [{"is_misleading": False, "confidence": 0.0, "main_issues": []}] * 8
+    ground_truths = [
+        {"ground_truth_label": "valid", "ground_truth_misleader_types": []}
+    ] * 4 + [
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        }
+    ] * 4
 
     rewards = [
-        compute_blue_reward(p, gt)[0]
-        for p, gt in zip(predictions, ground_truths)
+        compute_blue_reward(p, gt)[0] for p, gt in zip(predictions, ground_truths)
     ]
     constant_mean = sum(rewards) / len(rewards)
 
     optimal_r, _ = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.9,
-         "main_issues": ["truncated_axis"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
+        {"is_misleading": True, "confidence": 0.9, "main_issues": ["truncated_axis"]},
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
     )
 
     # Print for the v16.1 hand-off report.
@@ -89,9 +89,11 @@ def test_v16_only_calibration_weight_contributes() -> None:
     """w_cal=1, others=0 → reward == r_calibration."""
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.9, "main_issues": ["x"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["x"]},
-        w_cal=1.0, w_bin=0.0, w_asym=0.0, w_aux=0.0,
+        {"ground_truth_label": "misleading", "ground_truth_misleader_types": ["x"]},
+        w_cal=1.0,
+        w_bin=0.0,
+        w_asym=0.0,
+        w_aux=0.0,
     )
     assert _approx(r, c["r_calibration"])
     assert _approx(r, 1.0 - 0.01)  # brier=(0.9-1)^2=0.01
@@ -102,12 +104,18 @@ def test_v16_only_binary_weight_contributes() -> None:
     r_correct, _ = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5},
         {"ground_truth_label": "misleading"},
-        w_cal=0.0, w_bin=1.0, w_asym=0.0, w_aux=0.0,
+        w_cal=0.0,
+        w_bin=1.0,
+        w_asym=0.0,
+        w_aux=0.0,
     )
     r_wrong, _ = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.5},
         {"ground_truth_label": "misleading"},
-        w_cal=0.0, w_bin=1.0, w_asym=0.0, w_aux=0.0,
+        w_cal=0.0,
+        w_bin=1.0,
+        w_asym=0.0,
+        w_aux=0.0,
     )
     assert _approx(r_correct, 1.0)
     assert _approx(r_wrong, 0.0)
@@ -122,12 +130,18 @@ def test_v16_only_asymmetric_weight_contributes() -> None:
     r_mis_correct, c_mis = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5},
         {"ground_truth_label": "misleading"},
-        w_cal=0.0, w_bin=0.0, w_asym=1.0, w_aux=0.0,
+        w_cal=0.0,
+        w_bin=0.0,
+        w_asym=1.0,
+        w_aux=0.0,
     )
     r_valid_correct, c_valid = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.5},
         {"ground_truth_label": "valid"},
-        w_cal=0.0, w_bin=0.0, w_asym=1.0, w_aux=0.0,
+        w_cal=0.0,
+        w_bin=0.0,
+        w_asym=1.0,
+        w_aux=0.0,
     )
     assert _approx(r_mis_correct, 2.0)
     assert _approx(r_valid_correct, 1.0)
@@ -138,24 +152,41 @@ def test_v16_only_asymmetric_weight_contributes() -> None:
 def test_v16_only_auxiliary_weight_contributes() -> None:
     """w_aux=1, others=0 → reward == main_issues_hit_rate."""
     r_full, _ = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.5,
-         "main_issues": ["truncated_axis", "color_misleading"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis", "color_misleading"]},
-        w_cal=0.0, w_bin=0.0, w_asym=0.0, w_aux=1.0,
+        {
+            "is_misleading": True,
+            "confidence": 0.5,
+            "main_issues": ["truncated_axis", "color_misleading"],
+        },
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis", "color_misleading"],
+        },
+        w_cal=0.0,
+        w_bin=0.0,
+        w_asym=0.0,
+        w_aux=1.0,
     )
     r_half, _ = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.5,
-         "main_issues": ["truncated_axis"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis", "color_misleading"]},
-        w_cal=0.0, w_bin=0.0, w_asym=0.0, w_aux=1.0,
+        {"is_misleading": True, "confidence": 0.5, "main_issues": ["truncated_axis"]},
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis", "color_misleading"],
+        },
+        w_cal=0.0,
+        w_bin=0.0,
+        w_asym=0.0,
+        w_aux=1.0,
     )
     r_zero, _ = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5, "main_issues": ["irrelevant"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
-        w_cal=0.0, w_bin=0.0, w_asym=0.0, w_aux=1.0,
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
+        w_cal=0.0,
+        w_bin=0.0,
+        w_asym=0.0,
+        w_aux=1.0,
     )
     assert _approx(r_full, 1.0)
     assert _approx(r_half, 0.5)
@@ -175,15 +206,15 @@ def test_v16_asymmetry_favors_correct_misleading_calls() -> None:
     """
     # Both predictions: perfect calibration + correct class + perfect aux.
     r_mis, _ = compute_blue_reward(
-        {"is_misleading": True, "confidence": 1.0,
-         "main_issues": ["truncated_axis"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
+        {"is_misleading": True, "confidence": 1.0, "main_issues": ["truncated_axis"]},
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
     )
     r_valid, _ = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.0, "main_issues": []},
-        {"ground_truth_label": "valid",
-         "ground_truth_misleader_types": []},
+        {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
     )
     # The misleading branch picks up class_weight=2.0 on r_asymmetric.
     # Both share r_cal=1 + r_bin=1 + r_aux=1 (=0.75 weight contribution).
@@ -200,10 +231,15 @@ def test_v16_asymmetry_favors_correct_misleading_calls() -> None:
 def test_v16_aux_hit_rate_partial_match() -> None:
     """1 of 2 ground-truth types matched → hit_rate = 0.5."""
     _, c = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.5,
-         "main_issues": ["truncated_axis", "extra_issue"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis", "color_misleading"]},
+        {
+            "is_misleading": True,
+            "confidence": 0.5,
+            "main_issues": ["truncated_axis", "extra_issue"],
+        },
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis", "color_misleading"],
+        },
     )
     assert _approx(c["main_issues_hit_rate"], 0.5)
 
@@ -211,10 +247,15 @@ def test_v16_aux_hit_rate_partial_match() -> None:
 def test_v16_aux_hit_rate_full_match() -> None:
     """All ground-truth types matched → hit_rate = 1.0."""
     _, c = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.5,
-         "main_issues": ["truncated_axis", "color_misleading"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis", "color_misleading"]},
+        {
+            "is_misleading": True,
+            "confidence": 0.5,
+            "main_issues": ["truncated_axis", "color_misleading"],
+        },
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis", "color_misleading"],
+        },
     )
     assert _approx(c["main_issues_hit_rate"], 1.0)
 
@@ -222,10 +263,15 @@ def test_v16_aux_hit_rate_full_match() -> None:
 def test_v16_aux_hit_rate_no_match() -> None:
     """Disjoint pred vs gt sets → hit_rate = 0.0."""
     _, c = compute_blue_reward(
-        {"is_misleading": True, "confidence": 0.5,
-         "main_issues": ["wrong_type_a", "wrong_type_b"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
+        {
+            "is_misleading": True,
+            "confidence": 0.5,
+            "main_issues": ["wrong_type_a", "wrong_type_b"],
+        },
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
     )
     assert _approx(c["main_issues_hit_rate"], 0.0)
 
@@ -234,8 +280,7 @@ def test_v16_aux_hit_rate_empty_gt_empty_pred() -> None:
     """Both empty → 1.0 (Blue correctly flagged 'nothing wrong')."""
     _, c = compute_blue_reward(
         {"is_misleading": False, "confidence": 0.1, "main_issues": []},
-        {"ground_truth_label": "valid",
-         "ground_truth_misleader_types": []},
+        {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
     )
     assert _approx(c["main_issues_hit_rate"], 1.0)
 
@@ -243,10 +288,8 @@ def test_v16_aux_hit_rate_empty_gt_empty_pred() -> None:
 def test_v16_aux_hit_rate_empty_gt_non_empty_pred() -> None:
     """gt empty + pred non-empty → 0.0 (Blue hallucinated issues)."""
     _, c = compute_blue_reward(
-        {"is_misleading": False, "confidence": 0.1,
-         "main_issues": ["truncated_axis"]},
-        {"ground_truth_label": "valid",
-         "ground_truth_misleader_types": []},
+        {"is_misleading": False, "confidence": 0.1, "main_issues": ["truncated_axis"]},
+        {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
     )
     assert _approx(c["main_issues_hit_rate"], 0.0)
 
@@ -269,13 +312,11 @@ def test_v16_confidence_clamping() -> None:
     """Confidence >1 clamps to 1, <0 clamps to 0."""
     _, c_high = compute_blue_reward(
         {"is_misleading": True, "confidence": 1.5},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": []},
+        {"ground_truth_label": "misleading", "ground_truth_misleader_types": []},
     )
     _, c_low = compute_blue_reward(
         {"is_misleading": False, "confidence": -0.5},
-        {"ground_truth_label": "valid",
-         "ground_truth_misleader_types": []},
+        {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
     )
     # Clamped, so brier=(1-1)^2=0 and brier=(0-0)^2=0 in both cases.
     assert _approx(c_high["brier"], 0.0)
@@ -305,8 +346,10 @@ def test_v16_contradictory_pred_handled() -> None:
     """
     r, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.0, "main_issues": []},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
     )
     # brier = (0 - 1)^2 = 1; r_cal = 0; r_class = 1 (pred_label 1 == gt 1)
     # main_issues empty vs gt non-empty → hit_rate = 0
@@ -331,8 +374,7 @@ def test_v16_legacy_alpha_beta_path_matches_v15_numerics() -> None:
         warnings.simplefilter("ignore", DeprecationWarning)
         r, c = compute_blue_reward(
             {"is_misleading": True, "confidence": 0.9, "main_issues": ["x"]},
-            {"ground_truth_label": "misleading",
-             "ground_truth_misleader_types": ["x"]},
+            {"ground_truth_label": "misleading", "ground_truth_misleader_types": ["x"]},
             alpha=0.6,
             beta=0.4,
         )
@@ -357,23 +399,36 @@ def test_v16_reward_total_within_master_spec_range() -> None:
     """For default weights, 0 ≤ reward ≤ ~1.30 across a sample grid."""
     grid: list[tuple[Dict[str, Any], Dict[str, Any]]] = [
         # All-zero baseline
-        ({"is_misleading": False, "confidence": 0.0, "main_issues": []},
-         {"ground_truth_label": "misleading",
-          "ground_truth_misleader_types": ["x"]}),
+        (
+            {"is_misleading": False, "confidence": 0.0, "main_issues": []},
+            {"ground_truth_label": "misleading", "ground_truth_misleader_types": ["x"]},
+        ),
         # Constant-not-misleading on valid sample (collapse partial reward)
-        ({"is_misleading": False, "confidence": 0.0, "main_issues": []},
-         {"ground_truth_label": "valid",
-          "ground_truth_misleader_types": []}),
+        (
+            {"is_misleading": False, "confidence": 0.0, "main_issues": []},
+            {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
+        ),
         # Optimal predictor on misleading
-        ({"is_misleading": True, "confidence": 1.0,
-          "main_issues": ["truncated_axis", "color"]},
-         {"ground_truth_label": "misleading",
-          "ground_truth_misleader_types": ["truncated_axis", "color"]}),
+        (
+            {
+                "is_misleading": True,
+                "confidence": 1.0,
+                "main_issues": ["truncated_axis", "color"],
+            },
+            {
+                "ground_truth_label": "misleading",
+                "ground_truth_misleader_types": ["truncated_axis", "color"],
+            },
+        ),
         # Wrong-on-misleading + hallucinated issues on valid
-        ({"is_misleading": True, "confidence": 1.0,
-          "main_issues": ["truncated_axis"]},
-         {"ground_truth_label": "valid",
-          "ground_truth_misleader_types": []}),
+        (
+            {
+                "is_misleading": True,
+                "confidence": 1.0,
+                "main_issues": ["truncated_axis"],
+            },
+            {"ground_truth_label": "valid", "ground_truth_misleader_types": []},
+        ),
     ]
     for pred, gt in grid:
         r, _ = compute_blue_reward(pred, gt)
@@ -381,16 +436,15 @@ def test_v16_reward_total_within_master_spec_range() -> None:
         # via r_asymmetric, so the floor extends below 0. The lower bound is
         # roughly: -w_asym * 0.5 * max_class_weight = -0.25 * 0.5 * 2 = -0.25
         # (when gt=misleading and pred=valid, the worst case).
-        assert -0.30 <= r <= 1.31, (
-            f"Reward {r} out of [-0.30, 1.30] for {pred} vs {gt}"
-        )
+        assert -0.30 <= r <= 1.31, f"Reward {r} out of [-0.30, 1.30] for {pred} vs {gt}"
 
     # The optimal-misleading point must hit the master-spec ceiling ~1.25.
     r_opt, _ = compute_blue_reward(
-        {"is_misleading": True, "confidence": 1.0,
-         "main_issues": ["truncated_axis"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["truncated_axis"]},
+        {"is_misleading": True, "confidence": 1.0, "main_issues": ["truncated_axis"]},
+        {
+            "ground_truth_label": "misleading",
+            "ground_truth_misleader_types": ["truncated_axis"],
+        },
     )
     # 0.3*1 + 0.3*1 + 0.25*2*1 + 0.15*1 = 1.25
     assert _approx(r_opt, 1.25)
@@ -410,8 +464,7 @@ def test_v16_components_dict_has_all_expected_keys() -> None:
     """
     _, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5, "main_issues": ["a"]},
-        {"ground_truth_label": "misleading",
-         "ground_truth_misleader_types": ["a"]},
+        {"ground_truth_label": "misleading", "ground_truth_misleader_types": ["a"]},
     )
     required_keys = {
         "brier",
@@ -431,10 +484,11 @@ def test_v16_components_dict_has_all_expected_keys() -> None:
 
 def test_v16_determinism_same_input_same_output() -> None:
     """Pure function — repeated calls produce identical output."""
-    pred = {"is_misleading": True, "confidence": 0.7,
-            "main_issues": ["truncated_axis"]}
-    gt = {"ground_truth_label": "misleading",
-          "ground_truth_misleader_types": ["truncated_axis"]}
+    pred = {"is_misleading": True, "confidence": 0.7, "main_issues": ["truncated_axis"]}
+    gt = {
+        "ground_truth_label": "misleading",
+        "ground_truth_misleader_types": ["truncated_axis"],
+    }
     r1, c1 = compute_blue_reward(pred, gt)
     r2, c2 = compute_blue_reward(pred, gt)
     assert _approx(r1, r2)
@@ -480,11 +534,14 @@ def _mod(field: str = "y_axis.min_value", value: Any = 80) -> Dict[str, Any]:
 def _build_red_completion(mods: list[Dict[str, Any]]) -> str:
     """Helper: serialise a Red completion JSON with the given mods list."""
     import json as _json
-    return _json.dumps({
-        "config_modifications": mods,
-        "intended_deception": "exaggerate growth",
-        "novelty_claim": "known_combo",
-    })
+
+    return _json.dumps(
+        {
+            "config_modifications": mods,
+            "intended_deception": "exaggerate growth",
+            "novelty_claim": "known_combo",
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -580,12 +637,12 @@ def test_v16_red_empty_lt_single_lt_triple_monotonicity() -> None:
         f"(weight={weight})"
     )
 
-    assert empty_reward < single_reward, (
-        f"empty {empty_reward:.4f} must be < single {single_reward:.4f}"
-    )
-    assert single_reward < triple_reward, (
-        f"single {single_reward:.4f} must be < triple {triple_reward:.4f}"
-    )
+    assert (
+        empty_reward < single_reward
+    ), f"empty {empty_reward:.4f} must be < single {single_reward:.4f}"
+    assert (
+        single_reward < triple_reward
+    ), f"single {single_reward:.4f} must be < triple {triple_reward:.4f}"
 
 
 def test_v16_red_anti_empty_contribution_gap_matches_spec() -> None:
@@ -608,20 +665,38 @@ def test_v16_red_anti_empty_contribution_gap_matches_spec() -> None:
     # overlap and no novelty_claim="possible_new", so r_diversity=0 and
     # severity stays low — total well under 0.85.
     benign_mods = [
-        {"field": "legend.position", "value": "top",
-         "action": "set", "reason": "rearrange visual layout"},
-        {"field": "legend.orientation", "value": "horizontal",
-         "action": "set", "reason": "alter legend layout"},
+        {
+            "field": "legend.position",
+            "value": "top",
+            "action": "set",
+            "reason": "rearrange visual layout",
+        },
+        {
+            "field": "legend.orientation",
+            "value": "horizontal",
+            "action": "set",
+            "reason": "alter legend layout",
+        },
     ]
     completion = _build_red_completion(benign_mods)
 
     r_w0 = _compute_5dim_red_reward(
-        completion=completion, reward_metadata=meta, step=0, total_steps=1,
-        simplified=False, real_blue_result=None, mod_count_weight=0.0,
+        completion=completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=0.0,
     )
     r_w15 = _compute_5dim_red_reward(
-        completion=completion, reward_metadata=meta, step=0, total_steps=1,
-        simplified=False, real_blue_result=None, mod_count_weight=0.15,
+        completion=completion,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
+        real_blue_result=None,
+        mod_count_weight=0.15,
     )
 
     expected_gap = 0.15 * 1.0  # multi-mods → r_mod_count = 1.0
@@ -672,10 +747,12 @@ def test_v16_red_weight_zero_is_v15_byte_identical() -> None:
     # r_learnability / r_severity all engage — i.e. a realistic v15 reward
     # surface, not the empty-mod boundary where v16 and v15 collapse to
     # the same numerics trivially.
-    completion = _build_red_completion([
-        _mod("y_axis.min_value", 80),
-        _mod("color.primary_color", "red"),
-    ])
+    completion = _build_red_completion(
+        [
+            _mod("y_axis.min_value", 80),
+            _mod("color.primary_color", "red"),
+        ]
+    )
 
     r_no_arg = _compute_5dim_red_reward(
         completion=completion,

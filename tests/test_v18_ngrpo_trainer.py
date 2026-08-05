@@ -16,6 +16,7 @@ What we verify:
     - Diagnostics dict completeness
     - Defensive fallbacks (missing rewards, length mismatch) don't crash
 """
+
 from __future__ import annotations
 
 import json
@@ -25,8 +26,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import torch
 
+torch = pytest.importorskip("torch", reason="server-side training dep")
 
 # ---------------------------------------------------------------------------
 # Stub TRL GRPOTrainer so the wrapper can subclass it without TRL import.
@@ -40,8 +41,13 @@ class _StubGRPOTrainer:
     """
 
     def __init__(
-        self, *, model=None, args=None, reward_funcs=None,
-        train_dataset=None, **kwargs,
+        self,
+        *,
+        model=None,
+        args=None,
+        reward_funcs=None,
+        train_dataset=None,
+        **kwargs,
     ):
         self.model = model
         self.args = args
@@ -55,15 +61,18 @@ class _StubGRPOTrainer:
         self._stub_super_advantages: torch.Tensor | None = None
 
     def _calculate_rewards(self, inputs, prompts, completions, completion_ids_list):
-        assert self._stub_rewards_per_func is not None, (
-            "Test must set _stub_rewards_per_func before super call"
-        )
+        assert (
+            self._stub_rewards_per_func is not None
+        ), "Test must set _stub_rewards_per_func before super call"
         return self._stub_rewards_per_func
 
     def _generate_and_score_completions(self, generation_batch):
         # Trigger _calculate_rewards via the same path TRL uses.
         rewards_per_func = self._calculate_rewards(
-            inputs=None, prompts=None, completions=None, completion_ids_list=None,
+            inputs=None,
+            prompts=None,
+            completions=None,
+            completion_ids_list=None,
         )
         # Compute "GRPO standard" advantages so the wrapper can replace them.
         weighted = (rewards_per_func * self.reward_weights.unsqueeze(0)).nansum(dim=1)
@@ -82,6 +91,7 @@ def stub_trl(monkeypatch):
     monkeypatch.setitem(sys.modules, "trl", fake_trl)
     # Reset the lazy cache so get_ngrpo_trainer_class() rebuilds with stub.
     from src.training import ngrpo_trainer as nt
+
     monkeypatch.setattr(nt, "_NGRPOTrainerClass", None)
     cls = nt.get_ngrpo_trainer_class()
     yield cls
@@ -100,6 +110,7 @@ def test_module_importable_without_trl():
 def test_class_build_caches(stub_trl):
     """Repeated get_ngrpo_trainer_class() calls return the same class."""
     from src.training.ngrpo_trainer import get_ngrpo_trainer_class
+
     cls1 = get_ngrpo_trainer_class()
     cls2 = get_ngrpo_trainer_class()
     assert cls1 is cls2
@@ -112,9 +123,12 @@ def test_class_build_caches(stub_trl):
 
 def test_init_stores_all_flags(stub_trl):
     trainer = stub_trl(
-        use_ngrpo=True, ngrpo_r_max=1.3,
-        use_spiral_rae=True, rae_alpha=0.95,
-        rae_baseline_path=None, role_id="blue",
+        use_ngrpo=True,
+        ngrpo_r_max=1.3,
+        use_spiral_rae=True,
+        rae_alpha=0.95,
+        rae_baseline_path=None,
+        role_id="blue",
     )
     assert trainer.use_ngrpo is True
     assert trainer.ngrpo_r_max == 1.3
@@ -158,14 +172,10 @@ def test_init_loads_baseline_from_disk(stub_trl, tmp_path):
 
 def test_fast_path_preserves_super_advantages(stub_trl):
     trainer = stub_trl(use_ngrpo=False, use_spiral_rae=False)
-    trainer._stub_rewards_per_func = torch.tensor(
-        [[0.1], [0.3], [0.5], [0.7]]
-    )
+    trainer._stub_rewards_per_func = torch.tensor([[0.1], [0.3], [0.5], [0.7]])
     output = trainer._generate_and_score_completions(generation_batch=None)
     # Wrapper must NOT touch advantages when both flags off.
-    assert torch.allclose(
-        output["advantages"], torch.tensor([0.1, 0.3, 0.5, 0.7])
-    )
+    assert torch.allclose(output["advantages"], torch.tensor([0.1, 0.3, 0.5, 0.7]))
 
 
 # ---------------------------------------------------------------------------
@@ -205,13 +215,13 @@ def test_ngrpo_diagnostics_track_recomputes(stub_trl):
 
 
 def test_rae_path_subtracts_baseline_from_raw_rewards(stub_trl):
-    trainer = stub_trl(use_spiral_rae=True, rae_alpha=1.0)  # alpha=1 → baseline frozen at 0
+    trainer = stub_trl(
+        use_spiral_rae=True, rae_alpha=1.0
+    )  # alpha=1 → baseline frozen at 0
     trainer._stub_rewards_per_func = torch.tensor([[0.2], [0.4], [0.6], [0.8]])
     output = trainer._generate_and_score_completions(generation_batch=None)
     # baseline=0 (cold start + alpha=1 freezes), advantages = rewards
-    assert torch.allclose(
-        output["advantages"], torch.tensor([0.2, 0.4, 0.6, 0.8])
-    )
+    assert torch.allclose(output["advantages"], torch.tensor([0.2, 0.4, 0.6, 0.8]))
 
 
 def test_rae_updates_baseline_with_batch_mean(stub_trl):
@@ -253,8 +263,10 @@ def test_rae_persists_baseline_to_disk(stub_trl, tmp_path):
 
 def test_ngrpo_plus_rae_stacks(stub_trl):
     trainer = stub_trl(
-        use_ngrpo=True, ngrpo_r_max=1.0,
-        use_spiral_rae=True, rae_alpha=1.0,  # freeze baseline at 0
+        use_ngrpo=True,
+        ngrpo_r_max=1.0,
+        use_spiral_rae=True,
+        rae_alpha=1.0,  # freeze baseline at 0
     )
     trainer._stub_rewards_per_func = torch.zeros(4, 1)
     output = trainer._generate_and_score_completions(generation_batch=None)
@@ -271,6 +283,7 @@ def test_ngrpo_plus_rae_stacks(stub_trl):
 
 def test_no_crash_when_super_advantages_size_mismatch(stub_trl):
     """If size mismatch (e.g. multi-GPU slicing), fall back to original."""
+
     class MismatchStub(_StubGRPOTrainer):
         def _generate_and_score_completions(self, generation_batch):
             out = super()._generate_and_score_completions(generation_batch)
@@ -282,6 +295,7 @@ def test_no_crash_when_super_advantages_size_mismatch(stub_trl):
     fake_trl.GRPOTrainer = MismatchStub
     sys.modules["trl"] = fake_trl
     from src.training import ngrpo_trainer as nt
+
     nt._NGRPOTrainerClass = None
     cls = nt.get_ngrpo_trainer_class()
 

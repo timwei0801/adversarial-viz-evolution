@@ -61,7 +61,7 @@ def compute_token_entropy(
     import torch.nn.functional as F  # noqa: F401 — used below
 
     # Shift for next-token prediction
-    shift_logits = logits[:, :-1, :].float()   # fp32 cast 避免 bf16 NaN
+    shift_logits = logits[:, :-1, :].float()  # fp32 cast 避免 bf16 NaN
     shift_labels = labels[:, 1:]
 
     # Valid mask: 1 where label != -100
@@ -69,7 +69,7 @@ def compute_token_entropy(
 
     # Log-softmax → probabilities
     log_probs = F.log_softmax(shift_logits, dim=-1)  # [B, T-1, V]
-    probs = log_probs.exp()                           # [B, T-1, V]
+    probs = log_probs.exp()  # [B, T-1, V]
 
     # Shannon entropy per token: H = -sum(p * log_p)
     # log_probs 中 p=0 的項 → p * log_p = 0（torch 自動處理 0 * -inf = nan 的情況）
@@ -94,9 +94,9 @@ def build_epo_trainer_class():
     Returns:
         EPOSFTTrainer class（繼承自 SFTTrainer）
     """
-    from trl import SFTTrainer
     import torch  # noqa: F401 — used inside EPOSFTTrainer.compute_loss
     import torch.nn.functional as F  # noqa: F401 — used inside EPOSFTTrainer.compute_loss
+    from trl import SFTTrainer
 
     class EPOSFTTrainer(SFTTrainer):
         """SFTTrainer subclass，override compute_loss 以加入 EPO entropy bonus。
@@ -165,9 +165,7 @@ def build_epo_trainer_class():
                 shift_labels = labels[:, 1:]
                 valid_mask = (shift_labels != -100).float()
 
-                log_probs = torch.nn.functional.log_softmax(
-                    shift_logits, dim=-1
-                )
+                log_probs = torch.nn.functional.log_softmax(shift_logits, dim=-1)
                 probs = log_probs.exp()
                 token_entropy = -(probs * log_probs).sum(dim=-1)  # [B, T-1]
 
@@ -239,9 +237,9 @@ def main():
         else:
             raise RuntimeError("No CUDA devices visible in subprocess")
 
-        from unsloth import FastLanguageModel
-        from trl import SFTConfig, SFTTrainer
         from datasets import load_dataset
+        from trl import SFTConfig, SFTTrainer
+        from unsloth import FastLanguageModel
 
         # Step 1: Load model（子進程中只看到 1 張 GPU = cuda:0）
         print(f"Loading model: {params['base_model']}")
@@ -274,7 +272,7 @@ def main():
 
         # Step 2: Load and format dataset
         print(f"Loading dataset: {params['data_path']}")
-        dataset = load_dataset(
+        dataset = load_dataset(  # nosec B615 - local json file
             "json",
             data_files=params["data_path"],
             split="train",
@@ -292,9 +290,7 @@ def main():
         print(f"Dataset size: {len(dataset)} samples")
 
         # Step 3: Train
-        output_dir = str(
-            Path(params["output_dir"]) / params["run_id"]
-        )
+        output_dir = str(Path(params["output_dir"]) / params["run_id"])
 
         sft_config = SFTConfig(
             output_dir=output_dir,
@@ -344,8 +340,7 @@ def main():
         training_loss = train_result.training_loss
         train_runtime = train_result.metrics.get("train_runtime", 0)
         print(
-            f"SFT completed: loss={training_loss:.4f}, "
-            f"runtime={train_runtime:.1f}s"
+            f"SFT completed: loss={training_loss:.4f}, " f"runtime={train_runtime:.1f}s"
         )
 
         # 收集 EPO entropy 統計（僅 EPOSFTTrainer）

@@ -32,6 +32,7 @@ References:
     NGRPO       arXiv:2509.18851 (eq 5-6)
     SPIRAL RAE  arXiv:2506.24119 (Algorithm 1)
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -44,7 +45,6 @@ from src.training.ngrpo_advantage import (
     update_rae_baseline,
 )
 from src.training.rae_baseline_store import load_baseline, save_baseline
-
 
 # Sentinel — TRL GRPOTrainer is imported lazily to keep this module
 # importable in test environments without TRL.  Wrapper class is built
@@ -138,16 +138,12 @@ def get_ngrpo_trainer_class() -> Any:
                 str(rae_baseline_path) if rae_baseline_path else None
             )
             if role_id not in ("red", "blue"):
-                raise ValueError(
-                    f"role_id must be 'red' or 'blue'; got {role_id!r}"
-                )
+                raise ValueError(f"role_id must be 'red' or 'blue'; got {role_id!r}")
             self.role_id = role_id
 
             # RAE state (loaded from disk; cold-start = 0.0).
             if self.use_spiral_rae and self.rae_baseline_path:
-                self._rae_baseline = load_baseline(
-                    self.rae_baseline_path, self.role_id
-                )
+                self._rae_baseline = load_baseline(self.rae_baseline_path, self.role_id)
             else:
                 self._rae_baseline = 0.0
             self._rae_baseline_initial = self._rae_baseline
@@ -175,9 +171,7 @@ def get_ngrpo_trainer_class() -> Any:
         # -----------------------------------------------------------------
         # Hook 1 — intercept raw rewards for post-hoc advantage rewrite
         # -----------------------------------------------------------------
-        def _calculate_rewards(
-            self, inputs, prompts, completions, completion_ids_list
-        ):
+        def _calculate_rewards(self, inputs, prompts, completions, completion_ids_list):
             rewards_per_func = super()._calculate_rewards(
                 inputs, prompts, completions, completion_ids_list
             )
@@ -187,9 +181,7 @@ def get_ngrpo_trainer_class() -> Any:
                 # reward func so this collapses to the function's output.
                 try:
                     weights = self.reward_weights.to(rewards_per_func.device)
-                    weighted = (
-                        rewards_per_func * weights.unsqueeze(0)
-                    ).nansum(dim=1)
+                    weighted = (rewards_per_func * weights.unsqueeze(0)).nansum(dim=1)
                     self._last_raw_rewards = weighted.detach().clone()
                 except Exception:
                     # Defensive — if TRL's internal layout changes, fall back
@@ -283,9 +275,8 @@ def get_ngrpo_trainer_class() -> Any:
                 self._v18_diag["advantage_sum_negative_groups"] += neg
 
             # Reshape back to (N,) and cast to original dtype/device.
-            output["advantages"] = (
-                new_adv.view(N)
-                .to(dtype=advantages_orig.dtype, device=advantages_orig.device)
+            output["advantages"] = new_adv.view(N).to(
+                dtype=advantages_orig.dtype, device=advantages_orig.device
             )
             return output
 
@@ -352,8 +343,7 @@ def init_ngrpo_trainer(
         except TypeError as e:
             last_err = e
             print(
-                f"NGRPOTrainer init failed with "
-                f"{list(init_kwargs.keys())[0]}: {e}"
+                f"NGRPOTrainer init failed with " f"{list(init_kwargs.keys())[0]}: {e}"
             )
     raise RuntimeError(
         f"NGRPOTrainer init failed with all parameter combinations: {last_err}"

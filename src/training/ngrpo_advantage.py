@@ -20,12 +20,12 @@ v18 design choices:
     * Asymmetric clipping (NGRPO §4.2) is OUT OF SCOPE for v18.1 — would
       require modifying TRL's loss function; deferred to v18.2 if needed.
 """
+
 from __future__ import annotations
 
 from typing import Tuple
 
 import torch
-
 
 # ---------------------------------------------------------------------------
 # NGRPO Advantage Calibration (paper eq 5-6)
@@ -82,9 +82,7 @@ def compute_ngrpo_advantages(
     dtype = rewards_grouped.dtype
 
     # R' = R ∪ {r_max} — augment each group with a virtual sample.
-    r_max_col = torch.full(
-        (n_groups, 1), float(r_max), device=device, dtype=dtype
-    )
+    r_max_col = torch.full((n_groups, 1), float(r_max), device=device, dtype=dtype)
     augmented = torch.cat([rewards_grouped, r_max_col], dim=1)  # (n_groups, G+1)
 
     # Biased moments over augmented set (denominator = G+1).
@@ -188,9 +186,7 @@ def compute_gopo_advantages(
     if G < 2:
         return torch.zeros_like(rewards_grouped)
     # argsort.argsort gives the rank of each element in its row.
-    ranks = rewards_grouped.argsort(dim=1).argsort(dim=1).to(
-        rewards_grouped.dtype
-    )
+    ranks = rewards_grouped.argsort(dim=1).argsort(dim=1).to(rewards_grouped.dtype)
     mean_rank = (G - 1) / 2.0
     adv = 2.0 * (ranks - mean_rank) / (G - 1)
     return adv

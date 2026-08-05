@@ -26,6 +26,7 @@ See ``docs/analysis/2026-05-28-misviz-linter-breakthrough.md`` for the
 full breakthrough memo (fused with Blue's calibrated_confidence lifts
 Misviz BalAcc from 0.573 → 0.667).
 """
+
 from __future__ import annotations
 
 import json
@@ -34,12 +35,23 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # Default extract root — can be overridden per-call.
-_DEFAULT_EXTRACTED_ROOT = Path("data/external/Misviz/extracted/data/misviz_synth/vis_output")
+_DEFAULT_EXTRACTED_ROOT = Path(
+    "data/external/Misviz/extracted/data/misviz_synth/vis_output"
+)
 
 BAR_LIKE_CHART_TYPES = {
-    "bar", "grouped_bar", "stacked_bar", "area", "histogram", "barh",
-    "bar chart", "grouped bar chart", "stacked bar chart", "horizontal bar chart",
-    "area chart", "histogram chart",
+    "bar",
+    "grouped_bar",
+    "stacked_bar",
+    "area",
+    "histogram",
+    "barh",
+    "bar chart",
+    "grouped bar chart",
+    "stacked bar chart",
+    "horizontal bar chart",
+    "area chart",
+    "histogram chart",
 }
 
 
@@ -105,7 +117,11 @@ def _numeric_or_none(x: Any) -> Optional[float]:
 
 def _y1_ticks(axis_data: dict) -> List[Tuple[float, float]]:
     out = []
-    for a, lbl, pos in zip(axis_data.get("axis", []), axis_data.get("label", []), axis_data.get("relative_position", [])):
+    for a, lbl, pos in zip(
+        axis_data.get("axis", []),
+        axis_data.get("label", []),
+        axis_data.get("relative_position", []),
+    ):
         if a == "y1":
             v = _numeric_or_none(lbl)
             if v is not None:
@@ -115,7 +131,11 @@ def _y1_ticks(axis_data: dict) -> List[Tuple[float, float]]:
 
 def _x_ticks(axis_data: dict) -> List[Tuple[float, float]]:
     out = []
-    for a, lbl, pos in zip(axis_data.get("axis", []), axis_data.get("label", []), axis_data.get("relative_position", [])):
+    for a, lbl, pos in zip(
+        axis_data.get("axis", []),
+        axis_data.get("label", []),
+        axis_data.get("relative_position", []),
+    ):
         if a == "x":
             v = _numeric_or_none(lbl)
             if v is not None:
@@ -159,7 +179,9 @@ def detect_truncated_axis(axis_data: dict, chart_type: Optional[str]) -> bool:
         return False
     x_vals = [t[1] for t in x_ticks]
     # Skip if x looks like years
-    if all(v == round(v) for v in x_vals) and all(1800 <= int(v) <= 2200 for v in x_vals):
+    if all(v == round(v) for v in x_vals) and all(
+        1800 <= int(v) <= 2200 for v in x_vals
+    ):
         return False
     return _axis_truncated(x_ticks)
 
@@ -193,7 +215,7 @@ def detect_non_linear_scale(axis_data: dict) -> bool:
     if mean_d <= 0:
         return False
     var_d = sum((d - mean_d) ** 2 for d in deltas) / len(deltas)
-    cv = (var_d ** 0.5) / mean_d
+    cv = (var_d**0.5) / mean_d
     return cv > 0.10
 
 
@@ -242,6 +264,7 @@ def detect_positional_ylim(code_text: Optional[str]) -> bool:
     if not code_text:
         return False
     import re
+
     global _POSITIONAL_YLIM_PATTERN
     if _POSITIONAL_YLIM_PATTERN is None:
         _POSITIONAL_YLIM_PATTERN = re.compile(r"set_ylim\(\s*0\s*,\s*[0-9.]+\)")
@@ -290,7 +313,9 @@ def detect_inverted_colormap(code_text: Optional[str]) -> bool:
     return "cmap.reversed()" in code_text or "cmap = cmap.reversed()" in code_text
 
 
-def detect_line_chart_value_sort(code_text: Optional[str], chart_type: Optional[str]) -> bool:
+def detect_line_chart_value_sort(
+    code_text: Optional[str], chart_type: Optional[str]
+) -> bool:
     """For LINE charts only: ``sort_values`` in code → INAPPROPRIATE_ITEM_ORDER.
 
     Empirical (8000-sample scan): in LINE_CHART subset, ``sort_values`` appears
@@ -324,7 +349,11 @@ def lint_misviz_sample(
         :class:`MisvizLinterReport`. ``is_misleading`` is True iff any
         rule fired.
     """
-    ad = axis_data if axis_data is not None else {"axis": [], "label": [], "relative_position": []}
+    ad = (
+        axis_data
+        if axis_data is not None
+        else {"axis": [], "label": [], "relative_position": []}
+    )
     flags = {
         "dual_axis": detect_dual_axis(ad),
         "truncated_axis": detect_truncated_axis(ad, chart_type),

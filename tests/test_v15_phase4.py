@@ -34,7 +34,6 @@ import pytest
 
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Fixtures (small variant of Phase 3 fixtures — duplicated here so Phase 4
 # stays self-contained and we don't have to import private helpers across
@@ -74,10 +73,12 @@ def dual_grpo_trainer(tmp_path):
 
 @pytest.fixture
 def synthetic_dataset():
-    return pd.DataFrame({
-        "x": ["a", "b", "c", "d"] * 5,
-        "y": list(range(20)),
-    })
+    return pd.DataFrame(
+        {
+            "x": ["a", "b", "c", "d"] * 5,
+            "y": list(range(20)),
+        }
+    )
 
 
 def _attack_paths(tmp_path: Path, n: int) -> List[str]:
@@ -90,7 +91,9 @@ def _attack_paths(tmp_path: Path, n: int) -> List[str]:
     return paths
 
 
-def _make_red_result(epoch: int, adapter_path: str, attack_paths: List[str]) -> Dict[str, Any]:
+def _make_red_result(
+    epoch: int, adapter_path: str, attack_paths: List[str]
+) -> Dict[str, Any]:
     attacks = [
         {
             "completion_id": f"ep{epoch}_g0_c{i}",
@@ -132,12 +135,14 @@ def _make_blue_result(epoch: int, adapter_path: str) -> Dict[str, Any]:
 
 def _patch_red_prompts(trainer):
     trainer._build_red_prompts_dual_grpo = MagicMock(  # type: ignore[assignment]
-        return_value=[{
-            "prompt_text": "test prompt",
-            "scenario_id": "ep0_p0_bar",
-            "input_chart_type": "bar",
-            "baseline_config_dict": {"chart_type": "bar"},
-        }]
+        return_value=[
+            {
+                "prompt_text": "test prompt",
+                "scenario_id": "ep0_p0_bar",
+                "input_chart_type": "bar",
+                "baseline_config_dict": {"chart_type": "bar"},
+            }
+        ]
     )
 
 
@@ -194,10 +199,17 @@ class TestCheckpointRoundTrip:
         with open(ckpt_path) as f:
             state = json.load(f)
         for key in (
-            "epoch", "timestamp", "red_adapter_path", "blue_adapter_path",
-            "red_grpo_last_adapter_path", "blue_grpo_last_adapter_path",
-            "blue_server_adapter_path_active", "wandb_run_id",
-            "consecutive_failure_count", "results_so_far", "schema_version",
+            "epoch",
+            "timestamp",
+            "red_adapter_path",
+            "blue_adapter_path",
+            "red_grpo_last_adapter_path",
+            "blue_grpo_last_adapter_path",
+            "blue_server_adapter_path_active",
+            "wandb_run_id",
+            "consecutive_failure_count",
+            "results_so_far",
+            "schema_version",
         ):
             assert key in state, f"missing checkpoint key: {key}"
         assert state["epoch"] == 5
@@ -276,7 +288,8 @@ class TestResumeMissingAdapter:
         assert dual_grpo_trainer._blue_grpo_last_adapter_path == str(real_blue)
         # Loud warning about missing path.
         warning_calls = [
-            c for c in mock_logger.warning.call_args_list
+            c
+            for c in mock_logger.warning.call_args_list
             if "no longer exists" in str(c)
         ]
         assert len(warning_calls) >= 1
@@ -378,8 +391,8 @@ class TestStartServerFailure:
         dual_grpo_trainer._consecutive_dual_grpo_failures = 0
 
         attacks = _attack_paths(tmp_path / "ep0", 2)
-        dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = (
-            _make_red_result(epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks)
+        dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = _make_red_result(
+            epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks
         )
         dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.return_value = (
             _make_blue_result(epoch=0, adapter_path="/tmp/blue_v0")
@@ -460,8 +473,8 @@ class TestSuccessResetsCounter:
         dual_grpo_trainer._consecutive_dual_grpo_failures = 2
 
         attacks = _attack_paths(tmp_path / "ep0", 2)
-        dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = (
-            _make_red_result(epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks)
+        dual_grpo_trainer.red_lora_finetuner.train_grpo.return_value = _make_red_result(
+            epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks
         )
         dual_grpo_trainer.blue_lora_finetuner.train_grpo_blue.return_value = (
             _make_blue_result(epoch=0, adapter_path="/tmp/blue_v0")
@@ -479,9 +492,7 @@ class TestSuccessResetsCounter:
 
 
 class TestAtomicCheckpointWrite:
-    def test_rename_failure_leaves_no_partial_json(
-        self, dual_grpo_trainer, tmp_path
-    ):
+    def test_rename_failure_leaves_no_partial_json(self, dual_grpo_trainer, tmp_path):
         """Inject ``os.rename`` failure mid-write → final path absent, tmp
         sibling may still exist (cleanup-able) but the real .json never
         materialises in half-written form."""

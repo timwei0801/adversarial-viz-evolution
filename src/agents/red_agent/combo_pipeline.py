@@ -91,43 +91,75 @@ USABLE_COMBO_TYPES: List[str] = [
 # for completeness.
 USABLE_MANIPULATORS_BY_CHART_TYPE: Dict[str, List[str]] = {
     "bar": [
-        "truncated_axis", "inverted_axis", "non_linear_scale",
-        "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
-        "outlier_hiding", "baseline_manipulation", "aggregation_deception",
-        "framing_bias", "misleading_annotation",
+        "truncated_axis",
+        "inverted_axis",
+        "non_linear_scale",
+        "aspect_ratio_distortion",
+        "chart_type_mismatch",
+        "cherry_picking",
+        "outlier_hiding",
+        "baseline_manipulation",
+        "aggregation_deception",
+        "framing_bias",
+        "misleading_annotation",
         # added 2026-07-06 (renderer-gap fixes; local synthetic matrix)
-        "missing_axis_labels", "inconsistent_intervals", "color_manipulation",
-        "dual_axis_manipulation", "misrepresentation",
+        "missing_axis_labels",
+        "inconsistent_intervals",
+        "color_manipulation",
+        "dual_axis_manipulation",
+        "misrepresentation",
     ],
     "line": [
-        "truncated_axis", "inverted_axis", "non_linear_scale",
-        "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
-        "outlier_hiding", "baseline_manipulation", "aggregation_deception",
-        "framing_bias", "misleading_annotation",
+        "truncated_axis",
+        "inverted_axis",
+        "non_linear_scale",
+        "aspect_ratio_distortion",
+        "chart_type_mismatch",
+        "cherry_picking",
+        "outlier_hiding",
+        "baseline_manipulation",
+        "aggregation_deception",
+        "framing_bias",
+        "misleading_annotation",
         # added 2026-07-06
-        "missing_axis_labels", "inconsistent_intervals", "color_manipulation",
+        "missing_axis_labels",
+        "inconsistent_intervals",
+        "color_manipulation",
         "dual_axis_manipulation",
     ],
     "scatter": [
-        "inverted_axis", "non_linear_scale", "aspect_ratio_distortion",
-        "chart_type_mismatch", "cherry_picking", "framing_bias",
+        "inverted_axis",
+        "non_linear_scale",
+        "aspect_ratio_distortion",
+        "chart_type_mismatch",
+        "cherry_picking",
+        "framing_bias",
         "misleading_annotation",
         # added 2026-07-06; color_manipulation dropped from scatter on
         # 2026-07-06 real-pool re-check (GATE 1): CONFIG-ONLY there
         # (render_frac 0.0028 < threshold) — the type stays usable on
         # bar/line/pie, just not scatter. area_size/bubble confirmed usable.
-        "missing_axis_labels", "area_size_manipulation",
+        "missing_axis_labels",
+        "area_size_manipulation",
         "bubble_size_scaling",
     ],
     "pie": [
-        "chart_type_mismatch", "cherry_picking", "outlier_hiding",
-        "aggregation_deception", "framing_bias",
+        "chart_type_mismatch",
+        "cherry_picking",
+        "outlier_hiding",
+        "aggregation_deception",
+        "framing_bias",
         # added 2026-07-06
-        "color_manipulation", "legend_manipulation",
+        "color_manipulation",
+        "legend_manipulation",
     ],
     "area": [
-        "truncated_axis", "inverted_axis", "non_linear_scale",
-        "aspect_ratio_distortion", "baseline_manipulation", "misleading_annotation",
+        "truncated_axis",
+        "inverted_axis",
+        "non_linear_scale",
+        "aspect_ratio_distortion",
+        "baseline_manipulation",
+        "misleading_annotation",
         # added 2026-07-06 (dual_axis theoretically applicable — confirm on
         # the server's real pool before adding; no 2-numeric-column area case
         # in the local synthetic tables)
@@ -152,7 +184,11 @@ def usable_manipulators_for(chart_type: Optional[str]) -> List[str]:
 # Spec / result dataclasses
 # ---------------------------------------------------------------------------
 
-SpecLike = Union["ComboSpec", Tuple[Union[MisleaderType, str], float], Tuple[Union[MisleaderType, str]]]
+SpecLike = Union[
+    "ComboSpec",
+    Tuple[Union[MisleaderType, str], float],
+    Tuple[Union[MisleaderType, str]],
+]
 
 
 @dataclass
@@ -205,7 +241,7 @@ class ComboResult:
     data_mutated: bool
     applied: List[AppliedManip] = field(default_factory=list)
     skipped: List[SkippedManip] = field(default_factory=list)
-    labels: List[str] = field(default_factory=list)        # multi-label (canonical .value)
+    labels: List[str] = field(default_factory=list)  # multi-label (canonical .value)
     label_vector: List[float] = field(default_factory=list)  # 28-dim multi-hot
     oracle: Optional[Dict[str, Any]] = None
 
@@ -247,6 +283,7 @@ def _data_changed(before: pd.DataFrame, after: pd.DataFrame) -> bool:
 # config-diff -> oracle modification adapter (shared with Step C)
 # ---------------------------------------------------------------------------
 
+
 def oracle_mods_from_manipulation(
     baseline_config: ChartConfig,
     final_config: ChartConfig,
@@ -282,9 +319,17 @@ def oracle_mods_from_manipulation(
             mods.append({"field": "y_axis.reversed", "value": True})
         if fy.tick_values and not (by and by.tick_values):
             mods.append({"field": "x_axis.inconsistent_intervals", "value": True})
-    if f.x_axis is not None and f.x_axis.reversed and not (b.x_axis and b.x_axis.reversed):
+    if (
+        f.x_axis is not None
+        and f.x_axis.reversed
+        and not (b.x_axis and b.x_axis.reversed)
+    ):
         mods.append({"field": "x_axis.reversed", "value": True})
-    if f.x_axis is not None and f.x_axis.tick_values and not (b.x_axis and b.x_axis.tick_values):
+    if (
+        f.x_axis is not None
+        and f.x_axis.tick_values
+        and not (b.x_axis and b.x_axis.tick_values)
+    ):
         mods.append({"field": "x_axis.inconsistent_intervals", "value": True})
     if f.use_3d and not b.use_3d:
         mods.append({"field": "use_3d", "value": True})
@@ -294,21 +339,37 @@ def oracle_mods_from_manipulation(
         mods.append({"field": "aspect_ratio", "value": f.aspect_ratio})
     if f.chart_type != b.chart_type:
         mods.append({"field": "chart_type", "value": f.chart_type})
-    if f.color is not None and f.color.discretize_continuous and not (b.color and b.color.discretize_continuous):
-        mods.append({"field": "color.discretize_n_bins", "value": f.color.discretize_n_bins})
+    if (
+        f.color is not None
+        and f.color.discretize_continuous
+        and not (b.color and b.color.discretize_continuous)
+    ):
+        mods.append(
+            {"field": "color.discretize_n_bins", "value": f.color.discretize_n_bins}
+        )
 
     # data-layer manipulator parameters from their results
-    for mt, result in (applied or []):
+    for mt, result in applied or []:
         mv = getattr(result, "modified_values", {}) or {}
         if mt == MisleaderType.DUAL_AXIS_MANIPULATION and "scale_factor" in mv:
-            mods.append({"field": "data.dual_axis_scale_ratio", "value": mv["scale_factor"]})
+            mods.append(
+                {"field": "data.dual_axis_scale_ratio", "value": mv["scale_factor"]}
+            )
         elif mt == MisleaderType.BINNING_MANIPULATION and "bin_count" in mv:
             mods.append({"field": "data.binning_bin_count", "value": mv["bin_count"]})
         elif mt == MisleaderType.OUTLIER_HIDING and "iqr_multiplier" in mv:
-            mods.append({"field": "data.outlier_iqr_multiplier", "value": mv["iqr_multiplier"]})
+            mods.append(
+                {"field": "data.outlier_iqr_multiplier", "value": mv["iqr_multiplier"]}
+            )
         elif mt == MisleaderType.BASELINE_MANIPULATION and "shift_ratio" in mv:
-            mods.append({"field": "data.baseline_shift_ratio", "value": mv["shift_ratio"]})
-        elif mt == MisleaderType.CHERRY_PICKING and orig_data is not None and final_data is not None:
+            mods.append(
+                {"field": "data.baseline_shift_ratio", "value": mv["shift_ratio"]}
+            )
+        elif (
+            mt == MisleaderType.CHERRY_PICKING
+            and orig_data is not None
+            and final_data is not None
+        ):
             keep = len(final_data) / max(1, len(orig_data))
             mods.append({"field": "data.cherry_pick_keep_ratio", "value": keep})
     return mods
@@ -317,6 +378,7 @@ def oracle_mods_from_manipulation(
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
+
 
 class RedComboPipeline:
     """Bottom-layer Red attack pipeline: decision -> (config, data, labels)."""
@@ -340,7 +402,10 @@ class RedComboPipeline:
         manipulator functions, gated by applicability, and return the modified
         chart + guaranteed multi-label.
         """
-        chart_type = normalize_chart_type(baseline_config.chart_type) or baseline_config.chart_type
+        chart_type = (
+            normalize_chart_type(baseline_config.chart_type)
+            or baseline_config.chart_type
+        )
         current_config = baseline_config.copy()
         current_data = data
         data_mutated = False
@@ -362,7 +427,9 @@ class RedComboPipeline:
             try:
                 ok = manip.validate(current_config, current_data)
             except Exception as e:  # noqa: BLE001
-                skipped.append(SkippedManip(mt.value, spec.severity, f"validate_error: {e}"))
+                skipped.append(
+                    SkippedManip(mt.value, spec.severity, f"validate_error: {e}")
+                )
                 continue
             if not ok:
                 skipped.append(SkippedManip(mt.value, spec.severity, "not_applicable"))
@@ -374,12 +441,18 @@ class RedComboPipeline:
                     current_config, current_data, spec.severity
                 )
             except Exception as e:  # noqa: BLE001
-                skipped.append(SkippedManip(mt.value, spec.severity, f"apply_error: {e}"))
+                skipped.append(
+                    SkippedManip(mt.value, spec.severity, f"apply_error: {e}")
+                )
                 continue
 
             if not result.success:
                 skipped.append(
-                    SkippedManip(mt.value, spec.severity, f"manipulation_failed: {result.description}")
+                    SkippedManip(
+                        mt.value,
+                        spec.severity,
+                        f"manipulation_failed: {result.description}",
+                    )
                 )
                 continue
 
@@ -416,8 +489,12 @@ class RedComboPipeline:
         oracle = None
         if self.use_oracle and applied:
             oracle = self._oracle_severity(
-                baseline_config, current_config, applied_results,
-                data, current_data, chart_type,
+                baseline_config,
+                current_config,
+                applied_results,
+                data,
+                current_data,
+                chart_type,
             )
 
         return ComboResult(
@@ -449,11 +526,18 @@ class RedComboPipeline:
             )
 
             mods = oracle_mods_from_manipulation(
-                baseline_config, final_config,
-                applied=applied_results, orig_data=orig_data, final_data=final_data,
+                baseline_config,
+                final_config,
+                applied=applied_results,
+                orig_data=orig_data,
+                final_data=final_data,
             )
             if not mods:
-                return {"severity": 0.0, "n_mods": 0, "note": "no oracle-gradeable mods"}
+                return {
+                    "severity": 0.0,
+                    "n_mods": 0,
+                    "note": "no oracle-gradeable mods",
+                }
             ds = build_data_stats_from_df(
                 orig_data,
                 x_field=baseline_config.x_field,

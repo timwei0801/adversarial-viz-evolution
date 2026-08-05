@@ -122,7 +122,9 @@ class BaseManipulator(ABC):
         Returns:
             Tuple of (modified_config, data_possibly_modified, manipulation_result)
         """
-        modified_config, result = self.apply(config=config, data=data, severity=severity)
+        modified_config, result = self.apply(
+            config=config, data=data, severity=severity
+        )
         return modified_config, data, result
 
     def is_applicable_to_chart_type(self, chart_type: str) -> bool:

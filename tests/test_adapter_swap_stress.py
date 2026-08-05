@@ -37,10 +37,10 @@ from src.training.adapter_swap_manager import (
     _VramTracker,
 )
 
-
 # ---------------------------------------------------------------------------
 # Test helpers
 # ---------------------------------------------------------------------------
+
 
 class FakeServer:
     """Minimal BlueInferenceServer stand-in.
@@ -142,6 +142,7 @@ def zero_gpu_query(monkeypatch):
 # Tests
 # ---------------------------------------------------------------------------
 
+
 class TestInitialisation:
     """Constructor parameter validation."""
 
@@ -209,9 +210,7 @@ class TestHappyPath:
         manager.swap_adapter("/path/to/adapter_v1")
         assert manager.health_check() is True
 
-    def test_second_swap_stops_prior_server(
-        self, healthy_health_probe, monkeypatch
-    ):
+    def test_second_swap_stops_prior_server(self, healthy_health_probe, monkeypatch):
         # Vary GPU readings so wait-for-release path is exercised:
         # initial baseline ~5GB, after stop drops to 1GB.
         readings = iter([5.0, 5.0, 1.0, 1.0, 1.0])
@@ -222,9 +221,7 @@ class TestHappyPath:
             except StopIteration:
                 return 1.0
 
-        monkeypatch.setattr(
-            "src.training.adapter_swap_manager._query_gpu_used_gb", _q
-        )
+        monkeypatch.setattr("src.training.adapter_swap_manager._query_gpu_used_gb", _q)
 
         server_a = FakeServer(adapter_path="/a")
         server_b = FakeServer(adapter_path="/b")
@@ -253,8 +250,12 @@ class TestShutdownTimeout:
 
         manager = AdapterSwapManager(
             server_factory=factory,
-            timeouts={"shutdown": 0.5, "gpu_release": 1.0,
-                      "startup": 5.0, "health": 1.0},
+            timeouts={
+                "shutdown": 0.5,
+                "gpu_release": 1.0,
+                "startup": 5.0,
+                "health": 1.0,
+            },
         )
 
         # First swap brings up `slow`
@@ -289,8 +290,12 @@ class TestGpuReleaseTimeout:
         manager = AdapterSwapManager(
             server_factory=factory,
             max_retries=1,
-            timeouts={"shutdown": 1.0, "gpu_release": 0.5,
-                      "startup": 5.0, "health": 1.0},
+            timeouts={
+                "shutdown": 1.0,
+                "gpu_release": 0.5,
+                "startup": 5.0,
+                "health": 1.0,
+            },
         )
 
         # First swap succeeds (cold start, no stop or GPU wait needed)
@@ -318,8 +323,12 @@ class TestStartupTimeout:
         manager = AdapterSwapManager(
             server_factory=factory,
             max_retries=1,
-            timeouts={"shutdown": 1.0, "gpu_release": 1.0,
-                      "startup": 0.5, "health": 0.2},
+            timeouts={
+                "shutdown": 1.0,
+                "gpu_release": 1.0,
+                "startup": 0.5,
+                "health": 0.2,
+            },
         )
         r = manager.swap_adapter("/v1")
         assert r["success"] is False
@@ -343,7 +352,9 @@ class TestFactoryRaises:
 class TestFallbackAndRetry:
     """max_retries + fallback_path behaviour."""
 
-    def test_fallback_used_on_second_attempt(self, healthy_health_probe, zero_gpu_query):
+    def test_fallback_used_on_second_attempt(
+        self, healthy_health_probe, zero_gpu_query
+    ):
         # First factory call raises; second returns a healthy server.
         good_server = FakeServer(adapter_path="/fallback")
         factory = FactoryRecorder(
@@ -413,9 +424,7 @@ class TestVramTracking:
             except StopIteration:
                 return 4.0
 
-        monkeypatch.setattr(
-            "src.training.adapter_swap_manager._query_gpu_used_gb", _q
-        )
+        monkeypatch.setattr("src.training.adapter_swap_manager._query_gpu_used_gb", _q)
         # Speed up the VRAM sampler so it gets multiple reads in the short swap.
         monkeypatch.setattr(
             "src.training.adapter_swap_manager.VRAM_SAMPLE_INTERVAL_SEC", 0.02
@@ -452,9 +461,7 @@ class TestVramTrackerStandalone:
             except StopIteration:
                 return 2.0
 
-        monkeypatch.setattr(
-            "src.training.adapter_swap_manager._query_gpu_used_gb", _q
-        )
+        monkeypatch.setattr("src.training.adapter_swap_manager._query_gpu_used_gb", _q)
 
         with _VramTracker(gpu_index=0, interval_sec=0.01) as t:
             time.sleep(0.1)  # allow sampler to read several values
@@ -464,7 +471,9 @@ class TestVramTrackerStandalone:
 class TestHealthCheckProbe:
     """health_check() reflects the underlying probe outcome."""
 
-    def test_health_check_true_when_probe_ok(self, healthy_health_probe, zero_gpu_query):
+    def test_health_check_true_when_probe_ok(
+        self, healthy_health_probe, zero_gpu_query
+    ):
         factory = FactoryRecorder()
         manager = AdapterSwapManager(server_factory=factory)
         manager.swap_adapter("/v1")

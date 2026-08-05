@@ -200,9 +200,7 @@ class MetricsCalculator:
                 "confidence": confidence,
                 "sample_id": sample_id,
                 "gt_misleader_types": (
-                    [t.value for t in gt_misleader_types]
-                    if gt_misleader_types
-                    else []
+                    [t.value for t in gt_misleader_types] if gt_misleader_types else []
                 ),
                 "per_issue_confidence": per_issue_confidence or {},
                 "explanation": explanation,

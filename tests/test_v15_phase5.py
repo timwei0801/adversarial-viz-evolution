@@ -67,7 +67,6 @@ import yaml
 
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Shared fixtures (minimal — most tests build their own trainer)
 # ---------------------------------------------------------------------------
@@ -75,10 +74,12 @@ from src.training.trainer import AdversarialTrainer, TrainerConfig
 
 @pytest.fixture
 def synthetic_dataset():
-    return pd.DataFrame({
-        "x": ["a", "b", "c", "d"] * 5,
-        "y": list(range(20)),
-    })
+    return pd.DataFrame(
+        {
+            "x": ["a", "b", "c", "d"] * 5,
+            "y": list(range(20)),
+        }
+    )
 
 
 def _make_dual_trainer(tmp_path, mode: str = "dual_grpo") -> AdversarialTrainer:
@@ -117,7 +118,9 @@ def _attack_paths(tmp_path: Path, n: int) -> List[str]:
     return paths
 
 
-def _make_red_result(epoch: int, adapter_path: str, attack_paths: List[str]) -> Dict[str, Any]:
+def _make_red_result(
+    epoch: int, adapter_path: str, attack_paths: List[str]
+) -> Dict[str, Any]:
     attacks = [
         {
             "completion_id": f"ep{epoch}_g0_c{i}",
@@ -159,12 +162,14 @@ def _make_blue_result(epoch: int, adapter_path: str) -> Dict[str, Any]:
 
 def _patch_red_prompts(trainer):
     trainer._build_red_prompts_dual_grpo = MagicMock(  # type: ignore[assignment]
-        return_value=[{
-            "prompt_text": "test prompt",
-            "scenario_id": "ep0_p0_bar",
-            "input_chart_type": "bar",
-            "baseline_config_dict": {"chart_type": "bar"},
-        }]
+        return_value=[
+            {
+                "prompt_text": "test prompt",
+                "scenario_id": "ep0_p0_bar",
+                "input_chart_type": "bar",
+                "baseline_config_dict": {"chart_type": "bar"},
+            }
+        ]
     )
 
 
@@ -217,7 +222,9 @@ class TestV14bRegression:
 
         yaml_path = (
             Path(__file__).resolve().parents[1]
-            / "experiments" / "configs" / "exp14_grpo_full.yaml"
+            / "experiments"
+            / "configs"
+            / "exp14_grpo_full.yaml"
         )
         cfg_dict = yaml.safe_load(yaml_path.read_text())
         tc = create_trainer_config(cfg_dict, seed=42)
@@ -232,9 +239,9 @@ class TestV14bRegression:
         # We're only verifying dispatch logic, not the SFT path.
         tc.red_coldstart_sft_path = None
         # Verify the yaml gave us training_mode="grpo" (no regression).
-        assert tc.training_mode == "grpo", (
-            f"v14b yaml unexpectedly produced training_mode={tc.training_mode!r}"
-        )
+        assert (
+            tc.training_mode == "grpo"
+        ), f"v14b yaml unexpectedly produced training_mode={tc.training_mode!r}"
 
         trainer = AdversarialTrainer(config=tc)
         # Mock finetuners after construction so any incidental calls don't
@@ -251,9 +258,7 @@ class TestV14bRegression:
         trainer._run_phase1_epoch = MagicMock()
         trainer._resume_dual_grpo_from_checkpoint = MagicMock()
         trainer._checkpoint_dual_grpo_state = MagicMock()
-        trainer.curriculum.update = MagicMock(
-            return_value=MagicMock(value="stay")
-        )
+        trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
         trainer.log_manager.log_epoch = MagicMock()
         trainer.log_manager.save_episode_logs = MagicMock()
 
@@ -325,9 +330,7 @@ class TestPhase4ResumeRetainsTrainingMode:
         )
         trainer._run_dual_grpo_epoch = MagicMock()
         trainer._run_phase1_epoch = MagicMock()
-        trainer.curriculum.update = MagicMock(
-            return_value=MagicMock(value="stay")
-        )
+        trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
         trainer.log_manager.log_epoch = MagicMock()
         trainer.log_manager.save_episode_logs = MagicMock()
 
@@ -355,9 +358,7 @@ class TestPhase4ResumeRetainsTrainingMode:
         trainer._checkpoint_dual_grpo_state = MagicMock()
         trainer._run_grpo_epoch = MagicMock()
         trainer._run_phase1_epoch = MagicMock()
-        trainer.curriculum.update = MagicMock(
-            return_value=MagicMock(value="stay")
-        )
+        trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
         trainer.log_manager.log_epoch = MagicMock()
         trainer.log_manager.save_episode_logs = MagicMock()
 
@@ -397,8 +398,8 @@ class TestPhase0Phase3Integration:
         trainer.red_lora_finetuner.train_grpo.return_value = _make_red_result(
             epoch=0, adapter_path="/tmp/red_v0", attack_paths=attacks
         )
-        trainer.blue_lora_finetuner.train_grpo_blue.return_value = (
-            _make_blue_result(epoch=0, adapter_path="/tmp/blue_v0")
+        trainer.blue_lora_finetuner.train_grpo_blue.return_value = _make_blue_result(
+            epoch=0, adapter_path="/tmp/blue_v0"
         )
 
         # Capture call order via attach_mock on a parent.
@@ -413,8 +414,7 @@ class TestPhase0Phase3Integration:
         stop_idx = names_in_order.index("stop")
         start_idx = names_in_order.index("start")
         assert stop_idx < start_idx, (
-            f"stop_server must precede start_server "
-            f"(got {names_in_order})"
+            f"stop_server must precede start_server " f"(got {names_in_order})"
         )
         # The adapter actually plumbed into start_server is the brand-new
         # Blue adapter path produced by the Blue worker.
@@ -468,9 +468,10 @@ class TestPhase1Phase2BridgeIntegrity:
     """
 
     def test_brier_and_binary_signals_survive_bridge_verbatim(self, tmp_path):
-        from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
-        from src.training.grpo_result_schema import GRPOWorkerResult
         from types import SimpleNamespace
+
+        from src.training.grpo_result_schema import GRPOWorkerResult
+        from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
 
         # Build a realistic Blue worker result: 4 completions with diverse
         # Brier scores and classification outcomes.
@@ -487,12 +488,17 @@ class TestPhase1Phase2BridgeIntegrity:
             reward_std=0.09,
             parse_success_rate=0.75,
             per_completion_predictions=[
-                {"is_misleading": True, "confidence": 0.92,
-                 "main_issues": ["truncated_axis"]},
-                {"is_misleading": False, "confidence": 0.18,
-                 "main_issues": []},
-                {"is_misleading": True, "confidence": 0.55,
-                 "main_issues": ["color_manipulation"]},
+                {
+                    "is_misleading": True,
+                    "confidence": 0.92,
+                    "main_issues": ["truncated_axis"],
+                },
+                {"is_misleading": False, "confidence": 0.18, "main_issues": []},
+                {
+                    "is_misleading": True,
+                    "confidence": 0.55,
+                    "main_issues": ["color_manipulation"],
+                },
                 {},  # parse failure → empty dict
             ],
             per_completion_brier_scores=[0.0064, 0.0324, 0.2025, 0.25],
@@ -508,8 +514,9 @@ class TestPhase1Phase2BridgeIntegrity:
         cfg.output_dir.mkdir(parents=True, exist_ok=True)
         tuner = LoRAFineTuner(cfg)
 
-        def fake_subprocess_run(cmd, env=None, capture_output=True,
-                                text=True, timeout=None):
+        def fake_subprocess_run(
+            cmd, env=None, capture_output=True, text=True, timeout=None
+        ):
             result_path = Path(cmd[3])
             result_path.parent.mkdir(parents=True, exist_ok=True)
             result_path.write_text(json.dumps(canned))
@@ -541,12 +548,8 @@ class TestPhase1Phase2BridgeIntegrity:
             )
 
         # === All Brier+Binary signal fields must survive verbatim ===
-        assert result["per_completion_brier_scores"] == [
-            0.0064, 0.0324, 0.2025, 0.25
-        ]
-        assert result["per_completion_classifications"] == [
-            True, True, False, False
-        ]
+        assert result["per_completion_brier_scores"] == [0.0064, 0.0324, 0.2025, 0.25]
+        assert result["per_completion_classifications"] == [True, True, False, False]
         assert len(result["per_completion_predictions"]) == 4
         # Empty-dict (parse-failure) slot survives — that's the signal
         # that lets downstream analytics know about parse failures.
@@ -629,22 +632,31 @@ class TestPhase3Phase4MultiEpochResilience:
             observed_blue_chain.append(trainer._blue_grpo_last_adapter_path)
 
         # Counter trajectory: 0 → 1 → 0 → 1
-        assert observed_counters == [0, 1, 0, 1], (
-            f"Counter trajectory mismatch: {observed_counters}"
-        )
+        assert observed_counters == [
+            0,
+            1,
+            0,
+            1,
+        ], f"Counter trajectory mismatch: {observed_counters}"
         # Red chain: ep0 succeeds → /tmp/red_v0
         #            ep1 crashes  → unchanged /tmp/red_v0
         #            ep2 succeeds → /tmp/red_v2
         #            ep3 succeeds → /tmp/red_v3
         assert observed_red_chain == [
-            "/tmp/red_v0", "/tmp/red_v0", "/tmp/red_v2", "/tmp/red_v3",
+            "/tmp/red_v0",
+            "/tmp/red_v0",
+            "/tmp/red_v2",
+            "/tmp/red_v3",
         ]
         # Blue chain: ep0 succeeds → /tmp/blue_v0
         #             ep1 skipped  → unchanged /tmp/blue_v0
         #             ep2 succeeds → /tmp/blue_v2
         #             ep3 crashes  → unchanged /tmp/blue_v2
         assert observed_blue_chain == [
-            "/tmp/blue_v0", "/tmp/blue_v0", "/tmp/blue_v2", "/tmp/blue_v2",
+            "/tmp/blue_v0",
+            "/tmp/blue_v0",
+            "/tmp/blue_v2",
+            "/tmp/blue_v2",
         ]
         # Counter never hit abort threshold (3).
         assert max(observed_counters) < 3
@@ -652,9 +664,9 @@ class TestPhase3Phase4MultiEpochResilience:
         # Each successful epoch wrote a checkpoint that round-trips.
         # Only the most recent state should still be on disk in the dual-grpo
         # checkpoint dir.
-        ckpt_files = sorted(trainer._dual_grpo_checkpoint_dir().glob(
-            "dual_grpo_state_epoch_*.json"
-        ))
+        ckpt_files = sorted(
+            trainer._dual_grpo_checkpoint_dir().glob("dual_grpo_state_epoch_*.json")
+        )
         # The trainer doesn't write checkpoints inside _run_dual_grpo_epoch
         # (that's _train_phase1's job per master spec §9.2) — so the
         # ckpt_files list may be empty here; what we care about is that
@@ -677,9 +689,7 @@ class TestPhase3Phase4MultiEpochResilience:
         )
 
         trainer.config.phase1_epochs = 10  # plenty of room
-        trainer.curriculum.update = MagicMock(
-            return_value=MagicMock(value="stay")
-        )
+        trainer.curriculum.update = MagicMock(return_value=MagicMock(value="stay"))
         trainer.log_manager.log_epoch = MagicMock()
         trainer.log_manager.save_episode_logs = MagicMock()
 
@@ -700,9 +710,9 @@ class TestPhase3Phase4MultiEpochResilience:
         assert trainer._consecutive_dual_grpo_failures == 3
         # Each failed epoch still wrote a checkpoint (Phase 4 §9.2 contract:
         # checkpoint is written after every epoch, success or fail).
-        ckpt_files = sorted(trainer._dual_grpo_checkpoint_dir().glob(
-            "dual_grpo_state_epoch_*.json"
-        ))
+        ckpt_files = sorted(
+            trainer._dual_grpo_checkpoint_dir().glob("dual_grpo_state_epoch_*.json")
+        )
         assert [p.name for p in ckpt_files] == [
             "dual_grpo_state_epoch_000.json",
             "dual_grpo_state_epoch_001.json",

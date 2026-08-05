@@ -1,4 +1,5 @@
 """Tests for ChartConfig linter (Stage C, v24g)."""
+
 from __future__ import annotations
 
 import pytest
@@ -151,7 +152,12 @@ def test_multiple_rules_fire_simultaneously():
     )
     report = lint_chart_config(cfg)
     issues = set(report.main_issues)
-    assert {"truncated_axis", "inverted_axis", "non_linear_scale", "dual_axis_manipulation"} <= issues
+    assert {
+        "truncated_axis",
+        "inverted_axis",
+        "non_linear_scale",
+        "dual_axis_manipulation",
+    } <= issues
     # max_confidence should pick the highest rule (truncated_axis ~ 0.99)
     assert report.max_confidence >= 0.98
 

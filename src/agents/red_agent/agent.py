@@ -312,8 +312,8 @@ class RedAgent(BaseAgent):
 
         # Step 3: Apply manipulations sequentially
         # 修6: _apply_manipulations now returns a 3-tuple (config, details, data_or_None)
-        misleading_config, manipulation_details, modified_data = self._apply_manipulations(
-            original_chart, strategies, data
+        misleading_config, manipulation_details, modified_data = (
+            self._apply_manipulations(original_chart, strategies, data)
         )
 
         # Step 4: Verify data integrity
@@ -865,13 +865,17 @@ class RedAgent(BaseAgent):
                     current_data = modified_data
                     data_was_modified = True
 
-        return current_config, {
-            "status": "success" if any_applied else "failed",
-            "applied": any_applied,
-            "manipulations": all_results,
-            "combo_size": len(strategies),
-            "data_modified": data_was_modified,
-        }, current_data if data_was_modified else None
+        return (
+            current_config,
+            {
+                "status": "success" if any_applied else "failed",
+                "applied": any_applied,
+                "manipulations": all_results,
+                "combo_size": len(strategies),
+                "data_modified": data_was_modified,
+            },
+            current_data if data_was_modified else None,
+        )
 
     def _apply_single_manipulation(
         self,
@@ -921,18 +925,26 @@ class RedAgent(BaseAgent):
             logger.debug(
                 f"Applied {strategy.misleader_type} manipulation: {result.description}"
             )
-            return modified_config, modified_data, {
-                "status": "success",
-                "applied": True,
-                "result": result.to_dict(),
-            }
+            return (
+                modified_config,
+                modified_data,
+                {
+                    "status": "success",
+                    "applied": True,
+                    "result": result.to_dict(),
+                },
+            )
         else:
             logger.warning(f"Manipulation failed: {result.description}")
-            return config, data, {
-                "status": "failed",
-                "applied": False,
-                "reason": result.description,
-            }
+            return (
+                config,
+                data,
+                {
+                    "status": "failed",
+                    "applied": False,
+                    "reason": result.description,
+                },
+            )
 
     def _verify_data_integrity(self, data: pd.DataFrame, config: ChartConfig) -> None:
         """
@@ -1047,7 +1059,8 @@ class RedAgent(BaseAgent):
         """Run freeform manipulation (sync wrapper for async call)."""
         # Issue #49: Pass Blue detection profile + reference section
         coro = self._freeform_manipulator.generate_manipulation(
-            config, data,
+            config,
+            data,
             blue_detection_profile=self.blue_detection_profile,
             reference_section=self.reference_section,
         )
@@ -1068,6 +1081,7 @@ class RedAgent(BaseAgent):
     def _severity_to_float(severity: Severity) -> float:
         """Convert severity enum to float via the global mapping."""
         from src.training.severity_config import severity_to_float
+
         return severity_to_float(severity)
 
     @staticmethod
@@ -1402,6 +1416,7 @@ class RuleBasedSelector:
     def _severity_to_float(self, severity: Severity) -> float:
         """Convert severity enum to float via the global mapping."""
         from src.training.severity_config import severity_to_float
+
         return severity_to_float(severity)
 
     @staticmethod

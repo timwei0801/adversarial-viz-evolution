@@ -11,9 +11,8 @@ Key test cases from the spec:
 
 import pytest
 
-from src.agents.red_agent.agent import RuleBasedSelector, RedAgent
-from src.data.misleader_types import MisleaderType, MISLEADER_TAXONOMY
-
+from src.agents.red_agent.agent import RedAgent, RuleBasedSelector
+from src.data.misleader_types import MISLEADER_TAXONOMY, MisleaderType
 
 # ========== _clamp_severity_for_type on RuleBasedSelector ==========
 
@@ -46,26 +45,24 @@ class TestClampSeverityForType:
         """Any type with min > 0: zero severity should clamp to min."""
         for mtype, metadata in MISLEADER_TAXONOMY.items():
             clamped = RuleBasedSelector._clamp_severity_for_type(0.0, mtype)
-            assert clamped >= metadata.min_severity, (
-                f"{mtype.value}: expected clamped >= {metadata.min_severity}, got {clamped}"
-            )
+            assert (
+                clamped >= metadata.min_severity
+            ), f"{mtype.value}: expected clamped >= {metadata.min_severity}, got {clamped}"
 
     def test_clamps_at_max(self):
         """Any type with max < 1.0: max severity should clamp to max."""
         for mtype, metadata in MISLEADER_TAXONOMY.items():
             clamped = RuleBasedSelector._clamp_severity_for_type(1.0, mtype)
-            assert clamped <= metadata.max_severity, (
-                f"{mtype.value}: expected clamped <= {metadata.max_severity}, got {clamped}"
-            )
+            assert (
+                clamped <= metadata.max_severity
+            ), f"{mtype.value}: expected clamped <= {metadata.max_severity}, got {clamped}"
 
     def test_unknown_type_passes_through(self):
         """Severity should pass through unchanged when type not in taxonomy."""
         # Simulate a type not in taxonomy by patching the locally imported module
         from unittest.mock import patch
 
-        with patch(
-            "src.data.misleader_types.MISLEADER_TAXONOMY", {}
-        ):
+        with patch("src.data.misleader_types.MISLEADER_TAXONOMY", {}):
             result = RuleBasedSelector._clamp_severity_for_type(
                 0.3, MisleaderType.INVERTED_AXIS
             )
@@ -99,7 +96,9 @@ class TestRedAgentClampSeverity:
         assert result == pytest.approx(0.5)
 
     def test_redagent_clamp_missing_axis_labels(self):
-        result = RedAgent._clamp_severity_for_type(0.9, MisleaderType.MISSING_AXIS_LABELS)
+        result = RedAgent._clamp_severity_for_type(
+            0.9, MisleaderType.MISSING_AXIS_LABELS
+        )
         assert result == pytest.approx(0.5)
 
 
@@ -127,8 +126,8 @@ class TestStrategySeverityClamped:
     """Integration test: selected strategies have severity within metadata range."""
 
     def _make_data(self):
-        import pandas as pd
         import numpy as np
+        import pandas as pd
 
         np.random.seed(0)
         return pd.DataFrame(
@@ -141,8 +140,9 @@ class TestStrategySeverityClamped:
     def test_rule_based_strategy_severity_in_range(self):
         """Every strategy selected by RuleBasedSelector should respect taxonomy range."""
         import random
-        from src.data.chart_config import ChartConfig
+
         from src.agents.red_agent.agent import AttackSurface, Severity
+        from src.data.chart_config import ChartConfig
 
         random.seed(42)
         data = self._make_data()
@@ -157,9 +157,14 @@ class TestStrategySeverityClamped:
                 axis_vulnerabilities=[
                     {"type": "inverted_axis", "applicable": True, "fields": ["y"]},
                     {"type": "missing_axis_labels", "applicable": True},
-                    {"type": "truncated_axis", "field": "value",
-                     "original_min": 0, "data_min": 50, "data_max": 150,
-                     "potential_exaggeration": 3.0},
+                    {
+                        "type": "truncated_axis",
+                        "field": "value",
+                        "original_min": 0,
+                        "data_min": 50,
+                        "data_max": 150,
+                        "potential_exaggeration": 3.0,
+                    },
                 ],
                 encoding_vulnerabilities=[],
                 type_vulnerabilities=[],
@@ -175,9 +180,9 @@ class TestStrategySeverityClamped:
             mtype = strategy.misleader_type
             metadata = MISLEADER_TAXONOMY.get(mtype)
             if metadata:
-                assert strategy.severity >= metadata.min_severity, (
-                    f"{mtype.value}: severity {strategy.severity:.3f} < min {metadata.min_severity}"
-                )
-                assert strategy.severity <= metadata.max_severity, (
-                    f"{mtype.value}: severity {strategy.severity:.3f} > max {metadata.max_severity}"
-                )
+                assert (
+                    strategy.severity >= metadata.min_severity
+                ), f"{mtype.value}: severity {strategy.severity:.3f} < min {metadata.min_severity}"
+                assert (
+                    strategy.severity <= metadata.max_severity
+                ), f"{mtype.value}: severity {strategy.severity:.3f} > max {metadata.max_severity}"

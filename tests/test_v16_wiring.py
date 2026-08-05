@@ -31,7 +31,6 @@ import yaml
 from experiments.exp7_vl7b_adversarial import create_trainer_config
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXP15_YAML = PROJECT_ROOT / "experiments" / "configs" / "exp15_dual_grpo.yaml"
 EXP16_YAML = (
@@ -160,9 +159,9 @@ def test_build_red_grpo_config_carries_red_mod_count_weight(v16_trainer) -> None
     v16_trainer.config.red_mod_count_weight = 0.07  # non-default sentinel
     rc = v16_trainer._build_red_grpo_config()
 
-    assert "red_mod_count_weight" in rc, (
-        "missing red_mod_count_weight from _build_red_grpo_config"
-    )
+    assert (
+        "red_mod_count_weight" in rc
+    ), "missing red_mod_count_weight from _build_red_grpo_config"
     assert rc["red_mod_count_weight"] == 0.07
 
 

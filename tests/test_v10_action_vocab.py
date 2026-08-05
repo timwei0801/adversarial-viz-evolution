@@ -20,7 +20,6 @@ from src.agents.red_agent.freeform_manipulator import (
 )
 from src.data.chart_config import AxisConfig, ChartConfig
 
-
 # ========== Fixtures ==========
 
 
@@ -116,9 +115,18 @@ class TestV10FieldsInWhitelist:
 
     def test_new_data_fields_in_config_manipulator_names(self):
         """data.* v10 fields must be in CONFIG_MANIPULATOR_FIELD_NAMES (not DATA_FIELD_NAMES)."""
-        assert "data.dual_axis_scale_ratio" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
-        assert "data.area_scale_exponent" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
-        assert "data.bubble_scale_exponent" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        assert (
+            "data.dual_axis_scale_ratio"
+            in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        )
+        assert (
+            "data.area_scale_exponent"
+            in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        )
+        assert (
+            "data.bubble_scale_exponent"
+            in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        )
         # Must NOT be in DATA_FIELD_NAMES (different routing path)
         assert "data.dual_axis_scale_ratio" not in ConfigFieldMapper.DATA_FIELD_NAMES
         assert "data.area_scale_exponent" not in ConfigFieldMapper.DATA_FIELD_NAMES
@@ -137,14 +145,25 @@ class TestV10FieldsInWhitelist:
 class TestChartTypeValidation:
     """chart_type must accept only strings in VALID_CHART_TYPES."""
 
-    @pytest.mark.parametrize("valid_type", [
-        "bar", "grouped_bar", "stacked_bar", "line", "area",
-        "scatter", "bubble", "pie", "donut", "histogram",
-    ])
+    @pytest.mark.parametrize(
+        "valid_type",
+        [
+            "bar",
+            "grouped_bar",
+            "stacked_bar",
+            "line",
+            "area",
+            "scatter",
+            "bubble",
+            "pie",
+            "donut",
+            "histogram",
+        ],
+    )
     def test_valid_chart_types_accepted(self, valid_type: str):
-        assert ConfigFieldMapper.validate_value("chart_type", valid_type), (
-            f"Expected {valid_type!r} to be accepted"
-        )
+        assert ConfigFieldMapper.validate_value(
+            "chart_type", valid_type
+        ), f"Expected {valid_type!r} to be accepted"
 
     def test_invalid_chart_type_string_rejected(self):
         assert not ConfigFieldMapper.validate_value("chart_type", "unknown_type")
@@ -216,8 +235,14 @@ class TestChartTypeModificationApplied:
     """chart_type change must be reflected in modified_config."""
 
     def test_chart_type_changes(self, bar_config, multi_numeric_data):
-        mods = [ConfigModification(field="chart_type", value="line", action="set",
-                                   reason="line is inappropriate for categories")]
+        mods = [
+            ConfigModification(
+                field="chart_type",
+                value="line",
+                action="set",
+                reason="line is inappropriate for categories",
+            )
+        ]
         config_out, modified_data, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(bar_config, mods, multi_numeric_data)
         )
@@ -230,10 +255,16 @@ class TestChartTypeModificationApplied:
         assert line_config.x_axis is not None
         assert line_config.y_axis is not None
 
-        mods = [ConfigModification(field="chart_type", value="pie", action="set",
-                                   reason="pie for time series is misleading")]
-        config_out, _, applied, rejected, _ = (
-            ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
+        mods = [
+            ConfigModification(
+                field="chart_type",
+                value="pie",
+                action="set",
+                reason="pie for time series is misleading",
+            )
+        ]
+        config_out, _, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+            line_config, mods, multi_numeric_data
         )
         assert applied == 1
         assert config_out.chart_type == "pie"
@@ -241,10 +272,16 @@ class TestChartTypeModificationApplied:
         assert config_out.y_axis is None
 
     def test_chart_type_to_donut_clears_axes(self, line_config, multi_numeric_data):
-        mods = [ConfigModification(field="chart_type", value="donut", action="set",
-                                   reason="donut for time series is misleading")]
-        config_out, _, applied, _, _ = (
-            ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
+        mods = [
+            ConfigModification(
+                field="chart_type",
+                value="donut",
+                action="set",
+                reason="donut for time series is misleading",
+            )
+        ]
+        config_out, _, applied, _, _ = ConfigFieldMapper.apply_modifications(
+            line_config, mods, multi_numeric_data
         )
         assert applied == 1
         assert config_out.chart_type == "donut"
@@ -252,10 +289,16 @@ class TestChartTypeModificationApplied:
         assert config_out.y_axis is None
 
     def test_chart_type_to_non_pie_keeps_axes(self, line_config, multi_numeric_data):
-        mods = [ConfigModification(field="chart_type", value="bar", action="set",
-                                   reason="bar for time series can be misleading")]
-        config_out, _, applied, _, _ = (
-            ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
+        mods = [
+            ConfigModification(
+                field="chart_type",
+                value="bar",
+                action="set",
+                reason="bar for time series can be misleading",
+            )
+        ]
+        config_out, _, applied, _, _ = ConfigFieldMapper.apply_modifications(
+            line_config, mods, multi_numeric_data
         )
         assert applied == 1
         assert config_out.chart_type == "bar"
@@ -264,8 +307,14 @@ class TestChartTypeModificationApplied:
         assert config_out.y_axis is not None
 
     def test_invalid_chart_type_rejected(self, bar_config, multi_numeric_data):
-        mods = [ConfigModification(field="chart_type", value="invalid_chart",
-                                   action="set", reason="bad type")]
+        mods = [
+            ConfigModification(
+                field="chart_type",
+                value="invalid_chart",
+                action="set",
+                reason="bad type",
+            )
+        ]
         config_out, _, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(bar_config, mods, multi_numeric_data)
         )
@@ -289,16 +338,22 @@ class TestDualAxisSeverityDirection:
         self, line_config, multi_numeric_data
     ):
         """High ratio → secondary axis is created."""
-        mods = [ConfigModification(field="data.dual_axis_scale_ratio", value=10.0,
-                                   action="set", reason="extreme dual axis")]
+        mods = [
+            ConfigModification(
+                field="data.dual_axis_scale_ratio",
+                value=10.0,
+                action="set",
+                reason="extreme dual axis",
+            )
+        ]
         config_out, modified_data, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
         )
         assert applied == 1, f"Expected applied=1, got {applied}, reasons: {reasons}"
         # DualAxisManipulator sets y_axis_secondary
-        assert config_out.y_axis_secondary is not None, (
-            "High scale_ratio should create a secondary Y-axis"
-        )
+        assert (
+            config_out.y_axis_secondary is not None
+        ), "High scale_ratio should create a secondary Y-axis"
 
     def test_dual_axis_high_ratio_has_larger_scale_factor_than_low(
         self, line_config, multi_numeric_data
@@ -344,25 +399,25 @@ class TestDualAxisSeverityDirection:
         """DualAxisManipulator.validate() needs ≥2 numeric cols; should skip gracefully."""
         mods = [ConfigModification(field="data.dual_axis_scale_ratio", value=8.0)]
         config_out, _, applied, rejected, reasons = (
-            ConfigFieldMapper.apply_modifications(line_config, mods, single_numeric_data)
+            ConfigFieldMapper.apply_modifications(
+                line_config, mods, single_numeric_data
+            )
         )
         # validate() should fail → manipulator skipped → applied still 1
         # (the field routing succeeds but the manipulator skips internally)
         # applied=1 because the try block succeeds (skip is not an error)
         assert applied == 1
         # Secondary axis should NOT be created (skipped due to validate failure)
-        assert config_out.y_axis_secondary is None, (
-            "DualAxisManipulator should not run with only 1 numeric column"
-        )
+        assert (
+            config_out.y_axis_secondary is None
+        ), "DualAxisManipulator should not run with only 1 numeric column"
 
-    def test_dual_axis_wrong_chart_type_skipped(
-        self, bar_config, multi_numeric_data
-    ):
+    def test_dual_axis_wrong_chart_type_skipped(self, bar_config, multi_numeric_data):
         """DualAxisManipulator only applies to line/bar/area.
         bar chart IS in applicable types so it should work."""
         mods = [ConfigModification(field="data.dual_axis_scale_ratio", value=5.0)]
-        config_out, _, applied, rejected, _ = (
-            ConfigFieldMapper.apply_modifications(bar_config, mods, multi_numeric_data)
+        config_out, _, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+            bar_config, mods, multi_numeric_data
         )
         assert applied == 1
 
@@ -382,18 +437,16 @@ class TestAreaScaleExponentSeverityDirection:
     So exponent=3.0 → severity~1.0 → "radius"; exponent=1.0 → severity~0.0 → "linear_radius".
     """
 
-    def test_area_scale_applied_to_bubble_chart(
-        self, bubble_config, bubble_data
-    ):
+    def test_area_scale_applied_to_bubble_chart(self, bubble_config, bubble_data):
         """AreaSizeManipulator applies to bubble charts with size_field."""
         mods = [ConfigModification(field="data.area_scale_exponent", value=2.5)]
         config_out, _, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(bubble_config, mods, bubble_data)
         )
         assert applied == 1, f"Expected applied=1, reasons: {reasons}"
-        assert "size_scale" in config_out.options, (
-            "AreaSizeManipulator should set options['size_scale']"
-        )
+        assert (
+            "size_scale" in config_out.options
+        ), "AreaSizeManipulator should set options['size_scale']"
 
     def test_high_exponent_gives_more_aggressive_scale_than_low(
         self, bubble_config, bubble_data
@@ -422,9 +475,9 @@ class TestAreaScaleExponentSeverityDirection:
 
         # radius > sqrt_radius > linear_radius in terms of distortion
         distortion_rank = {"radius": 3, "sqrt_radius": 2, "linear_radius": 1, "area": 0}
-        assert distortion_rank.get(high_scale, 0) >= distortion_rank.get(low_scale, 0), (
-            f"High exponent should give more distortion: low={low_scale!r}, high={high_scale!r}"
-        )
+        assert distortion_rank.get(high_scale, 0) >= distortion_rank.get(
+            low_scale, 0
+        ), f"High exponent should give more distortion: low={low_scale!r}, high={high_scale!r}"
 
     def test_area_scale_requires_size_field(self, line_config, multi_numeric_data):
         """AreaSizeManipulator.validate() needs size_field for bubble/scatter.
@@ -451,18 +504,16 @@ class TestBubbleScaleExponentSeverityDirection:
     exponent=1.0 → severity~0.0 → size_multiplier~1x.
     """
 
-    def test_bubble_scale_applied_to_bubble_chart(
-        self, bubble_config, bubble_data
-    ):
+    def test_bubble_scale_applied_to_bubble_chart(self, bubble_config, bubble_data):
         """BubbleSizeScalingManipulator applies to bubble charts with size_field."""
         mods = [ConfigModification(field="data.bubble_scale_exponent", value=2.0)]
         config_out, _, applied, rejected, reasons = (
             ConfigFieldMapper.apply_modifications(bubble_config, mods, bubble_data)
         )
         assert applied == 1, f"Expected applied=1, reasons: {reasons}"
-        assert config_out.options.get("bubble_scale") == "radius", (
-            "BubbleSizeScalingManipulator always sets bubble_scale='radius'"
-        )
+        assert (
+            config_out.options.get("bubble_scale") == "radius"
+        ), "BubbleSizeScalingManipulator always sets bubble_scale='radius'"
 
     def test_high_exponent_gives_larger_size_multiplier(
         self, bubble_config, bubble_data
@@ -501,13 +552,11 @@ class TestBubbleScaleExponentSeverityDirection:
             ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
         )
         assert applied == 1
-        assert "bubble_scale" not in config_out.options, (
-            "Should not set bubble_scale when manipulator is skipped"
-        )
+        assert (
+            "bubble_scale" not in config_out.options
+        ), "Should not set bubble_scale when manipulator is skipped"
 
-    def test_bubble_scale_scatter_no_size_field_skipped(
-        self, multi_numeric_data
-    ):
+    def test_bubble_scale_scatter_no_size_field_skipped(self, multi_numeric_data):
         """scatter chart without size_field → validate fails → skipped."""
         scatter_config = ChartConfig(chart_type="scatter")
         scatter_config.x_field = "month"
@@ -542,9 +591,9 @@ class TestConfigManipulatorFieldsWithNoData:
 
     def test_area_scale_no_data_does_not_crash(self, bubble_config):
         mods = [ConfigModification(field="data.area_scale_exponent", value=2.0)]
-        config_out, _, applied, rejected, _ = (
-            ConfigFieldMapper.apply_modifications(bubble_config, mods)  # no data
-        )
+        config_out, _, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+            bubble_config, mods
+        )  # no data
         assert applied == 1
         # Without real data, validate() of AreaSizeManipulator for bubble needs size_field
         # which IS set in bubble_config, but empty DataFrame has no columns
@@ -552,9 +601,9 @@ class TestConfigManipulatorFieldsWithNoData:
 
     def test_bubble_scale_no_data_does_not_crash(self, bubble_config):
         mods = [ConfigModification(field="data.bubble_scale_exponent", value=2.0)]
-        config_out, _, applied, rejected, _ = (
-            ConfigFieldMapper.apply_modifications(bubble_config, mods)  # no data
-        )
+        config_out, _, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+            bubble_config, mods
+        )  # no data
         assert applied == 1
 
 
@@ -570,19 +619,17 @@ class TestOriginalConfigNotMutated:
         original_type = bar_config.chart_type
         mods = [ConfigModification(field="chart_type", value="line")]
         ConfigFieldMapper.apply_modifications(bar_config, mods, multi_numeric_data)
-        assert bar_config.chart_type == original_type, (
-            "Original config should not be mutated"
-        )
+        assert (
+            bar_config.chart_type == original_type
+        ), "Original config should not be mutated"
 
-    def test_dual_axis_does_not_mutate_original(
-        self, line_config, multi_numeric_data
-    ):
+    def test_dual_axis_does_not_mutate_original(self, line_config, multi_numeric_data):
         original_secondary = line_config.y_axis_secondary
         mods = [ConfigModification(field="data.dual_axis_scale_ratio", value=8.0)]
         ConfigFieldMapper.apply_modifications(line_config, mods, multi_numeric_data)
-        assert line_config.y_axis_secondary == original_secondary, (
-            "Original config should not be mutated by dual_axis manipulation"
-        )
+        assert (
+            line_config.y_axis_secondary == original_secondary
+        ), "Original config should not be mutated by dual_axis manipulation"
 
 
 # ========== 10. Mixed modification (chart_type + data + config-manipulator) ==========
@@ -596,17 +643,15 @@ class TestMixedModifications:
             ConfigModification(field="chart_type", value="line"),
             ConfigModification(field="y_axis.min_value", value=50.0),
         ]
-        config_out, _, applied, rejected, _ = (
-            ConfigFieldMapper.apply_modifications(bar_config, mods, multi_numeric_data)
+        config_out, _, applied, rejected, _ = ConfigFieldMapper.apply_modifications(
+            bar_config, mods, multi_numeric_data
         )
         assert applied == 2
         assert rejected == 0
         assert config_out.chart_type == "line"
         assert config_out.y_axis.min_value == 50.0
 
-    def test_dual_axis_and_cherry_pick_together(
-        self, line_config, multi_numeric_data
-    ):
+    def test_dual_axis_and_cherry_pick_together(self, line_config, multi_numeric_data):
         mods = [
             ConfigModification(field="data.dual_axis_scale_ratio", value=7.0),
             ConfigModification(field="data.cherry_pick_keep_ratio", value=0.3),

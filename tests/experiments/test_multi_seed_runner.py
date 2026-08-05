@@ -54,12 +54,12 @@ class TestExperimentRunnerMultiSeed:
         assert trainer_config.seed is None
 
     def test_create_trainer_config_updated_epochs(self):
-        """Updated configs have 200 epochs and 25 patience."""
+        """Configs carry exp1_baseline.yaml's epochs and patience."""
         runner = ExperimentRunner()
         config = runner.load_config(1)
 
         trainer_config = runner.create_trainer_config(config)
-        assert trainer_config.phase1_epochs == 200
+        assert trainer_config.phase1_epochs == 100
         assert trainer_config.patience == 25
 
     def test_new_configs_loadable(self):

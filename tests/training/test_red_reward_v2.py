@@ -21,7 +21,6 @@ import pytest
 
 from src.training.trainer import AdversarialTrainer
 
-
 # ========== _get_red_reward_weights ==========
 
 
@@ -71,9 +70,9 @@ class TestGetRedRewardWeights:
             w = AdversarialTrainer._get_red_reward_weights(
                 epoch=epoch, total_epochs=100
             )
-            assert w["validity"] <= 0.4, (
-                f"validity {w['validity']} too high at epoch {epoch}"
-            )
+            assert (
+                w["validity"] <= 0.4
+            ), f"validity {w['validity']} too high at epoch {epoch}"
 
     def test_learnability_is_primary_in_attack_phase(self):
         """In Phase B (10-60%), learnability should be the largest weight."""
@@ -81,9 +80,9 @@ class TestGetRedRewardWeights:
             w = AdversarialTrainer._get_red_reward_weights(
                 epoch=epoch, total_epochs=100
             )
-            assert w["learnability"] == max(w.values()), (
-                f"learnability not dominant at epoch {epoch}: {w}"
-            )
+            assert w["learnability"] == max(
+                w.values()
+            ), f"learnability not dominant at epoch {epoch}: {w}"
 
     def test_severity_nonzero_everywhere(self):
         """severity weight should always be > 0 to discourage subtle-only play."""
@@ -91,9 +90,7 @@ class TestGetRedRewardWeights:
             w = AdversarialTrainer._get_red_reward_weights(
                 epoch=epoch, total_epochs=100
             )
-            assert w["severity"] > 0, (
-                f"severity weight is 0 at epoch {epoch}: {w}"
-            )
+            assert w["severity"] > 0, f"severity weight is 0 at epoch {epoch}: {w}"
 
     def test_zero_total_epochs_does_not_divide_by_zero(self):
         """Guard against total_epochs=0."""
@@ -312,13 +309,11 @@ class TestV1ToV2Regression:
 
     def test_warmup_shortened_from_30_to_10_percent(self):
         """v1 had Phase A until 30%; v2 ends it at 10%."""
-        w_at_20 = AdversarialTrainer._get_red_reward_weights(
-            epoch=20, total_epochs=100
-        )
+        w_at_20 = AdversarialTrainer._get_red_reward_weights(epoch=20, total_epochs=100)
         # In v1 this would be validity=0.6. In v2 it's 0.1 (Phase B).
-        assert w_at_20["validity"] == 0.1, (
-            "Regression: warmup reverted to v1 30% duration"
-        )
+        assert (
+            w_at_20["validity"] == 0.1
+        ), "Regression: warmup reverted to v1 30% duration"
 
     def test_severity_dimension_exists(self):
         """v1 had no severity weight; v2 does."""

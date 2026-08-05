@@ -61,9 +61,8 @@ class Phase2AlphaRunner:
             # --- without critic ---
             result_without = self.pipeline_without.run(record, use_critic=False)
 
-            gain = (
-                result_with.rewards.get("total", 0.0)
-                - result_without.rewards.get("total", 0.0)
+            gain = result_with.rewards.get("total", 0.0) - result_without.rewards.get(
+                "total", 0.0
             )
 
             episode = AlphaEpisode(
@@ -74,20 +73,26 @@ class Phase2AlphaRunner:
             )
             self.collector.collect_alpha(episode)
 
-            per_dataset.append({
-                "dataset_id": dataset_id,
-                "domain": record.get("domain", "unknown"),
-                "with_critic": result_with.to_dict(),
-                "without_critic": result_without.to_dict(),
-                "reward_gain": gain,
-            })
+            per_dataset.append(
+                {
+                    "dataset_id": dataset_id,
+                    "domain": record.get("domain", "unknown"),
+                    "with_critic": result_with.to_dict(),
+                    "without_critic": result_without.to_dict(),
+                    "reward_gain": gain,
+                }
+            )
 
         summary = self._build_summary(per_dataset)
         result_doc = {"per_dataset": per_dataset, "summary": summary}
 
         # --- Write output ---
         if output_path is None:
-            fname = "smoke_alpha_results.json" if self.config.smoke_test else "alpha_results.json"
+            fname = (
+                "smoke_alpha_results.json"
+                if self.config.smoke_test
+                else "alpha_results.json"
+            )
             output_path = self.config.output_dir / fname
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -103,8 +108,15 @@ class Phase2AlphaRunner:
 
     def _build_summary(self, per_dataset: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Compute mean/std per dimension + paired t-test."""
-        dims = ["no_misleading", "chart_type_fit", "visual_clarity",
-                "data_ink_ratio", "aesthetic", "accessibility", "total"]
+        dims = [
+            "no_misleading",
+            "chart_type_fit",
+            "visual_clarity",
+            "data_ink_ratio",
+            "aesthetic",
+            "accessibility",
+            "total",
+        ]
 
         with_vals: Dict[str, List[float]] = {d: [] for d in dims}
         without_vals: Dict[str, List[float]] = {d: [] for d in dims}
@@ -120,7 +132,7 @@ class Phase2AlphaRunner:
             mean = sum(vals) / len(vals)
             if len(vals) > 1:
                 variance = sum((v - mean) ** 2 for v in vals) / (len(vals) - 1)
-                std = variance ** 0.5
+                std = variance**0.5
             else:
                 std = 0.0
             return {"mean": round(mean, 6), "std": round(std, 6)}

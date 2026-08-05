@@ -17,6 +17,7 @@ so SFT, GRPO worker, and eval pipeline (vision_analyzer + reasoner)
 all see the IDENTICAL prompt — preventing Bug I/J/L family
 mismatches.
 """
+
 from __future__ import annotations
 
 import json
@@ -151,7 +152,9 @@ def parse_v25_response(text: str) -> Tuple[Optional[dict], str]:
     return out, "ok"
 
 
-def predict_binary(scores: dict[str, float], threshold: float = 0.5) -> tuple[bool, float, list[str]]:
+def predict_binary(
+    scores: dict[str, float], threshold: float = 0.5
+) -> tuple[bool, float, list[str]]:
     """Compute binary is_misleading + max_confidence + detected types.
 
     Returns ``(is_misleading, max_score, detected_types)``.

@@ -24,7 +24,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Helper to build a minimal mock trainer with just the methods we need
 # ---------------------------------------------------------------------------
@@ -145,9 +144,9 @@ class TestSplice:
         diversity weight."""
         t = _MockTrainer(red_input_aware_weight_attack=0.3)
         out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
-        assert out["diversity"] > 0, (
-            "diversity weight must remain > 0 — see v9a pilot postmortem."
-        )
+        assert (
+            out["diversity"] > 0
+        ), "diversity weight must remain > 0 — see v9a pilot postmortem."
         # at 0.3 input_aware: 0.15 * 0.7 = 0.105
         assert out["diversity"] == pytest.approx(0.15 * 0.7)
         assert out["learnability"] == pytest.approx(0.5 * 0.7)
@@ -155,7 +154,9 @@ class TestSplice:
     def test_total_weights_sum_to_one(self):
         for w in (0.0, 0.1, 0.3, 0.5, 0.7, 0.9):
             t = _MockTrainer(red_input_aware_weight_attack=w)
-            out = t._splice_input_aware_weight(self.BASE_WEIGHTS, epoch=15, total_epochs=30)
+            out = t._splice_input_aware_weight(
+                self.BASE_WEIGHTS, epoch=15, total_epochs=30
+            )
             s = sum(v for k, v in out.items() if k != "weights")
             assert s == pytest.approx(1.0), f"weights don't sum to 1.0 at ia={w}: {out}"
 
@@ -234,7 +235,7 @@ class TestAdvantage:
         # Same base reward 0.5 should give different advantages per input
         adv_bar = t._compute_input_aware_advantage(0.5, "bar")
         adv_line = t._compute_input_aware_advantage(0.5, "line")
-        assert adv_bar == pytest.approx(0.1)   # 0.5 - 0.4
+        assert adv_bar == pytest.approx(0.1)  # 0.5 - 0.4
         assert adv_line == pytest.approx(-0.2)  # 0.5 - 0.7
 
 
@@ -259,6 +260,7 @@ class TestModuleLevelImports:
         """defaultdict must be importable from src.training.trainer namespace
         because _run_phase1_epoch's eta² block uses it without local import."""
         import src.training.trainer as trainer_mod
+
         # Either as a direct module attribute (from collections import defaultdict)
         # or accessible by the running method — verify the symbol resolves.
         assert hasattr(trainer_mod, "defaultdict"), (
@@ -270,9 +272,8 @@ class TestModuleLevelImports:
         """deque is used by both __init__ (input_reward_history) and
         potentially other methods; keep it at module scope."""
         import src.training.trainer as trainer_mod
-        assert hasattr(trainer_mod, "deque"), (
-            "deque must be at module scope."
-        )
+
+        assert hasattr(trainer_mod, "deque"), "deque must be at module scope."
 
 
 class TestFixedBaseline:
@@ -367,7 +368,9 @@ class TestFixedBaseline:
         # Red attacking scatter, achieving 0.55 reward → advantage = 0.067
         assert t._compute_input_aware_advantage(0.55, "scatter") == pytest.approx(0.067)
         # Red attacking histogram, only 0.30 → advantage = -0.107
-        assert t._compute_input_aware_advantage(0.30, "histogram") == pytest.approx(-0.107)
+        assert t._compute_input_aware_advantage(0.30, "histogram") == pytest.approx(
+            -0.107
+        )
 
 
 class TestEta2ComputationOnRealData:
@@ -380,33 +383,35 @@ class TestEta2ComputationOnRealData:
     def _build_episodes(n_per_input=10, input_means=None, seed=42):
         """Build synthetic EpisodeResult objects with input-conditional rewards."""
         import random
+
         from src.training.trainer import EpisodeResult
+
         random.seed(seed)
-        means = input_means or {
-            "bar": 0.45, "line": 0.55, "pie": 0.40, "scatter": 0.60
-        }
+        means = input_means or {"bar": 0.45, "line": 0.55, "pie": 0.40, "scatter": 0.60}
         eps = []
         eid = 0
         for inp, mu in means.items():
             for _ in range(n_per_input):
                 rew = max(0.0, min(1.0, mu + random.gauss(0, 0.10)))
-                eps.append(EpisodeResult(
-                    episode_id=eid,
-                    misleader_type="test",
-                    severity=0.5,
-                    detected=False,
-                    confidence=0.5,
-                    red_reward=rew,
-                    blue_reward=0.0,
-                    issues_found=[],
-                    detection_mode="comprehensive",
-                    strategy_combo=["color_manipulation"],
-                    is_combo=False,
-                    input_chart_type=inp,
-                    input_dataset_id="",
-                    input_chart_config_summary="",
-                    input_baseline_seed=-1,
-                ))
+                eps.append(
+                    EpisodeResult(
+                        episode_id=eid,
+                        misleader_type="test",
+                        severity=0.5,
+                        detected=False,
+                        confidence=0.5,
+                        red_reward=rew,
+                        blue_reward=0.0,
+                        issues_found=[],
+                        detection_mode="comprehensive",
+                        strategy_combo=["color_manipulation"],
+                        is_combo=False,
+                        input_chart_type=inp,
+                        input_dataset_id="",
+                        input_chart_config_summary="",
+                        input_baseline_seed=-1,
+                    )
+                )
                 eid += 1
         return eps
 
@@ -419,12 +424,14 @@ class TestEta2ComputationOnRealData:
         from collections import defaultdict
         from typing import Dict, List
 
-        eps = self._build_episodes(n_per_input=15, input_means={
-            "bar": 0.30, "line": 0.50, "pie": 0.70, "scatter": 0.60
-        })
+        eps = self._build_episodes(
+            n_per_input=15,
+            input_means={"bar": 0.30, "line": 0.50, "pie": 0.70, "scatter": 0.60},
+        )
 
         attack_eps = [
-            e for e in eps
+            e
+            for e in eps
             if getattr(e, "input_chart_type", "")
             and getattr(e, "red_reward", None) is not None
         ]
@@ -439,8 +446,7 @@ class TestEta2ComputationOnRealData:
             groups[e.input_chart_type].append(float(e.red_reward))
 
         ss_between = sum(
-            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
-            for rs in groups.values()
+            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2 for rs in groups.values()
         )
         eta2 = ss_between / ss_total
 
@@ -455,9 +461,10 @@ class TestEta2ComputationOnRealData:
         noise). This is the input-agnostic case (RAGEN-2 template collapse)."""
         from collections import defaultdict
 
-        eps = self._build_episodes(n_per_input=30, input_means={
-            "bar": 0.50, "line": 0.50, "pie": 0.50, "scatter": 0.50
-        })
+        eps = self._build_episodes(
+            n_per_input=30,
+            input_means={"bar": 0.50, "line": 0.50, "pie": 0.50, "scatter": 0.50},
+        )
 
         rewards = [float(e.red_reward) for e in eps]
         grand_mean = sum(rewards) / len(rewards)
@@ -466,10 +473,9 @@ class TestEta2ComputationOnRealData:
         for e in eps:
             groups[e.input_chart_type].append(float(e.red_reward))
         ss_between = sum(
-            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2
-            for rs in groups.values()
+            len(rs) * (sum(rs) / len(rs) - grand_mean) ** 2 for rs in groups.values()
         )
         eta2 = ss_between / ss_total
-        assert eta2 < 0.05, (
-            f"eta²={eta2:.4f} should be near 0 when all inputs share mean."
-        )
+        assert (
+            eta2 < 0.05
+        ), f"eta²={eta2:.4f} should be near 0 when all inputs share mean."

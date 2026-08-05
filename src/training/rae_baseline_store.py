@@ -22,6 +22,7 @@ that the unaffected role's baseline is preserved.
 
 Cold start: missing file → baselines initialized to 0.0.
 """
+
 from __future__ import annotations
 
 import json
@@ -29,7 +30,6 @@ import os
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
-
 
 SCHEMA_VERSION: str = "v18.1"
 SUPPORTED_ROLES = frozenset({"red", "blue"})

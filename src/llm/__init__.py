@@ -58,10 +58,10 @@ from .factory import (
 
 # 客戶端
 from .ollama_client import OllamaClient, OllamaClientSync
-from .vllm_client import VLLMClient, VLLMClientSync
 
 # Prompt 模板
 from .prompts import PromptTemplate
+from .vllm_client import VLLMClient, VLLMClientSync
 
 # 延遲導入 Anthropic（可能未安裝）
 try:

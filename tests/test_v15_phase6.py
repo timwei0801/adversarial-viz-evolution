@@ -47,7 +47,6 @@ import yaml
 from src.training.curriculum import FixedMixCurriculum
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # FixedMixCurriculum: validation
 # ---------------------------------------------------------------------------
@@ -261,18 +260,19 @@ class TestTrainerFixedMixIntegration:
 
 def _make_synthetic_dataset():
     import pandas as pd
-    return pd.DataFrame({
-        "x": ["a", "b", "c", "d"] * 50,
-        "y": list(range(200)),
-    })
+
+    return pd.DataFrame(
+        {
+            "x": ["a", "b", "c", "d"] * 50,
+            "y": list(range(200)),
+        }
+    )
 
 
 class TestPromptBuilderFixedMix:
     """``_build_red_prompts_dual_grpo`` honours the per-prompt mix."""
 
-    def test_per_prompt_curriculum_level_from_fixed_mix(
-        self, base_dual_grpo_config
-    ):
+    def test_per_prompt_curriculum_level_from_fixed_mix(self, base_dual_grpo_config):
         cfg = base_dual_grpo_config
         cfg.curriculum_use_fixed_mix = True
         cfg.fixed_mix_l1 = 0.30
@@ -290,11 +290,11 @@ class TestPromptBuilderFixedMix:
 
         dataset = _make_synthetic_dataset()
 
-        with patch.object(
-            trainer, "_create_baseline_chart", return_value=fake_chart
-        ), patch.object(
-            trainer, "_build_grpo_red_prompt", return_value="prompt"
-        ), patch("src.training.trainer.render_chart") as render_mock:
+        with (
+            patch.object(trainer, "_create_baseline_chart", return_value=fake_chart),
+            patch.object(trainer, "_build_grpo_red_prompt", return_value="prompt"),
+            patch("src.training.trainer.render_chart") as render_mock,
+        ):
             # Disable real chart rendering.
             render_mock.return_value = MagicMock(success=False, data=None)
             prompts = trainer._build_red_prompts_dual_grpo(dataset, epoch=0)
@@ -303,9 +303,9 @@ class TestPromptBuilderFixedMix:
 
         levels = [p["curriculum_level"] for p in prompts]
         # Every prompt must carry a 1/2/3 level (no Nones in fixed-mix mode).
-        assert all(lvl in (1, 2, 3) for lvl in levels), (
-            f"Found non-L1/2/3 levels: {set(levels)}"
-        )
+        assert all(
+            lvl in (1, 2, 3) for lvl in levels
+        ), f"Found non-L1/2/3 levels: {set(levels)}"
 
         dist = FixedMixCurriculum.level_distribution(levels)
         # Tolerance ±5 % at n=1000 (binomial 95% CI ~ ±3 %; we give slack).
@@ -313,9 +313,7 @@ class TestPromptBuilderFixedMix:
         assert dist[2] == pytest.approx(0.50, abs=0.05), f"L2 empirical: {dist[2]}"
         assert dist[3] == pytest.approx(0.20, abs=0.05), f"L3 empirical: {dist[3]}"
 
-    def test_fixed_mix_off_single_level_all_prompts(
-        self, base_dual_grpo_config
-    ):
+    def test_fixed_mix_off_single_level_all_prompts(self, base_dual_grpo_config):
         # When fixed-mix is OFF every prompt must carry the SAME curriculum
         # level (dynamic curriculum's current_level), preserving v14b behaviour.
         cfg = base_dual_grpo_config
@@ -330,11 +328,11 @@ class TestPromptBuilderFixedMix:
 
         dataset = _make_synthetic_dataset()
 
-        with patch.object(
-            trainer, "_create_baseline_chart", return_value=fake_chart
-        ), patch.object(
-            trainer, "_build_grpo_red_prompt", return_value="prompt"
-        ), patch("src.training.trainer.render_chart") as render_mock:
+        with (
+            patch.object(trainer, "_create_baseline_chart", return_value=fake_chart),
+            patch.object(trainer, "_build_grpo_red_prompt", return_value="prompt"),
+            patch("src.training.trainer.render_chart") as render_mock,
+        ):
             render_mock.return_value = MagicMock(success=False, data=None)
             prompts = trainer._build_red_prompts_dual_grpo(dataset, epoch=0)
 

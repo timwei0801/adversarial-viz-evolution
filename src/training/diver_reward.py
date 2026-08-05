@@ -21,8 +21,8 @@ Design notes (v17.1):
   just for being different — DIVER's Blue-conditional gate.
 - Default constants are LOCKED per v17 spec; do NOT tune in this module.
 """
-from typing import Dict, List, Optional, Set, Tuple
 
+from typing import Dict, List, Optional, Set, Tuple
 
 # Module-level defaults (LOCKED per v17 spec)
 DEFAULT_DIVER_WEIGHT: float = 0.5
@@ -142,8 +142,7 @@ def compute_diver_bonus_per_completion(
     n_gated_out = 0
     for i in range(n):
         gate_pass = (
-            learnability_scores is None
-            or learnability_scores[i] > gate_threshold
+            learnability_scores is None or learnability_scores[i] > gate_threshold
         )
         if gate_pass:
             n_gated_in += 1

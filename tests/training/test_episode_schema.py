@@ -13,10 +13,10 @@ import pytest
 
 from src.training.trainer import EpisodeResult
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 def make_minimal() -> EpisodeResult:
     """Minimal EpisodeResult with only required positional args."""
@@ -57,6 +57,7 @@ def make_full() -> EpisodeResult:
 # Field existence
 # ---------------------------------------------------------------------------
 
+
 class TestEpisodeResultFields:
     def test_has_input_chart_type_field(self):
         ep = make_minimal()
@@ -79,6 +80,7 @@ class TestEpisodeResultFields:
 # Default values
 # ---------------------------------------------------------------------------
 
+
 class TestEpisodeResultDefaults:
     def test_input_chart_type_defaults_to_empty_string(self):
         ep = make_minimal()
@@ -100,6 +102,7 @@ class TestEpisodeResultDefaults:
 # ---------------------------------------------------------------------------
 # to_dict() serialisation — new fields
 # ---------------------------------------------------------------------------
+
 
 class TestEpisodeResultToDict:
     def test_to_dict_contains_input_chart_type(self):
@@ -138,6 +141,7 @@ class TestEpisodeResultToDict:
 # ---------------------------------------------------------------------------
 # Backwards compatibility — existing fields still in to_dict()
 # ---------------------------------------------------------------------------
+
 
 class TestEpisodeResultBackwardsCompat:
     LEGACY_KEYS = {

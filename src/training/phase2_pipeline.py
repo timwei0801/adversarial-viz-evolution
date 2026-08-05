@@ -20,7 +20,6 @@ from loguru import logger
 from src.agents.generator.agent import GeneratorAgent, GeneratorConfig
 from src.training.reward import RewardCalculator
 
-
 # ---------------------------------------------------------------------------
 # Dataclasses
 # ---------------------------------------------------------------------------
@@ -47,10 +46,10 @@ class Phase2Result:
     dataset_id: str
     domain: str
     used_critic: bool
-    chart_config: Dict[str, Any]        # ChartConfig.to_dict()
+    chart_config: Dict[str, Any]  # ChartConfig.to_dict()
     rationale: str
     refinement_iterations: int
-    rewards: Dict[str, float]           # 6 dim + total
+    rewards: Dict[str, float]  # 6 dim + total
     critique: Optional[Dict[str, Any]]  # CritiqueResult.to_dict() or None
     elapsed_sec: float
 
@@ -114,9 +113,14 @@ class MockBlueAgent:
     def __init__(self) -> None:
         self._call_count = 0
 
-    def evaluate(self, chart_image: Any, chart_config: Any = None,
-                 data: Any = None, use_fusion: bool = True) -> MagicMock:
-        is_good = (self._call_count % 2 == 0)
+    def evaluate(
+        self,
+        chart_image: Any,
+        chart_config: Any = None,
+        data: Any = None,
+        use_fusion: bool = True,
+    ) -> MagicMock:
+        is_good = self._call_count % 2 == 0
         self._call_count += 1
         return _make_mock_critique(is_good=is_good)
 
@@ -131,9 +135,13 @@ class MockGeneratorAgent:
     def set_critic(self, critic: Any) -> None:
         self.critic = critic
 
-    def generate(self, data: pd.DataFrame, requirement: str,
-                 context: Optional[Dict] = None,
-                 max_iterations: Optional[int] = None) -> MagicMock:
+    def generate(
+        self,
+        data: pd.DataFrame,
+        requirement: str,
+        context: Optional[Dict] = None,
+        max_iterations: Optional[int] = None,
+    ) -> MagicMock:
         chart_type = "bar" if self._call_count % 2 == 0 else "line"
         self._call_count += 1
         return _make_mock_generator_result(chart_type=chart_type)
@@ -200,14 +208,18 @@ class Phase2Pipeline:
         data_df, requirement, dataset_id, domain = _parse_dataset_record(dataset_record)
 
         # --- Critic wiring ---
-        effective_critic = self.critic if (use_critic and self.critic is not None) else None
+        effective_critic = (
+            self.critic if (use_critic and self.critic is not None) else None
+        )
         self.generator.set_critic(effective_critic)
 
         # --- Generate ---
         gen_result = self.generator.generate(
             data_df,
             requirement,
-            max_iterations=self.config.max_refinement_iterations if use_critic else None,
+            max_iterations=(
+                self.config.max_refinement_iterations if use_critic else None
+            ),
         )
 
         # --- Critique ---
@@ -215,11 +227,14 @@ class Phase2Pipeline:
         if use_critic and effective_critic is not None:
             try:
                 from PIL import Image
+
                 # Render a blank image (GeneratorAgent._render_chart does the same)
                 chart_image = Image.new(
                     "RGB",
-                    (getattr(gen_result.config, "width", 800),
-                     getattr(gen_result.config, "height", 500)),
+                    (
+                        getattr(gen_result.config, "width", 800),
+                        getattr(gen_result.config, "height", 500),
+                    ),
                     color="white",
                 )
             except Exception:
@@ -272,8 +287,12 @@ class Phase2Pipeline:
             logger.info("smoke_test=True: using MockGeneratorAgent + MockBlueAgent")
             generator = MockGeneratorAgent()
             critic = MockBlueAgent()
-            return cls(generator=generator, reward_calc=reward_calc,
-                       config=config, critic=critic)
+            return cls(
+                generator=generator,
+                reward_calc=reward_calc,
+                config=config,
+                critic=critic,
+            )
 
         # --- Real path: load GeneratorAgent ---
         gen_config = GeneratorConfig(
@@ -285,8 +304,9 @@ class Phase2Pipeline:
         # --- Real path: load Blue checkpoint via vLLM ---
         critic = _load_blue_agent(config)
 
-        return cls(generator=generator, reward_calc=reward_calc,
-                   config=config, critic=critic)
+        return cls(
+            generator=generator, reward_calc=reward_calc, config=config, critic=critic
+        )
 
 
 def _load_blue_agent(config: Phase2Config) -> Optional[Any]:

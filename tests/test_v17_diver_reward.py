@@ -12,6 +12,7 @@ Covers:
 - Empty input / singleton edge cases
 - Diagnostics dict completeness
 """
+
 from src.training.diver_reward import (
     DEFAULT_DIVER_CLIP,
     DEFAULT_DIVER_GATE_THRESHOLD,
@@ -19,7 +20,6 @@ from src.training.diver_reward import (
     _jaccard_similarity,
     compute_diver_bonus_per_completion,
 )
-
 
 # ---------------------------------------------------------------------------
 # _jaccard_similarity
@@ -82,10 +82,14 @@ def test_all_unique_group_max_bonus():
 def test_twin_overlap_zero_bonus():
     """Every rollout has an identical twin → max_sim=1 → R_int=0 → bonus=0."""
     combos = [
-        ["truncated_axis"], ["truncated_axis"],
-        ["color_manipulation"], ["color_manipulation"],
-        ["context_omission"], ["context_omission"],
-        ["framing_bias"], ["framing_bias"],
+        ["truncated_axis"],
+        ["truncated_axis"],
+        ["color_manipulation"],
+        ["color_manipulation"],
+        ["context_omission"],
+        ["context_omission"],
+        ["framing_bias"],
+        ["framing_bias"],
     ]
     bonuses, diag = compute_diver_bonus_per_completion(combos)
     assert all(b == 0.0 for b in bonuses)
@@ -122,10 +126,14 @@ def test_all_empty_combos_zero_bonus():
 def test_mixed_empty_and_nonempty_with_twins():
     """All groups have twins, empties pair with empties → all bonus=0."""
     combos = [
-        [], [],
-        ["truncated_axis"], ["truncated_axis"],
-        ["color"], ["color"],
-        [], [],
+        [],
+        [],
+        ["truncated_axis"],
+        ["truncated_axis"],
+        ["color"],
+        ["color"],
+        [],
+        [],
     ]
     bonuses, _ = compute_diver_bonus_per_completion(combos)
     assert all(b == 0.0 for b in bonuses)
@@ -192,9 +200,7 @@ def test_clip_caps_R_int_then_weighted():
     bonus = 10 * 0.3 = 3.0.
     """
     combos = [["a"], ["b"], ["c"]]
-    bonuses, _ = compute_diver_bonus_per_completion(
-        combos, weight=10.0, clip=0.3
-    )
+    bonuses, _ = compute_diver_bonus_per_completion(combos, weight=10.0, clip=0.3)
     for b in bonuses:
         assert abs(b - 3.0) < 1e-9
 
@@ -202,9 +208,7 @@ def test_clip_caps_R_int_then_weighted():
 def test_clip_noop_when_above_R_int_range():
     """clip=2.0 with R_int in [0,1] should be a no-op."""
     combos = [["a"], ["b"], ["c"]]
-    bonuses, _ = compute_diver_bonus_per_completion(
-        combos, weight=1.0, clip=2.0
-    )
+    bonuses, _ = compute_diver_bonus_per_completion(combos, weight=1.0, clip=2.0)
     # R_int=1, clip(1, -2, 2) = 1, weight=1 → bonus=1.0
     for b in bonuses:
         assert abs(b - 1.0) < 1e-9

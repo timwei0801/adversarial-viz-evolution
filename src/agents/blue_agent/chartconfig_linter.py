@@ -21,6 +21,7 @@ Confidence values follow the Misviz paper's reported per-rule precisions
 (0.95-1.00 for most; lower for dual-axis where false-positives on
 secondary scales of legitimate dual-encoding charts can occur).
 """
+
 from __future__ import annotations
 
 import math
@@ -228,7 +229,11 @@ def _rule_inconsistent_tick_intervals(config: "ChartConfig") -> LinterFinding:
             )
 
         # Explicit tick_values non-uniform spacing
-        if not triggered and isinstance(y_axis.tick_values, list) and len(y_axis.tick_values) >= 3:
+        if (
+            not triggered
+            and isinstance(y_axis.tick_values, list)
+            and len(y_axis.tick_values) >= 3
+        ):
             ticks = sorted(float(t) for t in y_axis.tick_values)
             deltas = [b - a for a, b in zip(ticks[:-1], ticks[1:])]
             if all(d > 0 for d in deltas):
@@ -313,8 +318,18 @@ def _rule_missing_axis_labels(config: "ChartConfig") -> LinterFinding:
     triggered = False
     evidence = ""
     chart_type = (config.chart_type or "").lower()
-    axis_charts = {"bar", "grouped_bar", "stacked_bar", "line", "area",
-                   "scatter", "bubble", "histogram", "box", "violin"}
+    axis_charts = {
+        "bar",
+        "grouped_bar",
+        "stacked_bar",
+        "line",
+        "area",
+        "scatter",
+        "bubble",
+        "histogram",
+        "box",
+        "violin",
+    }
     if chart_type in axis_charts and config.y_field is not None:
         hidden = []
         for name, ax in (("x", config.x_axis), ("y", config.y_axis)):
@@ -328,8 +343,10 @@ def _rule_missing_axis_labels(config: "ChartConfig") -> LinterFinding:
                 hidden.append(f"{name}_axis.show_title=False")
         if hidden:
             triggered = True
-            evidence = (f"chart_type={chart_type!r} hides the value scale: "
-                        f"{', '.join(hidden)} (reader cannot recover magnitudes)")
+            evidence = (
+                f"chart_type={chart_type!r} hides the value scale: "
+                f"{', '.join(hidden)} (reader cannot recover magnitudes)"
+            )
 
     return LinterFinding(
         rule_name="missing_axis_labels",
@@ -353,11 +370,16 @@ def _rule_missing_legend(config: "ChartConfig") -> LinterFinding:
     triggered = False
     evidence = ""
     legend = config.legend
-    if (config.color_field is not None and legend is not None
-            and getattr(legend, "show", True) is False):
+    if (
+        config.color_field is not None
+        and legend is not None
+        and getattr(legend, "show", True) is False
+    ):
         triggered = True
-        evidence = (f"color_field={config.color_field!r} encodes series but "
-                    f"legend.show=False (series are indistinguishable)")
+        evidence = (
+            f"color_field={config.color_field!r} encodes series but "
+            f"legend.show=False (series are indistinguishable)"
+        )
 
     return LinterFinding(
         rule_name="missing_legend",

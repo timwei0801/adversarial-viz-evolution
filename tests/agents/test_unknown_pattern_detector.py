@@ -200,7 +200,9 @@ class TestUnknownPatternDetector:
         """Mix of known and unknown should produce mid-range anomaly score."""
         modified = base_config.copy()
         modified.y_axis.min_value = 50  # Known: TRUNCATED_AXIS
-        modified.y_axis.show_grid = False  # Not in signatures → unknown
+        # All primary-axis fields are in _FIELD_TYPE_SIGNATURES now; the
+        # secondary axis is the remaining unmapped surface.
+        modified.y_axis_secondary = AxisConfig(min_value=50)
 
         result = detector.detect_anomaly(config=modified, original_config=base_config)
 
@@ -256,7 +258,9 @@ class TestUnknownPatternDetector:
     def test_magnitude_factor_numeric(self, detector, base_config):
         """Large numeric changes should produce higher magnitude factor."""
         modified = base_config.copy()
-        modified.y_axis.show_grid = False  # Unknown field (boolean flip)
+        # y_axis.show_grid is a known signature now; use the unmapped
+        # secondary axis so the boolean flip counts as unknown.
+        modified.y_axis_secondary = AxisConfig(show_grid=False)
 
         result = detector.detect_anomaly(config=modified, original_config=base_config)
         # Boolean changes are magnitude 1.0 in the estimator

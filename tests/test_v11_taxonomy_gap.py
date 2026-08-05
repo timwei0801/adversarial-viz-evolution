@@ -16,12 +16,11 @@ import pytest
 
 from src.agents.red_agent.freeform_manipulator import ConfigModification
 from src.agents.red_agent.novelty_classifier import (
-    NoveltyClassifier,
     _FIELD_TYPE_SIGNATURES,
+    NoveltyClassifier,
 )
 from src.data.chart_config import AxisConfig, ChartConfig
 from src.data.misleader_types import MisleaderType
-
 
 # ========== 改動 1: _FIELD_TYPE_SIGNATURES 完整性 ==========
 
@@ -37,14 +36,16 @@ from src.data.misleader_types import MisleaderType
         ("data.aggregation_method", MisleaderType.AGGREGATION_DECEPTION),
     ],
 )
-def test_v10_fields_in_signatures(field_path: str, expected_type: MisleaderType) -> None:
+def test_v10_fields_in_signatures(
+    field_path: str, expected_type: MisleaderType
+) -> None:
     """每個 v10 新欄位都必須出現在 _FIELD_TYPE_SIGNATURES 且對應正確的 MisleaderType。"""
-    assert field_path in _FIELD_TYPE_SIGNATURES, (
-        f"欄位 '{field_path}' 未出現在 _FIELD_TYPE_SIGNATURES — taxonomy gap 未修復"
-    )
-    assert expected_type in _FIELD_TYPE_SIGNATURES[field_path], (
-        f"欄位 '{field_path}' 的 mapping 不含 {expected_type}"
-    )
+    assert (
+        field_path in _FIELD_TYPE_SIGNATURES
+    ), f"欄位 '{field_path}' 未出現在 _FIELD_TYPE_SIGNATURES — taxonomy gap 未修復"
+    assert (
+        expected_type in _FIELD_TYPE_SIGNATURES[field_path]
+    ), f"欄位 '{field_path}' 的 mapping 不含 {expected_type}"
 
 
 def test_pre_existing_fields_unchanged() -> None:
@@ -56,9 +57,9 @@ def test_pre_existing_fields_unchanged() -> None:
     }
     for field_path, expected_type in old_fields.items():
         assert field_path in _FIELD_TYPE_SIGNATURES, f"舊欄位 '{field_path}' 意外被移除"
-        assert expected_type in _FIELD_TYPE_SIGNATURES[field_path], (
-            f"舊欄位 '{field_path}' 的 mapping 被意外改變"
-        )
+        assert (
+            expected_type in _FIELD_TYPE_SIGNATURES[field_path]
+        ), f"舊欄位 '{field_path}' 的 mapping 被意外改變"
 
 
 # ========== 端到端 classify() 測試 ==========
@@ -110,7 +111,9 @@ def test_classify_multi_v10_fields(bar_config: ChartConfig) -> None:
     """多個 v10 欄位同時出現時，matched_types 應涵蓋所有對應 MisleaderType。"""
     mods = [
         ConfigModification(field="chart_type", value="pie", reason="test"),
-        ConfigModification(field="data.dual_axis_scale_ratio", value=3.0, reason="test"),
+        ConfigModification(
+            field="data.dual_axis_scale_ratio", value=3.0, reason="test"
+        ),
         ConfigModification(field="data.binning_bin_count", value=20, reason="test"),
     ]
     classifier = NoveltyClassifier()
@@ -124,13 +127,13 @@ def test_classify_multi_v10_fields(bar_config: ChartConfig) -> None:
         MisleaderType.DUAL_AXIS_MANIPULATION,
         MisleaderType.BINNING_MANIPULATION,
     ]:
-        assert expected in result.matched_types, (
-            f"{expected} 未出現在 matched_types: {result.matched_types}"
-        )
+        assert (
+            expected in result.matched_types
+        ), f"{expected} 未出現在 matched_types: {result.matched_types}"
     # 多個已知欄位 → novelty_score 應偏低（不是全陌生）
-    assert result.novelty_score < 0.7, (
-        f"已知欄位組合的 novelty_score 意外偏高: {result.novelty_score}"
-    )
+    assert (
+        result.novelty_score < 0.7
+    ), f"已知欄位組合的 novelty_score 意外偏高: {result.novelty_score}"
 
 
 def test_classify_unmatched_field_still_works(bar_config: ChartConfig) -> None:
@@ -164,7 +167,9 @@ def test_episode_result_has_config_modifications_field() -> None:
         red_reward=0.3,
         blue_reward=0.2,
     )
-    assert hasattr(ep, "config_modifications"), "EpisodeResult 缺少 config_modifications 欄位"
+    assert hasattr(
+        ep, "config_modifications"
+    ), "EpisodeResult 缺少 config_modifications 欄位"
     assert ep.config_modifications == [], "config_modifications 預設應為 []"
 
 

@@ -50,9 +50,10 @@ def _mock_blue(labels, true_low=True):
 # vocabulary / prompt parity
 # --------------------------------------------------------------------------- #
 
+
 def test_usable_combo_types_parity():
     assert set(w._USABLE_COMBO_TYPES) == set(USABLE_COMBO_TYPES)
-    assert len(w._USABLE_COMBO_TYPES) == 12
+    assert len(w._USABLE_COMBO_TYPES) == 20
 
 
 def test_combo_system_prompt_lists_all_types():
@@ -73,14 +74,19 @@ def test_worker_imports_without_torch():
     )
     r = subprocess.run(
         [sys.executable, "-c", code],
-        capture_output=True, text=True, cwd=os.getcwd(),
+        capture_output=True,
+        text=True,
+        cwd=os.getcwd(),
     )
-    assert r.returncode == 0, f"worker import is not torch-free:\n{r.stdout}\n{r.stderr}"
+    assert (
+        r.returncode == 0
+    ), f"worker import is not torch-free:\n{r.stdout}\n{r.stderr}"
 
 
 # --------------------------------------------------------------------------- #
 # parser
 # --------------------------------------------------------------------------- #
+
 
 def test_parse_combo_valid_and_clamps_severity():
     specs = w._parse_combo_completion(
@@ -94,10 +100,13 @@ def test_parse_combo_valid_and_clamps_severity():
 def test_parse_combo_drops_unknown_type():
     specs = w._parse_combo_completion(
         '{"attacks":[{"misleader_type":"truncated_axis","severity":0.5},'
-        '{"misleader_type":"color_manipulation","severity":0.5},'  # not in 12 usable
+        '{"misleader_type":"color_manipulation","severity":0.5},'  # usable since vocab20
         '{"misleader_type":"NONSENSE","severity":0.5}]}'
     )
-    assert [s.misleader_type.value for s in specs] == ["truncated_axis"]
+    assert [s.misleader_type.value for s in specs] == [
+        "truncated_axis",
+        "color_manipulation",
+    ]
 
 
 def test_parse_combo_empty_and_malformed():
@@ -117,6 +126,7 @@ def test_parse_combo_fence_wrapped():
 # chat-message branch
 # --------------------------------------------------------------------------- #
 
+
 def test_build_chat_messages_combo_vs_freeform():
     md = _meta(_bar_df(), "bar", ["truncated_axis", "framing_bias"])
     msgs = w.build_chat_messages_for_grpo(md)
@@ -130,6 +140,7 @@ def test_build_chat_messages_combo_vs_freeform():
 # --------------------------------------------------------------------------- #
 # render + guaranteed-correct labels + gate
 # --------------------------------------------------------------------------- #
+
 
 def test_combo_render_and_label_guaranteed_correct(tmp_path):
     df = _bar_df()
@@ -159,6 +170,7 @@ def test_combo_gate_blocks_inapplicable_on_pie(tmp_path):
 # reward
 # --------------------------------------------------------------------------- #
 
+
 def test_combo_reward_label_aware_learnability(tmp_path):
     df = _bar_df()
     md = _meta(df, "bar", ["truncated_axis"])
@@ -168,12 +180,22 @@ def test_combo_reward_label_aware_learnability(tmp_path):
     cr, png = w._combo_render_and_label(specs, md, tmp_path, "c1")
     # Blue MISSES the true type (score 0.15 < threshold 0.4) -> full learnability
     r, dims = w._compute_combo_red_reward_with_breakdown(
-        cr, md, 0, 1, real_blue_result=_mock_blue(cr.labels, true_low=True), rendered_png=png
+        cr,
+        md,
+        0,
+        1,
+        real_blue_result=_mock_blue(cr.labels, true_low=True),
+        rendered_png=png,
     )
     assert dims["r_learnability"] == pytest.approx(1.0)
     # Blue CATCHES it (score 0.9) -> learnability collapses toward 0
     r2, dims2 = w._compute_combo_red_reward_with_breakdown(
-        cr, md, 0, 1, real_blue_result=_mock_blue(cr.labels, true_low=False), rendered_png=png
+        cr,
+        md,
+        0,
+        1,
+        real_blue_result=_mock_blue(cr.labels, true_low=False),
+        rendered_png=png,
     )
     assert dims2["r_learnability"] < 0.3
     assert r > r2
@@ -188,7 +210,12 @@ def test_combo_reward_falls_back_to_confidence_without_type_scores(tmp_path):
     cr, png = w._combo_render_and_label(specs, md, tmp_path, "c2")
     # only 'confidence' present (e.g. fallback critic) -> reward still computes
     r, dims = w._compute_combo_red_reward_with_breakdown(
-        cr, md, 0, 1, real_blue_result={"confidence": 0.2, "fallback": True}, rendered_png=png
+        cr,
+        md,
+        0,
+        1,
+        real_blue_result={"confidence": 0.2, "fallback": True},
+        rendered_png=png,
     )
     assert 0.0 <= r <= 1.0
     assert dims["blue_conf"] == pytest.approx(0.2)
@@ -236,8 +263,13 @@ def test_combo_rewards_distinct_across_cases(tmp_path):
         specs = w._parse_combo_completion(text)
         cr, png = w._combo_render_and_label(specs, md, tmp_path, f"d{i}")
         r, _ = w._compute_combo_red_reward_with_breakdown(
-            cr, md, 0, 1, real_blue_result=_mock_blue(cr.labels if cr else []),
-            rendered_png=png, mod_count_weight=0.15,
+            cr,
+            md,
+            0,
+            1,
+            real_blue_result=_mock_blue(cr.labels if cr else []),
+            rendered_png=png,
+            mod_count_weight=0.15,
         )
         rewards.append(r)
     assert len(set(round(x, 4) for x in rewards)) >= 3

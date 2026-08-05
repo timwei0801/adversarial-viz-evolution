@@ -72,8 +72,7 @@ class VLLMClient(LLMInterface):
         self._settings = settings
 
         logger.debug(
-            f"Initialized VLLMClient: base_url={self.base_url}, "
-            f"model={self.model}"
+            f"Initialized VLLMClient: base_url={self.base_url}, " f"model={self.model}"
         )
 
     @property
@@ -162,7 +161,8 @@ class VLLMClient(LLMInterface):
     def _prune_missing_paths(cls) -> None:
         """Drop adapter entries whose path is no longer present on disk."""
         to_delete = [
-            name for name, path in cls._shared_adapters.items()
+            name
+            for name, path in cls._shared_adapters.items()
             if not Path(path).exists()
         ]
         for name in to_delete:
@@ -181,12 +181,16 @@ class VLLMClient(LLMInterface):
         port = str(parsed.port or 8001)
 
         # Step 1: Find and kill existing vLLM server (including all child processes)
-        logger.info(f"Restarting vLLM server on port {port} with {len(self._adapters)} adapter(s)...")
+        logger.info(
+            f"Restarting vLLM server on port {port} with {len(self._adapters)} adapter(s)..."
+        )
         try:
             # Find vLLM server PID by port
             result = subprocess.run(
                 ["lsof", "-ti", f":{port}"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if result.stdout.strip():
                 pids = result.stdout.strip().split("\n")
@@ -221,7 +225,9 @@ class VLLMClient(LLMInterface):
         try:
             ps_result = subprocess.run(
                 ["pgrep", "-f", "vllm.entrypoints.openai.api_server"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if ps_result.stdout.strip():
                 orphan_pids = ps_result.stdout.strip().split("\n")
@@ -248,9 +254,16 @@ class VLLMClient(LLMInterface):
         while time.time() - gpu_wait_start < gpu_wait_max:
             try:
                 gpu_result = subprocess.run(
-                    ["nvidia-smi", "--query-gpu=memory.free",
-                     "--format=csv,noheader,nounits", "-i", gpu_id],
-                    capture_output=True, text=True, timeout=10,
+                    [
+                        "nvidia-smi",
+                        "--query-gpu=memory.free",
+                        "--format=csv,noheader,nounits",
+                        "-i",
+                        gpu_id,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
                 )
                 free_mb = int(gpu_result.stdout.strip())
                 if free_mb >= min_free:
@@ -277,15 +290,24 @@ class VLLMClient(LLMInterface):
         base_model = settings.vllm_model
 
         cmd = [
-            python_exe, "-m", "vllm.entrypoints.openai.api_server",
-            "--model", base_model,
-            "--tensor-parallel-size", "1",
-            "--gpu-memory-utilization", str(settings.vllm_gpu_memory_utilization),
+            python_exe,
+            "-m",
+            "vllm.entrypoints.openai.api_server",
+            "--model",
+            base_model,
+            "--tensor-parallel-size",
+            "1",
+            "--gpu-memory-utilization",
+            str(settings.vllm_gpu_memory_utilization),
             "--enable-lora",
-            "--max-lora-rank", "16",
-            "--max-loras", "2",  # was 4; we only ever serve Red + Blue concurrently. Halving the slot reservation frees ~2 GiB for KV cache, mitigating fragmentation crash seen in v8d full ep2 (2026-05-08).
-            "--port", port,
-            "--dtype", "bfloat16",
+            "--max-lora-rank",
+            "16",
+            "--max-loras",
+            "2",  # was 4; we only ever serve Red + Blue concurrently. Halving the slot reservation frees ~2 GiB for KV cache, mitigating fragmentation crash seen in v8d full ep2 (2026-05-08).
+            "--port",
+            port,
+            "--dtype",
+            "bfloat16",
         ]
 
         if settings.vllm_max_model_len is not None:
@@ -374,7 +396,9 @@ class VLLMClient(LLMInterface):
             try:
                 result = subprocess.run(
                     [python_path, "-c", "import vllm; print('ok')"],
-                    capture_output=True, text=True, timeout=10,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
                 )
                 if result.returncode == 0:
                     logger.debug(f"Found vllm Python: {python_path}")
@@ -510,8 +534,7 @@ class VLLMClient(LLMInterface):
         )
 
         logger.debug(
-            f"vLLM generate completed: model={model}, "
-            f"tokens={result.total_tokens}"
+            f"vLLM generate completed: model={model}, " f"tokens={result.total_tokens}"
         )
 
         return result
@@ -559,12 +582,14 @@ class VLLMClient(LLMInterface):
         for img in images:
             b64 = self.image_to_base64(img)
             media_type = self.get_image_media_type(img)
-            user_content.append({
-                "type": "image_url",
-                "image_url": {
-                    "url": f"data:{media_type};base64,{b64}",
-                },
-            })
+            user_content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:{media_type};base64,{b64}",
+                    },
+                }
+            )
         user_content.append({"type": "text", "text": prompt})
 
         messages = []

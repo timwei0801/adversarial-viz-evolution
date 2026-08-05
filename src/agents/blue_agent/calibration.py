@@ -36,16 +36,35 @@ import math
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-
 # Marginalise across common tokenizer variants (leading-space, casing).
 # Verified empirically against Qwen2.5 tokenizer.
 YES_TOKEN_STRINGS = {
-    "Yes", "yes", " Yes", " yes", "YES", " YES",
-    "True", "true", " True", " true", "TRUE", " TRUE",
+    "Yes",
+    "yes",
+    " Yes",
+    " yes",
+    "YES",
+    " YES",
+    "True",
+    "true",
+    " True",
+    " true",
+    "TRUE",
+    " TRUE",
 }
 NO_TOKEN_STRINGS = {
-    "No", "no", " No", " no", "NO", " NO",
-    "False", "false", " False", " false", "FALSE", " FALSE",
+    "No",
+    "no",
+    " No",
+    " no",
+    "NO",
+    " NO",
+    "False",
+    "false",
+    " False",
+    " false",
+    "FALSE",
+    " FALSE",
 }
 
 
@@ -164,9 +183,7 @@ class TemperatureCalibrator:
         return cls(temperature=float(d.get("temperature", 1.0)))
 
 
-def calibration_report(
-    probs: list[float], labels: list[int], n_bins: int = 15
-) -> dict:
+def calibration_report(probs: list[float], labels: list[int], n_bins: int = 15) -> dict:
     """Compute Brier score, ECE, and reliability table.
 
     Returns dict with:
@@ -194,18 +211,29 @@ def calibration_report(
         else:
             inb = [(p, y) for p, y in zip(probs, labels) if lo <= p < hi]
         if not inb:
-            bins.append({
-                "bin_lo": lo, "bin_hi": hi, "n": 0,
-                "avg_pred": 0.0, "avg_actual": 0.0, "gap": 0.0,
-            })
+            bins.append(
+                {
+                    "bin_lo": lo,
+                    "bin_hi": hi,
+                    "n": 0,
+                    "avg_pred": 0.0,
+                    "avg_actual": 0.0,
+                    "gap": 0.0,
+                }
+            )
             continue
         avg_pred = sum(p for p, _ in inb) / len(inb)
         avg_actual = sum(y for _, y in inb) / len(inb)
         gap = abs(avg_pred - avg_actual)
         ece += (len(inb) / n) * gap
-        bins.append({
-            "bin_lo": lo, "bin_hi": hi, "n": len(inb),
-            "avg_pred": round(avg_pred, 4), "avg_actual": round(avg_actual, 4),
-            "gap": round(gap, 4),
-        })
+        bins.append(
+            {
+                "bin_lo": lo,
+                "bin_hi": hi,
+                "n": len(inb),
+                "avg_pred": round(avg_pred, 4),
+                "avg_actual": round(avg_actual, 4),
+                "gap": round(gap, 4),
+            }
+        )
     return {"brier": round(brier, 4), "ece": round(ece, 4), "bins": bins}

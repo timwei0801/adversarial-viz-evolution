@@ -44,6 +44,7 @@ from typing import Any
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="GRPO + Unsloth VL-3B + TRL + vLLM smoke test",
@@ -153,7 +154,9 @@ def check_environment(dry_run: bool = False) -> dict[str, str]:
         else:
             print("CUDA: NOT AVAILABLE")
             if not dry_run:
-                print("  WARNING: GPU required for S1-S4. Use --dry-run for import-only check.")
+                print(
+                    "  WARNING: GPU required for S1-S4. Use --dry-run for import-only check."
+                )
     except ImportError:
         print("CUDA: torch not installed, cannot check GPU")
 
@@ -181,9 +184,13 @@ def check_environment(dry_run: bool = False) -> dict[str, str]:
         except ImportError as e:
             versions[lib] = "NOT INSTALLED"
             if dry_run:
-                print(f"  {lib:<16} {'NOT INSTALLED':<20} WARNING (dry-run: acceptable)")
+                print(
+                    f"  {lib:<16} {'NOT INSTALLED':<20} WARNING (dry-run: acceptable)"
+                )
             else:
-                print(f"  {lib:<16} {'NOT INSTALLED':<20} ERROR (required for GPU phases)")
+                print(
+                    f"  {lib:<16} {'NOT INSTALLED':<20} ERROR (required for GPU phases)"
+                )
 
     print("=" * 60)
     return versions
@@ -230,14 +237,13 @@ _DUMMY_PROMPTS_TEXT = [
 # formatted as chat messages (list of dicts) OR as a plain string.
 # Using plain string format first (simpler), which GRPOTrainer applies chat template to.
 # If this fails, switch to pre-formatted messages with apply_chat_template.
-_DUMMY_DATASET_RECORDS = [
-    {"prompt": p} for p in _DUMMY_PROMPTS_TEXT
-]
+_DUMMY_DATASET_RECORDS = [{"prompt": p} for p in _DUMMY_PROMPTS_TEXT]
 
 
 # ---------------------------------------------------------------------------
 # Result tracker
 # ---------------------------------------------------------------------------
+
 
 class PhaseResult:
     def __init__(self, phase: str, description: str):
@@ -256,7 +262,9 @@ class PhaseResult:
         self.duration = duration
         self.vram_gb = vram_gb
 
-    def failed(self, error: str, diagnosis: str, duration: float = 0.0, vram_gb: float = 0.0):
+    def failed(
+        self, error: str, diagnosis: str, duration: float = 0.0, vram_gb: float = 0.0
+    ):
         self.status = "FAIL"
         self.error = error
         self.diagnosis = diagnosis
@@ -272,6 +280,7 @@ def _vram_gb() -> float:
     """Return peak VRAM usage in GB (resets peak tracker)."""
     try:
         import torch
+
         if torch.cuda.is_available():
             return torch.cuda.max_memory_allocated() / 1e9
     except Exception:
@@ -282,6 +291,7 @@ def _vram_gb() -> float:
 def _reset_vram_peak():
     try:
         import torch
+
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
     except Exception:
@@ -291,6 +301,7 @@ def _reset_vram_peak():
 # ---------------------------------------------------------------------------
 # Phase S1: Model Load
 # ---------------------------------------------------------------------------
+
 
 def phase_s1_load_model(model_name: str) -> PhaseResult:
     """
@@ -349,9 +360,7 @@ def phase_s1_load_model(model_name: str) -> PhaseResult:
                 continue
 
         if model is None:
-            raise RuntimeError(
-                f"All model candidates failed. Last error: {last_error}"
-            )
+            raise RuntimeError(f"All model candidates failed. Last error: {last_error}")
 
         # Inject LoRA
         # JUDGMENT CALL: target_modules=None lets Unsloth pick VL-appropriate modules.
@@ -361,7 +370,7 @@ def phase_s1_load_model(model_name: str) -> PhaseResult:
         print("[S1] Injecting LoRA (r=16, alpha=32)...")
         model = FastVisionModel.get_peft_model(
             model,
-            finetune_vision_layers=False,   # Red Agent doesn't need VE fine-tuning
+            finetune_vision_layers=False,  # Red Agent doesn't need VE fine-tuning
             finetune_language_layers=True,
             finetune_attention_modules=True,
             finetune_mlp_modules=True,
@@ -398,7 +407,9 @@ def phase_s1_load_model(model_name: str) -> PhaseResult:
         if trainable_params == 0:
             issues.append("CRITICAL: trainable_params == 0 (LoRA not injected)")
         if trainable_pct >= 5.0:
-            issues.append(f"WARNING: trainable_pct={trainable_pct:.1f}% >= 5% (unexpectedly large)")
+            issues.append(
+                f"WARNING: trainable_pct={trainable_pct:.1f}% >= 5% (unexpectedly large)"
+            )
         if vram > 12.0:
             issues.append(f"WARNING: VRAM {vram:.1f} GB > 12 GB threshold")
 
@@ -445,6 +456,7 @@ def phase_s1_load_model(model_name: str) -> PhaseResult:
 # Phase S2: GRPOTrainer Initialization
 # ---------------------------------------------------------------------------
 
+
 def phase_s2_init_trainer() -> PhaseResult:
     """
     Validate: TRL GRPOTrainer accepts Unsloth VL model + reward_funcs interface.
@@ -460,9 +472,9 @@ def phase_s2_init_trainer() -> PhaseResult:
 
     try:
         import torch
+        import trl
         from datasets import Dataset  # type: ignore[import]
         from trl import GRPOConfig, GRPOTrainer  # type: ignore[import]
-        import trl
 
         model = _shared.get("model")
         tokenizer = _shared.get("tokenizer")
@@ -543,6 +555,7 @@ def phase_s2_init_trainer() -> PhaseResult:
         unsloth_version = "unknown"
         try:
             import unsloth
+
             unsloth_version = getattr(unsloth, "__version__", "unknown")
         except ImportError:
             pass
@@ -594,6 +607,7 @@ def phase_s2_init_trainer() -> PhaseResult:
 # ---------------------------------------------------------------------------
 # Phase S3: One GRPO Step (HF Generate — baseline, no vLLM)
 # ---------------------------------------------------------------------------
+
 
 def phase_s3_one_step() -> PhaseResult:
     """
@@ -697,7 +711,9 @@ def phase_s3_one_step() -> PhaseResult:
                 print(f"     Trainer init succeeded with: {init_method_used}")
                 break
             except TypeError as e:
-                print(f"     Trainer init failed with {list(init_kwargs.keys())[0]}: {e}")
+                print(
+                    f"     Trainer init failed with {list(init_kwargs.keys())[0]}: {e}"
+                )
                 continue
 
         if trainer is None:
@@ -733,9 +749,13 @@ def phase_s3_one_step() -> PhaseResult:
         if call_counts["reward"] == 0:
             issues.append("CRITICAL: reward function was never called!")
         if vram > 35.0:
-            issues.append(f"WARNING: VRAM {vram:.1f} GB > 35 GB (may conflict with Blue model)")
+            issues.append(
+                f"WARNING: VRAM {vram:.1f} GB > 35 GB (may conflict with Blue model)"
+            )
         if step_time > 300:
-            issues.append(f"WARNING: step time {step_time:.0f}s > 300s (suspected hang/OOM)")
+            issues.append(
+                f"WARNING: step time {step_time:.0f}s > 300s (suspected hang/OOM)"
+            )
 
         for iss in issues:
             notes.append(iss)
@@ -766,7 +786,9 @@ def phase_s3_one_step() -> PhaseResult:
     except RuntimeError as e:
         err_str = str(e)
         # Detect known VL-related errors
-        if any(x in err_str for x in ["image", "vision", "pixel_values", "process_vision"]):
+        if any(
+            x in err_str for x in ["image", "vision", "pixel_values", "process_vision"]
+        ):
             result.failed(
                 error=f"RuntimeError (vision-related): {e}",
                 diagnosis=(
@@ -811,6 +833,7 @@ def phase_s3_one_step() -> PhaseResult:
 # ---------------------------------------------------------------------------
 # Phase S4: vLLM Rollout Integration (CRITICAL RISK POINT)
 # ---------------------------------------------------------------------------
+
 
 def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
     """
@@ -864,7 +887,7 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
         sock.settimeout(3)
         connect_result = sock.connect_ex((vllm_host, vllm_port))
         sock.close()
-        server_reachable = (connect_result == 0)
+        server_reachable = connect_result == 0
     except Exception as e:
         server_reachable = False
 
@@ -890,9 +913,9 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
 
     try:
         import torch
+        import trl
         from datasets import Dataset  # type: ignore[import]
         from trl import GRPOConfig, GRPOTrainer  # type: ignore[import]
-        import trl
 
         model = _shared.get("model")
         tokenizer = _shared.get("tokenizer")
@@ -953,13 +976,20 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
 
         for variant_name, extra_kwargs in [
             ("primary (vllm_server_host/port)", {}),
-            ("alternate (vllm_host/port)", {
-                "vllm_server_host": None, "vllm_server_port": None,
-                "vllm_host": vllm_host, "vllm_port": vllm_port
-            }),
+            (
+                "alternate (vllm_host/port)",
+                {
+                    "vllm_server_host": None,
+                    "vllm_server_port": None,
+                    "vllm_host": vllm_host,
+                    "vllm_port": vllm_port,
+                },
+            ),
         ]:
             try:
-                kwargs = {k: v for k, v in config_kwargs_primary.items() if v is not None}
+                kwargs = {
+                    k: v for k, v in config_kwargs_primary.items() if v is not None
+                }
                 kwargs.update({k: v for k, v in extra_kwargs.items() if v is not None})
                 grpo_config = GRPOConfig(**kwargs)
                 config_variant_used = variant_name
@@ -1000,7 +1030,9 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
                 init_method_used = list(init_kwargs.keys())[0]
                 break
             except TypeError as e:
-                print(f"     Trainer init failed with {list(init_kwargs.keys())[0]}: {e}")
+                print(
+                    f"     Trainer init failed with {list(init_kwargs.keys())[0]}: {e}"
+                )
                 continue
 
         if trainer is None:
@@ -1038,7 +1070,9 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
         if call_counts["reward"] == 0:
             issues.append("CRITICAL: reward function was never called (vLLM path)")
         if vram > 40.0:
-            issues.append(f"WARNING: VRAM {vram:.1f} GB > 40 GB (risk of OOM with Blue model)")
+            issues.append(
+                f"WARNING: VRAM {vram:.1f} GB > 40 GB (risk of OOM with Blue model)"
+            )
         if s3_step_time and step_time > s3_step_time:
             issues.append(
                 f"WARNING: vLLM step ({step_time:.1f}s) slower than HF generate ({s3_step_time:.1f}s). "
@@ -1066,7 +1100,11 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
         )
     except RuntimeError as e:
         err_str = str(e)
-        if "weight" in err_str.lower() or "sync" in err_str.lower() or "broadcast" in err_str.lower():
+        if (
+            "weight" in err_str.lower()
+            or "sync" in err_str.lower()
+            or "broadcast" in err_str.lower()
+        ):
             result.failed(
                 error=f"RuntimeError (weight sync): {e}",
                 diagnosis=(
@@ -1130,6 +1168,7 @@ def phase_s4_vllm_rollout(vllm_host: str, vllm_port: int) -> PhaseResult:
 # Dry-run mode: import check only
 # ---------------------------------------------------------------------------
 
+
 def run_dry_run():
     """
     Only perform import checks and version detection. No GPU, no model loading.
@@ -1158,8 +1197,11 @@ def run_dry_run():
             if "." in display_name:
                 for attr in display_name.split(".")[1:]:
                     mod = getattr(mod, attr)
-            version = getattr(mod if "." not in display_name else __import__(module_name),
-                              "__version__", "unknown")
+            version = getattr(
+                mod if "." not in display_name else __import__(module_name),
+                "__version__",
+                "unknown",
+            )
             print(f"  [OK]   {display_name:<40} {version}")
         except ImportError as e:
             print(f"  [WARN] {display_name:<40} NOT INSTALLED ({e})")
@@ -1173,18 +1215,27 @@ def run_dry_run():
     print("TRL API checks:")
     try:
         from trl import GRPOConfig, GRPOTrainer  # type: ignore[import]
+
         print("  [OK]   from trl import GRPOConfig, GRPOTrainer")
 
         # Check key config fields
         import inspect
+
         try:
             cfg_fields = inspect.signature(GRPOConfig.__init__).parameters
-            for field in ["use_vllm", "num_generations", "vllm_server_host", "vllm_server_port",
-                          "max_completion_length"]:
+            for field in [
+                "use_vllm",
+                "num_generations",
+                "vllm_server_host",
+                "vllm_server_port",
+                "max_completion_length",
+            ]:
                 if field in cfg_fields:
                     print(f"  [OK]   GRPOConfig.{field} exists")
                 else:
-                    print(f"  [WARN] GRPOConfig.{field} NOT FOUND (may be named differently)")
+                    print(
+                        f"  [WARN] GRPOConfig.{field} NOT FOUND (may be named differently)"
+                    )
         except Exception as e:
             print(f"  [WARN] Could not inspect GRPOConfig fields: {e}")
 
@@ -1205,6 +1256,7 @@ def run_dry_run():
     print("\nUnsloth API checks:")
     try:
         from unsloth import FastVisionModel  # type: ignore[import]
+
         print("  [OK]   from unsloth import FastVisionModel")
         for method in ["from_pretrained", "get_peft_model"]:
             if hasattr(FastVisionModel, method):
@@ -1220,13 +1272,16 @@ def run_dry_run():
     else:
         print("DRY-RUN: Some imports MISSING (expected if running on local Mac)")
         print("         Install required packages in adviz-grpo conda env on server:")
-        print("         pip install trl>=0.16 unsloth>=2024.12 vllm>=0.6 peft accelerate datasets")
+        print(
+            "         pip install trl>=0.16 unsloth>=2024.12 vllm>=0.6 peft accelerate datasets"
+        )
     print("=" * 60)
 
 
 # ---------------------------------------------------------------------------
 # Summary printer
 # ---------------------------------------------------------------------------
+
 
 def print_summary(results: list[PhaseResult]):
     print("\n" + "=" * 60)
@@ -1282,7 +1337,9 @@ def print_summary(results: list[PhaseResult]):
         if s4_skip:
             print("  S1-S3 PASS, S4 SKIPPED (vLLM server not started).")
             print("  Run S4 separately after starting vLLM server on port 8001.")
-            print("  For now: S3 validates HF generate path — safe to proceed with trainer.py refactor.")
+            print(
+                "  For now: S3 validates HF generate path — safe to proceed with trainer.py refactor."
+            )
         else:
             print("  S1-S3 PASS, S4 FAIL: vLLM rollout not supported in this config.")
             print("  DECISION: fallback to HF generate rollout.")
@@ -1293,7 +1350,9 @@ def print_summary(results: list[PhaseResult]):
         print("  S1-S2 PASS, S3 FAIL: One GRPO step failed.")
         print("  DECISION: investigate S3 error before proceeding.")
         print("    - Check vision prompt format compatibility with TRL GRPOTrainer")
-        print("    - May need to use text-only prompts for GRPO (Red Agent can work text-only)")
+        print(
+            "    - May need to use text-only prompts for GRPO (Red Agent can work text-only)"
+        )
         print("    - If text-only works: proceed with trainer.py refactor")
     elif s1_pass and not s2_pass:
         print("  S1 PASS, S2 FAIL: GRPOTrainer init failed.")
@@ -1316,6 +1375,7 @@ def print_summary(results: list[PhaseResult]):
 # Phase runner with result printing
 # ---------------------------------------------------------------------------
 
+
 def run_phase(result: PhaseResult) -> PhaseResult:
     """Print a phase result immediately after it finishes."""
     print(f"\n{'=' * 50}")
@@ -1330,7 +1390,9 @@ def run_phase(result: PhaseResult) -> PhaseResult:
             print(f"  {note}")
     elif result.status == "FAIL":
         print(f"  Duration: {result.duration:.1f}s")
-        print(f"  Error: {result.error[:300]}{'...' if len(result.error) > 300 else ''}")
+        print(
+            f"  Error: {result.error[:300]}{'...' if len(result.error) > 300 else ''}"
+        )
         print(f"  Diagnosis: {result.diagnosis}")
     else:
         for note in result.notes:
@@ -1342,6 +1404,7 @@ def run_phase(result: PhaseResult) -> PhaseResult:
 # ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
+
 
 def main():
     args = parse_args()
@@ -1369,7 +1432,9 @@ def main():
     # S2: trainer init (requires S1 model)
     if run_s2:
         if args.phase == "S2" and _shared.get("model") is None:
-            print("[S2] Note: running S2 standalone requires S1 model. Running S1 first...")
+            print(
+                "[S2] Note: running S2 standalone requires S1 model. Running S1 first..."
+            )
             r1 = phase_s1_load_model(args.model_name)
             run_phase(r1)
             results.append(r1)
@@ -1380,7 +1445,9 @@ def main():
     # S3: one step HF generate (requires S1 model)
     if run_s3:
         if _shared.get("model") is None and args.phase == "S3":
-            print("[S3] Note: running S3 standalone requires S1 model. Running S1 first...")
+            print(
+                "[S3] Note: running S3 standalone requires S1 model. Running S1 first..."
+            )
             r1 = phase_s1_load_model(args.model_name)
             run_phase(r1)
             results.append(r1)
@@ -1391,7 +1458,9 @@ def main():
     # S4: vLLM rollout (requires S1 model + external vLLM server)
     if run_s4:
         if _shared.get("model") is None and args.phase == "S4":
-            print("[S4] Note: running S4 standalone requires S1 model. Running S1 first...")
+            print(
+                "[S4] Note: running S4 standalone requires S1 model. Running S1 first..."
+            )
             r1 = phase_s1_load_model(args.model_name)
             run_phase(r1)
             results.append(r1)

@@ -84,9 +84,7 @@ class RedEpisodeCollectorConfig:
     max_per_category: int = 500
 
     # Output settings
-    output_dir: Path = field(
-        default_factory=lambda: Path("outputs/red_sft_data")
-    )
+    output_dir: Path = field(default_factory=lambda: Path("outputs/red_sft_data"))
 
 
 class RedEpisodeCollector:
@@ -208,7 +206,8 @@ class RedEpisodeCollector:
         episode = RedCollectedEpisode(
             category=category,
             config_modifications=[
-                m.to_dict() for m in freeform_record.modifications
+                m.to_dict()
+                for m in freeform_record.modifications
                 if hasattr(m, "to_dict")
             ],
             intended_deception=freeform_record.intended_deception,
@@ -251,9 +250,7 @@ class RedEpisodeCollector:
         else:
             return self._construct_strategy_pivot(episode)
 
-    def _construct_strategy_pivot(
-        self, episode: RedCollectedEpisode
-    ) -> Dict[str, Any]:
+    def _construct_strategy_pivot(self, episode: RedCollectedEpisode) -> Dict[str, Any]:
         """
         Construct a strategy-pivot response for a FAILED attack (exp5b).
 
@@ -283,16 +280,12 @@ class RedEpisodeCollector:
         )
         return {
             "config_modifications": mods,
-            "intended_deception": (
-                f"[FAILED_ATTEMPT] {episode.intended_deception}"
-            ),
+            "intended_deception": (f"[FAILED_ATTEMPT] {episode.intended_deception}"),
             "novelty_claim": f"{episode.novelty_claim} | DIVERSIFY: {hint}",
         }
 
     @staticmethod
-    def _extract_attempted_types(
-        mods: List[Dict[str, Any]]
-    ) -> List[str]:
+    def _extract_attempted_types(mods: List[Dict[str, Any]]) -> List[str]:
         """Best-effort extraction of which config dimensions were attacked."""
         types: List[str] = []
         for m in mods:
@@ -324,7 +317,7 @@ class RedEpisodeCollector:
             failure_cap = min(len(failure_list), len(success_list))
 
         if len(success_list) > self.config.max_per_category:
-            success_list = success_list[-self.config.max_per_category:]
+            success_list = success_list[-self.config.max_per_category :]
         failure_list = failure_list[-failure_cap:] if failure_cap > 0 else []
 
         all_episodes.extend(success_list)
@@ -333,9 +326,7 @@ class RedEpisodeCollector:
         messages_list = []
         for ep in all_episodes:
             ideal_response = self._build_ideal_response(ep)
-            assistant_content = json.dumps(
-                ideal_response, ensure_ascii=False, indent=2
-            )
+            assistant_content = json.dumps(ideal_response, ensure_ascii=False, indent=2)
 
             # Reinforce JSON format in system prompt to prevent
             # catastrophic forgetting of structured output capability
@@ -392,16 +383,13 @@ class RedEpisodeCollector:
             "total_collected_all_time": self._total_collected,
             "category_counts": counts,
             "ready_for_finetune": self.is_ready_for_finetune(),
-            "success_rate": (
-                counts["SUCCESS"] / total if total > 0 else 0.0
-            ),
+            "success_rate": (counts["SUCCESS"] / total if total > 0 else 0.0),
             # Quality Filtering stats
             "quality_filter": {
                 "total_seen": total_seen,
                 "passed": self._filter_stats["passed"],
                 "pass_rate": (
-                    self._filter_stats["passed"] / total_seen
-                    if total_seen > 0 else 0.0
+                    self._filter_stats["passed"] / total_seen if total_seen > 0 else 0.0
                 ),
                 "filtered_no_prompt": self._filter_stats["filtered_no_prompt"],
                 "filtered_render_fail": self._filter_stats["filtered_render_fail"],

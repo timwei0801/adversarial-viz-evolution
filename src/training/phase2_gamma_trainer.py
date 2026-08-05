@@ -22,27 +22,34 @@ from loguru import logger
 
 from .lora_finetuner import LoRAConfig, LoRAFineTuner
 
-
 # ---- Forward declarations (避免循環 import) ----
 # Phase2Pipeline 和 Phase2EpisodeCollector 由 Backend A 實作，
 # 這裡僅做型別宣告，runtime 才 import。
 
+
 def _import_pipeline():
     from .phase2_pipeline import Phase2Pipeline  # type: ignore
+
     return Phase2Pipeline
 
 
 def _import_collector():
-    from .phase2_episode_collector import Phase2EpisodeCollector, GammaEpisode  # type: ignore
+    from .phase2_episode_collector import (  # type: ignore
+        GammaEpisode,
+        Phase2EpisodeCollector,
+    )
+
     return Phase2EpisodeCollector, GammaEpisode
 
 
 def _import_phase2config():
     from .phase2_pipeline import Phase2Config  # type: ignore
+
     return Phase2Config
 
 
 # ---- Dataclasses ----
+
 
 @dataclass
 class GammaConfig:
@@ -83,10 +90,13 @@ class GammaConfig:
         lora_raw = raw.pop("lora", None)
         lora_cfg: Optional[LoRAConfig] = None
         if lora_raw:
-            lora_cfg = LoRAConfig(**{
-                k: v for k, v in lora_raw.items()
-                if k in LoRAConfig.__dataclass_fields__
-            })
+            lora_cfg = LoRAConfig(
+                **{
+                    k: v
+                    for k, v in lora_raw.items()
+                    if k in LoRAConfig.__dataclass_fields__
+                }
+            )
 
         # 轉換 Path 欄位
         for key in ("test_dataset_path", "output_dir"):
@@ -167,6 +177,7 @@ class TrainingMetrics:
 
 
 # ---- Main trainer ----
+
 
 class Phase2GammaTrainer:
     """
@@ -427,7 +438,11 @@ class Phase2GammaTrainer:
         if config.smoke_test:
             # smoke test 模式：使用 Backend A 提供的 Mock 類別（含真實 ChartConfig）
             from unittest.mock import MagicMock
-            from .phase2_pipeline import MockGeneratorAgent, MockBlueAgent  # type: ignore
+
+            from .phase2_pipeline import (  # type: ignore
+                MockBlueAgent,
+                MockGeneratorAgent,
+            )
             from .reward import RewardCalculator
 
             reward_calc = RewardCalculator()

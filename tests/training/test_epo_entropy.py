@@ -23,12 +23,13 @@ import os
 from pathlib import Path
 from typing import Any, Dict
 
-import torch
-import torch.nn.functional as F
+import pytest
 
-from src.training.trainer import TrainerConfig
+torch = pytest.importorskip("torch", reason="server-side training dep")
+import torch.nn.functional as F  # noqa: E402
+
 from src.training.lora_finetuner import LoRAConfig
-
+from src.training.trainer import TrainerConfig
 
 # ========== Helper: entropy reference implementation ==========
 
@@ -104,9 +105,9 @@ class TestEntropyCalculationCorrect:
 
         entropy_mean, n_valid = compute_token_entropy(logits, labels)
         expected = math.log(2)
-        assert abs(entropy_mean.item() - expected) < 1e-4, (
-            f"Expected H={expected:.4f} but got {entropy_mean.item():.4f}"
-        )
+        assert (
+            abs(entropy_mean.item() - expected) < 1e-4
+        ), f"Expected H={expected:.4f} but got {entropy_mean.item():.4f}"
         assert n_valid == 1
 
     def test_matches_reference_implementation(self):
@@ -168,9 +169,9 @@ class TestOneHotZeroEntropy:
         labels = torch.tensor([[0, 0]])  # valid at position [1] (after shift)
 
         entropy_mean, n_valid = compute_token_entropy(logits, labels)
-        assert entropy_mean.item() < 0.01, (
-            f"One-hot logits should give entropy ≈ 0, got {entropy_mean.item():.4f}"
-        )
+        assert (
+            entropy_mean.item() < 0.01
+        ), f"One-hot logits should give entropy ≈ 0, got {entropy_mean.item():.4f}"
 
 
 # ========== 5. Attention mask excludes padding ==========
@@ -201,9 +202,7 @@ class TestAttentionMaskExcludesPadding:
 
         # If padding were included, it would add one more token worth of entropy.
         # n_valid should be 2 (positions 2 and 3 are valid in shifted labels)
-        assert n_valid_excl == 2, (
-            f"Expected 2 valid tokens, got {n_valid_excl}"
-        )
+        assert n_valid_excl == 2, f"Expected 2 valid tokens, got {n_valid_excl}"
 
     def test_all_padding_returns_zero_count(self):
         """All-padding labels should return n_valid=0."""
@@ -235,6 +234,7 @@ class TestLossDecreasesWithHigherCoef:
         labels = torch.tensor([[0, 1, 2, 3]])
 
         from src.training.lora_subprocess_worker import compute_token_entropy
+
         entropy_mean, _ = compute_token_entropy(logits, labels)
         H = entropy_mean.item()
 
@@ -333,12 +333,14 @@ class TestSubprocessConfigPassesEpoCoef:
                     captured_params.update(json.load(f))
             # Return a fake completed process (failure, but we only check params)
             import subprocess
+
             fake_result = subprocess.CompletedProcess(
                 cmd, returncode=1, stdout="", stderr=""
             )
             return fake_result
 
         import subprocess as _subprocess
+
         monkeypatch.setattr(_subprocess, "run", fake_run)
 
         # Also mock _stop_vllm_for_training to avoid real process killing
@@ -352,15 +354,15 @@ class TestSubprocessConfigPassesEpoCoef:
         finetuner._finetune_in_subprocess(data_path, "test_run")
 
         # Verify EPO keys are present
-        assert "epo_entropy_coef" in captured_params, (
-            "params dict must contain 'epo_entropy_coef'"
-        )
-        assert "epo_apply_to" in captured_params, (
-            "params dict must contain 'epo_apply_to'"
-        )
-        assert "epo_min_entropy_threshold" in captured_params, (
-            "params dict must contain 'epo_min_entropy_threshold'"
-        )
+        assert (
+            "epo_entropy_coef" in captured_params
+        ), "params dict must contain 'epo_entropy_coef'"
+        assert (
+            "epo_apply_to" in captured_params
+        ), "params dict must contain 'epo_apply_to'"
+        assert (
+            "epo_min_entropy_threshold" in captured_params
+        ), "params dict must contain 'epo_min_entropy_threshold'"
         assert captured_params["epo_entropy_coef"] == 0.07
         assert captured_params["epo_apply_to"] == "red"
         assert captured_params["epo_min_entropy_threshold"] == 0.1
@@ -397,9 +399,11 @@ class TestSubprocessEnvSetsUnslothReturnLogits:
         def fake_run(cmd, **kwargs):
             captured_env.update(kwargs.get("env") or {})
             import subprocess
+
             return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="")
 
         import subprocess as _subprocess
+
         monkeypatch.setattr(_subprocess, "run", fake_run)
         monkeypatch.setattr(finetuner, "_stop_vllm_for_training", lambda: None)
 
@@ -433,9 +437,11 @@ class TestSubprocessEnvSetsUnslothReturnLogits:
         def fake_run(cmd, **kwargs):
             captured_env.update(kwargs.get("env") or {})
             import subprocess
+
             return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="")
 
         import subprocess as _subprocess
+
         monkeypatch.setattr(_subprocess, "run", fake_run)
         monkeypatch.setattr(finetuner, "_stop_vllm_for_training", lambda: None)
 
@@ -444,9 +450,9 @@ class TestSubprocessEnvSetsUnslothReturnLogits:
 
         finetuner._finetune_in_subprocess(data_path, "test_run")
 
-        assert "EPO_ENABLED" not in captured_env, (
-            "EPO_ENABLED must NOT be set when epo_entropy_coef=0"
-        )
+        assert (
+            "EPO_ENABLED" not in captured_env
+        ), "EPO_ENABLED must NOT be set when epo_entropy_coef=0"
 
     def test_worker_module_sets_unsloth_return_logits_when_epo_enabled(
         self, monkeypatch
@@ -462,6 +468,7 @@ class TestSubprocessEnvSetsUnslothReturnLogits:
             os.environ["EPO_ENABLED"] = "1"
             # Force re-execution of the module's top-level code
             import src.training.lora_subprocess_worker as worker_mod
+
             importlib.reload(worker_mod)
             assert os.environ.get("UNSLOTH_RETURN_LOGITS") == "1", (
                 "Worker module load with EPO_ENABLED=1 must set "
@@ -512,6 +519,7 @@ class TestEPOSFTTrainerReAssertsUnslothReturnLogits:
                 EPOSFTTrainer = build_epo_trainer_class()
             except ImportError:
                 import pytest
+
                 pytest.skip("trl not available — env-reset logic checked elsewhere")
                 return
 
@@ -525,20 +533,18 @@ class TestEPOSFTTrainerReAssertsUnslothReturnLogits:
             class FakeOutputs:
                 logits = None  # mimics empty-logits case (we won't dereference)
 
-            def fake_super_compute_loss(self, model, inputs, return_outputs=False,
-                                        **kwargs):
+            def fake_super_compute_loss(
+                self, model, inputs, return_outputs=False, **kwargs
+            ):
                 # Capture env value at the moment super() is invoked
-                captured["env_at_super_call"] = (
-                    os.environ.get("UNSLOTH_RETURN_LOGITS")
-                )
+                captured["env_at_super_call"] = os.environ.get("UNSLOTH_RETURN_LOGITS")
                 # Return a fake (loss, outputs) — torch tensor for loss
                 return torch.tensor(1.0), FakeOutputs()
 
             # Patch SFTTrainer.compute_loss in place (it's the parent of EPO)
             from trl import SFTTrainer
-            monkeypatch.setattr(
-                SFTTrainer, "compute_loss", fake_super_compute_loss
-            )
+
+            monkeypatch.setattr(SFTTrainer, "compute_loss", fake_super_compute_loss)
 
             # Build a stub instance with required attributes (no super().__init__)
             instance = EPOSFTTrainer.__new__(EPOSFTTrainer)
@@ -599,6 +605,7 @@ class TestVocabSizeLookupHandlesVLProcessor:
 
         class RegularTok:
             vocab_size = 32000
+
             def __len__(self):
                 return 32000
 
@@ -670,28 +677,32 @@ class TestEpoMetricsPropagateToResultJSON:
         ft = LoRAFineTuner(cfg)
 
         # Inject mock history matching the shape produced by .finetune()
-        ft._history.append({
-            "run_id": "coldstart_v1",
-            "success": True,
-            "training_loss": 3.34,
-            "num_samples": 360,
-            "adapter_name": "red-agent-evolved-v1",
-            "adapter_path": str(tmp_path / "coldstart_v1/lora_adapter"),
-            "entropy_mean": None,        # cold-start forces coef=0
-            "epo_entropy_coef": 0.0,
-            # no epo_warning
-        })
-        ft._history.append({
-            "run_id": "finetune_v2_epoch1",
-            "success": True,
-            "training_loss": 6.90,
-            "num_samples": 163,
-            "adapter_name": "red-agent-evolved-v2",
-            "adapter_path": str(tmp_path / "finetune_v2_epoch1/lora_adapter"),
-            "entropy_mean": 0.5540933046196277,
-            "epo_entropy_coef": 0.05,
-            "epo_warning": None,
-        })
+        ft._history.append(
+            {
+                "run_id": "coldstart_v1",
+                "success": True,
+                "training_loss": 3.34,
+                "num_samples": 360,
+                "adapter_name": "red-agent-evolved-v1",
+                "adapter_path": str(tmp_path / "coldstart_v1/lora_adapter"),
+                "entropy_mean": None,  # cold-start forces coef=0
+                "epo_entropy_coef": 0.0,
+                # no epo_warning
+            }
+        )
+        ft._history.append(
+            {
+                "run_id": "finetune_v2_epoch1",
+                "success": True,
+                "training_loss": 6.90,
+                "num_samples": 163,
+                "adapter_name": "red-agent-evolved-v2",
+                "adapter_path": str(tmp_path / "finetune_v2_epoch1/lora_adapter"),
+                "entropy_mean": 0.5540933046196277,
+                "epo_entropy_coef": 0.05,
+                "epo_warning": None,
+            }
+        )
 
         summary = ft.get_summary()
         assert summary["total_finetune_runs"] == ft._finetune_count
@@ -720,24 +731,19 @@ class TestEpoMetricsPropagateToResultJSON:
         # Inspect the source to verify the initialization line is present.
         # (Functional test would require full trainer instantiation.)
         from pathlib import Path
+
         trainer_src = (
-            Path(__file__).resolve().parents[2]
-            / "src/training/trainer.py"
+            Path(__file__).resolve().parents[2] / "src/training/trainer.py"
         ).read_text()
         assert '"red_policy_entropy_mean": []' in trainer_src, (
             "trainer.py must initialize results['red_policy_entropy_mean'] "
             "as an empty list in the Phase 1 results dict"
         )
-        assert (
-            'results["red_policy_entropy_mean"].append(None)' in trainer_src
-        ), (
+        assert 'results["red_policy_entropy_mean"].append(None)' in trainer_src, (
             "trainer.py must append None default per epoch (replaced by "
             "actual entropy_mean when Red LoRA fires)"
         )
-        assert (
-            'results["red_policy_entropy_mean"][-1] = entropy_mean'
-            in trainer_src
-        ), (
+        assert 'results["red_policy_entropy_mean"][-1] = entropy_mean' in trainer_src, (
             "trainer.py must replace last entry with red_result.entropy_mean "
             "after successful Red LoRA finetune"
         )
@@ -774,9 +780,9 @@ class TestBf16NoNan:
         assert not torch.isinf(entropy_bf16), "bf16 entropy must not be Inf"
 
         # Check valid token counts match
-        assert n_bf16 == n_fp32, (
-            f"Valid token count mismatch: bf16={n_bf16} vs fp32={n_fp32}"
-        )
+        assert (
+            n_bf16 == n_fp32
+        ), f"Valid token count mismatch: bf16={n_bf16} vs fp32={n_fp32}"
 
         # Check numerical closeness < 1e-2
         err = abs(entropy_bf16.item() - entropy_fp32.item())

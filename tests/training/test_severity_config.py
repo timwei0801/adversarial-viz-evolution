@@ -41,6 +41,7 @@ def test_unknown_severity_falls_back_to_default():
     # a known key.
     class _Stub:
         pass
+
     assert severity_to_float(_Stub()) == 0.5
 
 

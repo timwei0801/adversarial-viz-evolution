@@ -45,9 +45,7 @@ from src.data.baseline_chart import normalize_chart_type
 # ---------------------------------------------------------------------------
 
 # Canonical extracted Misviz-synth root (verified present, ~57.6k CSVs).
-DEFAULT_MISVIZ_ROOT = Path(
-    "data/external/Misviz/extracted/data/misviz_synth"
-)
+DEFAULT_MISVIZ_ROOT = Path("data/external/Misviz/extracted/data/misviz_synth")
 # Where the per-table index cache is written.
 DEFAULT_INDEX_CACHE = Path("data/processed/misviz_pool_index.jsonl")
 
@@ -58,6 +56,7 @@ USABLE_CHART_TYPES = {"line", "scatter", "bar", "pie"}
 # ---------------------------------------------------------------------------
 # Diversity bucketing
 # ---------------------------------------------------------------------------
+
 
 def npoints_bucket(n: int) -> str:
     if n < 6:
@@ -107,17 +106,18 @@ def shape_bucket(cv: Optional[float]) -> str:
 # Per-table metadata
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TableMeta:
     table_id: str
-    csv_path: str            # path relative to the misviz root's vis_output/
-    abs_path: str            # resolved absolute path
-    chart_type: str          # canonical (bar/line/scatter/pie)
+    csv_path: str  # path relative to the misviz root's vis_output/
+    abs_path: str  # resolved absolute path
+    chart_type: str  # canonical (bar/line/scatter/pie)
     split: str
     misleader: List[str]
     n_rows: int
     n_cols: int
-    n_value: int             # non-year numeric columns
+    n_value: int  # non-year numeric columns
     n_categorical: int
     n_year: int
     n_datetime: int
@@ -157,7 +157,9 @@ def characterize(
     misleader: List[str],
 ) -> Optional[TableMeta]:
     """Compute the diversity metadata for one (already-loaded) table."""
-    from src.data.baseline_chart import infer_column_roles  # local: avoid cycle at import
+    from src.data.baseline_chart import (  # local: avoid cycle at import
+        infer_column_roles,
+    )
 
     if df is None or df.empty or df.shape[1] == 0:
         return None
@@ -174,7 +176,11 @@ def characterize(
             vrange = vmax - vmin
             vmean = float(col.mean())
             std = float(col.std()) if len(col) > 1 else 0.0
-            cv = (std / abs(vmean)) if vmean not in (0.0, None) and abs(vmean) > 1e-9 else None
+            cv = (
+                (std / abs(vmean))
+                if vmean not in (0.0, None) and abs(vmean) > 1e-9
+                else None
+            )
             has_neg = bool(vmin < 0)
 
     return TableMeta(
@@ -365,10 +371,12 @@ class MisvizDataPool:
             "by_shape_bucket": counter("shape_bucket"),
             "by_split": counter("split"),
             "multivariate_share": round(
-                sum(1 for m in self.index if m.multivariate) / max(1, len(self.index)), 4
+                sum(1 for m in self.index if m.multivariate) / max(1, len(self.index)),
+                4,
             ),
             "has_negative_share": round(
-                sum(1 for m in self.index if m.has_negative) / max(1, len(self.index)), 4
+                sum(1 for m in self.index if m.has_negative) / max(1, len(self.index)),
+                4,
             ),
             "n_rows": {
                 "min": min(rows) if rows else None,
@@ -408,7 +416,9 @@ class MisvizDataPool:
         if not self.index:
             raise RuntimeError("data pool index is empty — call build_index() first")
 
-        pool = [m for m in self.index if (chart_type is None or m.chart_type == chart_type)]
+        pool = [
+            m for m in self.index if (chart_type is None or m.chart_type == chart_type)
+        ]
         if not pool:
             raise RuntimeError(f"no tables for chart_type={chart_type!r}")
 

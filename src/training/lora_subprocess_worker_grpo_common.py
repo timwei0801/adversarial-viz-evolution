@@ -38,7 +38,6 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-
 # ---------------------------------------------------------------------------
 # sys.path / environment setup
 # ---------------------------------------------------------------------------
@@ -350,8 +349,7 @@ def init_grpo_trainer(
         except TypeError as e:
             last_err = e
             print(
-                f"GRPOTrainer init failed with "
-                f"{list(init_kwargs.keys())[0]}: {e}"
+                f"GRPOTrainer init failed with " f"{list(init_kwargs.keys())[0]}: {e}"
             )
     raise RuntimeError(
         f"GRPOTrainer init failed with all parameter combinations: {last_err}"
@@ -400,9 +398,7 @@ def extract_v18_diagnostics(trainer: Any, *, role: str) -> Dict[str, Any]:
         "rae_baseline_initial": float(diag.get("rae_baseline_initial", 0.0)),
         "rae_baseline_final": float(diag.get("rae_baseline_final", 0.0)),
         "rae_n_updates": int(diag.get("rae_n_updates", 0)),
-        "ngrpo_n_advantage_recomputes": int(
-            diag.get("n_advantage_recomputes", 0)
-        ),
+        "ngrpo_n_advantage_recomputes": int(diag.get("n_advantage_recomputes", 0)),
         "ngrpo_advantage_sum_negative_groups": int(
             diag.get("advantage_sum_negative_groups", 0)
         ),

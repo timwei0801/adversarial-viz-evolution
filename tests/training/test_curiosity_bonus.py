@@ -18,7 +18,6 @@ import pytest
 
 from src.training.reward import count_based_curiosity_bonus
 
-
 COMBO_A = ("baseline", "color", "truncated")
 COMBO_B = ("cherry", "color")
 COMBO_C = ("axis_manipulation",)
@@ -27,6 +26,7 @@ COMBO_C = ("axis_manipulation",)
 # ---------------------------------------------------------------------------
 # Disabled (coef=0.0)
 # ---------------------------------------------------------------------------
+
 
 class TestCuriosityDisabled:
     def test_disabled_new_combo(self):
@@ -47,6 +47,7 @@ class TestCuriosityDisabled:
 # ---------------------------------------------------------------------------
 # New combo (count=0) gets maximum bonus
 # ---------------------------------------------------------------------------
+
 
 class TestCuriosityNewCombo:
     def test_new_combo_gets_max_bonus(self):
@@ -71,6 +72,7 @@ class TestCuriosityNewCombo:
 # ---------------------------------------------------------------------------
 # Bonus decays monotonically with count
 # ---------------------------------------------------------------------------
+
 
 class TestCuriosityDecay:
     def test_bonus_at_count_3(self):

@@ -46,8 +46,10 @@ from typing import Tuple
 import numpy as np
 from PIL import Image
 
-
-CRITICAL_REASONS = ("no_data", "sparse_data")  # axis check removed below — FP on choropleth/pie
+CRITICAL_REASONS = (
+    "no_data",
+    "sparse_data",
+)  # axis check removed below — FP on choropleth/pie
 
 
 def _decode_image(img_path: str) -> np.ndarray | None:

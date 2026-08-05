@@ -26,7 +26,6 @@ from loguru import logger
 
 from .base import BenchmarkDataset, BenchmarkSample, map_misleader_type
 
-
 # Misviz mapping confidence — for thesis-quality per-type reporting. Mapping
 # itself lives in base.EXTERNAL_MISLEADER_MAP; this dict only annotates the
 # semantic match strength so we can disclose it in the W1 report.
@@ -40,9 +39,9 @@ MISVIZ_MAPPING_CONFIDENCE = {
     "misrepresentation": "HIGH",
     "discretized continuous variable": "MEDIUM",  # mapped → BINNING_MANIPULATION
     "inappropriate use of line chart": "MEDIUM",  # → CHART_TYPE_MISMATCH
-    "inappropriate use of pie chart": "MEDIUM",   # → CHART_TYPE_MISMATCH
-    "inappropriate axis range": "MEDIUM",         # → NON_LINEAR_SCALE
-    "inappropriate item order": "LOW",            # → AGGREGATION_DECEPTION
+    "inappropriate use of pie chart": "MEDIUM",  # → CHART_TYPE_MISMATCH
+    "inappropriate axis range": "MEDIUM",  # → NON_LINEAR_SCALE
+    "inappropriate item order": "LOW",  # → AGGREGATION_DECEPTION
 }
 
 

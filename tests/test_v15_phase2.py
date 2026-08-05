@@ -43,7 +43,6 @@ from src.training.blue_reward import (
     compute_blue_reward,
 )
 
-
 # ---------------------------------------------------------------------------
 # Section A — compute_blue_reward exhaustive
 # ---------------------------------------------------------------------------
@@ -212,10 +211,15 @@ def test_blue_reward_components_keys() -> None:
     working under v16 even when the worker still passes alpha/beta).
     """
     _, c = compute_blue_reward(
-        {}, {}, alpha=DEFAULT_ALPHA, beta=DEFAULT_BETA,
+        {},
+        {},
+        alpha=DEFAULT_ALPHA,
+        beta=DEFAULT_BETA,
     )
     # v15 keys still present
-    assert {"brier", "r_calibration", "r_classification", "reward_total"} <= set(c.keys())
+    assert {"brier", "r_calibration", "r_classification", "reward_total"} <= set(
+        c.keys()
+    )
     # v16 structural keys present but inactive
     assert c["r_asymmetric"] == 0.0
     assert c["r_auxiliary"] == 0.0
@@ -271,14 +275,15 @@ def test_blue_reward_gt_label_treats_anything_non_misleading_as_valid() -> None:
 def test_red_worker_rename_importable() -> None:
     """Phase 2 renamed Red worker module — symbols still accessible."""
     from src.training.lora_subprocess_worker_grpo_red import (
+        SFT_SYSTEM_PROMPT,
+        _approximate_blue_confidence,
+        _classify_completion_combo,
         _compute_5dim_red_reward,
         _make_reward_fn,
         _parse_completion_json,
-        _classify_completion_combo,
-        _approximate_blue_confidence,
         build_chat_messages_for_grpo,
-        SFT_SYSTEM_PROMPT,
     )
+
     # Functions exist + are callable
     assert callable(_compute_5dim_red_reward)
     assert callable(_make_reward_fn)
@@ -303,6 +308,7 @@ def test_red_worker_reward_still_produces_floats() -> None:
     from src.training.lora_subprocess_worker_grpo_red import (
         _compute_5dim_red_reward,
     )
+
     completion = (
         '{"config_modifications": [{"field": "y_axis.min_value", '
         '"value": 50, "action": "set", "reason": "truncated"}], '
@@ -348,8 +354,10 @@ def test_blue_prompt_documents_p_misleading() -> None:
     # Must mention probability semantics
     assert "probability" in BLUE_SYSTEM_PROMPT.lower()
     # Must say it's about IS misleading, not the prediction
-    assert "is misleading" in BLUE_SYSTEM_PROMPT.lower() or \
-        "IS misleading" in BLUE_SYSTEM_PROMPT
+    assert (
+        "is misleading" in BLUE_SYSTEM_PROMPT.lower()
+        or "IS misleading" in BLUE_SYSTEM_PROMPT
+    )
 
 
 def test_blue_parse_prediction_clean_json() -> None:
@@ -435,10 +443,10 @@ def test_blue_make_reward_fn_populates_state() -> None:
     )
 
     completions = [
-        '{"is_misleading": true, "confidence": 0.9}',   # i=0 → misleading
+        '{"is_misleading": true, "confidence": 0.9}',  # i=0 → misleading
         '{"is_misleading": false, "confidence": 0.1}',  # i=1 → valid
         '{"is_misleading": true, "confidence": 0.95}',  # i=2 → maps to i%2=0 → misleading
-        "not json",                                      # i=3 → empty dict → valid
+        "not json",  # i=3 → empty dict → valid
     ]
     rewards = reward_fn(prompts=None, completions=completions)
 
@@ -484,6 +492,7 @@ def _make_main_blue_worker_mocks(tmp_path: Path, fake_image: Path):
 
     # Mock model with a single trainable LoRA param (so snapshot/delta works)
     import torch
+
     fake_param = torch.nn.Parameter(torch.zeros(2))
     fake_param.requires_grad_(True)
 
@@ -553,17 +562,12 @@ def _make_main_blue_worker_mocks(tmp_path: Path, fake_image: Path):
     # not on the Blue worker module (where they never get bound at import).
     common = "src.training.lora_subprocess_worker_grpo_common"
     from contextlib import ExitStack
+
     stack = ExitStack()
     stack.enter_context(patch(f"{common}.log_cuda_devices", new=lambda: None))
-    stack.enter_context(
-        patch(f"{common}.load_vision_model_with_lora", new=fake_loader)
-    )
-    stack.enter_context(
-        patch(f"{common}.init_grpo_trainer", new=fake_init_trainer)
-    )
-    stack.enter_context(
-        patch(f"{common}.measure_vram_peak_gb", new=lambda: 12.3)
-    )
+    stack.enter_context(patch(f"{common}.load_vision_model_with_lora", new=fake_loader))
+    stack.enter_context(patch(f"{common}.init_grpo_trainer", new=fake_init_trainer))
+    stack.enter_context(patch(f"{common}.measure_vram_peak_gb", new=lambda: 12.3))
     stack.enter_context(
         patch(
             f"{common}.save_adapter",
@@ -583,11 +587,13 @@ def _make_main_blue_worker_mocks(tmp_path: Path, fake_image: Path):
 
 
 def test_main_blue_worker_dry_run_returns_grpo_result(
-    tmp_path: Path, fake_attack_image: Path,
+    tmp_path: Path,
+    fake_attack_image: Path,
 ) -> None:
     """End-to-end main_blue_worker w/ mocked GRPOTrainer + model loader."""
-    from src.training.lora_subprocess_worker_grpo_blue import main_blue_worker
+    pytest.importorskip("datasets", reason="server-side training dep")
     from src.training.grpo_result_schema import GRPOWorkerResult
+    from src.training.lora_subprocess_worker_grpo_blue import main_blue_worker
 
     params, patches, _ = _make_main_blue_worker_mocks(tmp_path, fake_attack_image)
     with patches:
@@ -609,9 +615,11 @@ def test_main_blue_worker_dry_run_returns_grpo_result(
 
 
 def test_main_blue_worker_writes_valid_json_via_subprocess_entry(
-    tmp_path: Path, fake_attack_image: Path,
+    tmp_path: Path,
+    fake_attack_image: Path,
 ) -> None:
     """The subprocess ``main()`` path round-trips through GRPOWorkerResult JSON."""
+    pytest.importorskip("datasets", reason="server-side training dep")
     from src.training import lora_subprocess_worker_grpo_blue as bw
     from src.training.grpo_result_schema import GRPOWorkerResult
 
@@ -650,8 +658,8 @@ def test_train_grpo_blue_smoke(tmp_path: Path, fake_attack_image: Path) -> None:
     ``grpo_result.json`` is written directly to disk and the trainer-side
     method reads + merges it via GRPOWorkerResult.from_dict (no allowlist drop).
     """
-    from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
     from src.training.grpo_result_schema import GRPOWorkerResult
+    from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
 
     cfg = LoRAConfig(output_dir=tmp_path / "outputs", training_device="0")
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
@@ -678,7 +686,9 @@ def test_train_grpo_blue_smoke(tmp_path: Path, fake_attack_image: Path) -> None:
         reward_mode="brier_binary",
     ).to_dict()
 
-    def fake_subprocess_run(cmd, env=None, capture_output=True, text=True, timeout=None):
+    def fake_subprocess_run(
+        cmd, env=None, capture_output=True, text=True, timeout=None
+    ):
         # cmd = [python, worker_script, params_path, result_path]
         result_path = Path(cmd[3])
         result_path.parent.mkdir(parents=True, exist_ok=True)
@@ -694,7 +704,9 @@ def test_train_grpo_blue_smoke(tmp_path: Path, fake_attack_image: Path) -> None:
         },
     ]
 
-    with patch("src.training.lora_finetuner.subprocess.run", side_effect=fake_subprocess_run):
+    with patch(
+        "src.training.lora_finetuner.subprocess.run", side_effect=fake_subprocess_run
+    ):
         result = tuner.train_grpo_blue(
             prompts_with_metadata=prompts_with_metadata,
             epoch=0,
@@ -723,7 +735,8 @@ def test_train_grpo_blue_smoke(tmp_path: Path, fake_attack_image: Path) -> None:
 
 
 def test_train_grpo_blue_failure_rolls_back_count(
-    tmp_path: Path, fake_attack_image: Path,
+    tmp_path: Path,
+    fake_attack_image: Path,
 ) -> None:
     """If worker exits without a result file, finetune_count is rolled back."""
     from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
@@ -732,11 +745,15 @@ def test_train_grpo_blue_failure_rolls_back_count(
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     tuner = LoRAFineTuner(cfg)
 
-    def failing_subprocess_run(cmd, env=None, capture_output=True, text=True, timeout=None):
+    def failing_subprocess_run(
+        cmd, env=None, capture_output=True, text=True, timeout=None
+    ):
         # Don't write result file → finetuner should detect missing file.
         return SimpleNamespace(returncode=1, stdout="", stderr="boom")
 
-    with patch("src.training.lora_finetuner.subprocess.run", side_effect=failing_subprocess_run):
+    with patch(
+        "src.training.lora_finetuner.subprocess.run", side_effect=failing_subprocess_run
+    ):
         result = tuner.train_grpo_blue(
             prompts_with_metadata=[
                 {

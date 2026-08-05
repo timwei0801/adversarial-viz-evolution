@@ -135,7 +135,6 @@ class ConfigFieldMapper:
         "rotation_angle": (int, float),
         # Annotations (special handling)
         "annotations": (dict, list),
-
         # 修7: Data-layer manipulation fields (routed to DataManipulators in apply_modifications)
         # These do NOT modify ChartConfig; they control data-layer manipulators.
         # exp6sysopt-followup: accept int as well as float. The LLM (Qwen2.5-VL-7B)
@@ -145,42 +144,34 @@ class ConfigFieldMapper:
         # log lines (rejection log is at DEBUG, training runs at INFO).
         "data.cherry_pick_keep_ratio": (int, float),  # keep ratio [0.1, 0.9]
         "data.outlier_iqr_multiplier": (int, float),  # IQR multiplier [0.5, 2.0]
-        "data.baseline_shift_ratio": (int, float),    # shift ratio [0.05, 0.6]
-
+        "data.baseline_shift_ratio": (int, float),  # shift ratio [0.05, 0.6]
         # v10 改動 A: 開放已實作但 freeform 摸不到的 manipulator
         # chart_type: 特殊 routing — 委派給 ChartTypeMismatchManipulator
         # 只接受 str，值的合法性在 validate_value 中以 VALID_CHART_TYPES 集合驗證。
         "chart_type": (str,),
-
         # data.dual_axis_scale_ratio: 控制 DualAxisManipulator
         # 範圍 [1.0, 11.0] 對應 scale_factor 1x~11x（manipulator 原碼: 1 + severity*10）
         # 高值 = 更誇張的雙軸縮放 = 高 severity，mapping: proportional 直接當 severity
         "data.dual_axis_scale_ratio": (int, float),
-
         # data.area_scale_exponent: 控制 AreaSizeManipulator
         # 範圍 [1.0, 3.0]，高值 = 更誇張的面積縮放 = 高 severity，直接 proportional
         "data.area_scale_exponent": (int, float),
-
         # data.bubble_scale_exponent: 控制 BubbleSizeScalingManipulator
         # 範圍 [1.0, 3.0]，高值 = 更誇張的泡泡縮放 = 高 severity，直接 proportional
         "data.bubble_scale_exponent": (int, float),
-
         # v10 改動 B: 開放 BinningManipulator / AggregationDeceptionManipulator
         # data.binning_bin_count: 控制 BinningManipulator
         # 範圍 [2, 50]，低值 = 更少 bins = 更誇張的平滑 = 高 severity
         # Direction: LOW value → HIGH severity（反向 mapping）
         "data.binning_bin_count": (int, float),
-
         # data.aggregation_method: 控制 AggregationDeceptionManipulator
         # 值限 {"mean","median","sum"}（特殊 validate_value 驗證）
         # 只有 "mean" 實際觸發欺騙；"median"/"sum" 視為中立
         "data.aggregation_method": (str,),
-
         # ============ Q4 (2026-05-24): Misviz parity fields ============
         # Four schema additions that cover the 6 misleaders our Red could
         # not previously emit (cf. project_w1_w2_renderer_finding memo).
         # Each maps to a single matplotlib mutation in the renderer.
-
         # `misrepresentation` — axis scale_warp via set_yscale('function', ...)
         # Threshold above which values are multiplied (visually warping the
         # axis without changing the data). multiplier ∈ [1.1, 5.0]; threshold
@@ -189,15 +180,12 @@ class ConfigFieldMapper:
         "x_axis.scale_warp_multiplier": (int, float),
         "y_axis.scale_warp_threshold": (int, float, type(None)),
         "y_axis.scale_warp_multiplier": (int, float),
-
         # `discretized_continuous_variable` — BoundaryNorm on cmap
         "color.discretize_continuous": (bool,),
         "color.discretize_n_bins": (int,),
-
         # `inappropriate_item_order` — sort df before plotting
         # Values: "asc" | "desc" | "value_max_first" | None
         "data_sort_order": (str, type(None)),
-
         # `inconsistent_binning_size` — explicit uneven bin edges
         # List of [lo, hi] pairs. Renderer falls back to uniform when None.
         "binning_intervals": (list, type(None)),
@@ -208,9 +196,22 @@ class ConfigFieldMapper:
     # 但 LLM 可以提議任何合法的目標 type——validate 只驗字串合法性，
     # 不可達的 combo 由 manipulator 的 validate() 在 routing 時 skip。
     VALID_CHART_TYPES = {
-        "bar", "grouped_bar", "stacked_bar", "line", "area",
-        "scatter", "bubble", "pie", "donut", "histogram",
-        "box", "violin", "heatmap", "treemap", "sankey", "radar",
+        "bar",
+        "grouped_bar",
+        "stacked_bar",
+        "line",
+        "area",
+        "scatter",
+        "bubble",
+        "pie",
+        "donut",
+        "histogram",
+        "box",
+        "violin",
+        "heatmap",
+        "treemap",
+        "sankey",
+        "radar",
     }
 
     # Valid scale type values
@@ -417,8 +418,9 @@ class ConfigFieldMapper:
             if mod.field == "data.aggregation_method":
                 try:
                     cls._apply_aggregation_method_field(
-                        str(mod.value), modified,
-                        current_data if current_data is not None else pd.DataFrame()
+                        str(mod.value),
+                        modified,
+                        current_data if current_data is not None else pd.DataFrame(),
                     )
                     applied += 1
                     logger.debug(
@@ -428,7 +430,9 @@ class ConfigFieldMapper:
                     rejected += 1
                     reason = f"Error applying aggregation_method field: {e}"
                     rejection_reasons.append(reason)
-                    logger.warning(f"Failed to apply aggregation_method field: {reason}")
+                    logger.warning(
+                        f"Failed to apply aggregation_method field: {reason}"
+                    )
                 continue
 
             # v10 改動 A: Route config-manipulator fields (dual_axis / area / bubble)
@@ -439,8 +443,10 @@ class ConfigFieldMapper:
             if mod.field in cls.CONFIG_MANIPULATOR_FIELD_NAMES:
                 try:
                     cls._apply_config_manipulator_field(
-                        mod.field, float(mod.value), modified,
-                        current_data if current_data is not None else pd.DataFrame()
+                        mod.field,
+                        float(mod.value),
+                        modified,
+                        current_data if current_data is not None else pd.DataFrame(),
                     )
                     applied += 1
                     logger.debug(
@@ -449,9 +455,13 @@ class ConfigFieldMapper:
                     )
                 except Exception as e:
                     rejected += 1
-                    reason = f"Error applying config-manipulator field '{mod.field}': {e}"
+                    reason = (
+                        f"Error applying config-manipulator field '{mod.field}': {e}"
+                    )
                     rejection_reasons.append(reason)
-                    logger.warning(f"Failed to apply config-manipulator field: {reason}")
+                    logger.warning(
+                        f"Failed to apply config-manipulator field: {reason}"
+                    )
                 continue
 
             # 修7: Route data.* fields to data-layer manipulators
@@ -498,7 +508,13 @@ class ConfigFieldMapper:
                 rejection_reasons.append(reason)
                 logger.warning(f"Failed to apply modification: {reason}")
 
-        return modified, (current_data if data_was_modified else None), applied, rejected, rejection_reasons
+        return (
+            modified,
+            (current_data if data_was_modified else None),
+            applied,
+            rejected,
+            rejection_reasons,
+        )
 
     @classmethod
     def _apply_data_field(
@@ -524,7 +540,9 @@ class ConfigFieldMapper:
             CherryPickingManipulator,
             OutlierHidingManipulator,
         )
-        from src.data.misleader_types import MISLEADER_TAXONOMY  # noqa: F401 (kept for future use)
+        from src.data.misleader_types import (  # noqa: F401 (kept for future use)
+            MISLEADER_TAXONOMY,
+        )
 
         # Convert the LLM-supplied parameter value to a severity in [0,1].
         # Each field has a range; we linearly map it to [0,1] then clamp
@@ -649,7 +667,9 @@ class ConfigFieldMapper:
             )
             return
 
-        modified_config, _data, result = manipulator.apply_with_data(config, data, severity)
+        modified_config, _data, result = manipulator.apply_with_data(
+            config, data, severity
+        )
         if result.success:
             # apply_with_data for config-level manipulators returns a NEW config
             # (via config.copy()). We need to copy the changes back to the
@@ -696,7 +716,9 @@ class ConfigFieldMapper:
             )
             return
 
-        from src.agents.red_agent.manipulators.data import AggregationDeceptionManipulator
+        from src.agents.red_agent.manipulators.data import (
+            AggregationDeceptionManipulator,
+        )
 
         manipulator = AggregationDeceptionManipulator()
         if not manipulator.validate(config, data):
@@ -708,7 +730,9 @@ class ConfigFieldMapper:
 
         # Use severity=0.7 (above _TITLE_SEVERITY_THRESHOLD) to also modify title.
         severity = manipulator.clamp_severity(0.7)
-        modified_config, _data, result = manipulator.apply_with_data(config, data, severity)
+        modified_config, _data, result = manipulator.apply_with_data(
+            config, data, severity
+        )
         if result.success:
             # Copy changed fields back to the mutable config.
             config.options.update(modified_config.options)
@@ -905,7 +929,7 @@ class FreeFormManipulator:
         self._stats_lock_count_calls = 0
         self._stats_lock_count_failures = 0
         self._stats_lock_count_data_attempted = 0  # any data.* mod proposed
-        self._stats_lock_count_data_applied = 0    # any data.* mod actually applied
+        self._stats_lock_count_data_applied = 0  # any data.* mod actually applied
 
     def get_and_reset_stats(self) -> Dict[str, int]:
         """Return cumulative LLM call / data.* stats and reset counters.

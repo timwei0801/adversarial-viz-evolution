@@ -37,7 +37,6 @@ import pytest
 
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Fixtures (mirror the v15 phase 3 pattern)
 # ---------------------------------------------------------------------------
@@ -131,9 +130,7 @@ class TestModificationsToGroundTruthTypes:
         assert out[0]["ground_truth_misleader_types"] == ["color_manipulation"]
         assert out[0]["ground_truth_label"] == "misleading"
 
-    def test_multiple_mods_yield_union_of_types(
-        self, dual_grpo_trainer, attack_image
-    ):
+    def test_multiple_mods_yield_union_of_types(self, dual_grpo_trainer, attack_image):
         """Two distinct-signature mods → both types appear (sorted)."""
         attacks = [
             {
@@ -433,9 +430,7 @@ class TestV15InvariantsPreserved:
         assert len(out) == 1
         assert out[0]["source_red_completion_id"] == "ep0_g0_c1"
 
-    def test_missing_severity_falls_back_to_zero(
-        self, dual_grpo_trainer, attack_image
-    ):
+    def test_missing_severity_falls_back_to_zero(self, dual_grpo_trainer, attack_image):
         """v15 invariant: severity defaults to 0.0 when absent / unparseable."""
         attacks = [
             {

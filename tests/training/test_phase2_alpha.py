@@ -22,7 +22,6 @@ from src.training.phase2_pipeline import (
 )
 from src.training.reward import RewardCalculator
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -196,7 +195,8 @@ def test_cli_smoke_test_exits_zero():
         [
             PYTHON,
             ALPHA_SCRIPT,
-            "--config", SMOKE_CONFIG,
+            "--config",
+            SMOKE_CONFIG,
             "--smoke-test",
         ],
         capture_output=True,

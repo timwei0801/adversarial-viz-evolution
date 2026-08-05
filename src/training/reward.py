@@ -556,22 +556,22 @@ def snr_filter_episodes(
         ValueError: If ``keep_quantile`` is outside [0.0, 1.0], or if any
             episode is missing the ``group_by`` attribute.
     """
-    from math import isfinite
     import statistics
+    from math import isfinite
 
     from loguru import logger
 
     if not (0.0 <= keep_quantile <= 1.0):
-        raise ValueError(
-            f"keep_quantile must be in [0.0, 1.0], got {keep_quantile}"
-        )
+        raise ValueError(f"keep_quantile must be in [0.0, 1.0], got {keep_quantile}")
 
     # --- fast-path edge cases -------------------------------------------
     if not episodes:
         return []
 
     if keep_quantile == 1.0:
-        logger.debug(f"[SNR] keep_quantile=1.0 — returning all {len(episodes)} episodes")
+        logger.debug(
+            f"[SNR] keep_quantile=1.0 — returning all {len(episodes)} episodes"
+        )
         return list(episodes)
 
     if keep_quantile == 0.0:

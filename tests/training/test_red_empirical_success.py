@@ -13,12 +13,11 @@ Scope:
 
 from __future__ import annotations
 
-from collections import deque, defaultdict
+from collections import defaultdict, deque
 from types import SimpleNamespace
 from typing import Tuple
 
 from src.training.trainer import AdversarialTrainer, TrainerConfig
-
 
 # =========================================================================
 # Helpers
@@ -114,7 +113,14 @@ class TestDisabledByDefault:
             epoch=30,
         )
         # Baseline 4-dim set (no combo_penalty because weight=0)
-        expected_keys = {"total", "validity", "learnability", "severity", "diversity", "weights"}
+        expected_keys = {
+            "total",
+            "validity",
+            "learnability",
+            "severity",
+            "diversity",
+            "weights",
+        }
         assert set(r.keys()) == expected_keys
 
     def test_total_unchanged_from_v5(self):
@@ -300,9 +306,9 @@ class TestWeightSplicingFromDiversity:
             spliced = trainer._splice_empirical_weight(base)
             # Sum of all dims (including empirical_success) must stay ≤ 1.0
             total = sum(spliced.values())
-            assert total <= 1.0 + 1e-9, (
-                f"weights sum {total} > 1 at epoch {epoch}: {spliced}"
-            )
+            assert (
+                total <= 1.0 + 1e-9
+            ), f"weights sum {total} > 1 at epoch {epoch}: {spliced}"
 
     def test_splice_disabled_returns_input_unchanged(self):
         """weight=0 must return an identical dict (no extra keys)."""
@@ -313,7 +319,8 @@ class TestWeightSplicingFromDiversity:
 
     def test_splice_phase_b_diversity_zero_borrows_from_learnability(self):
         """Phase B diversity=0.15. If empirical_weight=0.15, diversity goes to 0;
-        Phase B learnability=0.50 is untouched because diversity covered the full ask."""
+        Phase B learnability=0.50 is untouched because diversity covered the full ask.
+        """
         trainer = _make_trainer(empirical_weight=0.15)
         base = AdversarialTrainer._get_red_reward_weights(epoch=30, total_epochs=100)
         # Phase B: diversity=0.15
@@ -495,11 +502,20 @@ class TestComboPenaltyAndEmpiricalConcurrent:
         assert "empirical_success" in r
         # weights total stays <= 1.0
         weights = r["weights"]
-        assert sum(
-            weights.get(k, 0.0)
-            for k in ["validity", "learnability", "severity", "diversity",
-                      "combo_penalty", "empirical_success"]
-        ) <= 1.0 + 1e-9
+        assert (
+            sum(
+                weights.get(k, 0.0)
+                for k in [
+                    "validity",
+                    "learnability",
+                    "severity",
+                    "diversity",
+                    "combo_penalty",
+                    "empirical_success",
+                ]
+            )
+            <= 1.0 + 1e-9
+        )
 
     def test_borrows_from_diversity_for_both(self):
         """Phase B (epoch 30/100) starts with diversity=0.15. With both

@@ -315,6 +315,7 @@ class LLMInterface(ABC):
                 for f in fns:
                     s = f(s)
                 return s
+
             return composed
 
         q = self._repair_unescaped_quotes
@@ -342,7 +343,7 @@ class LLMInterface(ABC):
                         f"(content len={len(content)})"
                     )
                 return result
-            except (json.JSONDecodeError, ValueError, Exception) as e:
+            except Exception as e:
                 last_err = e
                 continue
 
@@ -365,7 +366,7 @@ class LLMInterface(ABC):
         """
         pattern = re.compile(
             r'("[A-Za-z_][A-Za-z0-9_]*"\s*:\s*)'
-            r'(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)'
+            r"(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)"
         )
 
         def evaluate(m: "re.Match[str]") -> str:
@@ -425,7 +426,10 @@ class LLMInterface(ABC):
                     escape = True
                 elif c == '"':
                     in_string = False
-                    last_valid = LLMInterface._try_close_and_parse(text[: i + 1], stack) or last_valid
+                    last_valid = (
+                        LLMInterface._try_close_and_parse(text[: i + 1], stack)
+                        or last_valid
+                    )
                 i += 1
                 continue
             if c == '"':
@@ -437,7 +441,10 @@ class LLMInterface(ABC):
             elif c == "}" or c == "]":
                 if stack:
                     stack.pop()
-                last_valid = LLMInterface._try_close_and_parse(text[: i + 1], stack) or last_valid
+                last_valid = (
+                    LLMInterface._try_close_and_parse(text[: i + 1], stack)
+                    or last_valid
+                )
             elif c not in " \t\n\r,:":
                 # Literal (number / true / false / null). Walk to end.
                 j = i
@@ -446,7 +453,9 @@ class LLMInterface(ABC):
                 literal = text[i:j]
                 try:
                     json.loads(literal)
-                    last_valid = LLMInterface._try_close_and_parse(text[:j], stack) or last_valid
+                    last_valid = (
+                        LLMInterface._try_close_and_parse(text[:j], stack) or last_valid
+                    )
                 except (json.JSONDecodeError, ValueError):
                     pass
                 i = j

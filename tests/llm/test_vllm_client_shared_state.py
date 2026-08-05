@@ -36,9 +36,7 @@ def test_adapter_registry_is_shared_across_instances():
 
     # Blue instance sees it via the property accessor.
     assert "red-v1" in blue_client.get_registered_adapters()
-    assert (
-        blue_client.get_registered_adapters()["red-v1"] == "/tmp/red-v1"
-    )
+    assert blue_client.get_registered_adapters()["red-v1"] == "/tmp/red-v1"
 
     # Blue registers its own — Red sees it too.
     VLLMClient._shared_adapters["blue-v1"] = "/tmp/blue-v1"
@@ -64,13 +62,15 @@ def test_property_access_mutates_shared_registry():
 
 def test_prune_old_adapters_keeps_latest_version_per_series():
     """_prune_old_adapters keeps only the highest -vN per base name."""
-    VLLMClient._shared_adapters.update({
-        "red-agent-evolved-v1": "/tmp/red-v1",
-        "red-agent-evolved-v2": "/tmp/red-v2",
-        "red-agent-evolved-v3": "/tmp/red-v3",
-        "blue-agent-evolved-v1": "/tmp/blue-v1",
-        "blue-agent-evolved-v2": "/tmp/blue-v2",
-    })
+    VLLMClient._shared_adapters.update(
+        {
+            "red-agent-evolved-v1": "/tmp/red-v1",
+            "red-agent-evolved-v2": "/tmp/red-v2",
+            "red-agent-evolved-v3": "/tmp/red-v3",
+            "blue-agent-evolved-v1": "/tmp/blue-v1",
+            "blue-agent-evolved-v2": "/tmp/blue-v2",
+        }
+    )
 
     VLLMClient._prune_old_adapters()
 
@@ -87,11 +87,13 @@ def test_prune_old_adapters_keeps_latest_version_per_series():
 
 def test_prune_old_adapters_preserves_unversioned_entries():
     """Entries without a -vN suffix are left alone."""
-    VLLMClient._shared_adapters.update({
-        "plain-adapter": "/tmp/plain",
-        "red-agent-evolved-v1": "/tmp/red-v1",
-        "red-agent-evolved-v2": "/tmp/red-v2",
-    })
+    VLLMClient._shared_adapters.update(
+        {
+            "plain-adapter": "/tmp/plain",
+            "red-agent-evolved-v1": "/tmp/red-v1",
+            "red-agent-evolved-v2": "/tmp/red-v2",
+        }
+    )
 
     VLLMClient._prune_old_adapters()
 
@@ -102,10 +104,12 @@ def test_prune_old_adapters_preserves_unversioned_entries():
 
 def test_prune_old_adapters_noop_on_single_version():
     """Single-version series stay intact."""
-    VLLMClient._shared_adapters.update({
-        "red-agent-evolved-v1": "/tmp/red-v1",
-        "blue-agent-evolved-v1": "/tmp/blue-v1",
-    })
+    VLLMClient._shared_adapters.update(
+        {
+            "red-agent-evolved-v1": "/tmp/red-v1",
+            "blue-agent-evolved-v1": "/tmp/blue-v1",
+        }
+    )
 
     VLLMClient._prune_old_adapters()
 
@@ -119,10 +123,12 @@ def test_prune_missing_paths_removes_nonexistent(tmp_path: Path):
     real_dir = tmp_path / "real_adapter"
     real_dir.mkdir()
 
-    VLLMClient._shared_adapters.update({
-        "real-v1": str(real_dir),
-        "ghost-v1": "/nonexistent/path/that/should/not/exist",
-    })
+    VLLMClient._shared_adapters.update(
+        {
+            "real-v1": str(real_dir),
+            "ghost-v1": "/nonexistent/path/that/should/not/exist",
+        }
+    )
 
     VLLMClient._prune_missing_paths()
 
@@ -136,10 +142,12 @@ def test_prune_old_adapters_independent_from_path_check():
     Splitting _prune_old_adapters and _prune_missing_paths lets tests
     exercise the version logic without mocking the filesystem.
     """
-    VLLMClient._shared_adapters.update({
-        "red-agent-evolved-v1": "/definitely/not/there/v1",
-        "red-agent-evolved-v2": "/definitely/not/there/v2",
-    })
+    VLLMClient._shared_adapters.update(
+        {
+            "red-agent-evolved-v1": "/definitely/not/there/v1",
+            "red-agent-evolved-v2": "/definitely/not/there/v2",
+        }
+    )
 
     # Should not raise and should not consult the filesystem
     VLLMClient._prune_old_adapters()

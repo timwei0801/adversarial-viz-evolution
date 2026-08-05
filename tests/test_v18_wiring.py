@@ -8,6 +8,7 @@ Verifies the v18 flag plumbing without spinning up TRL / unsloth:
     - extract_v18_diagnostics maps NGRPOTrainer diag → schema kwargs
     - GRPOWorkerResult round-trips v18 fields via to_dict / from_dict
 """
+
 from __future__ import annotations
 
 from src.training.grpo_result_schema import GRPOWorkerResult
@@ -15,7 +16,6 @@ from src.training.lora_subprocess_worker_grpo_common import (
     extract_v18_diagnostics,
 )
 from src.training.trainer import AdversarialTrainer, TrainerConfig
-
 
 # ---------------------------------------------------------------------------
 # TrainerConfig defaults
@@ -89,6 +89,7 @@ def test_build_red_grpo_config_v18_disabled_by_default():
 
 class _VanillaTrainerStub:
     """No get_v18_diagnostics method → extractor returns empty dict."""
+
     pass
 
 

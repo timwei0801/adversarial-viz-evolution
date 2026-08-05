@@ -41,9 +41,7 @@ def _make_trainer(
 def test_compute_combo_penalty_disabled_returns_one():
     trainer = _make_trainer(weight=0.0, window=5)
     # Even with a history of repeats, disabled weight must return 1.0.
-    trainer._recent_combo_history.extend(
-        [("a", "b"), ("a", "b"), ("a", "b")]
-    )
+    trainer._recent_combo_history.extend([("a", "b"), ("a", "b"), ("a", "b")])
     assert trainer._compute_combo_penalty(("a", "b")) == 1.0
 
 
@@ -248,8 +246,6 @@ def test_default_config_preserves_exp5b_reward_shape():
     trainer = _make_trainer(weight=0.0)
     base = trainer._get_red_reward_weights(epoch=0, total_epochs=100)
     spliced = trainer._splice_combo_penalty_weight(base)
-    assert set(base.keys()) == {
-        "validity", "learnability", "severity", "diversity"
-    }
+    assert set(base.keys()) == {"validity", "learnability", "severity", "diversity"}
     assert sum(base.values()) == pytest.approx(1.0)
     assert base == spliced  # disabled splice is a no-op

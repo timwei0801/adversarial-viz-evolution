@@ -20,7 +20,12 @@ API contract:
 """
 
 import math
-from typing import Any, Dict, Optional, Tuple  # noqa: F401 (Any/Dict used by pre-existing methods)
+from typing import (  # noqa: F401 (Any/Dict used by pre-existing methods)
+    Any,
+    Dict,
+    Optional,
+    Tuple,
+)
 
 import pandas as pd
 from loguru import logger
@@ -83,7 +88,9 @@ class CherryPickingManipulator(BaseManipulator):
         # The real data mutation happens in apply_with_data().
         value_col = _get_value_column(config, data)
         if value_col is None or len(data) < 6:
-            return config, self._create_failure_result("no suitable value column or too few rows")
+            return config, self._create_failure_result(
+                "no suitable value column or too few rows"
+            )
 
         severity = self.clamp_severity(severity)
         # Estimate how many rows would be dropped (for the result record).
@@ -625,7 +632,11 @@ class AggregationDeceptionManipulator(BaseManipulator):
             description=(
                 f"Aggregation deception: set aggregation=mean on skewed data "
                 f"(skewness={skewness:.2f})"
-                + ("; also updated title to reinforce mean framing" if title_modified else "")
+                + (
+                    "; also updated title to reinforce mean framing"
+                    if title_modified
+                    else ""
+                )
             ),
         )
 

@@ -264,9 +264,7 @@ class ChartTypeMismatchManipulator(BaseManipulator):
             if value_col is None:
                 numeric_cols = data.select_dtypes(include=["number"]).columns
                 value_col = numeric_cols[0] if len(numeric_cols) else None
-            has_negative = value_col is not None and bool(
-                (data[value_col] < 0).any()
-            )
+            has_negative = value_col is not None and bool((data[value_col] < 0).any())
             if has_negative:
                 non_pie = [
                     t for t in inappropriate_options if t not in ("pie", "donut")

@@ -19,6 +19,14 @@ from .axis import (
     TruncatedAxisManipulator,
 )
 from .base import BaseManipulator
+from .data import (
+    DATA_MANIPULATORS,
+    AggregationDeceptionManipulator,
+    BaselineManipulator,
+    BinningManipulator,
+    CherryPickingManipulator,
+    OutlierHidingManipulator,
+)
 from .design import (
     DESIGN_MANIPULATORS,
     ChartTypeMismatchManipulator,
@@ -35,14 +43,6 @@ from .visual import (
     MisrepresentationManipulator,
     PerspectiveDistortionManipulator,
     ThreeDDistortionManipulator,
-)
-from .data import (
-    DATA_MANIPULATORS,
-    AggregationDeceptionManipulator,
-    BaselineManipulator,
-    BinningManipulator,
-    CherryPickingManipulator,
-    OutlierHidingManipulator,
 )
 
 
@@ -121,7 +121,10 @@ class ManipulatorRegistry:
 def _register_all_manipulators() -> None:
     """Register all available manipulators."""
     all_manipulators = (
-        AXIS_MANIPULATORS + VISUAL_MANIPULATORS + DESIGN_MANIPULATORS + DATA_MANIPULATORS
+        AXIS_MANIPULATORS
+        + VISUAL_MANIPULATORS
+        + DESIGN_MANIPULATORS
+        + DATA_MANIPULATORS
     )
 
     for manipulator_class in all_manipulators:

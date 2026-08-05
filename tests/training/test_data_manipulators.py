@@ -13,15 +13,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.agents.red_agent.manipulators.base import BaseManipulator, ManipulationResult
 from src.agents.red_agent.manipulators.data import (
     BaselineManipulator,
     CherryPickingManipulator,
     OutlierHidingManipulator,
     _get_value_column,
 )
-from src.agents.red_agent.manipulators.base import BaseManipulator, ManipulationResult
 from src.data.chart_config import AxisConfig, ChartConfig
-
 
 # ========== Fixtures ==========
 
@@ -51,8 +50,28 @@ def sample_data():
     return pd.DataFrame(
         {
             "category": list("ABCDEFGHIJKLMNOPQRST"),
-            "value": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
-                      15, 25, 35, 45, 55, 65, 75, 85, 95, 105],
+            "value": [
+                10,
+                20,
+                30,
+                40,
+                50,
+                60,
+                70,
+                80,
+                90,
+                100,
+                15,
+                25,
+                35,
+                45,
+                55,
+                65,
+                75,
+                85,
+                95,
+                105,
+            ],
         }
     )
 
@@ -61,8 +80,8 @@ def sample_data():
 def data_with_outliers():
     """DataFrame with clear outliers for IQR testing."""
     base = [50.0] * 8 + [51.0] * 8  # tight cluster
-    outlier_low = [0.0]             # below Q1 - 1.5*IQR
-    outlier_high = [200.0]          # above Q3 + 1.5*IQR
+    outlier_low = [0.0]  # below Q1 - 1.5*IQR
+    outlier_high = [200.0]  # above Q3 + 1.5*IQR
     values = base + outlier_low + outlier_high
     return pd.DataFrame(
         {
@@ -235,8 +254,12 @@ class TestOutlierHidingManipulator:
 
     def test_iqr_multiplier_range(self):
         """_iqr_multiplier should stay in [0.5, 2.0]."""
-        assert OutlierHidingManipulator._iqr_multiplier(0.4) == pytest.approx(1.5, abs=0.01)
-        assert OutlierHidingManipulator._iqr_multiplier(0.9) == pytest.approx(0.5, abs=0.01)
+        assert OutlierHidingManipulator._iqr_multiplier(0.4) == pytest.approx(
+            1.5, abs=0.01
+        )
+        assert OutlierHidingManipulator._iqr_multiplier(0.9) == pytest.approx(
+            0.5, abs=0.01
+        )
         # Extreme values stay clamped
         assert OutlierHidingManipulator._iqr_multiplier(0.0) == 2.0
         assert OutlierHidingManipulator._iqr_multiplier(1.0) == 0.5

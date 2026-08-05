@@ -34,7 +34,6 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.training.trainer import TrainerConfig
 
-
 # ---------------------------------------------------------------------------
 # Test 1: training_mode defaults to "sft"
 # ---------------------------------------------------------------------------
@@ -43,9 +42,9 @@ from src.training.trainer import TrainerConfig
 def test_training_mode_default_sft() -> None:
     """TrainerConfig() without training_mode should default to 'sft'."""
     cfg = TrainerConfig()
-    assert cfg.training_mode == "sft", (
-        f"Expected default training_mode='sft', got '{cfg.training_mode}'"
-    )
+    assert (
+        cfg.training_mode == "sft"
+    ), f"Expected default training_mode='sft', got '{cfg.training_mode}'"
 
 
 # ---------------------------------------------------------------------------
@@ -55,9 +54,7 @@ def test_training_mode_default_sft() -> None:
 
 def test_grpo_config_load() -> None:
     """exp14_grpo_pilot.yaml loads with training_mode='grpo' and correct GRPO fields."""
-    config_path = (
-        PROJECT_ROOT / "experiments" / "configs" / "exp14_grpo_pilot.yaml"
-    )
+    config_path = PROJECT_ROOT / "experiments" / "configs" / "exp14_grpo_pilot.yaml"
     assert config_path.exists(), f"Config not found: {config_path}"
 
     with open(config_path) as f:
@@ -68,17 +65,17 @@ def test_grpo_config_load() -> None:
     experiment = raw.get("experiment", {})
 
     # Core GRPO fields
-    assert reward.get("training_mode") == "grpo", (
-        "training_mode should be 'grpo' in exp14 config"
-    )
+    assert (
+        reward.get("training_mode") == "grpo"
+    ), "training_mode should be 'grpo' in exp14 config"
     assert reward.get("grpo_group_size") == 8, "grpo_group_size should be 8"
     assert reward.get("grpo_use_vllm") is False, "grpo_use_vllm should be false"
     assert reward.get("grpo_max_completion_length") == 512  # Bug L (was 256)
     assert reward.get("grpo_temperature") == pytest.approx(1.0)
     assert reward.get("grpo_beta") == pytest.approx(0.04)
-    assert reward.get("grpo_simplified_reward") is False, (
-        "grpo_simplified_reward should be false (full 5-dim reward)"
-    )
+    assert (
+        reward.get("grpo_simplified_reward") is False
+    ), "grpo_simplified_reward should be false (full 5-dim reward)"
 
     # Epochs
     assert training.get("phase1_epochs") == 10, "pilot should run 10 epochs"
@@ -92,19 +89,19 @@ def test_grpo_config_load() -> None:
 
     # v11 curriculum retention
     curriculum = raw.get("curriculum", {})
-    assert curriculum.get("dynamic_advance_min_red_wr") == pytest.approx(0.05), (
-        "dynamic_advance_min_red_wr should be 0.05 (v11 value, retained)"
-    )
+    assert curriculum.get("dynamic_advance_min_red_wr") == pytest.approx(
+        0.05
+    ), "dynamic_advance_min_red_wr should be 0.05 (v11 value, retained)"
 
     # Blue LoRA disabled
-    assert training.get("enable_lora_finetune") is False, (
-        "enable_lora_finetune should be false in GRPO mode (JC-GRPO-3)"
-    )
+    assert (
+        training.get("enable_lora_finetune") is False
+    ), "enable_lora_finetune should be false in GRPO mode (JC-GRPO-3)"
 
     # Red LoRA enabled (for GRPO path)
-    assert training.get("enable_red_lora_finetune") is True, (
-        "enable_red_lora_finetune must be true (GRPO uses red_lora_finetuner)"
-    )
+    assert (
+        training.get("enable_red_lora_finetune") is True
+    ), "enable_red_lora_finetune must be true (GRPO uses red_lora_finetuner)"
 
     # TrainerConfig instantiation check
     tc = TrainerConfig(
@@ -134,9 +131,7 @@ def test_grpo_config_load() -> None:
 
 def test_v12_softban_off_in_grpo_default() -> None:
     """exp14 config should have v12 softban disabled."""
-    config_path = (
-        PROJECT_ROOT / "experiments" / "configs" / "exp14_grpo_pilot.yaml"
-    )
+    config_path = PROJECT_ROOT / "experiments" / "configs" / "exp14_grpo_pilot.yaml"
     with open(config_path) as f:
         raw = yaml.safe_load(f)
 
@@ -145,9 +140,9 @@ def test_v12_softban_off_in_grpo_default() -> None:
         "v12_attractor_softban_enabled must be false in v14 config "
         "(diagnostic done in v12; GRPO has own anti-attractor)"
     )
-    assert reward.get("v12_attractor_softban_types") == [], (
-        "v12_attractor_softban_types should be empty list in v14"
-    )
+    assert (
+        reward.get("v12_attractor_softban_types") == []
+    ), "v12_attractor_softban_types should be empty list in v14"
 
     # TrainerConfig also defaults softban off
     tc = TrainerConfig(training_mode="grpo")
@@ -209,9 +204,7 @@ def test_grpo_worker_args_serialization() -> None:
     }
 
     # Serialize to JSON (simulates writing params_path in train_grpo())
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".json", delete=False
-    ) as f:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
         json.dump(params, f, indent=2)
         tmp_path = f.name
 
@@ -242,6 +235,7 @@ def test_grpo_worker_args_serialization() -> None:
 
     # Clean up
     import os
+
     os.unlink(tmp_path)
 
 
@@ -256,19 +250,25 @@ def test_5dim_reward_in_worker() -> None:
     # The worker is a standalone script, but its reward functions are importable
     from src.training.lora_subprocess_worker_grpo_red import (
         _compute_5dim_red_reward,
-        _parse_completion_json,
         _infer_severity_from_text,
+        _parse_completion_json,
     )
 
     # Case 1: Valid JSON with config_modifications — should get high validity reward
-    valid_json = json.dumps({
-        "config_modifications": [
-            {"field": "y_axis.min_value", "value": 83, "action": "set",
-             "reason": "truncate axis to exaggerate difference"},
-        ],
-        "intended_deception": "Truncated Y-axis makes small difference look large",
-        "novelty_claim": "known_combo",
-    })
+    valid_json = json.dumps(
+        {
+            "config_modifications": [
+                {
+                    "field": "y_axis.min_value",
+                    "value": 83,
+                    "action": "set",
+                    "reason": "truncate axis to exaggerate difference",
+                },
+            ],
+            "intended_deception": "Truncated Y-axis makes small difference look large",
+            "novelty_claim": "known_combo",
+        }
+    )
     reward_valid = _compute_5dim_red_reward(
         completion=valid_json,
         reward_metadata={
@@ -283,19 +283,23 @@ def test_5dim_reward_in_worker() -> None:
         simplified=False,
     )
     assert 0.0 <= reward_valid <= 1.0, f"Reward out of range: {reward_valid}"
-    assert reward_valid > 0.2, (
-        f"Valid JSON should get reward > 0.2, got {reward_valid}"
-    )
+    assert reward_valid > 0.2, f"Valid JSON should get reward > 0.2, got {reward_valid}"
 
     # Case 2: novel_claim = "possible_new" should boost diversity dimension
-    novel_json = json.dumps({
-        "config_modifications": [
-            {"field": "data.cherry_pick_keep_ratio", "value": 0.3,
-             "action": "set", "reason": "cherry pick high values"},
-        ],
-        "intended_deception": "Novel deception method",
-        "novelty_claim": "possible_new",
-    })
+    novel_json = json.dumps(
+        {
+            "config_modifications": [
+                {
+                    "field": "data.cherry_pick_keep_ratio",
+                    "value": 0.3,
+                    "action": "set",
+                    "reason": "cherry pick high values",
+                },
+            ],
+            "intended_deception": "Novel deception method",
+            "novelty_claim": "possible_new",
+        }
+    )
     reward_novel = _compute_5dim_red_reward(
         completion=novel_json,
         reward_metadata={
@@ -309,40 +313,48 @@ def test_5dim_reward_in_worker() -> None:
         total_steps=10,
         simplified=False,
     )
-    assert reward_novel >= reward_valid - 0.1, (
-        "Novel claim should not dramatically reduce reward"
-    )
+    assert (
+        reward_novel >= reward_valid - 0.1
+    ), "Novel claim should not dramatically reduce reward"
 
     # Case 3: Invalid JSON should get low validity
     invalid_text = "I think you should truncate the axis and add cherry_pick."
     reward_invalid = _compute_5dim_red_reward(
         completion=invalid_text,
-        reward_metadata={"input_chart_type": "bar", "fixed_baseline": None,
-                         "ia_weight": 0.0, "ia_clamp": 0.3,
-                         "detection_threshold": 0.4},
+        reward_metadata={
+            "input_chart_type": "bar",
+            "fixed_baseline": None,
+            "ia_weight": 0.0,
+            "ia_clamp": 0.3,
+            "detection_threshold": 0.4,
+        },
         step=0,
         total_steps=10,
         simplified=False,
     )
     # r_validity = 0 for invalid JSON, so reward is severity-only
     # The text has keywords → non-zero but should be < valid JSON
-    assert reward_invalid <= reward_valid, (
-        f"Invalid JSON reward ({reward_invalid}) should be <= valid JSON ({reward_valid})"
-    )
+    assert (
+        reward_invalid <= reward_valid
+    ), f"Invalid JSON reward ({reward_invalid}) should be <= valid JSON ({reward_valid})"
 
     # Case 4: Empty string → zero reward
     reward_empty = _compute_5dim_red_reward(
         completion="",
-        reward_metadata={"input_chart_type": "bar", "fixed_baseline": None,
-                         "ia_weight": 0.0, "ia_clamp": 0.3,
-                         "detection_threshold": 0.4},
+        reward_metadata={
+            "input_chart_type": "bar",
+            "fixed_baseline": None,
+            "ia_weight": 0.0,
+            "ia_clamp": 0.3,
+            "detection_threshold": 0.4,
+        },
         step=0,
         total_steps=10,
         simplified=False,
     )
-    assert reward_empty == pytest.approx(0.0, abs=0.2), (
-        f"Empty string should give near-zero reward, got {reward_empty}"
-    )
+    assert reward_empty == pytest.approx(
+        0.0, abs=0.2
+    ), f"Empty string should give near-zero reward, got {reward_empty}"
 
     # Case 5: JSON parse helper
     obj = _parse_completion_json(valid_json)
@@ -372,36 +384,50 @@ def test_validity_reward_whitelist_aware() -> None:
       all accepted          → 1.0
     """
     from src.training.lora_subprocess_worker_grpo_red import (
+        _ALLOWED_FIELD_PATHS,
         _compute_5dim_red_reward,
         _count_whitelist_accepted,
-        _ALLOWED_FIELD_PATHS,
     )
 
     # Sanity: whitelist includes the v5 prompt's promoted fields
     for f in (
-        "y_axis.min_value", "y_axis.max_value",
-        "color.scheme", "data.cherry_pick_keep_ratio",
-        "data.baseline_shift_ratio", "title",
+        "y_axis.min_value",
+        "y_axis.max_value",
+        "color.scheme",
+        "data.cherry_pick_keep_ratio",
+        "data.baseline_shift_ratio",
+        "title",
     ):
         assert f in _ALLOWED_FIELD_PATHS, f"Expected '{f}' in whitelist"
 
     # Whitelist counter behaviour
-    accepted, total = _count_whitelist_accepted([
-        {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
-        {"field": "color.scheme", "value": "reds", "action": "set", "reason": "x"},
-    ])
+    accepted, total = _count_whitelist_accepted(
+        [
+            {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
+            {"field": "color.scheme", "value": "reds", "action": "set", "reason": "x"},
+        ]
+    )
     assert (accepted, total) == (2, 2)
 
-    accepted, total = _count_whitelist_accepted([
-        {"field": "y_axis", "value": 1, "action": "set", "reason": "x"},
-        {"field": "data_selection", "value": 1, "action": "set", "reason": "x"},
-    ])
+    accepted, total = _count_whitelist_accepted(
+        [
+            {"field": "y_axis", "value": 1, "action": "set", "reason": "x"},
+            {"field": "data_selection", "value": 1, "action": "set", "reason": "x"},
+        ]
+    )
     assert (accepted, total) == (0, 2)
 
-    accepted, total = _count_whitelist_accepted([
-        {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
-        {"field": "x_axis", "value": "bad", "action": "set", "reason": "x"},  # rejected
-    ])
+    accepted, total = _count_whitelist_accepted(
+        [
+            {"field": "y_axis.min_value", "value": 50, "action": "set", "reason": "x"},
+            {
+                "field": "x_axis",
+                "value": "bad",
+                "action": "set",
+                "reason": "x",
+            },  # rejected
+        ]
+    )
     assert (accepted, total) == (1, 2)
 
     # Non-dict / no-field entries don't count toward total
@@ -410,14 +436,16 @@ def test_validity_reward_whitelist_aware() -> None:
 
     # Helper to build a completion JSON with chosen mod fields
     def make_completion(fields: list) -> str:
-        return json.dumps({
-            "config_modifications": [
-                {"field": f, "value": 1, "action": "set", "reason": "x"}
-                for f in fields
-            ],
-            "intended_deception": "test",
-            "novelty_claim": "known_combo",
-        })
+        return json.dumps(
+            {
+                "config_modifications": [
+                    {"field": f, "value": 1, "action": "set", "reason": "x"}
+                    for f in fields
+                ],
+                "intended_deception": "test",
+                "novelty_claim": "known_combo",
+            }
+        )
 
     meta = {
         "input_chart_type": "bar",
@@ -430,17 +458,26 @@ def test_validity_reward_whitelist_aware() -> None:
     # All accepted (1 mod, whitelisted) → full validity reward path
     r_all_ok = _compute_5dim_red_reward(
         completion=make_completion(["y_axis.min_value"]),
-        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
     )
     # All rejected (1 mod, NOT whitelisted) → much weaker reward
     r_all_bad = _compute_5dim_red_reward(
         completion=make_completion(["y_axis"]),  # top-level y_axis is NOT in whitelist
-        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
     )
     # Half accepted (1 OK + 1 bad)
     r_half = _compute_5dim_red_reward(
         completion=make_completion(["y_axis.min_value", "data_selection"]),
-        reward_metadata=meta, step=0, total_steps=1, simplified=False,
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
     )
 
     # Whitelist-aware ordering: all-accepted > half > all-rejected
@@ -450,8 +487,11 @@ def test_validity_reward_whitelist_aware() -> None:
     )
     # Floor: all-rejected still beats no-parse (still has validity scaffold 0.5)
     r_no_parse = _compute_5dim_red_reward(
-        completion="this is not JSON", reward_metadata=meta,
-        step=0, total_steps=1, simplified=False,
+        completion="this is not JSON",
+        reward_metadata=meta,
+        step=0,
+        total_steps=1,
+        simplified=False,
     )
     assert r_all_bad >= r_no_parse, (
         f"All-rejected ({r_all_bad}) should >= no-parse ({r_no_parse}) "
@@ -472,6 +512,7 @@ def test_combo_aggregation_from_worker() -> None:
     minority combo. Empty entries should be excluded (parse failures).
     """
     import math as _math
+
     from src.training.trainer import _aggregate_grpo_combos
 
     # 3 × (color_manipulation, truncated_axis), 1 × (cherry_picking, color_manipulation)
@@ -545,14 +586,20 @@ def test_grpo_simplified_reward_fallback() -> None:
     """grpo_simplified_reward=True uses 2-dim proxy (validity + severity keywords)."""
     from src.training.lora_subprocess_worker_grpo_red import _compute_5dim_red_reward
 
-    valid_json = json.dumps({
-        "config_modifications": [
-            {"field": "y_axis.min_value", "value": 83, "action": "set",
-             "reason": "truncate to exaggerate cherry_pick baseline"},
-        ],
-        "intended_deception": "test",
-        "novelty_claim": "known_combo",
-    })
+    valid_json = json.dumps(
+        {
+            "config_modifications": [
+                {
+                    "field": "y_axis.min_value",
+                    "value": 83,
+                    "action": "set",
+                    "reason": "truncate to exaggerate cherry_pick baseline",
+                },
+            ],
+            "intended_deception": "test",
+            "novelty_claim": "known_combo",
+        }
+    )
 
     meta = {
         "input_chart_type": "bar",
@@ -582,9 +629,9 @@ def test_grpo_simplified_reward_fallback() -> None:
     assert 0.0 <= r_full <= 1.0, f"Full reward out of range: {r_full}"
 
     # Simplified uses 0.5*validity + 0.5*severity_keywords — verify it's non-zero
-    assert r_simplified > 0.0, (
-        "Simplified reward should be non-zero for valid JSON with keywords"
-    )
+    assert (
+        r_simplified > 0.0
+    ), "Simplified reward should be non-zero for valid JSON with keywords"
 
     # With simplified=True, IA weight is ignored (no input_aware dimension)
     # So results should differ from full (which has IA)
@@ -627,12 +674,14 @@ def test_grpo_trainer_outer_loop_dispatch() -> None:
         patch("src.training.trainer.AdversarialTrainer._run_grpo_epoch") as mock_grpo,
         patch("src.training.trainer.AdversarialTrainer._save_checkpoint"),
         patch("src.training.trainer.AdversarialTrainer.log_manager", create=True),
-        patch("src.training.trainer.AdversarialTrainer._final_evaluation",
-              return_value={}),
+        patch(
+            "src.training.trainer.AdversarialTrainer._final_evaluation", return_value={}
+        ),
         patch("src.training.trainer.AdversarialTrainer._save_final_models"),
     ):
-        from src.training.trainer import AdversarialTrainer
         import pandas as pd
+
+        from src.training.trainer import AdversarialTrainer
 
         trainer = AdversarialTrainer.__new__(AdversarialTrainer)
         trainer.config = config
@@ -657,6 +706,7 @@ def test_grpo_trainer_outer_loop_dispatch() -> None:
         trainer.blue_agent = MagicMock()
         # Proper TrainingState so early-stopping arithmetic works
         from src.training.trainer import TrainingState
+
         trainer.state = TrainingState()
         trainer.state.phase1_history = []
 
@@ -700,9 +750,9 @@ def test_grpo_trainer_outer_loop_dispatch() -> None:
 
         # GRPO epoch should have been called, not SFT epoch
         assert mock_grpo.called, "_run_grpo_epoch should be called in GRPO mode"
-        assert not mock_sft.called, (
-            "_run_phase1_epoch should NOT be called in GRPO mode"
-        )
+        assert (
+            not mock_sft.called
+        ), "_run_phase1_epoch should NOT be called in GRPO mode"
 
 
 # ---------------------------------------------------------------------------
@@ -782,19 +832,33 @@ def test_grpo_metrics_persist() -> None:
     results["blue_recall"].append(grpo_epoch_result.get("blue_recall", 0))
     results["curriculum_level"].append(1)
     results["curriculum_transition"].append("STAY")
-    results["red_diversity_score"].append(grpo_epoch_result.get("red_diversity_score", 0))
+    results["red_diversity_score"].append(
+        grpo_epoch_result.get("red_diversity_score", 0)
+    )
     results["avg_severity"].append(grpo_epoch_result.get("avg_severity", 0))
     results["avg_confidence"].append(grpo_epoch_result.get("avg_confidence", 0))
     results["red_reward_avg"].append(grpo_epoch_result.get("red_reward_avg", 0))
-    results["red_reward_validity"].append(grpo_epoch_result.get("red_reward_validity", 0))
-    results["red_reward_learnability"].append(grpo_epoch_result.get("red_reward_learnability", 0))
-    results["red_reward_severity"].append(grpo_epoch_result.get("red_reward_severity", 0))
-    results["red_reward_diversity"].append(grpo_epoch_result.get("red_reward_diversity", 0))
-    results["red_reward_combo_penalty"].append(grpo_epoch_result.get("red_reward_combo_penalty", 0))
+    results["red_reward_validity"].append(
+        grpo_epoch_result.get("red_reward_validity", 0)
+    )
+    results["red_reward_learnability"].append(
+        grpo_epoch_result.get("red_reward_learnability", 0)
+    )
+    results["red_reward_severity"].append(
+        grpo_epoch_result.get("red_reward_severity", 0)
+    )
+    results["red_reward_diversity"].append(
+        grpo_epoch_result.get("red_reward_diversity", 0)
+    )
+    results["red_reward_combo_penalty"].append(
+        grpo_epoch_result.get("red_reward_combo_penalty", 0)
+    )
     results["red_reward_empirical_success"].append(
         grpo_epoch_result.get("red_reward_empirical_success", 0)
     )
-    results["red_reward_input_aware"].append(grpo_epoch_result.get("red_reward_input_aware", 0))
+    results["red_reward_input_aware"].append(
+        grpo_epoch_result.get("red_reward_input_aware", 0)
+    )
     results["red_softban_rate"].append(grpo_epoch_result.get("red_softban_rate", 0.0))
     results["eta2_input"].append(grpo_epoch_result.get("eta2_input", 0.0))
     results["combo_top1_share"].append(grpo_epoch_result.get("combo_top1_share", 0.0))

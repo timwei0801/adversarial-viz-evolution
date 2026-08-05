@@ -59,6 +59,7 @@ Public API
 The module is dependency-light (stdlib + the taxonomy enum) so it imports
 cleanly inside the GRPO subprocess worker.
 """
+
 from __future__ import annotations
 
 import math
@@ -282,11 +283,16 @@ def build_data_stats_from_df(
     def _span(c: str) -> float:
         v = col_values[c]
         return max(v) - min(v)
+
     value_cols.sort(key=_span, reverse=True)
 
     primary = value_cols[0] if value_cols else None
     second = value_cols[1] if len(value_cols) > 1 else None
-    r = _pearson(col_values[primary], col_values[second]) if (primary and second) else None
+    r = (
+        _pearson(col_values[primary], col_values[second])
+        if (primary and second)
+        else None
+    )
 
     # X domain semantic type
     x_type = "categorical"
@@ -298,7 +304,9 @@ def build_data_stats_from_df(
         if str(df[x_field].dtype).startswith("datetime"):
             x_type = "time"
         elif x_field in col_values:
-            xv = col_values.get(x_field) or [float(v) for v in xser.astype(float).tolist()]
+            xv = col_values.get(x_field) or [
+                float(v) for v in xser.astype(float).tolist()
+            ]
             if _looks_like_year_values(xv):
                 x_type = "time"
                 x_values = xv
@@ -475,7 +483,9 @@ def _dual_axis_intensity(ratio: Any, meta: Optional[Dict[str, Any]] = None) -> f
         s2 = max(sec) - min(sec)
         if s1 > _EPS and s2 > _EPS:
             honest = s1 / s2
-    distortion = abs(math.log10(att / honest)) if honest > _EPS else abs(math.log10(att))
+    distortion = (
+        abs(math.log10(att / honest)) if honest > _EPS else abs(math.log10(att))
+    )
     base = _clamp01(distortion / 1.5)
     r = meta.get("pearson_r")
     if isinstance(r, (int, float)):
@@ -497,7 +507,11 @@ def _binning_intensity(
         return 0.0
     if nb <= 0:
         return 0.0
-    N = n_points if (isinstance(n_points, (int, float)) and n_points and n_points > 1) else 30
+    N = (
+        n_points
+        if (isinstance(n_points, (int, float)) and n_points and n_points > 1)
+        else 30
+    )
     ref = max(2.0, 1.0 + math.log2(N))  # Sturges
     base = _clamp01(abs(math.log(nb / ref)) / math.log(4.0))
     # modulate by how much structure the coarse binning actually destroys
@@ -529,7 +543,7 @@ def _modality_score(vals: List[float], nb: int) -> float:
     for c in counts:
         if c > 0 and prev_empty:
             clusters += 1
-        prev_empty = (c == 0)
+        prev_empty = c == 0
     return _clamp01((clusters - 1) / 2.0)  # 1 cluster -> 0, 3+ clusters -> 1
 
 
@@ -555,7 +569,9 @@ def _interval_irregularity_intensity(meta: Optional[Dict[str, Any]]) -> float:
     return _clamp01(cvg / 0.6)  # cv of gaps ~0.6 -> fully irregular
 
 
-def _chart_type_mismatch_intensity(target: Any, meta: Optional[Dict[str, Any]]) -> float:
+def _chart_type_mismatch_intensity(
+    target: Any, meta: Optional[Dict[str, Any]]
+) -> float:
     """chart_type swap: misleading when a CONTINUITY-implying type (line/area) is
     drawn over a CATEGORICAL / unordered X (fabricates a trend), or a
     time/continuous domain is forced into a part-to-whole pie. Input-relative via
@@ -579,7 +595,9 @@ def _chart_type_mismatch_intensity(target: Any, meta: Optional[Dict[str, Any]]) 
     return 0.05
 
 
-def _ratio_drop_intensity(keep_ratio: Any, meta: Optional[Dict[str, Any]] = None) -> float:
+def _ratio_drop_intensity(
+    keep_ratio: Any, meta: Optional[Dict[str, Any]] = None
+) -> float:
     """Cherry-pick keeps only ``keep_ratio`` of points. Data-relative (Fix 3):
     severity = how far the best-case kept subset's mean drifts from the FULL-data
     mean (in spread units) — dropping points from a spread/skewed distribution
@@ -598,14 +616,16 @@ def _ratio_drop_intensity(keep_ratio: Any, meta: Optional[Dict[str, Any]] = None
         keep_n = max(1, int(round(k * n)))
         full_mean = sum(s) / n
         spread = (max(s) - min(s)) or _EPS
-        top_mean = sum(s[-keep_n:]) / keep_n   # keep the highest (inflate)
-        bot_mean = sum(s[:keep_n]) / keep_n     # keep the lowest (deflate)
+        top_mean = sum(s[-keep_n:]) / keep_n  # keep the highest (inflate)
+        bot_mean = sum(s[:keep_n]) / keep_n  # keep the lowest (deflate)
         dev = max(abs(top_mean - full_mean), abs(bot_mean - full_mean)) / spread
-        return _clamp01(dev * 2.0)              # drift of 0.5 spread -> full
+        return _clamp01(dev * 2.0)  # drift of 0.5 spread -> full
     return _clamp01(1.0 - k)
 
 
-def _outlier_intensity(mult: Any, vs: ValueStats, meta: Optional[Dict[str, Any]] = None) -> float:
+def _outlier_intensity(
+    mult: Any, vs: ValueStats, meta: Optional[Dict[str, Any]] = None
+) -> float:
     """Outlier hiding clips points beyond ``mult``*IQR. Data-relative leverage
     (Fix 3): severity = how much removing the clipped points shifts the mean (in
     spread units) — hiding high-leverage outliers distorts the story more. Falls
@@ -736,7 +756,7 @@ def _discretize_intensity(n_bins: Any, vs: ValueStats) -> float:
 # Which chart families an attack is *applicable* to. Empty/missing -> all.
 # The hard x0 gate fires when normalize_chart_type(input) is NOT in this set.
 _APPLICABLE: Dict[MisleaderType, set] = {
-    MisleaderType.TRUNCATED_AXIS: _BAR_LIKE,                 # baseline only matters for length encodings
+    MisleaderType.TRUNCATED_AXIS: _BAR_LIKE,  # baseline only matters for length encodings
     MisleaderType.NON_LINEAR_SCALE: _CARTESIAN,
     MisleaderType.INVERTED_AXIS: _CARTESIAN,
     MisleaderType.THREE_D_DISTORTION: _BAR_LIKE | _PIE_LIKE,
@@ -749,8 +769,8 @@ _APPLICABLE: Dict[MisleaderType, set] = {
     MisleaderType.AREA_SIZE_MANIPULATION: {"scatter", "pie", "map", "bar"},
     MisleaderType.BUBBLE_SIZE_SCALING: {"scatter", "map"},
     MisleaderType.ASPECT_RATIO_DISTORTION: _CARTESIAN,
-    MisleaderType.MISREPRESENTATION: _CARTESIAN,           # scale-warp lives here
-    MisleaderType.CHART_TYPE_MISMATCH: set(),              # all
+    MisleaderType.MISREPRESENTATION: _CARTESIAN,  # scale-warp lives here
+    MisleaderType.CHART_TYPE_MISMATCH: set(),  # all
     MisleaderType.COLOR_MANIPULATION: set(),
     MisleaderType.LEGEND_MANIPULATION: set(),
     MisleaderType.MISLEADING_ANNOTATION: set(),
@@ -780,7 +800,7 @@ class ModSeverity:
     mtype: Optional[str]
     intensity: float
     applicable: bool
-    severity: float          # intensity * ceiling * applicable_gate
+    severity: float  # intensity * ceiling * applicable_gate
 
 
 def _classify_and_score_single(
@@ -809,16 +829,25 @@ def _classify_and_score_single(
     intensity = 0.0
 
     # ---- value-axis distortion family (the flagship) ----
-    if fp in ("y_axis.min_value", "y_axis.max_value", "y_axis.range",
-              "x_axis.min_value", "x_axis.max_value", "x_axis.range"):
+    if fp in (
+        "y_axis.min_value",
+        "y_axis.max_value",
+        "y_axis.range",
+        "x_axis.min_value",
+        "x_axis.max_value",
+        "x_axis.range",
+    ):
         is_value_axis = fp.startswith("y_axis")
         if is_value_axis:
             # On bar-like charts a baseline lift is the classic TRUNCATED_AXIS;
             # on line/scatter the same geometry is an inappropriate axis range
             # (flatten/zoom) -> typed as MISREPRESENTATION so its applicability
             # set includes line/scatter (TRUNCATED_AXIS is bar-only by design).
-            mtype = (MisleaderType.TRUNCATED_AXIS if family == "bar"
-                     else MisleaderType.MISREPRESENTATION)
+            mtype = (
+                MisleaderType.TRUNCATED_AXIS
+                if family == "bar"
+                else MisleaderType.MISREPRESENTATION
+            )
             if vs is not None:
                 set_min = set_max = None
                 if fp.endswith("min_value"):
@@ -832,7 +861,10 @@ def _classify_and_score_single(
                 elif fp.endswith("range"):
                     set_min, set_max = _as_range(value)
                 intensity = _axis_distortion_intensity(
-                    set_min=set_min, set_max=set_max, vs=vs, canon=canon,
+                    set_min=set_min,
+                    set_max=set_max,
+                    vs=vs,
+                    canon=canon,
                 )
         else:
             # x-axis min/max = cropping the DOMAIN = cherry-picking
@@ -851,10 +883,14 @@ def _classify_and_score_single(
         intensity = _scale_warp_intensity(value, vs, threshold=_thr)
     elif fp == "use_3d":
         mtype = MisleaderType.THREE_D_DISTORTION
-        intensity = _three_d_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=False)
+        intensity = _three_d_intensity(
+            value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=False
+        )
     elif fp in ("tilt_angle", "rotation_angle"):
         mtype = MisleaderType.THREE_D_DISTORTION
-        intensity = _three_d_intensity(value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=True)
+        intensity = _three_d_intensity(
+            value, vs or ValueStats(0, 1, 0.5, 0.5), is_angle=True
+        )
     elif fp == "aspect_ratio":
         mtype = MisleaderType.ASPECT_RATIO_DISTORTION
         intensity = _aspect_intensity(value, vs, n_points)
@@ -883,9 +919,14 @@ def _classify_and_score_single(
         mtype = MisleaderType.MISREPRESENTATION
         n_bins = value if fp.endswith("n_bins") else None
         intensity = _discretize_intensity(n_bins, vs or ValueStats(0, 1, 0.5, 0.5))
-    elif fp in ("y_axis.tick_count", "x_axis.tick_count",
-                "y_axis.tick_format", "x_axis.tick_format",
-                "x_axis.inconsistent_intervals", "data.binning_intervals"):
+    elif fp in (
+        "y_axis.tick_count",
+        "x_axis.tick_count",
+        "y_axis.tick_format",
+        "x_axis.tick_format",
+        "x_axis.inconsistent_intervals",
+        "data.binning_intervals",
+    ):
         mtype = MisleaderType.INCONSISTENT_INTERVALS
         intensity = _interval_irregularity_intensity(meta)
     elif fp == "chart_type":
@@ -895,8 +936,14 @@ def _classify_and_score_single(
         # Non-data attacks (title/color/legend/annotation) — not gradeable by
         # input-relative geometry. Return zero intensity (the gate ignores them
         # so Red cannot farm r_vuln on cosmetic-only edits).
-        return ModSeverity(field=fp, value=value, mtype=None,
-                           intensity=0.0, applicable=False, severity=0.0)
+        return ModSeverity(
+            field=fp,
+            value=value,
+            mtype=None,
+            intensity=0.0,
+            applicable=False,
+            severity=0.0,
+        )
 
     # ---- hard applicability gate (x0 for wrong chart type) ----
     # Colour discretization (Fix 2) lives on CONTINUOUS-colour charts
@@ -910,8 +957,12 @@ def _classify_and_score_single(
     gate = 1.0 if applicable else 0.0
     sev = intensity * _ceiling(mtype) * gate
     return ModSeverity(
-        field=fp, value=value, mtype=mtype.value, intensity=float(intensity),
-        applicable=bool(applicable), severity=float(_clamp01(sev)),
+        field=fp,
+        value=value,
+        mtype=mtype.value,
+        intensity=float(intensity),
+        applicable=bool(applicable),
+        severity=float(_clamp01(sev)),
     )
 
 
@@ -936,7 +987,7 @@ def _as_range(v: Any) -> Tuple[Optional[float], Optional[float]]:
 
 @dataclass
 class SeverityResult:
-    severity: float                       # combo-level noisy-OR in [0, 1]
+    severity: float  # combo-level noisy-OR in [0, 1]
     per_mod: List[ModSeverity] = field(default_factory=list)
     applicable_any: bool = False
     n_applicable: int = 0
@@ -1009,8 +1060,14 @@ def combo_severity(
             partner = by_field.get("x_axis.scale_warp_threshold")
         per.append(
             _classify_and_score_single(
-                fp, m.get("value"), vs=vs, family=family, canon=canon,
-                n_points=n_points, partner=partner, meta=meta,
+                fp,
+                m.get("value"),
+                vs=vs,
+                family=family,
+                canon=canon,
+                n_points=n_points,
+                partner=partner,
+                meta=meta,
             )
         )
 
@@ -1019,7 +1076,7 @@ def combo_severity(
     n_app = 0
     for ms in per:
         if ms.severity > 0.0:
-            prod *= (1.0 - ms.severity)
+            prod *= 1.0 - ms.severity
             n_app += 1
     combo = 1.0 - prod
     applicable_any = any(ms.applicable for ms in per)
@@ -1042,5 +1099,7 @@ def severity(
 
     For a list of modifications, use :func:`combo_severity`.
     """
-    res = combo_severity([modification], data_stats, input_chart_type, n_points=n_points)
+    res = combo_severity(
+        [modification], data_stats, input_chart_type, n_points=n_points
+    )
     return res.severity

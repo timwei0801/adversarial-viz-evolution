@@ -1,4 +1,5 @@
 """Unit tests for src/agents/blue_agent/misviz_axis_linter.py."""
+
 from __future__ import annotations
 
 from src.agents.blue_agent.misviz_axis_linter import (
@@ -27,7 +28,9 @@ class TestDualAxis:
         assert detect_dual_axis(ad) is False
 
     def test_y1_and_y2_fires(self):
-        ad = _ax(["x", "y1", "y1", "y2", "y2"], ["a", 0.0, 10.0, 0, 100], [0, 0, 1, 0, 1])
+        ad = _ax(
+            ["x", "y1", "y1", "y2", "y2"], ["a", 0.0, 10.0, 0, 100], [0, 0, 1, 0, 1]
+        )
         assert detect_dual_axis(ad) is True
 
     def test_empty_axis_no_fire(self):
@@ -99,10 +102,16 @@ class TestNonLinearScale:
 
 class TestThreeDProjection:
     def test_single_quote_form(self):
-        assert detect_three_d_projection("ax = fig.add_subplot(111, projection='3d')") is True
+        assert (
+            detect_three_d_projection("ax = fig.add_subplot(111, projection='3d')")
+            is True
+        )
 
     def test_double_quote_form(self):
-        assert detect_three_d_projection('ax = fig.add_subplot(111, projection="3d")') is True
+        assert (
+            detect_three_d_projection('ax = fig.add_subplot(111, projection="3d")')
+            is True
+        )
 
     def test_no_3d_no_fire(self):
         assert detect_three_d_projection("fig, ax = plt.subplots()") is False
@@ -117,7 +126,10 @@ class TestChoroplethDiscretization:
         assert detect_choropleth_discretization(code) is True
 
     def test_no_boundary_norm_no_fire(self):
-        assert detect_choropleth_discretization("norm = Normalize(vmin=0, vmax=100)") is False
+        assert (
+            detect_choropleth_discretization("norm = Normalize(vmin=0, vmax=100)")
+            is False
+        )
 
     def test_none_input(self):
         assert detect_choropleth_discretization(None) is False
@@ -199,7 +211,9 @@ class TestLintMisvizSample:
         assert rep.confidence_score == 1.0  # 100% precision rule
 
     def test_three_d_only_via_code(self):
-        rep = lint_misviz_sample(None, "ax = fig.add_subplot(projection='3d')", "bar chart")
+        rep = lint_misviz_sample(
+            None, "ax = fig.add_subplot(projection='3d')", "bar chart"
+        )
         assert rep.is_misleading is True
         assert rep.triggered_rules == ["three_d"]
 
@@ -207,4 +221,6 @@ class TestLintMisvizSample:
         ad = _ax(["y1", "y1", "y2", "y2"], [50.0, 100.0, 0, 1], [0, 1, 0, 1])
         rep = lint_misviz_sample(ad, "projection='3d'", "bar chart")
         # truncated (bar + baseline 50), dual_axis (y2 present), three_d (code)
-        assert {"dual_axis", "truncated_axis", "three_d"}.issubset(set(rep.triggered_rules))
+        assert {"dual_axis", "truncated_axis", "three_d"}.issubset(
+            set(rep.triggered_rules)
+        )

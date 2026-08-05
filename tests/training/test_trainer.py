@@ -551,9 +551,12 @@ class TestAdversarialTrainer:
 
         config = trainer._create_baseline_chart(small_dataset)
 
-        assert config.chart_type == "bar"
-        assert config.x_field == "category"
+        # Chart type is randomised for negative-sample diversity; the
+        # cat+numeric fixture admits these candidates.
+        assert config.chart_type in {"bar", "grouped_bar", "box", "pie", "histogram"}
         assert config.y_field == "value"
+        if config.chart_type != "histogram":
+            assert config.x_field == "category"
 
     def test_generate_requirements(self, trainer_config):
         """Test requirement generation."""

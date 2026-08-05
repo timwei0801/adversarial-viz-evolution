@@ -10,6 +10,7 @@ These tests confirm both directions on the real and synth loaders, and that a
 misleading chart whose annotation happens to be unmapped is NOT relabelled
 "normal" (the reason the fix uses the raw list, not the post-map list).
 """
+
 from __future__ import annotations
 
 import json
@@ -29,12 +30,24 @@ def _write_manifest(root: Path, use_synth: bool, items):
 
 # canonical mix: 1 normal + 2 misleading (one single-, one multi-label)
 _ITEMS = [
-    {"split": "test", "misleader": [], "chart_type": ["bar chart"],
-     "image_path": "img/normal.png"},
-    {"split": "test", "misleader": ["truncated axis"], "chart_type": ["bar chart"],
-     "image_path": "img/trunc.png"},
-    {"split": "test", "misleader": ["3d", "misrepresentation"],
-     "chart_type": ["pie chart"], "image_path": "img/multi.png"},
+    {
+        "split": "test",
+        "misleader": [],
+        "chart_type": ["bar chart"],
+        "image_path": "img/normal.png",
+    },
+    {
+        "split": "test",
+        "misleader": ["truncated axis"],
+        "chart_type": ["bar chart"],
+        "image_path": "img/trunc.png",
+    },
+    {
+        "split": "test",
+        "misleader": ["3d", "misrepresentation"],
+        "chart_type": ["pie chart"],
+        "image_path": "img/multi.png",
+    },
 ]
 
 
@@ -42,9 +55,9 @@ def test_real_empty_misleader_is_normal(tmp_path):
     root = _write_manifest(tmp_path, use_synth=False, items=_ITEMS)
     samples = MisvizDataset(str(root), split="test", use_synth=False).load()._samples
     assert len(samples) == 3
-    assert samples[0].is_misleading is False        # empty misleader -> normal
-    assert samples[1].is_misleading is True          # one annotation -> misleading
-    assert samples[2].is_misleading is True          # multi annotation -> misleading
+    assert samples[0].is_misleading is False  # empty misleader -> normal
+    assert samples[1].is_misleading is True  # one annotation -> misleading
+    assert samples[2].is_misleading is True  # multi annotation -> misleading
     # mapped types still populated for the positives
     assert len(samples[1].misleader_types) == 1
     assert len(samples[2].misleader_types) == 2
@@ -65,13 +78,17 @@ def test_misleading_chart_with_unmapped_type_stays_positive(tmp_path):
     (nothing mapped) while is_misleading stays True — preventing a false
     'normal' label that the literal len(misleader_types)>0 form would produce."""
     items = [
-        {"split": "test", "misleader": ["some_future_unmapped_misleader"],
-         "chart_type": ["bar chart"], "image_path": "img/x.png"},
+        {
+            "split": "test",
+            "misleader": ["some_future_unmapped_misleader"],
+            "chart_type": ["bar chart"],
+            "image_path": "img/x.png",
+        },
     ]
     root = _write_manifest(tmp_path, use_synth=False, items=items)
     s = MisvizDataset(str(root), split="test", use_synth=False).load()._samples[0]
-    assert s.is_misleading is True          # raw annotation present -> misleading
-    assert s.misleader_types == []          # but nothing mapped
+    assert s.is_misleading is True  # raw annotation present -> misleading
+    assert s.misleader_types == []  # but nothing mapped
 
 
 def test_get_normal_and_misleading_partition(tmp_path):

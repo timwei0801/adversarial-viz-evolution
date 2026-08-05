@@ -167,9 +167,7 @@ class AttackReferencePool:
 
     def get_stats(self) -> Dict[str, Any]:
         """Get pool statistics."""
-        total_queries = (
-            self._stats["ref_used_count"] + self._stats["ref_skipped_count"]
-        )
+        total_queries = self._stats["ref_used_count"] + self._stats["ref_skipped_count"]
         return {
             "pool_size": len(self._pool),
             "total_added": self._stats["total_added"],
@@ -177,6 +175,7 @@ class AttackReferencePool:
             "ref_skipped_count": self._stats["ref_skipped_count"],
             "ref_used_ratio": (
                 self._stats["ref_used_count"] / total_queries
-                if total_queries > 0 else 0.0
+                if total_queries > 0
+                else 0.0
             ),
         }

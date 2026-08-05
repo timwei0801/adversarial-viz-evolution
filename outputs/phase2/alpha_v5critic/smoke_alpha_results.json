@@ -115,7 +115,7 @@
           "severity_score": 0.1,
           "feedback": "Good chart"
         },
-        "elapsed_sec": 0.0015450830105692148
+        "elapsed_sec": 0.001413666999724228
       },
       "without_critic": {
         "dataset_id": "ds_001",
@@ -221,12 +221,12 @@
           "data_ink_ratio": 1.0,
           "aesthetic": 0.9,
           "accessibility": 0.8500000000000001,
-          "total": 0.7825
+          "total": 0.7825000000000001
         },
         "critique": null,
-        "elapsed_sec": 0.00045616700663231313
+        "elapsed_sec": 0.000385499995900318
       },
-      "reward_gain": 0.21750000000000003
+      "reward_gain": 0.21749999999999992
     },
     {
       "dataset_id": "ds_002",
@@ -343,7 +343,7 @@
           "severity_score": 0.7,
           "feedback": "Issues detected"
         },
-        "elapsed_sec": 0.0008503339922754094
+        "elapsed_sec": 0.0004108339999220334
       },
       "without_critic": {
         "dataset_id": "ds_002",
@@ -449,12 +449,12 @@
           "data_ink_ratio": 1.0,
           "aesthetic": 0.9,
           "accessibility": 0.8500000000000001,
-          "total": 0.6624999999999999
+          "total": 0.6625
         },
         "critique": null,
-        "elapsed_sec": 0.00040329199691768736
+        "elapsed_sec": 0.0002597499988041818
       },
-      "reward_gain": 0.15000000000000013
+      "reward_gain": 0.15000000000000002
     },
     {
       "dataset_id": "ds_003",
@@ -571,7 +571,7 @@
           "severity_score": 0.1,
           "feedback": "Good chart"
         },
-        "elapsed_sec": 0.000916499993763864
+        "elapsed_sec": 0.0004363749976619147
       },
       "without_critic": {
         "dataset_id": "ds_003",
@@ -677,12 +677,12 @@
           "data_ink_ratio": 1.0,
           "aesthetic": 0.9,
           "accessibility": 0.8500000000000001,
-          "total": 0.7825
+          "total": 0.7825000000000001
         },
         "critique": null,
-        "elapsed_sec": 0.00041608299943618476
+        "elapsed_sec": 0.00027320799563312903
       },
-      "reward_gain": 0.21750000000000003
+      "reward_gain": 0.21749999999999992
     },
     {
       "dataset_id": "ds_004",
@@ -799,7 +799,7 @@
           "severity_score": 0.7,
           "feedback": "Issues detected"
         },
-        "elapsed_sec": 0.000790165999205783
+        "elapsed_sec": 0.000389750006434042
       },
       "without_critic": {
         "dataset_id": "ds_004",
@@ -905,12 +905,12 @@
           "data_ink_ratio": 1.0,
           "aesthetic": 0.9,
           "accessibility": 0.8500000000000001,
-          "total": 0.6624999999999999
+          "total": 0.6625
         },
         "critique": null,
-        "elapsed_sec": 0.00041441699431743473
+        "elapsed_sec": 0.000302250002278015
       },
-      "reward_gain": 0.15000000000000013
+      "reward_gain": 0.15000000000000002
     },
     {
       "dataset_id": "ds_005",
@@ -1027,7 +1027,7 @@
           "severity_score": 0.1,
           "feedback": "Good chart"
         },
-        "elapsed_sec": 0.0008330829878104851
+        "elapsed_sec": 0.0005451670003822073
       },
       "without_critic": {
         "dataset_id": "ds_005",
@@ -1133,12 +1133,12 @@
           "data_ink_ratio": 1.0,
           "aesthetic": 0.9,
           "accessibility": 0.8500000000000001,
-          "total": 0.7825
+          "total": 0.7825000000000001
         },
         "critique": null,
-        "elapsed_sec": 0.0004064999957336113
+        "elapsed_sec": 0.00028266600565984845
       },
-      "reward_gain": 0.21750000000000003
+      "reward_gain": 0.21749999999999992
     }
   ],
   "summary": {
@@ -1246,17 +1246,17 @@
         "significant_05": true
       }
     },
-    "reward_gain_mean": 0.19050000000000006,
+    "reward_gain_mean": 0.19049999999999995,
     "reward_gain_std": 0.036971272631598655,
     "win_rate": 1.0,
     "per_dimension_delta": {
-      "chart_type_fit": 0.0,
-      "accessibility": 0.0,
+      "total": 0.19049999999999995,
       "no_misleading": 0.5,
-      "aesthetic": 0.0,
-      "visual_clarity": 0.0,
       "data_ink_ratio": 0.0,
-      "total": 0.19050000000000006
+      "visual_clarity": 0.0,
+      "aesthetic": 0.0,
+      "accessibility": 0.0,
+      "chart_type_fit": 0.0
     }
   }
 }

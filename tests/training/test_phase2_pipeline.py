@@ -23,7 +23,6 @@ from src.training.phase2_pipeline import (
 )
 from src.training.reward import RewardCalculator
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -111,15 +110,17 @@ def test_mock_blue_agent_alternates():
     r0 = agent.evaluate(None)
     r1 = agent.evaluate(None)
     r2 = agent.evaluate(None)
-    assert r0.is_good is True   # even call
+    assert r0.is_good is True  # even call
     assert r1.is_good is False  # odd call
-    assert r2.is_good is True   # even call
+    assert r2.is_good is True  # even call
 
 
 def test_mock_generator_returns_result():
     gen = MockGeneratorAgent()
     import io
+
     import pandas as pd
+
     df = pd.read_csv(io.StringIO(SAMPLE_CSV))
     result = gen.generate(df, "test requirement")
     assert hasattr(result, "config")
@@ -148,8 +149,14 @@ def test_pipeline_run_rewards_in_range():
     pipeline = _make_mock_pipeline(use_mock_critic=True)
     result = pipeline.run(SAMPLE_RECORD, use_critic=True)
 
-    for dim in ["no_misleading", "chart_type_fit", "visual_clarity",
-                "data_ink_ratio", "aesthetic", "accessibility"]:
+    for dim in [
+        "no_misleading",
+        "chart_type_fit",
+        "visual_clarity",
+        "data_ink_ratio",
+        "aesthetic",
+        "accessibility",
+    ]:
         val = result.rewards[dim]
         assert 0.0 <= val <= 1.0, f"dim={dim} out of range: {val}"
 

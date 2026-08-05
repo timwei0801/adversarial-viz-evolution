@@ -264,9 +264,7 @@ class BanditStrategySelector(RuleBasedSelector):
 
         if self.bandit_config.combo_global_search:
             # 修11: global combo search — evaluate all valid pairs jointly
-            combo_types = self._ucb_select_full_combo(
-                applicable_types, combo_size=2
-            )
+            combo_types = self._ucb_select_full_combo(applicable_types, combo_size=2)
             if combo_types is None:
                 return None
             combo = list(combo_types)
@@ -462,9 +460,7 @@ class BanditStrategySelector(RuleBasedSelector):
             return None
 
         # Compute total trials across all combo arms for UCB denominator
-        total_n = sum(
-            stats.total_count for stats in self.combo_stats.values()
-        )
+        total_n = sum(stats.total_count for stats in self.combo_stats.values())
 
         use_pseudocount = self.bandit_config.ucb_use_pseudocount
 
@@ -517,9 +513,7 @@ class BanditStrategySelector(RuleBasedSelector):
                 return mean + exploration
 
         best = max(valid_combos, key=score_combo)
-        logger.debug(
-            f"Bandit (global) selected combo: {[t.value for t in best]}"
-        )
+        logger.debug(f"Bandit (global) selected combo: {[t.value for t in best]}")
         return best
 
     def _ucb1_select(self, applicable_types: List[MisleaderType]) -> MisleaderType:
@@ -613,9 +607,7 @@ class BanditStrategySelector(RuleBasedSelector):
             n = raw_n + 2
             success = raw_success + 1
             mean_reward = success / n
-            exploration = self.exploration_weight * sqrt(
-                log(max(total_n + 1, 1)) / n
-            )
+            exploration = self.exploration_weight * sqrt(log(max(total_n + 1, 1)) / n)
             return mean_reward + exploration
 
         # Original logic (backward-compat)

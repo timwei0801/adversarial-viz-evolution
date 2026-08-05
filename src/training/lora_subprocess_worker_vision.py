@@ -55,9 +55,9 @@ def main():
             raise RuntimeError("No CUDA devices visible in subprocess")
 
         from PIL import Image
+        from trl import SFTConfig, SFTTrainer
         from unsloth import FastVisionModel
         from unsloth.trainer import UnslothVisionDataCollator
-        from trl import SFTConfig, SFTTrainer
 
         # Step 1: Load vision model
         print(f"Loading vision model: {params['base_model']}")
@@ -158,9 +158,12 @@ def main():
                 if system_content:
                     vision_messages["messages"].insert(
                         0,
-                        {"role": "system", "content": [
-                            {"type": "text", "text": system_content},
-                        ]},
+                        {
+                            "role": "system",
+                            "content": [
+                                {"type": "text", "text": system_content},
+                            ],
+                        },
                     )
 
                 samples.append(vision_messages)

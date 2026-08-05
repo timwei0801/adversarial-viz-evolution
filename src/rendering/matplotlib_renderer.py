@@ -80,8 +80,8 @@ def _apply_color_discretize(cmap, n_bins: int):
     Mirrors Misviz DISCRETIZE_CONTINUOUS_VAR_*.py line 88
     (BoundaryNorm with np.linspace(...n_bins+1)).
     """
-    import numpy as np
     import matplotlib as mpl
+    import numpy as np
 
     if hasattr(cmap, "resampled"):
         new_cmap = cmap.resampled(max(2, n_bins))
@@ -111,9 +111,7 @@ def _apply_data_sort_order(df, sort_field: str | None, order: str | None):
             if len(srt) <= 1:
                 return srt
             return (
-                srt.iloc[[-1]]
-                .append(srt.iloc[:-1])
-                .reset_index(drop=True)
+                srt.iloc[[-1]].append(srt.iloc[:-1]).reset_index(drop=True)
                 if hasattr(srt.iloc[:-1], "append")
                 else __import__("pandas").concat(
                     [srt.iloc[[-1]], srt.iloc[:-1]], ignore_index=True
@@ -607,7 +605,10 @@ class MatplotlibRenderer(BaseRenderer):
                 )
         else:
             ax.scatter(
-                x, y, c=color, alpha=0.7,
+                x,
+                y,
+                c=color,
+                alpha=0.7,
                 s=attack_sizes if attack_sizes is not None else 50,
             )
 
@@ -1049,7 +1050,8 @@ class MatplotlibRenderer(BaseRenderer):
             if (
                 getattr(config.y_axis, "scale_warp_threshold", None) is not None
                 and float(config.y_axis.scale_warp_multiplier) != 1.0
-                and config.y_axis.scale_type != ScaleType.LOG  # log + warp would compound
+                and config.y_axis.scale_type
+                != ScaleType.LOG  # log + warp would compound
             ):
                 _apply_scale_warp(
                     ax,

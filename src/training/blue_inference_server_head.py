@@ -45,10 +45,10 @@ from .blue_inference_server import (
     render_attack_image,
 )
 
-
 # ---------------------------------------------------------------------------
 # Explainable evidence builder
 # ---------------------------------------------------------------------------
+
 
 def _build_head_evidence(
     probs: Any,
@@ -113,6 +113,7 @@ def _build_head_evidence(
 # HTTP handler — mirrors blue_inference_server._CritiqueHandler structure
 # ---------------------------------------------------------------------------
 
+
 class _HeadCritiqueHandler(BaseHTTPRequestHandler):
     """HTTP handler that routes /critique to a head-scorer callable."""
 
@@ -137,9 +138,7 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
-            self._send_json(
-                {"status": "ok", "calls": self._stats.get("total", 0)}
-            )
+            self._send_json({"status": "ok", "calls": self._stats.get("total", 0)})
         else:
             self._send_json({"error": "Not found"}, status=404)
 
@@ -186,14 +185,16 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
             logger.error("[HeadServer] _scorer not injected — fallback")
             self._stats["errors"] = self._stats.get("errors", 0) + 1
             fb = _keyword_fallback_confidence(completion_text)
-            self._send_json({
-                "confidence": fb,
-                "detected": fb >= 0.4,
-                "render_success": False,
-                "parse_success": False,
-                "fallback": True,
-                "error": "scorer_missing",
-            })
+            self._send_json(
+                {
+                    "confidence": fb,
+                    "detected": fb >= 0.4,
+                    "render_success": False,
+                    "parse_success": False,
+                    "fallback": True,
+                    "error": "scorer_missing",
+                }
+            )
             return
 
         try:
@@ -211,19 +212,22 @@ class _HeadCritiqueHandler(BaseHTTPRequestHandler):
             logger.error(f"[HeadServer] Scorer error: {exc!r}")
             self._stats["errors"] = self._stats.get("errors", 0) + 1
             fb = _keyword_fallback_confidence(completion_text)
-            self._send_json({
-                "confidence": fb,
-                "detected": fb >= 0.4,
-                "render_success": False,
-                "parse_success": False,
-                "fallback": True,
-                "error": str(exc),
-            })
+            self._send_json(
+                {
+                    "confidence": fb,
+                    "detected": fb >= 0.4,
+                    "render_success": False,
+                    "parse_success": False,
+                    "fallback": True,
+                    "error": str(exc),
+                }
+            )
 
 
 # ---------------------------------------------------------------------------
 # HeadInferenceServer
 # ---------------------------------------------------------------------------
+
 
 class HeadInferenceServer:
     """HTTP server that scores Red attacks via the v25cls classifier head.
@@ -338,7 +342,9 @@ class HeadInferenceServer:
         1/2 frozen-base forward stays byte-identical.
         """
         import contextlib
+
         import torch
+
         if self._use_autocast:
             return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
         return contextlib.nullcontext()
@@ -497,16 +503,20 @@ class HeadInferenceServer:
             )
 
         import torch
-        from torch import nn
         from PIL import Image
+        from torch import nn
         from unsloth import FastVisionModel
 
         device = self._device
         head = self._head
         N = len(image_paths)
         if N == 0:
-            return {"loss": 0.0, "n_samples": 0,
-                    "lora_grad_norm": 0.0, "head_grad_norm": 0.0}
+            return {
+                "loss": 0.0,
+                "n_samples": 0,
+                "lora_grad_norm": 0.0,
+                "head_grad_norm": 0.0,
+            }
 
         # Encoder → trainable, NO gradient checkpointing (else hidden_states are
         # detached under Unsloth ckpt and the LoRA gets zero grad — Step 3).
@@ -531,7 +541,8 @@ class HeadInferenceServer:
 
         loss_fn = (
             nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))
-            if pos_weight is not None else nn.BCEWithLogitsLoss()
+            if pos_weight is not None
+            else nn.BCEWithLogitsLoss()
         )
         targets = targets.to(device)
         # EXP-2: minibatch_size>0 => one optimizer.step() every `mb` images
@@ -548,7 +559,9 @@ class HeadInferenceServer:
         def _opt_step():
             nonlocal lora_gn, head_gn, n_steps, in_mb
             lora_gn = float(torch.nn.utils.clip_grad_norm_(lora_params, grad_clip))
-            head_gn = float(torch.nn.utils.clip_grad_norm_(head.parameters(), grad_clip))
+            head_gn = float(
+                torch.nn.utils.clip_grad_norm_(head.parameters(), grad_clip)
+            )
             optimizer.step()
             optimizer.zero_grad()
             n_steps += 1
@@ -560,26 +573,29 @@ class HeadInferenceServer:
             except Exception:
                 continue
             inputs = self._processor(
-                text=[self._chat_template], images=[image],
-                return_tensors="pt", padding=True,
+                text=[self._chat_template],
+                images=[image],
+                return_tensors="pt",
+                padding=True,
             ).to(device)
             with self._autocast_ctx():
                 out = self._encoder(
-                    **inputs, output_hidden_states=True, return_dict=True)
+                    **inputs, output_hidden_states=True, return_dict=True
+                )
                 # Read out.hidden_states (populated by output_hidden_states=True
                 # regardless of UNSLOTH_RETURN_HIDDEN_STATES) — NOT out.logits.
                 h = out.hidden_states[-1]
                 mask = inputs["attention_mask"].unsqueeze(-1).to(h.dtype)
                 pooled = (h * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
             logits = head.forward_logits(pooled.float())
-            loss = loss_fn(logits, targets[i:i + 1]) / mb
+            loss = loss_fn(logits, targets[i : i + 1]) / mb
             loss.backward()
             total_loss += float(loss.detach()) * mb
             used += 1
             in_mb += 1
             if in_mb >= mb:
                 _opt_step()
-        if in_mb > 0:                       # flush trailing partial minibatch
+        if in_mb > 0:  # flush trailing partial minibatch
             _opt_step()
 
         head.eval()
@@ -592,8 +608,9 @@ class HeadInferenceServer:
             "head_grad_norm": head_gn,
         }
 
-    def eval_live(self, image_paths: list, actuals: Any,
-                  threshold: float = 0.5) -> dict:
+    def eval_live(
+        self, image_paths: list, actuals: Any, threshold: float = 0.5
+    ) -> dict:
         """Live forward eval: encoder(+LoRA) on images → head → binary metrics.
 
         Needed once the vision-LoRA updates online (cached test features are
@@ -622,8 +639,13 @@ class HeadInferenceServer:
         mid = float(((max_scores >= 0.2) & (max_scores < 0.7)).mean())
         try:
             from sklearn.metrics import roc_curve
+
             fa, ta, _ = roc_curve(actuals, max_scores)
-            auc = float(np.trapz(ta, fa)) if fa[0] < fa[-1] else float(np.trapz(ta[::-1], fa[::-1]))
+            auc = (
+                float(np.trapz(ta, fa))
+                if fa[0] < fa[-1]
+                else float(np.trapz(ta[::-1], fa[::-1]))
+            )
             j = ta - fa
             bi = int(j.argmax())
             best_balacc = float((ta[bi] + 1 - fa[bi]) / 2)
@@ -631,9 +653,18 @@ class HeadInferenceServer:
         except Exception:
             auc = best_balacc = best_j = 0.0
         return {
-            "balacc": (rec + 1 - fpr) / 2, "auc": auc, "best_balacc": best_balacc,
-            "best_j": best_j, "youden_j": rec - fpr, "recall": rec, "fpr": fpr,
-            "max_score_middle_frac": mid, "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "balacc": (rec + 1 - fpr) / 2,
+            "auc": auc,
+            "best_balacc": best_balacc,
+            "best_j": best_j,
+            "youden_j": rec - fpr,
+            "recall": rec,
+            "fpr": fpr,
+            "max_score_middle_frac": mid,
+            "tp": tp,
+            "fp": fp,
+            "tn": tn,
+            "fn": fn,
             "n_samples": int(len(actuals)),
         }
 
@@ -692,8 +723,8 @@ class HeadInferenceServer:
         if self._head is None:
             raise RuntimeError("HeadInferenceServer not started — call .start() first")
 
-        import torch
         import numpy as np
+        import torch
 
         head = self._head
         head.eval()
@@ -713,14 +744,19 @@ class HeadInferenceServer:
         balacc = (recall + 1 - fpr) / 2
         ys = recall - fpr
         max_np = max_scores.numpy()
-        middle_frac = float(((max_np >= 0.2) & (max_np < 0.7)).sum() / max(1, len(max_np)))
+        middle_frac = float(
+            ((max_np >= 0.2) & (max_np < 0.7)).sum() / max(1, len(max_np))
+        )
         return {
             "balacc": balacc,
             "youden_j": ys,
             "recall": recall,
             "fpr": fpr,
             "precision": tp / (tp + fp) if (tp + fp) > 0 else 0.0,
-            "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "tp": tp,
+            "fp": fp,
+            "tn": tn,
+            "fn": fn,
             "max_score_mean": float(max_scores.mean()),
             "max_score_std": float(max_scores.std()),
             "max_score_middle_frac": middle_frac,
@@ -768,17 +804,22 @@ class HeadInferenceServer:
             try:
                 FastVisionModel.for_inference(model)
             except Exception as exc:  # pragma: no cover - best effort
-                logger.warning(f"[HeadServer] for_inference failed (continuing): {exc!r}")
+                logger.warning(
+                    f"[HeadServer] for_inference failed (continuing): {exc!r}"
+                )
         model.eval()
         self._encoder = model
         self._processor = processor
         self._device = model.device
 
         user_msg = [
-            {"role": "user", "content": [
-                {"type": "image"},
-                {"type": "text", "text": "Describe this chart."},
-            ]}
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image"},
+                    {"type": "text", "text": "Describe this chart."},
+                ],
+            }
         ]
         self._chat_template = processor.apply_chat_template(
             user_msg, add_generation_prompt=True
@@ -787,7 +828,7 @@ class HeadInferenceServer:
         logger.info(
             f"[HeadServer] Loading head checkpoint {self._head_checkpoint_path!r}..."
         )
-        blob = torch.load(
+        blob = torch.load(  # nosec B614 - own head checkpoint
             self._head_checkpoint_path, weights_only=False, map_location="cpu"
         )
         head = MisleaderClassifierHead(
@@ -835,7 +876,9 @@ class HeadInferenceServer:
             if attack_image_path:
                 try:
                     import os as _os
+
                     from PIL import Image as _Image
+
                     if _os.path.exists(attack_image_path):
                         chart_image = _Image.open(attack_image_path).convert("RGB")
                         parse_success = True
@@ -874,6 +917,7 @@ class HeadInferenceServer:
                 }
 
             import torch
+
             try:
                 inputs = self._processor(
                     text=[self._chat_template],
@@ -894,9 +938,7 @@ class HeadInferenceServer:
                 # per_type (28-dim) + top_k (top-5) are additive evidence.
                 # type_scores is retained (== per_type) for the label-aware
                 # learnability reward consumer in the Red worker.
-                evidence = _build_head_evidence(
-                    probs, self._head.type_names, threshold
-                )
+                evidence = _build_head_evidence(probs, self._head.type_names, threshold)
                 logger.info(
                     f"[HeadServer] /critique: parse={parse_success}, "
                     f"render=True, conf={evidence['confidence']:.3f}, "
@@ -974,6 +1016,7 @@ class HeadInferenceServer:
         # imported here we silently let the GC handle it later.
         try:
             import torch
+
             self._encoder = None
             self._head = None
             self._processor = None

@@ -50,11 +50,11 @@ class GammaEpisode:
 
     dataset_id: str
     epoch: int
-    candidates: List["Phase2Result"]   # N candidates
+    candidates: List["Phase2Result"]  # N candidates
     best_idx: int
     best_reward: float
     # ChatML format for LoRAFineTuner
-    messages: List[Dict[str, str]]     # [{"role": ..., "content": ...}, ...]
+    messages: List[Dict[str, str]]  # [{"role": ..., "content": ...}, ...]
 
 
 # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ class Phase2EpisodeCollector:
 
     def __init__(
         self,
-        mode: str,          # "alpha" or "gamma"
+        mode: str,  # "alpha" or "gamma"
         output_dir: Path,
         min_episodes: int = 20,
     ) -> None:
@@ -85,8 +85,10 @@ class Phase2EpisodeCollector:
         self._gamma_episodes: List[GammaEpisode] = []
 
         output_dir.mkdir(parents=True, exist_ok=True)
-        logger.info(f"Phase2EpisodeCollector initialized: mode={mode}, "
-                    f"output_dir={output_dir}")
+        logger.info(
+            f"Phase2EpisodeCollector initialized: mode={mode}, "
+            f"output_dir={output_dir}"
+        )
 
     # ------------------------------------------------------------------
     # EpisodeCollectorProtocol
@@ -131,7 +133,9 @@ class Phase2EpisodeCollector:
                 record = {"messages": ep.messages}
                 fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-        logger.info(f"Saved {len(self._gamma_episodes)} γ ChatML episodes -> {output_path}")
+        logger.info(
+            f"Saved {len(self._gamma_episodes)} γ ChatML episodes -> {output_path}"
+        )
         return output_path
 
     # ------------------------------------------------------------------
@@ -253,8 +257,10 @@ class Phase2EpisodeCollector:
 
         Helper called by Phase2GammaTrainer.
         """
-        best_idx = max(range(len(candidates)),
-                       key=lambda i: candidates[i].rewards.get("total", 0.0))
+        best_idx = max(
+            range(len(candidates)),
+            key=lambda i: candidates[i].rewards.get("total", 0.0),
+        )
         best_reward = candidates[best_idx].rewards.get("total", 0.0)
 
         episode = GammaEpisode(

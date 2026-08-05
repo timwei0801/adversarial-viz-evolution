@@ -59,6 +59,7 @@ if TYPE_CHECKING:
 # Request handler
 # ---------------------------------------------------------------------------
 
+
 class _CritiqueHandler(BaseHTTPRequestHandler):
     """HTTP request handler for /critique and /shutdown endpoints."""
 
@@ -168,14 +169,16 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
             self._stats["errors"] = self._stats.get("errors", 0) + 1
             # Graceful fallback: keyword heuristic confidence
             fallback_conf = _keyword_fallback_confidence(completion_text)
-            self._send_json({
-                "confidence": fallback_conf,
-                "detected": fallback_conf >= 0.4,
-                "render_success": False,
-                "parse_success": False,
-                "fallback": True,
-                "error": str(exc),
-            })
+            self._send_json(
+                {
+                    "confidence": fallback_conf,
+                    "detected": fallback_conf >= 0.4,
+                    "render_success": False,
+                    "parse_success": False,
+                    "fallback": True,
+                    "error": str(exc),
+                }
+            )
 
     def _handle_shutdown(self) -> None:
         """POST /shutdown — signal the server to stop after replying."""
@@ -188,16 +191,32 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
 # Core critique logic (extracted for testability)
 # ---------------------------------------------------------------------------
 
+
 def _keyword_fallback_confidence(completion_text: str) -> float:
     """Reproduce the keyword heuristic from the original worker for fallback."""
     _HIGH = [
-        "truncat", "cherry_pick", "cherry pick", "baseline_shift",
-        "sequential_reds", "reversed", "scale_type",
-        "binning", "outlier", "log", "omit", "exclude",
+        "truncat",
+        "cherry_pick",
+        "cherry pick",
+        "baseline_shift",
+        "sequential_reds",
+        "reversed",
+        "scale_type",
+        "binning",
+        "outlier",
+        "log",
+        "omit",
+        "exclude",
     ]
     _MOD = [
-        "color", "min_value", "max_value", "title", "subtitle",
-        "relabel", "aspect", "axis",
+        "color",
+        "min_value",
+        "max_value",
+        "title",
+        "subtitle",
+        "relabel",
+        "aspect",
+        "axis",
     ]
     text_lower = completion_text.lower()
     high_hits = sum(1 for kw in _HIGH if kw in text_lower)
@@ -215,6 +234,7 @@ def df_from_records(records: Optional[Dict[str, Any]]) -> "Optional[Any]":
         return None
     try:
         import pandas as pd
+
         df = pd.DataFrame(records)
         return df if not df.empty else None
     except Exception:
@@ -307,6 +327,7 @@ def render_attack_image(
 
             if render_result.success and render_result.data:
                 from PIL import Image
+
                 chart_image = Image.open(io.BytesIO(render_result.data))
                 render_success = True
             else:
@@ -408,6 +429,7 @@ def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
 def _dict_to_chart_config(d: Dict[str, Any]) -> Any:
     """Reconstruct a ChartConfig from its dict representation."""
     from src.data.chart_config import ChartConfig
+
     # ChartConfig has a from_dict or can be constructed from kwargs
     if hasattr(ChartConfig, "from_dict"):
         return ChartConfig.from_dict(d)
@@ -431,8 +453,8 @@ def _build_minimal_data(config: Any, chart_type: str) -> "Any":
     the renderer actually uses, and pick numeric vs categorical x by
     chart_type so common shapes render successfully.
     """
-    import pandas as pd
     import numpy as np
+    import pandas as pd
 
     n = 10
     rng = np.random.default_rng(seed=42)
@@ -470,6 +492,7 @@ def _build_minimal_data(config: Any, chart_type: str) -> "Any":
 # ---------------------------------------------------------------------------
 # BlueInferenceServer — public API
 # ---------------------------------------------------------------------------
+
 
 class BlueInferenceServer:
     """
@@ -563,9 +586,7 @@ class BlueInferenceServer:
         if self._thread is not None:
             self._thread.join(timeout=timeout)
         self._started = False
-        logger.info(
-            f"[BlueServer] Stopped. Stats: {self._stats}"
-        )
+        logger.info(f"[BlueServer] Stopped. Stats: {self._stats}")
 
     def __enter__(self) -> "BlueInferenceServer":
         self.start()

@@ -23,10 +23,10 @@ from src.agents.red_agent.bandit_selector import (
 )
 from src.data.misleader_types import MisleaderType
 
-
 # --------------------------------------------------------------------------- #
 # Helpers                                                                      #
 # --------------------------------------------------------------------------- #
+
 
 def make_selector(
     combo_global_search: bool = False,
@@ -51,6 +51,7 @@ TYPE_D = MisleaderType.ASPECT_RATIO_DISTORTION
 # 1. Default backward-compat                                                   #
 # --------------------------------------------------------------------------- #
 
+
 class TestDefaultBackwardsCompat:
     def test_default_config_has_global_search_false(self):
         cfg = BanditSelectorConfig()
@@ -64,6 +65,7 @@ class TestDefaultBackwardsCompat:
 # --------------------------------------------------------------------------- #
 # 2. _ucb_select_full_combo returns a valid pair                               #
 # --------------------------------------------------------------------------- #
+
 
 class TestUcbSelectFullCombo:
     """Tests for the new _ucb_select_full_combo method."""
@@ -82,9 +84,7 @@ class TestUcbSelectFullCombo:
                 ".validate_combination",
                 return_value=False,
             ):
-                result = selector._ucb_select_full_combo(
-                    [TYPE_A, TYPE_B], combo_size=2
-                )
+                result = selector._ucb_select_full_combo([TYPE_A, TYPE_B], combo_size=2)
                 assert result is None
 
     def test_returns_tuple_of_correct_size(self):
@@ -109,9 +109,7 @@ class TestUcbSelectFullCombo:
             ".validate_combination",
             return_value=True,
         ):
-            result = selector._ucb_select_full_combo(
-                [TYPE_A, TYPE_B], combo_size=2
-            )
+            result = selector._ucb_select_full_combo([TYPE_A, TYPE_B], combo_size=2)
             assert result is not None
             assert result == _normalize_combo_key(result)
 
@@ -126,8 +124,7 @@ class TestUcbSelectFullCombo:
             return_value=True,
         ):
             expected_combos: Set[Tuple[MisleaderType, ...]] = {
-                _normalize_combo_key(c)
-                for c in itertools.combinations(applicable, 2)
+                _normalize_combo_key(c) for c in itertools.combinations(applicable, 2)
             }
 
             seen: Set[Tuple[MisleaderType, ...]] = set()
@@ -137,14 +134,13 @@ class TestUcbSelectFullCombo:
                     seen.add(result)
 
             # All combos should have been seen at least once
-            assert seen == expected_combos, (
-                f"Missing combos: {expected_combos - seen}"
-            )
+            assert seen == expected_combos, f"Missing combos: {expected_combos - seen}"
 
 
 # --------------------------------------------------------------------------- #
 # 3. combo_global_search=True vs False routing                                 #
 # --------------------------------------------------------------------------- #
+
 
 class TestRoutingBetweenPaths:
     """
@@ -172,18 +168,22 @@ class TestRoutingBetweenPaths:
         selector._ucb_select_combo_partner = spy_partner
         selector._ucb_select_full_combo = spy_full
 
-        with patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".get_synergistic_strategies",
-            return_value=[TYPE_B],
-        ), patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".validate_combination",
-            return_value=True,
-        ), patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".calculate_combined_severity",
-            return_value=0.5,
+        with (
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".get_synergistic_strategies",
+                return_value=[TYPE_B],
+            ),
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".validate_combination",
+                return_value=True,
+            ),
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".calculate_combined_severity",
+                return_value=0.5,
+            ),
         ):
             from src.agents.red_agent.agent import Severity
 
@@ -216,18 +216,22 @@ class TestRoutingBetweenPaths:
         selector._ucb_select_combo_partner = spy_partner
         selector._ucb_select_full_combo = spy_full
 
-        with patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".validate_combination",
-            return_value=True,
-        ), patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".calculate_combined_severity",
-            return_value=0.5,
-        ), patch(
-            "src.agents.red_agent.llm_strategy.StrategyCombinator"
-            ".get_synergistic_strategies",
-            return_value=[TYPE_B],
+        with (
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".validate_combination",
+                return_value=True,
+            ),
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".calculate_combined_severity",
+                return_value=0.5,
+            ),
+            patch(
+                "src.agents.red_agent.llm_strategy.StrategyCombinator"
+                ".get_synergistic_strategies",
+                return_value=[TYPE_B],
+            ),
         ):
             from src.agents.red_agent.agent import Severity
 
@@ -244,6 +248,7 @@ class TestRoutingBetweenPaths:
 # --------------------------------------------------------------------------- #
 # 4. Global search can pick a combo not constrained by "primary"               #
 # --------------------------------------------------------------------------- #
+
 
 class TestGlobalSearchPicksAnyCombo:
     """
@@ -286,9 +291,9 @@ class TestGlobalSearchPicksAnyCombo:
 
         # Specifically (TYPE_B, TYPE_C) normalized should appear
         bc_key = _normalize_combo_key((TYPE_B, TYPE_C))
-        assert bc_key in selections, (
-            f"Expected {bc_key} to appear in global search results"
-        )
+        assert (
+            bc_key in selections
+        ), f"Expected {bc_key} to appear in global search results"
 
     def test_old_partner_flow_partner_must_be_from_candidates(self):
         """

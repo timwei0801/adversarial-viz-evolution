@@ -111,7 +111,9 @@ def infer_column_roles(df: pd.DataFrame) -> Dict[str, List[str]]:
     }
 
 
-def choose_chart_type(df: pd.DataFrame, roles: Optional[Dict[str, List[str]]] = None) -> str:
+def choose_chart_type(
+    df: pd.DataFrame, roles: Optional[Dict[str, List[str]]] = None
+) -> str:
     """Pick a sensible chart type for a table when no hint is given."""
     roles = roles or infer_column_roles(df)
     value_cols = roles["value"]

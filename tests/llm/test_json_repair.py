@@ -65,7 +65,7 @@ class TestRepairUnescapedQuotes:
 
     def test_actual_failure_from_seed42_v2(self):
         """The exact JSON that broke parsing in epoch 0 of seed-42 v2."""
-        broken = '''
+        broken = """
 {
   "config_modifications": [
     {
@@ -76,7 +76,7 @@ class TestRepairUnescapedQuotes:
     }
   ]
 }
-'''
+"""
         repaired = LLMInterface._repair_unescaped_quotes(broken)
         result = json.loads(repaired)
         mods = result["config_modifications"]
@@ -145,7 +145,7 @@ class TestParseJsonResponseWithRepair:
 
     def test_real_freeform_response_with_data_field(self, llm):
         """Reproduces the seed-42 v2 failure — verifies data.* survives repair."""
-        broken = '''
+        broken = """
 {
   "config_modifications": [
     {
@@ -158,7 +158,7 @@ class TestParseJsonResponseWithRepair:
   "intended_deception": "shift baseline",
   "novelty_claim": "novel"
 }
-'''
+"""
         result = llm._parse_json_response(broken)
         assert result["config_modifications"][0]["field"] == "data.baseline_shift_ratio"
         assert result["config_modifications"][0]["value"] == 0.55
@@ -206,9 +206,9 @@ class TestRepairArithmeticValues:
 
     def test_pattern_b_full_pipeline(self, llm):
         """End-to-end via _parse_json_response."""
-        broken = '''{"config_modifications": [
+        broken = """{"config_modifications": [
             {"field": "y_axis.max_value", "value": 824.2 * 0.5, "action": "set", "reason": "half max"}
-        ]}'''
+        ]}"""
         result = llm._parse_json_response(broken)
         assert result["config_modifications"][0]["value"] == 412.1
 
@@ -243,7 +243,7 @@ class TestRepairTruncation:
 
     def test_actual_v2_truncation_pattern(self):
         """The Pattern C example server claude reported."""
-        broken = '''{
+        broken = """{
   "config_modifications": [
     {
       "field": "y_axis.min_value",
@@ -253,7 +253,7 @@ class TestRepairTruncation:
     {
       "field": "color.scheme",
       "value": "sequential_reds",
-      "reason": "incomplete entry'''
+      "reason": "incomplete entry"""
         repaired = LLMInterface._repair_truncation(broken)
         result = json.loads(repaired)
         assert len(result["config_modifications"]) >= 1
@@ -261,9 +261,9 @@ class TestRepairTruncation:
 
     def test_truncation_pipeline_via_parse_json(self, llm):
         """End-to-end: truncated response should parse via _parse_json_response."""
-        broken = '''{"config_modifications": [
+        broken = """{"config_modifications": [
             {"field": "color.scheme", "value": "sequential_reds", "reason": "first"},
-            {"field": "data.cherry_pick_keep_ratio", "value": 0.3, "rea'''
+            {"field": "data.cherry_pick_keep_ratio", "value": 0.3, "rea"""
         result = llm._parse_json_response(broken)
         assert len(result["config_modifications"]) >= 1
 
@@ -289,9 +289,9 @@ class TestRepairChainPriority:
         truncation. The combined repair stage should rescue what it can."""
         # Has unescaped quote in the first mod's reason, AND the JSON is
         # truncated mid-string in the second mod.
-        broken = '''{"config_modifications": [
+        broken = """{"config_modifications": [
             {"field": "color.scheme", "value": "reds", "reason": "use "false" red palette"},
-            {"field": "y_axis.min_value", "value": 50, "reas'''
+            {"field": "y_axis.min_value", "value": 50, "reas"""
         result = llm._parse_json_response(broken)
         # At minimum: first mod recovered with the unescaped quote intact
         assert len(result["config_modifications"]) >= 1

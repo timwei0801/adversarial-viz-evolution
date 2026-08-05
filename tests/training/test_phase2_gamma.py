@@ -29,6 +29,8 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
+
 # ---- Imports under test ----
 from src.training.phase2_gamma_trainer import (
     EpochMetrics,
@@ -36,8 +38,6 @@ from src.training.phase2_gamma_trainer import (
     Phase2GammaTrainer,
     TrainingMetrics,
 )
-from src.training.lora_finetuner import LoRAConfig, LoRAFineTuner
-
 
 # ============================================================
 # Fixtures
@@ -161,9 +161,7 @@ def _make_fake_finetuner() -> MagicMock:
         "run_id": "test_run",
     }
     finetuner.should_finetune.return_value = True
-    finetuner.get_history.return_value = [
-        {"run_id": "test_run", "training_loss": 0.42}
-    ]
+    finetuner.get_history.return_value = [{"run_id": "test_run", "training_loss": 0.42}]
     finetuner.config = MagicMock()
     finetuner.config.finetune_every_n_epochs = 1
     finetuner.config.min_episodes_for_finetune = 1
@@ -189,6 +187,7 @@ def _make_sample_datasets(n: int = 3) -> List[Dict[str, Any]]:
 # ============================================================
 # Tests: GammaConfig
 # ============================================================
+
 
 class TestGammaConfig:
     def test_default_values(self):
@@ -240,6 +239,7 @@ class TestGammaConfig:
 # Tests: TrainingMetrics / EpochMetrics
 # ============================================================
 
+
 class TestTrainingMetrics:
     def test_epoch_metrics_to_dict(self):
         m = EpochMetrics(
@@ -278,6 +278,7 @@ class TestTrainingMetrics:
 # ============================================================
 # Tests: Phase2GammaTrainer — best-of-N logic
 # ============================================================
+
 
 class TestBestOfNSelection:
     def test_best_candidate_selected(
@@ -374,6 +375,7 @@ class TestBestOfNSelection:
 # Tests: finetune trigger
 # ============================================================
 
+
 class TestFinetuneTrigger:
     def test_finetune_called_when_epoch_interval_reached(
         self,
@@ -439,6 +441,7 @@ class TestFinetuneTrigger:
 # Tests: checkpoint
 # ============================================================
 
+
 class TestCheckpoint:
     def test_checkpoint_saved_after_epoch(
         self,
@@ -489,10 +492,14 @@ class TestCheckpoint:
 
         # 手動建立 checkpoint 檔
         ckpt_path = tmp_path / "ckpt.json"
-        ckpt_path.write_text(json.dumps({
-            "last_epoch": 4,
-            "per_epoch_mean_reward": [0.5, 0.55, 0.6, 0.62, 0.65],
-        }))
+        ckpt_path.write_text(
+            json.dumps(
+                {
+                    "last_epoch": 4,
+                    "per_epoch_mean_reward": [0.5, 0.55, 0.6, 0.62, 0.65],
+                }
+            )
+        )
 
         mock_gamma_episode_cls = MagicMock()
         mock_gamma_episode_cls.side_effect = lambda **kw: MagicMock(**kw)
@@ -519,6 +526,7 @@ class TestCheckpoint:
 # ============================================================
 # Tests: results JSON output
 # ============================================================
+
 
 class TestResultsOutput:
     def test_results_json_saved(
@@ -564,6 +572,7 @@ class TestResultsOutput:
 # Tests: CLI smoke test (subprocess)
 # ============================================================
 
+
 class TestCLISmokeTest:
     def test_smoke_test_exits_zero(self, tmp_path: Path):
         """
@@ -581,7 +590,9 @@ class TestCLISmokeTest:
                 "跳過 CLI smoke test"
             )
 
-        config_path = _REPO_ROOT / "experiments" / "configs" / "phase2_gamma_v5critic.yaml"
+        config_path = (
+            _REPO_ROOT / "experiments" / "configs" / "phase2_gamma_v5critic.yaml"
+        )
         if not config_path.exists():
             pytest.skip("Config file not found, skipping CLI smoke test")
 
@@ -612,7 +623,11 @@ class TestCLISmokeTest:
         )
 
         smoke_results = (
-            _REPO_ROOT / "outputs" / "phase2" / "smoke_gamma" / "smoke_gamma_results.json"
+            _REPO_ROOT
+            / "outputs"
+            / "phase2"
+            / "smoke_gamma"
+            / "smoke_gamma_results.json"
         )
         assert smoke_results.exists(), "smoke_gamma_results.json should be created"
 
@@ -626,6 +641,7 @@ class TestCLISmokeTest:
 # ============================================================
 # Tests: trainer unit test using mocked dependencies (no Backend A)
 # ============================================================
+
 
 class TestTrainerUnit:
     """

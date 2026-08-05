@@ -22,10 +22,10 @@ import pytest
 
 from src.training.reward import snr_filter_episodes
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 class FakeEpisode:
     """Minimal stub that mimics EpisodeResult for SNR filtering purposes."""
@@ -52,15 +52,18 @@ def make_episodes(specs: list[tuple[int, str, float]]) -> list[FakeEpisode]:
 # Test 1: All groups have std=0 (every group has exactly 1 episode)
 # ---------------------------------------------------------------------------
 
+
 class TestAllGroupsStdZero:
     """Groups with single episodes have std=0 — no signal — must be dropped."""
 
     def test_single_episode_per_group_returns_empty(self):
-        episodes = make_episodes([
-            (0, "bar", 0.8),
-            (1, "line", 0.7),
-            (2, "pie", 0.6),
-        ])
+        episodes = make_episodes(
+            [
+                (0, "bar", 0.8),
+                (1, "line", 0.7),
+                (2, "pie", 0.6),
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=0.5)
         # Each group has 1 episode → std=0 for all → threshold=0 → ...
         # With only single-episode groups AND multiple groups:
@@ -88,11 +91,13 @@ class TestAllGroupsStdZero:
 
     def test_two_groups_one_multi_episode_std_zero(self):
         """Two groups, both std=0 (one from identical rewards, one from 1 episode)."""
-        episodes = make_episodes([
-            (0, "bar", 0.5),
-            (1, "bar", 0.5),   # bar group: std=0 (identical rewards)
-            (2, "line", 0.9),  # line group: std=0 (single episode)
-        ])
+        episodes = make_episodes(
+            [
+                (0, "bar", 0.5),
+                (1, "bar", 0.5),  # bar group: std=0 (identical rewards)
+                (2, "line", 0.9),  # line group: std=0 (single episode)
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=0.5)
         # std_values = [0.0, 0.0], threshold_idx=int(0.5*2)=1, threshold=0.0
         # Both groups have std>=0.0 → all kept.
@@ -103,15 +108,18 @@ class TestAllGroupsStdZero:
 # Test 2: keep_quantile=1.0 → return all
 # ---------------------------------------------------------------------------
 
+
 class TestKeepQuantileOne:
     def test_returns_all_episodes_unchanged(self):
-        episodes = make_episodes([
-            (0, "bar", 0.1),
-            (1, "bar", 0.9),
-            (2, "line", 0.2),
-            (3, "line", 0.8),
-            (4, "pie", 0.5),
-        ])
+        episodes = make_episodes(
+            [
+                (0, "bar", 0.1),
+                (1, "bar", 0.9),
+                (2, "line", 0.2),
+                (3, "line", 0.8),
+                (4, "pie", 0.5),
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=1.0)
         assert len(result) == 5
         assert result is not episodes  # returns new list
@@ -126,6 +134,7 @@ class TestKeepQuantileOne:
 # Test 3: keep_quantile=0.5, 4 groups with different stds → keep top 2
 # ---------------------------------------------------------------------------
 
+
 class TestKeepTop50Percent:
     """
     4 groups with clearly different reward stds.
@@ -133,23 +142,25 @@ class TestKeepTop50Percent:
     """
 
     def _make_four_group_episodes(self) -> list[FakeEpisode]:
-        return make_episodes([
-            # group "bar": std ~ 0.0 (attractor — same reward every time)
-            (0, "bar", 0.5),
-            (1, "bar", 0.5),
-            (2, "bar", 0.5),
-            # group "line": std ~ 0.0 (attractor)
-            (3, "line", 0.3),
-            (4, "line", 0.3),
-            # group "scatter": std ~ 0.28 (some variance)
-            (5, "scatter", 0.2),
-            (6, "scatter", 0.5),
-            (7, "scatter", 0.8),
-            # group "area": std ~ 0.40 (highest variance)
-            (8, "area", 0.0),
-            (9, "area", 0.9),
-            (10, "area", 1.0),
-        ])
+        return make_episodes(
+            [
+                # group "bar": std ~ 0.0 (attractor — same reward every time)
+                (0, "bar", 0.5),
+                (1, "bar", 0.5),
+                (2, "bar", 0.5),
+                # group "line": std ~ 0.0 (attractor)
+                (3, "line", 0.3),
+                (4, "line", 0.3),
+                # group "scatter": std ~ 0.28 (some variance)
+                (5, "scatter", 0.2),
+                (6, "scatter", 0.5),
+                (7, "scatter", 0.8),
+                # group "area": std ~ 0.40 (highest variance)
+                (8, "area", 0.0),
+                (9, "area", 0.9),
+                (10, "area", 1.0),
+            ]
+        )
 
     def test_correct_number_of_episodes_kept(self):
         episodes = self._make_four_group_episodes()
@@ -178,6 +189,7 @@ class TestKeepTop50Percent:
 # ---------------------------------------------------------------------------
 # Test 4: group_by field absent → raise ValueError
 # ---------------------------------------------------------------------------
+
 
 class TestMissingGroupByField:
     def test_raises_value_error_for_missing_field(self):
@@ -208,6 +220,7 @@ class TestMissingGroupByField:
 # Test 5: Empty episodes list → return []
 # ---------------------------------------------------------------------------
 
+
 class TestEmptyInput:
     def test_empty_list_returns_empty(self):
         result = snr_filter_episodes([])
@@ -222,13 +235,16 @@ class TestEmptyInput:
 # Test 6: Only one group → return all (no comparison baseline)
 # ---------------------------------------------------------------------------
 
+
 class TestSingleGroup:
     def test_single_group_returns_all(self):
-        episodes = make_episodes([
-            (0, "bar", 0.1),
-            (1, "bar", 0.5),
-            (2, "bar", 0.9),
-        ])
+        episodes = make_episodes(
+            [
+                (0, "bar", 0.1),
+                (1, "bar", 0.5),
+                (2, "bar", 0.9),
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=0.5)
         assert len(result) == 3
 
@@ -243,13 +259,16 @@ class TestSingleGroup:
 # Additional: Test 7 — keep_quantile=0.0 → return []
 # ---------------------------------------------------------------------------
 
+
 class TestKeepQuantileZero:
     def test_returns_empty(self):
-        episodes = make_episodes([
-            (0, "bar", 0.1),
-            (1, "bar", 0.9),
-            (2, "line", 0.5),
-        ])
+        episodes = make_episodes(
+            [
+                (0, "bar", 0.1),
+                (1, "bar", 0.9),
+                (2, "line", 0.5),
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=0.0)
         assert result == []
 
@@ -257,6 +276,7 @@ class TestKeepQuantileZero:
 # ---------------------------------------------------------------------------
 # Additional: Test 8 — mixed single/multi-episode groups
 # ---------------------------------------------------------------------------
+
 
 class TestMixedGroupSizes:
     def test_single_episode_group_dropped_when_others_have_variance(self):
@@ -268,11 +288,13 @@ class TestMixedGroupSizes:
           threshold_idx = int(0.5*2) = 1, threshold = std_values[1] = bar's std
           kept = groups where std >= bar's std → only "bar"
         """
-        episodes = make_episodes([
-            (0, "pie", 0.5),          # single → std=0
-            (1, "bar", 0.1),          # bar pair → std > 0
-            (2, "bar", 0.9),
-        ])
+        episodes = make_episodes(
+            [
+                (0, "pie", 0.5),  # single → std=0
+                (1, "bar", 0.1),  # bar pair → std > 0
+                (2, "bar", 0.9),
+            ]
+        )
         result = snr_filter_episodes(episodes, keep_quantile=0.5)
         kept_types = {ep.input_chart_type for ep in result}
         assert "bar" in kept_types
@@ -283,6 +305,7 @@ class TestMixedGroupSizes:
 # ---------------------------------------------------------------------------
 # Additional: Test 9 — invalid keep_quantile raises ValueError
 # ---------------------------------------------------------------------------
+
 
 class TestInvalidKeepQuantile:
     def test_negative_keep_quantile_raises(self):

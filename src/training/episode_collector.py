@@ -183,9 +183,7 @@ class EpisodeCollector:
         if chart_image_bytes is not None:
             img_dir = self.config.output_dir / "chart_images"
             img_dir.mkdir(parents=True, exist_ok=True)
-            image_path = str(
-                img_dir / f"ep_{self._total_collected:06d}_{category}.png"
-            )
+            image_path = str(img_dir / f"ep_{self._total_collected:06d}_{category}.png")
             with open(image_path, "wb") as f:
                 f.write(chart_image_bytes)
 
@@ -235,12 +233,10 @@ class EpisodeCollector:
             else:  # FN
                 target_confidence = round(min(base, 0.90), 2)
 
-            reasoning, explanation, recommended = (
-                self._generate_misleading_explanation(
-                    episode.misleader_type,
-                    episode.severity,
-                    episode.chart_config_summary,
-                )
+            reasoning, explanation, recommended = self._generate_misleading_explanation(
+                episode.misleader_type,
+                episode.severity,
+                episode.chart_config_summary,
             )
 
             return {
@@ -253,17 +249,17 @@ class EpisodeCollector:
             }
         else:
             target_confidence = round(
-                0.10 + random.random() * 0.10, 2,
+                0.10 + random.random() * 0.10,
+                2,
             )
             if episode.category == "FP":
                 target_confidence = round(
-                    0.15 + random.random() * 0.10, 2,
+                    0.15 + random.random() * 0.10,
+                    2,
                 )
 
-            reasoning, explanation, recommended = (
-                self._generate_clean_explanation(
-                    episode.chart_config_summary,
-                )
+            reasoning, explanation, recommended = self._generate_clean_explanation(
+                episode.chart_config_summary,
             )
 
             return {
@@ -532,7 +528,7 @@ class EpisodeCollector:
             '    "confidence": 0.0-1.0,\n'
             '    "main_issues": ["issue1", "issue2"],\n'
             '    "explanation": "Clear explanation for non-experts about '
-            'why this chart is/isn\'t misleading",\n'
+            "why this chart is/isn't misleading\",\n"
             '    "reasoning": "Your step-by-step reasoning process",\n'
             '    "recommended_action": "What should viewers/creators do '
             'about this chart"\n'

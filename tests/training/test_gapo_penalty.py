@@ -17,10 +17,10 @@ import pytest
 
 from src.training.reward import combo_frequency_penalty
 
-
 # ---------------------------------------------------------------------------
 # Helper
 # ---------------------------------------------------------------------------
+
 
 def _history(*items: Tuple[str, ...], maxlen: int = 100) -> Deque[Tuple[str, ...]]:
     """Build a deque from positional args (each arg is a combo_key tuple)."""
@@ -38,6 +38,7 @@ COMBO_C = ("axis_manipulation",)
 # ---------------------------------------------------------------------------
 # Disabled (weight=0.0)
 # ---------------------------------------------------------------------------
+
 
 class TestGapoDisabled:
     """When weight=0.0 the function must be a no-op regardless of history."""
@@ -69,6 +70,7 @@ class TestGapoDisabled:
 # Empty history
 # ---------------------------------------------------------------------------
 
+
 class TestGapoEmptyHistory:
     def test_empty_history_returns_zero(self):
         history: Deque[Tuple[str, ...]] = deque(maxlen=100)
@@ -81,6 +83,7 @@ class TestGapoEmptyHistory:
 # ---------------------------------------------------------------------------
 # Below / at threshold → no penalty
 # ---------------------------------------------------------------------------
+
 
 class TestGapoBelowThreshold:
     def test_low_frequency_no_penalty(self):
@@ -111,6 +114,7 @@ class TestGapoBelowThreshold:
 # ---------------------------------------------------------------------------
 # Above threshold → negative penalty
 # ---------------------------------------------------------------------------
+
 
 class TestGapoAboveThreshold:
     def test_over_threshold_produces_negative(self):

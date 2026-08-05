@@ -45,9 +45,11 @@ def _multi_numeric_table():
 # Label-space alignment
 # --------------------------------------------------------------------------- #
 
+
 def test_type_names_match_classifier_head():
     # the pipeline computes TYPE_NAMES directly (torch-free); assert it stays
     # byte-identical to the v25cls head's label ordering.
+    pytest.importorskip("torch", reason="classifier head needs torch")
     from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
 
     assert TYPE_NAMES == list(MisleaderClassifierHead.TYPE_NAMES)
@@ -70,6 +72,7 @@ def test_label_vector_ignores_unknown_label():
 # --------------------------------------------------------------------------- #
 # Single manipulator -> guaranteed-correct label
 # --------------------------------------------------------------------------- #
+
 
 def test_single_manipulator_label_is_chosen_type():
     df = _bar_table()
@@ -95,7 +98,8 @@ def test_string_and_spec_coercion():
     pipe = RedComboPipeline(use_oracle=False)
     # accept str, tuple, ComboSpec interchangeably
     res = pipe.generate(
-        base, df,
+        base,
+        df,
         ["truncated_axis", ComboSpec(MisleaderType.FRAMING_BIAS, 0.5)],
     )
     assert "truncated_axis" in res.labels
@@ -106,12 +110,14 @@ def test_string_and_spec_coercion():
 # Combo -> multi-label
 # --------------------------------------------------------------------------- #
 
+
 def test_combo_produces_multilabel():
     df = _bar_table()
     base = build_baseline_chart(df, "bar")
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(
-        base, df,
+        base,
+        df,
         [(MisleaderType.TRUNCATED_AXIS, 0.8), (MisleaderType.FRAMING_BIAS, 0.6)],
     )
     assert set(res.labels) == {"truncated_axis", "framing_bias"}
@@ -125,7 +131,8 @@ def test_duplicate_type_deduped_in_labels():
     base = build_baseline_chart(df, "bar")
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(
-        base, df,
+        base,
+        df,
         [(MisleaderType.FRAMING_BIAS, 0.5), (MisleaderType.FRAMING_BIAS, 0.7)],
     )
     assert res.labels == ["framing_bias"]
@@ -136,6 +143,7 @@ def test_duplicate_type_deduped_in_labels():
 # Applicability gate
 # --------------------------------------------------------------------------- #
 
+
 def test_pie_plus_truncated_is_blocked():
     df = _bar_table()
     base = build_baseline_chart(df, "pie")
@@ -143,7 +151,7 @@ def test_pie_plus_truncated_is_blocked():
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(base, df, [(MisleaderType.TRUNCATED_AXIS, 0.9)])
 
-    assert res.labels == []                       # not generated
+    assert res.labels == []  # not generated
     assert res.applied == []
     assert len(res.skipped) == 1
     assert res.skipped[0].misleader_type == "truncated_axis"
@@ -152,7 +160,9 @@ def test_pie_plus_truncated_is_blocked():
 
 def test_truncated_blocked_on_negative_data():
     # truncated axis requires positive minimum; negative data -> not applicable
-    df = pd.DataFrame({"category": list("ABCDEF"), "value": [-3.0, 2.0, -1.0, 4.0, -5.0, 1.0]})
+    df = pd.DataFrame(
+        {"category": list("ABCDEF"), "value": [-3.0, 2.0, -1.0, 4.0, -5.0, 1.0]}
+    )
     base = build_baseline_chart(df, "bar")
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(base, df, [(MisleaderType.TRUNCATED_AXIS, 0.8)])
@@ -166,7 +176,8 @@ def test_gate_does_not_block_applicable_after_skip():
     base = build_baseline_chart(df, "pie")
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(
-        base, df,
+        base,
+        df,
         [(MisleaderType.TRUNCATED_AXIS, 0.9), (MisleaderType.FRAMING_BIAS, 0.6)],
     )
     assert res.labels == ["framing_bias"]
@@ -176,6 +187,7 @@ def test_gate_does_not_block_applicable_after_skip():
 # --------------------------------------------------------------------------- #
 # Data-layer mutation
 # --------------------------------------------------------------------------- #
+
 
 def test_data_layer_manipulator_mutates_data():
     df = _bar_table()  # 8 rows
@@ -205,7 +217,8 @@ def test_noop_repeat_not_relabeled():
     base = build_baseline_chart(df, "bar")
     pipe = RedComboPipeline(use_oracle=False)
     res = pipe.generate(
-        base, df,
+        base,
+        df,
         [(MisleaderType.TRUNCATED_AXIS, 0.8), (MisleaderType.TRUNCATED_AXIS, 0.8)],
     )
     assert res.labels == ["truncated_axis"]
@@ -228,9 +241,12 @@ def test_noop_inverted_axis_already_reversed():
 # Oracle cross-check
 # --------------------------------------------------------------------------- #
 
+
 def test_oracle_metadata_present_for_axis_attack():
     # narrow-range positive data so truncation is genuinely severe
-    df = pd.DataFrame({"category": list("ABCDE"), "value": [96.0, 97.0, 98.0, 99.0, 100.0]})
+    df = pd.DataFrame(
+        {"category": list("ABCDE"), "value": [96.0, 97.0, 98.0, 99.0, 100.0]}
+    )
     base = build_baseline_chart(df, "bar")
     pipe = RedComboPipeline(use_oracle=True)
     res = pipe.generate(base, df, [(MisleaderType.TRUNCATED_AXIS, 0.9)])
@@ -239,15 +255,20 @@ def test_oracle_metadata_present_for_axis_attack():
 
 
 def test_oracle_mods_adapter_emits_axis_fields():
-    df = pd.DataFrame({"category": list("ABCDE"), "value": [96.0, 97.0, 98.0, 99.0, 100.0]})
+    df = pd.DataFrame(
+        {"category": list("ABCDE"), "value": [96.0, 97.0, 98.0, 99.0, 100.0]}
+    )
     base = build_baseline_chart(df, "bar")
     from src.agents.red_agent.manipulators.registry import get_manipulator
 
     m = get_manipulator(MisleaderType.TRUNCATED_AXIS)
     mod_cfg, mod_data, result = m.apply_with_data(base, df, 0.9)
     mods = oracle_mods_from_manipulation(
-        base, mod_cfg, applied=[(MisleaderType.TRUNCATED_AXIS, result)],
-        orig_data=df, final_data=mod_data,
+        base,
+        mod_cfg,
+        applied=[(MisleaderType.TRUNCATED_AXIS, result)],
+        orig_data=df,
+        final_data=mod_data,
     )
     fields = {m_["field"] for m_ in mods}
     assert "y_axis.min_value" in fields

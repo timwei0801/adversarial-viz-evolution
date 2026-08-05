@@ -21,6 +21,7 @@ straight BCE on Misviz ground-truth labels avoids the LM's token-output
 prior altogether — every score is a continuous probability by
 construction.
 """
+
 from __future__ import annotations
 
 from typing import Dict, List
@@ -121,7 +122,9 @@ class MisleaderClassifierHead(nn.Module):
         scores_cpu = scores.detach().cpu()
         out: List[Dict[str, float]] = []
         for i in range(scores_cpu.shape[0]):
-            row = {self.type_names[j]: float(scores_cpu[i, j]) for j in range(self.N_TYPES)}
+            row = {
+                self.type_names[j]: float(scores_cpu[i, j]) for j in range(self.N_TYPES)
+            }
             out.append(row)
         return out
 
@@ -141,7 +144,9 @@ class MisleaderClassifierHead(nn.Module):
             ``(B, N_TYPES)`` float tensor of {0, 1}.
         """
         b = len(gt_types_batch)
-        type_to_idx = {name: i for i, name in enumerate(MisleaderClassifierHead.TYPE_NAMES)}
+        type_to_idx = {
+            name: i for i, name in enumerate(MisleaderClassifierHead.TYPE_NAMES)
+        }
         t = torch.zeros((b, MisleaderClassifierHead.N_TYPES), dtype=torch.float32)
         for i, gts in enumerate(gt_types_batch):
             for g in gts:

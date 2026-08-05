@@ -8,6 +8,7 @@ Covers ``src/training/rae_baseline_store.py``:
     - Invalid role raises
     - Atomic write (tmp + rename) leaves no partial file
 """
+
 from __future__ import annotations
 
 import json

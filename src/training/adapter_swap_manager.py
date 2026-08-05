@@ -53,16 +53,15 @@ from typing import Any, Callable, Dict, Optional
 
 from loguru import logger
 
-
 # ---------------------------------------------------------------------------
 # Defaults
 # ---------------------------------------------------------------------------
 
 DEFAULT_TIMEOUTS: Dict[str, float] = {
-    "shutdown": 60.0,       # BlueServer.stop() grace window before we disown the thread
-    "gpu_release": 30.0,    # how long we wait for VRAM to drop below baseline+1 GB
-    "startup": 120.0,       # server_factory(...) + start() ceiling
-    "health": 30.0,         # /health endpoint reachability ceiling
+    "shutdown": 60.0,  # BlueServer.stop() grace window before we disown the thread
+    "gpu_release": 30.0,  # how long we wait for VRAM to drop below baseline+1 GB
+    "startup": 120.0,  # server_factory(...) + start() ceiling
+    "health": 30.0,  # /health endpoint reachability ceiling
 }
 
 # GPU device index where BlueServer lives (v15: GPU 0 per master spec 3.3).
@@ -79,6 +78,7 @@ VRAM_SAMPLE_INTERVAL_SEC: float = 0.5
 # ---------------------------------------------------------------------------
 # GPU memory accessor (mockable for unit tests)
 # ---------------------------------------------------------------------------
+
 
 def _query_gpu_used_gb(gpu_index: int) -> float:
     """Return current GPU memory used (in GiB) for the given device index.
@@ -115,6 +115,7 @@ def _query_gpu_used_gb(gpu_index: int) -> float:
 # VRAM peak sampler
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class _VramTracker:
     """Background sampler that records peak GPU memory across a swap window.
@@ -134,10 +135,14 @@ class _VramTracker:
     interval_sec: float = VRAM_SAMPLE_INTERVAL_SEC
 
     # Internal state — not part of dataclass init contract
-    _stop_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
+    _stop_event: threading.Event = field(
+        default_factory=threading.Event, init=False, repr=False
+    )
     _thread: Optional[threading.Thread] = field(default=None, init=False, repr=False)
     _peak_gb: float = field(default=0.0, init=False, repr=False)
-    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False
+    )
 
     def __enter__(self) -> "_VramTracker":
         # Seed peak with current usage so result is never 0.0 on a perfectly-flat swap.
@@ -179,6 +184,7 @@ class _VramTracker:
 # ---------------------------------------------------------------------------
 # AdapterSwapManager
 # ---------------------------------------------------------------------------
+
 
 class AdapterSwapManager:
     """Manages BlueInferenceServer adapter hot-swap lifecycle.
@@ -261,9 +267,7 @@ class AdapterSwapManager:
         try:
             return str(server.url)
         except AttributeError:
-            logger.error(
-                "[AdapterSwap] server object missing .url property"
-            )
+            logger.error("[AdapterSwap] server object missing .url property")
             return None
 
     def health_check(self) -> bool:
@@ -650,7 +654,9 @@ class AdapterSwapManager:
     def _probe_health(self, url: str, timeout_sec: float) -> bool:
         """Single GET /health request. Returns True on HTTP 200, else False."""
         try:
-            with urllib.request.urlopen(url, timeout=timeout_sec) as resp:
+            with urllib.request.urlopen(  # nosec B310 - localhost health check
+                url, timeout=timeout_sec
+            ) as resp:
                 return resp.status == 200
         except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
             logger.debug(f"[AdapterSwap] /health probe failed for {url}: {exc!r}")

@@ -124,8 +124,8 @@ class TestConfigFieldMapper:
                 field="y_axis.min_value", value=50, reason="Truncate axis"
             )
         ]
-        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
-            base_config, mods
+        modified, _data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(base_config, mods)
         )
         assert applied == 1
         assert rejected == 0
@@ -160,8 +160,8 @@ class TestConfigFieldMapper:
         mods = [
             ConfigModification(field="x_field", value="some_column"),
         ]
-        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
-            base_config, mods
+        modified, _data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(base_config, mods)
         )
         assert applied == 0
         assert rejected == 1
@@ -172,8 +172,8 @@ class TestConfigFieldMapper:
         mods = [
             ConfigModification(field="y_axis.reversed", value="yes"),
         ]
-        modified, _data, applied, rejected, reasons = ConfigFieldMapper.apply_modifications(
-            base_config, mods
+        modified, _data, applied, rejected, reasons = (
+            ConfigFieldMapper.apply_modifications(base_config, mods)
         )
         assert applied == 0
         assert rejected == 1

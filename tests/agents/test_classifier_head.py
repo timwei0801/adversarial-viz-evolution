@@ -1,8 +1,11 @@
 """Unit tests for src/agents/blue_agent/classifier_head.py."""
+
 from __future__ import annotations
 
-import torch
-import torch.nn as nn
+import pytest
+
+torch = pytest.importorskip("torch", reason="server-side training dep")
+import torch.nn as nn  # noqa: E402
 
 from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
 
@@ -29,6 +32,7 @@ class TestForwardShape:
     def test_n_types_matches_enum(self):
         head = MisleaderClassifierHead(hidden_dim=3584)
         from src.data.misleader_types import MisleaderType
+
         assert head.N_TYPES == len(MisleaderType)
         assert len(head.type_names) == head.N_TYPES
         assert head.type_names[0] == "truncated_axis"
@@ -142,7 +146,9 @@ class TestBuildTargets:
         assert float(targets.sum()) == 1.0
 
     def test_device_argument(self):
-        targets = MisleaderClassifierHead.build_targets([["truncated_axis"]], device="cpu")
+        targets = MisleaderClassifierHead.build_targets(
+            [["truncated_axis"]], device="cpu"
+        )
         assert targets.device.type == "cpu"
 
 

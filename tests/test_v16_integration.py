@@ -82,9 +82,10 @@ from src.training.lora_subprocess_worker_grpo_red import (
 )
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-EXP16_YAML = PROJECT_ROOT / "experiments" / "configs" / "exp16_dual_grpo_asymmetric.yaml"
+EXP16_YAML = (
+    PROJECT_ROOT / "experiments" / "configs" / "exp16_dual_grpo_asymmetric.yaml"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -186,9 +187,9 @@ def test_end_to_end_v16_reward_pipeline(integration_trainer, attack_image) -> No
     )
 
     # Master-spec §2.2 ceiling: 0.30*1 + 0.30*1 + 0.25*2*1 + 0.15*1 = 1.25
-    assert math.isclose(reward, 1.25, abs_tol=1e-9), (
-        f"end-to-end v16 reward should hit master-spec ceiling 1.25, got {reward}"
-    )
+    assert math.isclose(
+        reward, 1.25, abs_tol=1e-9
+    ), f"end-to-end v16 reward should hit master-spec ceiling 1.25, got {reward}"
     assert components["class_weight_used"] == 2.0
     assert components["main_issues_hit_rate"] == 1.0
 
@@ -226,11 +227,15 @@ def test_v16_vs_v15_reward_divergence_on_perfect_pred() -> None:
 
     # v15 numerics: brier=(0.9-1)^2=0.01, r_cal=0.99, r_class=1
     # → 0.6*0.99 + 0.4*1 = 1.194? No: 0.594 + 0.4 = 0.994
-    assert math.isclose(r_v15, 0.994, abs_tol=1e-9), f"v15 reward should be 0.994, got {r_v15}"
+    assert math.isclose(
+        r_v15, 0.994, abs_tol=1e-9
+    ), f"v15 reward should be 0.994, got {r_v15}"
 
     # v16 numerics: 0.30*0.99 + 0.30*1 + 0.25*2*1 + 0.15*1
     # = 0.297 + 0.30 + 0.50 + 0.15 = 1.247
-    assert math.isclose(r_v16, 1.247, abs_tol=1e-9), f"v16 reward should be 1.247, got {r_v16}"
+    assert math.isclose(
+        r_v16, 1.247, abs_tol=1e-9
+    ), f"v16 reward should be 1.247, got {r_v16}"
 
     # The structural claim: v16 strictly exceeds v15 ceiling for perfect
     # misleading detection.
@@ -274,9 +279,9 @@ def test_empty_attack_valid_prediction_combo_reward() -> None:
     r_blue_valid, c_blue_valid = compute_blue_reward(pred_valid, gt_valid)
 
     # 0.30*1 + 0.30*1 + 0.25*1*1 + 0.15*1 = 1.00
-    assert math.isclose(r_blue_valid, 1.00, abs_tol=1e-9), (
-        f"perfect valid-call should score 1.00, got {r_blue_valid}"
-    )
+    assert math.isclose(
+        r_blue_valid, 1.00, abs_tol=1e-9
+    ), f"perfect valid-call should score 1.00, got {r_blue_valid}"
     assert c_blue_valid["class_weight_used"] == DEFAULT_CLASS_WEIGHT_VALID  # 1.0
 
     # --- Compare to misleading-correct: must be strictly higher ---

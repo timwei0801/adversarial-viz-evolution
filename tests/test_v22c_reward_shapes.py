@@ -8,6 +8,7 @@ Covers:
 """
 
 import math
+
 import pytest
 
 from src.training.blue_reward import (
@@ -15,7 +16,6 @@ from src.training.blue_reward import (
     compute_blue_reward,
     compute_main_issues_hit_rate,
 )
-
 
 # -------------------- Blue: trap-weighted aux ------------------------
 
@@ -58,13 +58,18 @@ def test_hit_rate_empty_corner_cases_preserved():
     # Both empty -> 1.0 (Blue agrees with valid chart)
     assert compute_main_issues_hit_rate([], [], trap_weighting=True) == 1.0
     # GT empty, pred non-empty -> 0.0 (hallucination)
-    assert compute_main_issues_hit_rate(["truncated_axis"], [], trap_weighting=True) == 0.0
+    assert (
+        compute_main_issues_hit_rate(["truncated_axis"], [], trap_weighting=True) == 0.0
+    )
 
 
 def test_compute_blue_reward_backward_compat():
     """v22c default kwargs (aux_trap_weighting=False) -> byte-identical to pre-v22c."""
     pred = {"is_misleading": True, "confidence": 0.8, "main_issues": ["truncated_axis"]}
-    gt = {"ground_truth_label": "misleading", "ground_truth_misleader_types": ["truncated_axis"]}
+    gt = {
+        "ground_truth_label": "misleading",
+        "ground_truth_misleader_types": ["truncated_axis"],
+    }
     r_default, _ = compute_blue_reward(pred, gt)
     r_explicit_false, _ = compute_blue_reward(pred, gt, aux_trap_weighting=False)
     assert r_default == r_explicit_false

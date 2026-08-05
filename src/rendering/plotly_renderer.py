@@ -618,6 +618,7 @@ class PlotlyRenderer(BaseRenderer):
         if axis_config.min_value is not None or axis_config.max_value is not None:
             if is_log:
                 import math
+
                 mn, mx = axis_config.min_value, axis_config.max_value
                 if mn is not None and mx is not None and mn > 0 and mx > 0:
                     config["range"] = [math.log10(mn), math.log10(mx)]

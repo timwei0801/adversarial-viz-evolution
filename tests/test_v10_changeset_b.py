@@ -30,7 +30,6 @@ from src.agents.red_agent.manipulators.data import (
 )
 from src.data.chart_config import AxisConfig, ChartConfig
 
-
 # ========== Fixtures ==========
 
 
@@ -92,7 +91,9 @@ def few_rows_data() -> pd.DataFrame:
 
 
 class TestBinningManipulatorValidate:
-    def test_histogram_with_enough_rows_passes(self, histogram_config, sufficient_uniform_data):
+    def test_histogram_with_enough_rows_passes(
+        self, histogram_config, sufficient_uniform_data
+    ):
         m = BinningManipulator()
         assert m.validate(histogram_config, sufficient_uniform_data) is True
 
@@ -123,18 +124,24 @@ class TestBinningManipulatorValidate:
 class TestBinningManipulatorApply:
     def test_sets_bin_count_in_options(self, histogram_config, sufficient_uniform_data):
         m = BinningManipulator()
-        modified_config, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
+        modified_config, result = m.apply(
+            histogram_config, sufficient_uniform_data, severity=0.5
+        )
         assert result.success is True
         assert "bin_count" in modified_config.options
         assert isinstance(modified_config.options["bin_count"], int)
         assert modified_config.options["bin_count"] >= 2
 
-    def test_bin_count_less_than_natural(self, histogram_config, sufficient_uniform_data):
+    def test_bin_count_less_than_natural(
+        self, histogram_config, sufficient_uniform_data
+    ):
         """New bin_count should be less than or equal to Sturges estimate."""
         m = BinningManipulator()
         n = len(sufficient_uniform_data)
         natural = math.ceil(math.log2(n) + 1)
-        modified_config, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
+        modified_config, result = m.apply(
+            histogram_config, sufficient_uniform_data, severity=0.5
+        )
         assert result.success is True
         assert modified_config.options["bin_count"] <= natural
 
@@ -147,28 +154,36 @@ class TestBinningManipulatorApply:
         """
         m = BinningManipulator()
         _, result_low = m.apply(histogram_config, sufficient_uniform_data, severity=0.3)
-        _, result_high = m.apply(histogram_config, sufficient_uniform_data, severity=0.7)
+        _, result_high = m.apply(
+            histogram_config, sufficient_uniform_data, severity=0.7
+        )
         assert result_low.success and result_high.success
         bins_low = result_low.modified_values["bin_count"]
         bins_high = result_high.modified_values["bin_count"]
         # High severity should produce fewer or equal bins (never more)
-        assert bins_high <= bins_low, (
-            f"Expected bins_high ({bins_high}) <= bins_low ({bins_low})"
-        )
+        assert (
+            bins_high <= bins_low
+        ), f"Expected bins_high ({bins_high}) <= bins_low ({bins_low})"
 
-    def test_apply_failure_on_wrong_chart_type(self, bar_config, sufficient_uniform_data):
+    def test_apply_failure_on_wrong_chart_type(
+        self, bar_config, sufficient_uniform_data
+    ):
         m = BinningManipulator()
         _, result = m.apply(bar_config, sufficient_uniform_data, severity=0.5)
         assert result.success is False
 
-    def test_result_records_sturges_estimate(self, histogram_config, sufficient_uniform_data):
+    def test_result_records_sturges_estimate(
+        self, histogram_config, sufficient_uniform_data
+    ):
         m = BinningManipulator()
         n = len(sufficient_uniform_data)
         natural = math.ceil(math.log2(n) + 1)
         _, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
         assert result.original_values["sturges_estimate"] == natural
 
-    def test_original_config_not_mutated(self, histogram_config, sufficient_uniform_data):
+    def test_original_config_not_mutated(
+        self, histogram_config, sufficient_uniform_data
+    ):
         """apply() must return a copy, not mutate the original."""
         original_options = dict(histogram_config.options)
         m = BinningManipulator()
@@ -180,10 +195,14 @@ class TestBinningManipulatorApply:
     ):
         """apply() must persist len(data) in config.options['bin_count_data_n']."""
         m = BinningManipulator()
-        modified_config, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
+        modified_config, result = m.apply(
+            histogram_config, sufficient_uniform_data, severity=0.5
+        )
         assert result.success is True
         assert "bin_count_data_n" in modified_config.options
-        assert modified_config.options["bin_count_data_n"] == len(sufficient_uniform_data)
+        assert modified_config.options["bin_count_data_n"] == len(
+            sufficient_uniform_data
+        )
 
     def test_apply_records_bin_count_data_n_in_result_modified(
         self, histogram_config, sufficient_uniform_data
@@ -193,7 +212,9 @@ class TestBinningManipulatorApply:
         _, result = m.apply(histogram_config, sufficient_uniform_data, severity=0.5)
         assert result.success is True
         assert "bin_count_data_n" in result.modified_values
-        assert result.modified_values["bin_count_data_n"] == len(sufficient_uniform_data)
+        assert result.modified_values["bin_count_data_n"] == len(
+            sufficient_uniform_data
+        )
 
 
 # ========== 3. AggregationDeceptionManipulator.validate ==========
@@ -261,7 +282,10 @@ class TestAggregationDeceptionManipulatorApply:
         m = AggregationDeceptionManipulator()
         modified_config, result = m.apply(bar_config, skewed_data, severity=0.8)
         assert result.success is True
-        assert "Average" in modified_config.title or "average" in modified_config.title.lower()
+        assert (
+            "Average" in modified_config.title
+            or "average" in modified_config.title.lower()
+        )
 
     def test_high_severity_does_not_double_prefix(self, bar_config, skewed_data):
         """If title already contains 'Average', should not be prepended again."""
@@ -278,7 +302,9 @@ class TestAggregationDeceptionManipulatorApply:
         assert "skewness" in result.original_values
         assert abs(result.original_values["skewness"]) > 1.0
 
-    def test_non_skewed_data_fails_gracefully(self, bar_config, sufficient_uniform_data):
+    def test_non_skewed_data_fails_gracefully(
+        self, bar_config, sufficient_uniform_data
+    ):
         m = AggregationDeceptionManipulator()
         _, result = m.apply(bar_config, sufficient_uniform_data, severity=0.5)
         assert result.success is False
@@ -302,10 +328,15 @@ class TestV10BFieldsInWhitelist:
         assert ConfigFieldMapper.is_allowed("data.aggregation_method")
 
     def test_binning_bin_count_in_config_manipulator_names(self):
-        assert "data.binning_bin_count" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        assert (
+            "data.binning_bin_count" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        )
 
     def test_aggregation_method_in_config_manipulator_names(self):
-        assert "data.aggregation_method" in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        assert (
+            "data.aggregation_method"
+            in ConfigFieldMapper.CONFIG_MANIPULATOR_FIELD_NAMES
+        )
 
     def test_binning_bin_count_not_in_data_field_names(self):
         assert "data.binning_bin_count" not in ConfigFieldMapper.DATA_FIELD_NAMES
@@ -344,16 +375,26 @@ class TestV10BValidateValue:
 
     # data.aggregation_method valid set {"mean", "median", "sum"}
     def test_aggregation_mean_valid(self):
-        assert ConfigFieldMapper.validate_value("data.aggregation_method", "mean") is True
+        assert (
+            ConfigFieldMapper.validate_value("data.aggregation_method", "mean") is True
+        )
 
     def test_aggregation_median_valid(self):
-        assert ConfigFieldMapper.validate_value("data.aggregation_method", "median") is True
+        assert (
+            ConfigFieldMapper.validate_value("data.aggregation_method", "median")
+            is True
+        )
 
     def test_aggregation_sum_valid(self):
-        assert ConfigFieldMapper.validate_value("data.aggregation_method", "sum") is True
+        assert (
+            ConfigFieldMapper.validate_value("data.aggregation_method", "sum") is True
+        )
 
     def test_aggregation_invalid_string_rejected(self):
-        assert ConfigFieldMapper.validate_value("data.aggregation_method", "average") is False
+        assert (
+            ConfigFieldMapper.validate_value("data.aggregation_method", "average")
+            is False
+        )
 
     def test_aggregation_empty_string_rejected(self):
         assert ConfigFieldMapper.validate_value("data.aggregation_method", "") is False
@@ -368,7 +409,9 @@ class TestV10BValidateValue:
 class TestApplyModificationsB:
     """End-to-end: apply_modifications routes B fields to config changes."""
 
-    def test_binning_bin_count_propagates_to_config(self, histogram_config, sufficient_uniform_data):
+    def test_binning_bin_count_propagates_to_config(
+        self, histogram_config, sufficient_uniform_data
+    ):
         """apply_modifications with data.binning_bin_count sets config.options["bin_count"]."""
         mods = [
             ConfigModification(
@@ -393,7 +436,9 @@ class TestApplyModificationsB:
         # data should be unchanged (binning doesn't mutate DataFrame)
         assert modified_data is None
 
-    def test_aggregation_method_mean_propagates_to_config(self, bar_config, skewed_data):
+    def test_aggregation_method_mean_propagates_to_config(
+        self, bar_config, skewed_data
+    ):
         """apply_modifications with data.aggregation_method=mean sets config.options["aggregation"]."""
         mods = [
             ConfigModification(
@@ -445,7 +490,9 @@ class TestApplyModificationsB:
         assert applied == 0
         assert rejected == 1
 
-    def test_bin_count_out_of_range_rejected(self, histogram_config, sufficient_uniform_data):
+    def test_bin_count_out_of_range_rejected(
+        self, histogram_config, sufficient_uniform_data
+    ):
         """bin_count=1 is below range [2,50] — must be rejected."""
         mods = [
             ConfigModification(
@@ -471,6 +518,7 @@ class TestBlueCheckBinning:
     @pytest.fixture
     def rule_checker(self):
         from src.agents.blue_agent.agent import RuleBasedChecker
+
         return RuleBasedChecker()
 
     def test_no_issue_when_not_histogram(self, rule_checker, bar_config):
@@ -494,6 +542,7 @@ class TestBlueCheckBinning:
         issues = rule_checker._check_binning(histogram_config)
         assert len(issues) == 1
         from src.data.misleader_types import MisleaderType
+
         assert issues[0].issue_type == MisleaderType.BINNING_MANIPULATION
         assert issues[0].severity > 0
 
@@ -506,6 +555,7 @@ class TestBlueCheckBinning:
         issues = rule_checker._check_binning(histogram_config)
         assert len(issues) == 1
         from src.data.misleader_types import MisleaderType
+
         assert issues[0].issue_type == MisleaderType.BINNING_MANIPULATION
 
     def test_no_issue_when_bin_count_reasonable(self, rule_checker, histogram_config):
@@ -523,10 +573,13 @@ class TestBlueCheckBinning:
         histogram_config.options["n_rows"] = 30
         all_issues = rule_checker.check(histogram_config)
         from src.data.misleader_types import MisleaderType
+
         types = [i.issue_type for i in all_issues]
         assert MisleaderType.BINNING_MANIPULATION in types
 
-    def test_uses_bin_count_data_n_key_for_sturges(self, rule_checker, histogram_config):
+    def test_uses_bin_count_data_n_key_for_sturges(
+        self, rule_checker, histogram_config
+    ):
         """
         _check_binning should prefer 'bin_count_data_n' (written by BinningManipulator)
         over the legacy 'n_rows' key when both are present.
@@ -535,14 +588,19 @@ class TestBlueCheckBinning:
         histogram_config.options["bin_count"] = 2
         histogram_config.options["bin_count_data_n"] = 30
         # Also set a misleading legacy key to confirm priority
-        histogram_config.options["n_rows"] = 1000  # would give Sturges≈11; different result
+        histogram_config.options["n_rows"] = (
+            1000  # would give Sturges≈11; different result
+        )
         issues = rule_checker._check_binning(histogram_config)
         # With n=30, Sturges=6, bin_count=2 < 3 → should flag
         from src.data.misleader_types import MisleaderType
+
         assert len(issues) == 1
         assert issues[0].issue_type == MisleaderType.BINNING_MANIPULATION
 
-    def test_no_issue_when_no_row_count_key_present(self, rule_checker, histogram_config):
+    def test_no_issue_when_no_row_count_key_present(
+        self, rule_checker, histogram_config
+    ):
         """
         _check_binning must not crash and must return empty list when no row-count key
         is present in config.options (fallback skip, not false positive).
@@ -575,6 +633,7 @@ class TestBlueCheckBinning:
         # Now feed only the config to the rule-based checker (no data available)
         issues = rule_checker._check_binning(modified_config)
         from src.data.misleader_types import MisleaderType
+
         assert len(issues) == 1, (
             f"Expected 1 issue; bin_count={modified_config.options['bin_count']}, "
             f"n={modified_config.options['bin_count_data_n']}"
@@ -609,14 +668,16 @@ class TestBlueCheckAggregationMethodV10B:
         bar_config.y_field = "value"
 
         from src.agents.blue_agent.agent import BlueAgent, BlueAgentConfig
+
         agent = BlueAgent(config=BlueAgentConfig(enable_rule_checker=True))
 
         result = agent._data_consistency_analysis(data, bar_config)
         from src.data.misleader_types import MisleaderType
+
         types = [i.issue_type for i in result.issues]
-        assert MisleaderType.AGGREGATION_DECEPTION in types, (
-            f"Expected AGGREGATION_DECEPTION in {types} (skew={actual_skew:.2f})"
-        )
+        assert (
+            MisleaderType.AGGREGATION_DECEPTION in types
+        ), f"Expected AGGREGATION_DECEPTION in {types} (skew={actual_skew:.2f})"
 
     def test_detects_mean_on_highly_skewed_data(self, bar_config, skewed_data):
         """High skewness (> 1.5) was already detected pre-v10B; must still work."""
@@ -624,23 +685,29 @@ class TestBlueCheckAggregationMethodV10B:
         bar_config.y_field = "value"
 
         from src.agents.blue_agent.agent import BlueAgent, BlueAgentConfig
+
         agent = BlueAgent(config=BlueAgentConfig(enable_rule_checker=True))
 
         result = agent._data_consistency_analysis(skewed_data, bar_config)
         from src.data.misleader_types import MisleaderType
+
         types = [i.issue_type for i in result.issues]
         assert MisleaderType.AGGREGATION_DECEPTION in types
 
-    def test_does_not_flag_mean_on_symmetric_data(self, bar_config, sufficient_uniform_data):
+    def test_does_not_flag_mean_on_symmetric_data(
+        self, bar_config, sufficient_uniform_data
+    ):
         """Mean on non-skewed data should not be flagged."""
         bar_config.options["aggregation"] = "mean"
         bar_config.y_field = "value"
 
         from src.agents.blue_agent.agent import BlueAgent, BlueAgentConfig
+
         agent = BlueAgent(config=BlueAgentConfig(enable_rule_checker=True))
 
         result = agent._data_consistency_analysis(sufficient_uniform_data, bar_config)
         from src.data.misleader_types import MisleaderType
+
         types = [i.issue_type for i in result.issues]
         # Symmetric data (|skew| << 1.0) should not flag aggregation deception
         assert MisleaderType.AGGREGATION_DECEPTION not in types

@@ -121,6 +121,7 @@ def _log_loss_calibration(pred_conf: float, gt_label: float) -> float:
     log_loss = -(gt_label * math.log(p) + (1.0 - gt_label) * math.log(1.0 - p))
     return 1.0 - log_loss / _LOG_LOSS_MAX
 
+
 # v16 default hyperparameters — master-spec §2.2.  LOCKED, do NOT tune.
 DEFAULT_W_CAL: float = 0.30
 DEFAULT_W_BIN: float = 0.30
@@ -189,7 +190,8 @@ def _difficulty_weight(type_str: str) -> float:
     layers (blue_reward is pure logic; data.misleader_types is heavier).
     """
     try:
-        from src.data.misleader_types import MisleaderType, MISLEADER_TAXONOMY
+        from src.data.misleader_types import MISLEADER_TAXONOMY, MisleaderType
+
         try:
             t = MisleaderType(type_str)
         except ValueError:
@@ -308,9 +310,9 @@ def compute_blue_reward(
     # --- Shared core: Brier + binary --------------------------------------
     # Brier is always computed (for logging continuity across calibration_type
     # variants); r_calibration is sourced from the active calibration formula.
-    brier: float = (pred_conf - gt_label) ** 2          # in [0, 1]
+    brier: float = (pred_conf - gt_label) ** 2  # in [0, 1]
     if calibration_type == "brier":
-        r_calibration: float = 1.0 - brier               # in [0, 1]
+        r_calibration: float = 1.0 - brier  # in [0, 1]
     elif calibration_type == "log_loss":
         r_calibration = _log_loss_calibration(pred_conf, gt_label)
     else:

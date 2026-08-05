@@ -38,14 +38,11 @@ from experiments.exp7_vl7b_adversarial import create_trainer_config
 from src.training.grpo_result_schema import GRPOWorkerResult
 from src.training.trainer import AdversarialTrainer, TrainerConfig
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXP16_YAML = (
     PROJECT_ROOT / "experiments" / "configs" / "exp16_dual_grpo_asymmetric.yaml"
 )
-EXP17_YAML = (
-    PROJECT_ROOT / "experiments" / "configs" / "exp17_diver_diversity.yaml"
-)
+EXP17_YAML = PROJECT_ROOT / "experiments" / "configs" / "exp17_diver_diversity.yaml"
 
 
 # ---------------------------------------------------------------------------

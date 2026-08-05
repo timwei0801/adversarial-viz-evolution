@@ -385,8 +385,8 @@ class LLMVisionAnalyzer:
         See ``docs/analysis/2026-05-28-synthesis-target-exceeded.md`` §7.
         """
         # Lazy import to avoid circular ref + keep module standalone
-        from .reasoner import CALIBRATION_PROMPT
         from .calibration import extract_calibrated_prob
+        from .reasoner import CALIBRATION_PROMPT
 
         try:
             response = await self.llm.generate_with_vision(

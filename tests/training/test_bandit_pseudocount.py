@@ -14,13 +14,16 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.agents.red_agent.bandit_selector import BanditSelectorConfig, BanditStrategySelector
+from src.agents.red_agent.bandit_selector import (
+    BanditSelectorConfig,
+    BanditStrategySelector,
+)
 from src.data.misleader_types import MisleaderType
-
 
 # --------------------------------------------------------------------------- #
 # Helpers                                                                      #
 # --------------------------------------------------------------------------- #
+
 
 def make_selector(ucb_use_pseudocount: bool = False) -> BanditStrategySelector:
     """Create a BanditStrategySelector with the given pseudocount flag."""
@@ -36,6 +39,7 @@ TYPE_B = MisleaderType.COLOR_MANIPULATION
 # --------------------------------------------------------------------------- #
 # 1. Default config preserves original behaviour                               #
 # --------------------------------------------------------------------------- #
+
 
 class TestDefaultBackwardsCompat:
     def test_default_config_has_pseudocount_false(self):
@@ -64,6 +68,7 @@ class TestDefaultBackwardsCompat:
 # --------------------------------------------------------------------------- #
 # 2. Pseudocount mode produces only finite scores                              #
 # --------------------------------------------------------------------------- #
+
 
 class TestPseudocountScores:
     def test_untried_arm_no_inf_with_pseudocount(self):
@@ -111,6 +116,7 @@ class TestPseudocountScores:
 # --------------------------------------------------------------------------- #
 # 3. First-success lock-in is prevented                                        #
 # --------------------------------------------------------------------------- #
+
 
 class TestFirstSuccessLockIn:
     """
@@ -188,6 +194,7 @@ class TestFirstSuccessLockIn:
 # --------------------------------------------------------------------------- #
 # 4. Mixed pseudocount=True/False selector objects don't interfere             #
 # --------------------------------------------------------------------------- #
+
 
 class TestSelectorIsolation:
     def test_two_selectors_independent(self):
