@@ -40,6 +40,9 @@ import hashlib
 import io
 import json
 import sys
+import threading
+import time
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -48,15 +51,34 @@ from typing import Any, Dict, List, Optional, Tuple
 # Hard-coded so fake mode needs no torch import; verified against the head at
 # startup in real mode.
 TYPE_NAMES: List[str] = [
-    "truncated_axis", "inverted_axis", "dual_axis_manipulation", "non_linear_scale",
-    "inconsistent_intervals", "missing_axis_labels", "aspect_ratio_distortion",
-    "3d_distortion", "area_size_manipulation", "perspective_distortion",
-    "bubble_size_scaling", "cherry_picking", "binning_manipulation",
-    "aggregation_deception", "outlier_hiding", "baseline_manipulation",
-    "color_manipulation", "misleading_annotation", "chart_type_mismatch",
-    "legend_manipulation", "correlation_causation", "context_omission",
-    "framing_bias", "comparison_distortion", "misrepresentation",
-    "concealed_uncertainty", "missing_normalization", "cumulative_misuse",
+    "truncated_axis",
+    "inverted_axis",
+    "dual_axis_manipulation",
+    "non_linear_scale",
+    "inconsistent_intervals",
+    "missing_axis_labels",
+    "aspect_ratio_distortion",
+    "3d_distortion",
+    "area_size_manipulation",
+    "perspective_distortion",
+    "bubble_size_scaling",
+    "cherry_picking",
+    "binning_manipulation",
+    "aggregation_deception",
+    "outlier_hiding",
+    "baseline_manipulation",
+    "color_manipulation",
+    "misleading_annotation",
+    "chart_type_mismatch",
+    "legend_manipulation",
+    "correlation_causation",
+    "context_omission",
+    "framing_bias",
+    "comparison_distortion",
+    "misrepresentation",
+    "concealed_uncertainty",
+    "missing_normalization",
+    "cumulative_misuse",
 ]
 
 
@@ -89,8 +111,13 @@ class RealScorer(Scorer):
 
     mode = "real"
 
-    def __init__(self, head_path: str, encoder_id: str, adapter_path: Optional[str],
-                 threshold: float) -> None:
+    def __init__(
+        self,
+        head_path: str,
+        encoder_id: str,
+        adapter_path: Optional[str],
+        threshold: float,
+    ) -> None:
         self.threshold = threshold
         import torch
         from unsloth import FastVisionModel
@@ -100,27 +127,40 @@ class RealScorer(Scorer):
         src = adapter_path or encoder_id
         print(f"[critic_api] loading encoder {src!r} (4-bit)...", flush=True)
         model, processor = FastVisionModel.from_pretrained(
-            src, load_in_4bit=True, use_gradient_checkpointing="unsloth",
+            src,
+            load_in_4bit=True,
+            use_gradient_checkpointing="unsloth",
         )
         if adapter_path:
             try:
                 FastVisionModel.for_inference(model)
             except Exception as exc:  # pragma: no cover
-                print(f"[critic_api] for_inference failed (continuing): {exc!r}", flush=True)
+                print(
+                    f"[critic_api] for_inference failed (continuing): {exc!r}",
+                    flush=True,
+                )
         model.eval()
         self._model = model
         self._processor = processor
         self._device = model.device
         self._use_autocast = adapter_path is not None
         self._chat_template = processor.apply_chat_template(
-            [{"role": "user", "content": [
-                {"type": "image"}, {"type": "text", "text": "Describe this chart."}]}],
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image"},
+                        {"type": "text", "text": "Describe this chart."},
+                    ],
+                }
+            ],
             add_generation_prompt=True,
         )
         print(f"[critic_api] loading head {head_path!r}...", flush=True)
         blob = torch.load(head_path, weights_only=False, map_location="cpu")
         head = MisleaderClassifierHead(
-            hidden_dim=blob["hidden_dim"], mlp_dim=blob["mlp_dim"],
+            hidden_dim=blob["hidden_dim"],
+            mlp_dim=blob["mlp_dim"],
             p_dropout=blob.get("p_dropout", 0.1),
         )
         head.load_state_dict(blob["head_state_dict"])
@@ -129,39 +169,59 @@ class RealScorer(Scorer):
         self._head = head
         # sanity: the head's type order must match our wire order
         if list(head.type_names) != TYPE_NAMES:
-            print("[critic_api] WARNING: head type order differs from wire order; "
-                  "using head order for per_type keys.", flush=True)
+            print(
+                "[critic_api] WARNING: head type order differs from wire order; "
+                "using head order for per_type keys.",
+                flush=True,
+            )
         self._type_names = list(head.type_names)
         print(f"[critic_api] ready on {self._device}", flush=True)
 
     def score(self, png_bytes: bytes) -> Dict[str, Any]:
         from PIL import Image
+
         torch = self._torch
         image = Image.open(io.BytesIO(png_bytes)).convert("RGB")
         inputs = self._processor(
-            text=[self._chat_template], images=[image],
-            return_tensors="pt", padding=True,
+            text=[self._chat_template],
+            images=[image],
+            return_tensors="pt",
+            padding=True,
         ).to(self._device)
-        ctx = torch.autocast("cuda", dtype=torch.bfloat16) if self._use_autocast \
+        ctx = (
+            torch.autocast("cuda", dtype=torch.bfloat16)
+            if self._use_autocast
             else _nullcontext()
+        )
         with torch.no_grad(), ctx:
             out = self._model(**inputs, output_hidden_states=True, return_dict=True)
             pooled = out.hidden_states[-1].mean(dim=1).float()
             probs = self._head.forward(pooled).squeeze(0).cpu().tolist()
-        return _build_evidence(probs, threshold=self.threshold, mode=self.mode,
-                               type_names=self._type_names)
+        return _build_evidence(
+            probs, threshold=self.threshold, mode=self.mode, type_names=self._type_names
+        )
 
 
 class _nullcontext:
-    def __enter__(self): return None
-    def __exit__(self, *a): return False
+    def __enter__(self):
+        return None
+
+    def __exit__(self, *a):
+        return False
 
 
-def _build_evidence(probs: List[float], *, threshold: float, mode: str,
-                    type_names: Optional[List[str]] = None) -> Dict[str, Any]:
+def _build_evidence(
+    probs: List[float],
+    *,
+    threshold: float,
+    mode: str,
+    type_names: Optional[List[str]] = None,
+) -> Dict[str, Any]:
     names = type_names or TYPE_NAMES
     pairs: List[Tuple[str, float]] = sorted(
-        zip(names, (float(p) for p in probs)), key=lambda kv: kv[1], reverse=True,
+        zip(names, (float(p) for p in probs)),
+        key=lambda kv: kv[1],
+        reverse=True,
     )
     p_mis = pairs[0][1] if pairs else 0.0
     return {
@@ -181,6 +241,30 @@ def _build_evidence(probs: List[float], *, threshold: float, mode: str,
 SCORER: Optional[Scorer] = None
 STATS = {"calls": 0}
 MAX_BYTES = 12 * 1024 * 1024  # 12 MB upload cap
+
+# Per-IP sliding-window rate limit for POST /predict-image (public deployment).
+# Generous enough for interactive demo use; blocks bulk abuse of the GPU.
+RATE_LIMIT_MAX = 30  # requests
+RATE_LIMIT_WINDOW = 60.0  # seconds
+_RATE: Dict[str, deque] = {}
+_RATE_LOCK = threading.Lock()
+
+
+def _rate_limited(ip: str) -> bool:
+    """True if `ip` exceeded RATE_LIMIT_MAX POSTs in the last window."""
+    now = time.monotonic()
+    with _RATE_LOCK:
+        dq = _RATE.setdefault(ip, deque())
+        while dq and now - dq[0] > RATE_LIMIT_WINDOW:
+            dq.popleft()
+        if len(dq) >= RATE_LIMIT_MAX:
+            return True
+        dq.append(now)
+        # opportunistic cleanup so the map cannot grow unboundedly
+        if len(_RATE) > 4096:
+            for k in [k for k, v in _RATE.items() if not v][:2048]:
+                _RATE.pop(k, None)
+        return False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -205,14 +289,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path.split("?")[0] == "/health":
-            self._json({"status": "ok", "mode": SCORER.mode if SCORER else "none",
-                        "calls": STATS["calls"]})
+            self._json(
+                {
+                    "status": "ok",
+                    "mode": SCORER.mode if SCORER else "none",
+                    "calls": STATS["calls"],
+                }
+            )
         else:
             self._json({"error": "not found"}, 404)
+
+    def _client_ip(self) -> str:
+        """Real client IP — honours X-Forwarded-For set by the reverse proxy."""
+        fwd = self.headers.get("X-Forwarded-For", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+        return self.client_address[0]
 
     def do_POST(self) -> None:  # noqa: N802
         if self.path.split("?")[0] != "/predict-image":
             self._json({"error": "not found"}, 404)
+            return
+        if _rate_limited(self._client_ip()):
+            self._json({"error": "rate limited — try again in a minute"}, 429)
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
@@ -233,10 +332,14 @@ class Handler(BaseHTTPRequestHandler):
     def _read_file_bytes(self, ctype: str, length: int) -> Optional[bytes]:
         """Pull raw image bytes from either multipart/form-data or a raw body."""
         if ctype.startswith("multipart/form-data"):
-            env = {"REQUEST_METHOD": "POST", "CONTENT_TYPE": ctype,
-                   "CONTENT_LENGTH": str(length)}
-            form = cgi.FieldStorage(fp=self.rfile, headers=self.headers,
-                                    environ=env, keep_blank_values=True)
+            env = {
+                "REQUEST_METHOD": "POST",
+                "CONTENT_TYPE": ctype,
+                "CONTENT_LENGTH": str(length),
+            }
+            form = cgi.FieldStorage(
+                fp=self.rfile, headers=self.headers, environ=env, keep_blank_values=True
+            )
             for key in ("file", "image", "upload"):
                 if key in form:
                     item = form[key]
@@ -251,33 +354,52 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Critic image-scoring API")
-    ap.add_argument("--head", default="outputs/exp25grpo_step2_pilot/head_checkpoints/head_ep9.pt",
-                    help="path to the head checkpoint (real mode)")
-    ap.add_argument("--encoder", default="unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit")
+    ap.add_argument(
+        "--head",
+        default="outputs/exp25grpo_step2_pilot/head_checkpoints/head_ep9.pt",
+        help="path to the head checkpoint (real mode)",
+    )
+    ap.add_argument(
+        "--encoder", default="unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+    )
     ap.add_argument("--adapter", default=None, help="optional vision-LoRA adapter dir")
-    ap.add_argument("--threshold", type=float, default=0.232,
-                    help="P(mis) detection threshold (Misviz best-Youden B)")
+    ap.add_argument(
+        "--threshold",
+        type=float,
+        default=0.232,
+        help="P(mis) detection threshold (Misviz best-Youden B)",
+    )
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8077)
-    ap.add_argument("--fake", action="store_true",
-                    help="no-GPU fake scorer for API/CORS/front-end testing")
+    ap.add_argument(
+        "--fake",
+        action="store_true",
+        help="no-GPU fake scorer for API/CORS/front-end testing",
+    )
     args = ap.parse_args()
 
     global SCORER
     if args.fake:
-        print("[critic_api] FAKE mode — pseudo-scores, NOT real predictions.", flush=True)
+        print(
+            "[critic_api] FAKE mode — pseudo-scores, NOT real predictions.", flush=True
+        )
         SCORER = FakeScorer()
     else:
         head = Path(args.head)
         if not head.exists():
-            print(f"[critic_api] head checkpoint not found: {head}\n"
-                  f"            (use --fake for a no-GPU API test)", file=sys.stderr)
+            print(
+                f"[critic_api] head checkpoint not found: {head}\n"
+                f"            (use --fake for a no-GPU API test)",
+                file=sys.stderr,
+            )
             return 2
         SCORER = RealScorer(str(head), args.encoder, args.adapter, args.threshold)
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"[critic_api] listening on http://{args.host}:{args.port} (mode={SCORER.mode})",
-          flush=True)
+    print(
+        f"[critic_api] listening on http://{args.host}:{args.port} (mode={SCORER.mode})",
+        flush=True,
+    )
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
