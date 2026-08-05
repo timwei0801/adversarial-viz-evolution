@@ -6,6 +6,8 @@
 
 Author: **魏祺紘 (Chi-Hung Wei)** · Advisor: **高君豪 博士 (Chiun-How Kao, Ph.D.)** · Graduate date: July 2026
 
+📄 **Thesis full text:** [論文正式版.pdf](<thesis-latex/論文正式版.pdf>) (official final, July 2026) · or download from [Release v1.0.0](https://github.com/timwei0801/adversarial-viz-evolution/releases/tag/v1.0.0)
+
 [![CI](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml/badge.svg)](https://github.com/timwei0801/adversarial-viz-evolution/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/live-demo-brightgreen.svg)](https://timwei0801.github.io/adversarial-viz-evolution/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
