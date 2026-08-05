@@ -4,39 +4,51 @@
 //  - reachable  → real Critic P(mis) via POST /predict-image
 //  - unreachable → callers fall back to the offline rule-based estimate
 //
-// Backend = scripts/critic_api.py running on the GPU server. The Mac browser and
-// the server are on the same network, so we point the page straight at the
-// server's IP. The URL is resolved (highest priority first) from:
-//   1. ?api=http://<server-ip>:8077   in the page URL  (also remembered)
-//   2. localStorage 'adviz-critic-api'                 (set by a previous ?api=)
-//   3. default http://localhost:8077                   (local dev / same machine)
-// So at oral-defense time you open the page with ?api=<server-ip>:8077 once;
-// sharing the plain link (no ?api=) finds no backend and falls back offline.
+// Backend = scripts/critic_api.py running on the GPU server, exposed over HTTPS
+// via a Cloudflare tunnel (see docs/handoff/2026-08-05-critic-api-public-deploy-prompt.md).
+// Candidate URLs are probed IN ORDER at page load; the first one whose /health
+// responds wins. If none respond, callers fall back to the offline estimate:
+//   1. ?api=http://...   in the page URL  (also remembered in localStorage)
+//   2. localStorage 'adviz-critic-api'    (set by a previous ?api=)
+//   3. built-in public backend            (tunnel URL — may rotate; see handoff doc)
+//   4. http://localhost:8077              (local dev / same machine)
 
 import { reactive } from 'vue'
 
-function resolveApiUrl() {
-  if (typeof window === 'undefined') return 'http://localhost:8077'
-  try {
-    // ?api= may sit before or after the #/route hash — check both.
-    const fromSearch = new URLSearchParams(window.location.search).get('api')
-    const hashQ = (window.location.hash.split('?')[1]) || ''
-    const fromHash = new URLSearchParams(hashQ).get('api')
-    const q = fromSearch || fromHash
-    if (q) {
-      const url = /^https?:\/\//.test(q) ? q : `http://${q}`
-      localStorage.setItem('adviz-critic-api', url)
-      return url.replace(/\/$/, '')
+// Quick-tunnel URL — rotates when cloudflared restarts on the server. Update
+// here (and redeploy Pages) whenever the server reports a new one.
+const DEFAULT_PUBLIC_API = 'https://historical-yeah-hawaii-featured.trycloudflare.com'
+
+function candidateUrls() {
+  const out = []
+  if (typeof window !== 'undefined') {
+    try {
+      // ?api= may sit before or after the #/route hash — check both.
+      const fromSearch = new URLSearchParams(window.location.search).get('api')
+      const hashQ = (window.location.hash.split('?')[1]) || ''
+      const fromHash = new URLSearchParams(hashQ).get('api')
+      const q = fromSearch || fromHash
+      if (q) {
+        const url = (/^https?:\/\//.test(q) ? q : `http://${q}`).replace(/\/$/, '')
+        localStorage.setItem('adviz-critic-api', url)
+        out.push(url)
+      }
+      const saved = localStorage.getItem('adviz-critic-api')
+      if (saved) out.push(saved.replace(/\/$/, ''))
+    } catch {
+      /* ignore */
     }
-    const saved = localStorage.getItem('adviz-critic-api')
-    if (saved) return saved.replace(/\/$/, '')
-  } catch {
-    /* ignore */
   }
-  return 'http://localhost:8077'
+  out.push(DEFAULT_PUBLIC_API, 'http://localhost:8077')
+  return [...new Set(out)]
 }
 
-export const LIVE_URL = resolveApiUrl()
+// Resolved by probeBackend(); until then, point at the first candidate.
+let apiUrl = candidateUrls()[0]
+
+export function getApiUrl() {
+  return apiUrl
+}
 
 // Single shared reactive state so every screen agrees on online/offline.
 export const live = reactive({
@@ -46,21 +58,31 @@ export const live = reactive({
 
 let probePromise = null
 
-export function probeBackend(timeoutMs = 700) {
-  // memoise: probe once per page load, reuse across screens
+async function healthOk(url, timeoutMs) {
+  try {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), timeoutMs)
+    const r = await fetch(`${url}/health`, { signal: ctrl.signal })
+    clearTimeout(t)
+    return r.ok
+  } catch {
+    return false
+  }
+}
+
+export function probeBackend(timeoutMs = 1500) {
+  // memoise: probe once per page load, reuse across screens.
+  // Candidates are tried in priority order; first reachable one wins.
   if (probePromise) return probePromise
   probePromise = (async () => {
-    try {
-      const ctrl = new AbortController()
-      const t = setTimeout(() => ctrl.abort(), timeoutMs)
-      const r = await fetch(`${LIVE_URL}/health`, { signal: ctrl.signal })
-      clearTimeout(t)
-      live.online = r.ok
-    } catch {
-      live.online = false
-    } finally {
-      live.probed = true
+    for (const url of candidateUrls()) {
+      if (await healthOk(url, timeoutMs)) {
+        apiUrl = url
+        live.online = true
+        break
+      }
     }
+    live.probed = true
     return live.online
   })()
   return probePromise
@@ -75,7 +97,7 @@ export function probeBackend(timeoutMs = 700) {
 export async function scoreImage(pngBlob) {
   const form = new FormData()
   form.append('file', pngBlob, 'chart.png')
-  const r = await fetch(`${LIVE_URL}/predict-image`, { method: 'POST', body: form })
+  const r = await fetch(`${apiUrl}/predict-image`, { method: 'POST', body: form })
   if (!r.ok) throw new Error(`Critic returned ${r.status}`)
   return r.json()
 }

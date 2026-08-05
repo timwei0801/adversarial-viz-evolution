@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n.js'
+import { live, probeBackend } from '../lib/critic.js'
 import galleryData from '../data/gallery.json'
 
 const { t } = useI18n()
@@ -46,19 +47,11 @@ const needlePct = computed(() =>
 )
 const thrPct = THR * 100
 
-// ---- live-mode probe (optional, graceful fallback) ----
-const LIVE_URL = 'http://localhost:8077'
-const liveOnline = ref(false)
-onMounted(async () => {
+// ---- live-mode probe (shared resolver in lib/critic.js, graceful fallback) ----
+const liveOnline = computed(() => live.online)
+onMounted(() => {
   pickTab('complex')
-  try {
-    const ctrl = new AbortController()
-    setTimeout(() => ctrl.abort(), 800)
-    const r = await fetch(`${LIVE_URL}/health`, { signal: ctrl.signal })
-    liveOnline.value = r.ok
-  } catch {
-    liveOnline.value = false
-  }
+  probeBackend()
 })
 </script>
 
