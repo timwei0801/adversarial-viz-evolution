@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite the thesis below."
-title: "Adversarial Self-Evolving Visualization System"
+title: "ADVIZ — Adversarial Self-Evolving Visualization System"
 authors:
   - family-names: "Wei"
     given-names: "Chi-Hung"

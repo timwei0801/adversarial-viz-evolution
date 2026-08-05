@@ -1,4 +1,4 @@
-# 對抗式自進化視覺化系統
+# ADVIZ — 對抗式自進化視覺化系統
 
 **Adversarial Self-Evolving Visualization System：透過紅藍對抗訓練 AI 視覺化智能體**
 
