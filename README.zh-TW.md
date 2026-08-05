@@ -256,10 +256,19 @@ adversarial-viz-evolution/
 ├── tests/                     # pytest 測試（agents、data、training、rendering、eval）
 ├── thesis-latex/              # LaTeX 原始碼 ＋ figures/ ＋ 已編譯 main.pdf
 ├── showcase/                  # 互動式論文敘事儀表板（Vite）
-├── docs/                      # ADR、分析備忘、開發日誌、交接、已知問題
-├── scripts/                   # vLLM 啟動、SFT 資料生成、論文指標檢查
-└── outputs/ data/ checkpoints/  # 執行產物、資料集、訓練後適配器（git-ignored）
+├── docs/                      # 研究文檔 — 請從 docs/README.md 的導覽開始
+│   ├── analysis/              #   90+ 篇依日期排序的實驗分析備忘（研究歷程主線）
+│   ├── decisions/             #   技術決策記錄 · handoff/（口試簡報、server prompt，見其 README 索引）
+│   └── ...                    #   開發日誌、文獻筆記、審查記錄、測試報告
+├── scripts/                   # vLLM 啟動、SFT 資料生成、展示後端 API（見 README）
+├── outputs/                   # 實驗產出 — outputs/README.md 有「實驗 ↔ 論文章節」對照表
+├── data/                      # SFT 資料集與基準資料（見 data/README.md）
+└── checkpoints/ logs/         # 訓練後適配器與訓練日誌（僅本機，git-ignored）
 ```
+
+> **各主要資料夾都有自己的 README 導覽**（docs/、experiments/、outputs/、data/、scripts/），
+> 從任何入口點進來都不會迷路。想了解研究歷程請從 [docs/README.md](docs/README.md) 開始；
+> 想從論文結果回溯到實驗產出，請看 [outputs/README.md](outputs/README.md)。
 
 ---
 

@@ -292,10 +292,20 @@ adversarial-viz-evolution/
 ├── tests/                     # pytest suite (agents, data, training, rendering, eval)
 ├── thesis-latex/              # LaTeX source + figures/ + compiled main.pdf
 ├── showcase/                  # interactive thesis-story dashboard (Vite)
-├── docs/                      # ADRs, analysis memos, dev logs, handoffs, known issues
-├── scripts/                   # vLLM launchers, SFT data gen, thesis metric checks
-└── outputs/ data/ checkpoints/  # run artifacts, datasets, trained adapters (git-ignored)
+├── docs/                      # research docs — see docs/README.md for a guided map
+│   ├── analysis/              #   90+ dated experiment analysis memos (the research timeline)
+│   ├── decisions/             #   ADRs · handoff/ (defense slides, server prompts — see its README)
+│   └── ...                    #   dev-logs, research notes, reviews, test reports
+├── scripts/                   # vLLM launchers, SFT data gen, showcase critic API (see README)
+├── outputs/                   # experiment artifacts — outputs/README.md maps each exp → thesis section
+├── data/                      # SFT datasets & benchmark data (see data/README.md)
+└── checkpoints/ logs/         # trained adapters & training logs (local only, git-ignored)
 ```
+
+> **Each major folder has its own README** (docs/, experiments/, outputs/, data/, scripts/)
+> so you can navigate from any entry point. Start with [docs/README.md](docs/README.md)
+> for the research narrative, or [outputs/README.md](outputs/README.md) to trace a
+> thesis result back to its experiment artifacts.
 
 ---
 
