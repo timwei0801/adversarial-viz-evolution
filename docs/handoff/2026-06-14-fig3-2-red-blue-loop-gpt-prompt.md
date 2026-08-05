@@ -17,7 +17,7 @@
 2.「Red Agent 攻擊」（紅色）— Combo 結構化攻擊決策 → 可驗證操縱管線 → 渲染為誤導圖表（小圖示：紅色盾牌/劍 + 一張被扭曲的長條圖）
 3.「圖表渲染」（Matplotlib，可驗證環境）— 小圖示：圖表 PNG
 4.「Blue Agent 偵測」（藍色）— 分類頭輸出是否誤導 + 信心度（小圖示：藍色盾牌 + 放大鏡 + 機率條）
-5.「獎勵計算與雙方更新」— 依 Red 是否騙過 Blue 計算雙方獎勵，以 Dual-GRPO 各自更新 LoRA（小圖示：天平 + 兩個分開的 LoRA 模組）
+5.「獎勵計算與雙方更新」— 依 Red 是否騙過 Blue 計算雙方獎勵；Red 以 GRPO 更新 LoRA、Blue 以 BCE 更新分類頭（非對稱設計。小圖示：天平 + 左「LoRA (Red)」紅色模組 + 右「分類頭 (Blue)」藍色模組）
 箭頭從 5 回到 1 形成閉環。
 
 在環的左側放一個紅色向上箭頭標「Red 升級：尋找更隱蔽的攻擊組合」，右側放一個藍色向上箭頭標「Blue 升級：學會更精細的偵測」，兩個箭頭中間用一個雙向的「軍備競賽 Arms Race」標籤連接，象徵兩者在壓力下共同進化（一方變強 → 逼另一方變強）。
@@ -41,7 +41,7 @@ Main visual: a clockwise ring loop of arrows representing one Episode, with 5 no
 2. "Red Agent attack" (red) - Combo structured decision -> verifiable manipulation pipeline -> rendered misleading chart (icon: red shield/sword + a distorted bar chart)
 3. "Chart rendering" (Matplotlib, verifiable environment) - icon: chart PNG
 4. "Blue Agent detection" (blue) - classification head outputs is-misleading + confidence (icon: blue shield + magnifier + probability bar)
-5. "Reward & dual update" - reward both sides by whether Red fooled Blue; update each LoRA via Dual-GRPO (icon: balance scale + two separate LoRA modules)
+5. "Reward & dual update" - reward both sides by whether Red fooled Blue; Red updates its LoRA via GRPO, Blue updates its classifier head via BCE (asymmetric design; icon: balance scale + red "LoRA (Red)" module + blue "Classifier head (Blue)" module)
 Arrow from 5 back to 1 closes the loop.
 
 Left of the ring: a red upward arrow "Red upgrades: find stealthier attack combos". Right: a blue upward arrow "Blue upgrades: learn finer detection". Connect them with a bidirectional "Arms Race" label, showing co-evolution (one stronger -> forces the other stronger).

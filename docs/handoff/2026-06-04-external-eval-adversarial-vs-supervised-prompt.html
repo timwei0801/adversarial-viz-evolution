@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外部驗證執行 Prompt — 對抗藍方 vs 監督藍方 在 Misviz synth+real 上的泛化對照</title>
+<style>
+  :root{--bg:#0f1117;--card:#1a1d27;--card2:#232734;--ink:#e6e9ef;--muted:#9aa3b2;
+    --accent:#6ea8fe;--green:#3fb950;--yellow:#d29922;--red:#f85149;--line:#2d3340;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:24px;border-bottom:2px solid var(--accent);padding-bottom:12px;}
+  h2{font-size:19px;margin-top:36px;color:var(--accent);border-left:4px solid var(--accent);padding-left:12px;}
+  h3{font-size:16px;margin-top:22px;color:#c8d0dc;}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:8px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0;}
+  .tldr{background:linear-gradient(135deg,#1a2740,#1a1d27);border-left:4px solid var(--accent);}
+  code{background:#11141c;padding:2px 6px;border-radius:4px;font-size:13px;color:#ffa657;font-family:"SF Mono",Menlo,monospace;}
+  pre{background:#11141c;border-radius:8px;padding:16px;overflow-x:auto;font-size:12.5px;color:#b8c2d0;
+    font-family:"SF Mono",Menlo,monospace;white-space:pre;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--card2);color:#c8d0dc;}
+  .green{color:var(--green);}.yellow{color:var(--yellow);}.red{color:var(--red);}
+  .warn{background:#2a210c;border-left:4px solid var(--yellow);border-radius:8px;padding:14px 18px;margin:16px 0;}
+  ul{padding-left:22px;}li{margin:5px 0;}
+  .small{font-size:13px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>外部驗證 — 對抗藍方 vs 監督藍方 的外部泛化對照</h1>
+<div class="meta">日期:2026-06-04 ｜ 分支:feature/v25-oracle-input-relative-severity ｜ 性質:純評估(forward only,不訓練)</div>
+
+<div class="card tldr">
+<h3 style="margin-top:0">這個測試在驗證什麼(一句話)</h3>
+<b>對抗訓練的藍方,在它沒見過的外部圖上,有沒有比純監督學習的藍方更會分辨?</b><br>
+= 驗證「對抗自進化到底有沒有用」。內部兩者都 ~0.80 看不出差,只有外部泛化看得出。三種結果(對抗贏 / 打平 / 都爛)各自對應一篇誠實論文,唯一的失敗是「不測、繼續用猜的」。
+</div>
+
+<h2>核對問題(這個測試比的三件事)</h2>
+<table>
+<tr><th>比什麼</th><th>驗證</th></tr>
+<tr><td>對抗藍方(exp29 ep2) vs 監督藍方(exp25cls_vlora ep8)</td><td>對抗訓練有沒有比監督好 ← <b>核心</b></td></tr>
+<tr><td>synth vs real(同一藍方)</td><td>synth→real 泛化鴻溝多大</td></tr>
+<tr><td>每個藍方的 FPR / recall</td><td>是真會分辨,還是只是「亂喊誤導」</td></tr>
+</table>
+
+<h2>給 Server 的完整指令(以下整段複製)</h2>
+<div class="card">
+<pre>你是這個對抗式視覺化專案的評估工程師。在分支 feature/v25-oracle-input-relative-severity
+上做一個【純評估】任務:外部驗證「對抗訓練的藍方」vs「監督學習的藍方」的外部泛化。
+鐵律:只 forward 評估,不訓練、不改任何模型權重。每步驗證 callsite,誠實判定。
+
+=========================================================
+要比較的兩個藍方(apples-to-apples)
+=========================================================
+A. 對抗藍方(adversarially-trained,co-evolving Red):
+   EXP-1 = exp29 ep2(best-Youden early-stop 選的,drift 前的峰值)
+   checkpoint: outputs/exp29_redcombo_vlora_warmstart/head_ckpts/{head_ep2.pt, adapter_ep2}
+   (head + vision-LoRA,in-dist AUC 0.8038 / bestY 0.7236)
+   ⚠️ 一定用 ep2,不要用 ep9(ep9 是 over-flagger drift 退化版)
+
+B. 監督藍方(supervised baseline,對照組):
+   exp25cls_vlora epoch_8
+   checkpoint: outputs/exp25cls_vlora/epoch_8/{lora_adapter, head.pt}
+   (同架構 head+vision-LoRA,但純 Misviz 監督訓練,in-dist AUC 0.8007 / bestY 0.7223)
+
+兩個是【同架構、同規模】,唯一差別 = A 在對抗 loop 裡學、B 純監督。
+所以外部分數的差異 = 對抗訓練帶來的(或沒帶來的)泛化效果。
+
+=========================================================
+要測的兩個外部集
+=========================================================
+1. Misviz-SYNTH(matplotlib 合成,同 Red 渲染器):data/misviz_synth/,test split。
+   — 回答「泛化到沒見過的同風格圖」。注意:這是 in-renderer,A/B 都該還行。
+2. Misviz-REAL(n=2604,真實爬的圖,渲染器混雜):data/misviz/,test split。
+   — 回答「泛化到真實世界圖」。這是 cross-renderer,最 HARD,是真正的考驗。
+   — 需先下載真實圖(--use_wayback 1 或專案既有下載方式);本機 find 不到,確認沒下載過。
+
+=========================================================
+🔴 關鍵前置修正(不修,real 的數字無意義)
+=========================================================
+問題:src/evaluation/benchmarks/misviz.py:98 寫死 is_misleading=True
+→ Misviz-real 全部被標成誤導圖、零正常圖 → BalAcc/FPR 算不出來,
+   一個「看什麼都喊誤導」的爛藍方會拿到漂亮 recall 假裝很強。
+
+修正(約 1 行):misviz.py:98 改成依 misleader_types 是否為空判斷:
+   is_misleading = len(misleader_types) > 0
+   (空 misleader 陣列 → 該圖是正常圖 → False)
+→ 恢復約 30% 負樣本,才能算真正的 BalAcc/FPR。
+若 Misviz-real 本身就沒有負樣本標註(全 mislead),則【改用方案 B】:
+   借 Misviz-SYNTH 的 valid(正常)圖 ~850 張當共用負樣本集,
+   跟 real 的誤導圖拼成一個平衡測試集,才能量 FPR/BalAcc。
+   memo 要明確記錄用了哪個方案、負樣本來源、最終正/負樣本數。
+
+=========================================================
+評估流程(複用既有腳本)
+=========================================================
+- 複用 experiments/v25cls_eval.py 的 metric 定義(AUC / best-Youden BalAcc /
+  BalAcc@0.5 / recall / FPR / mid_frac),確保跟內部評估同一套定義(可比)。
+- 對 A、B 兩個 checkpoint × synth、real 兩個外部集 = 4 個 cell,各跑一次 forward 評估。
+- 每個 cell 報:n_pos / n_neg / AUC / best-Youden BalAcc / BalAcc@0.5 / recall@0.5 / FPR@0.5 / mid_frac。
+- model-only 與 fused(+11-rule linter)都跑(linter 對 real 可能無 axis_data sidecar,
+  若無法 fuse 就只報 model-only 並註明)。
+
+=========================================================
+GATE / 判定(誠實,三種結果都可寫論文)
+=========================================================
+看「對抗藍方 A vs 監督藍方 B」在 real 上的 best-Youden BalAcc 差:
+  🟢 A 明顯 > B(差 > 雜訊)→ 對抗訓練帶來外部泛化優勢 = 正面結果(最強論文)
+  🟡 A ≈ B → 對抗只追平監督(跟內部一致)= 誠實結果
+  🔴 A、B 都 ~0.50 且 FPR 高 → 撞 synth→real 鴻溝 = 負面結果+機制發現
+同時看 synth vs real 的落差 = 量化 synth→real gap(對照文獻 ~25pp)。
+
+=========================================================
+輸出
+=========================================================
+- experiments/results/external_eval_adversarial_vs_supervised.json(4 cell × 全指標)
+- 一張 4-cell 對照表(A/B × synth/real)
+- memo: docs/analysis/2026-06-04-external-eval-adversarial-vs-supervised.md
+  明確寫:核心問題的答案(對抗有沒有比監督好)、synth→real gap、負樣本來源方案、判定落在 🟢/🟡/🔴 哪格。
+
+=========================================================
+共同要求
+=========================================================
+- 純評估,不訓練、不改權重。misviz.py 的 1 行修正是唯一程式改動,需加測試確認
+  「空 misleader → is_misleading=False」且既有 synth 評估不受影響(synth 樣本仍正確標 True)。
+- 驗證 callsite:確認改 is_misleading 後,所有讀 BenchmarkSample.is_misleading 的地方行為正確。
+- 誠實判定:real 都爛就說都爛(那是乾淨的負面結果),不要為了好看只報 recall。
+- 完成回報:4-cell 表 + 核心問題答案(對抗 vs 監督,誰在外部贏)+ 判定 🟢/🟡/🔴。
+</pre>
+</div>
+
+<h2>三種結果,你都贏</h2>
+<table>
+<tr><th>結果</th><th>意思</th><th>你的論文</th></tr>
+<tr><td class="green">對抗藍方明顯贏</td><td>對抗帶來泛化優勢</td><td>正面結果:「對抗自進化提升外部泛化」</td></tr>
+<tr><td class="yellow">兩者差不多</td><td>對抗追平監督</td><td>誠實結果:「此規模對抗追平但未超越監督」</td></tr>
+<tr><td class="red">兩者都爛(~0.50)</td><td>撞 synth→real 鴻溝</td><td>負面結果+機制:「合成圖宇宙有效,跨不過真實圖鴻溝」</td></tr>
+</table>
+
+<div class="warn">
+<b>最大的雷已內建處理</b>:Misviz-real 全是誤導圖、零正常圖 → 不配正常圖的話,亂喊的藍方會假裝很強。prompt 已要求「修 loader 或借 synth 正常圖」,並要 server 記錄負樣本來源。這就是你一直擔心的「沒抓到的點」之一,已經先抓掉。
+</div>
+
+<p class="small">checkpoint 與 loader 路徑均已對照本機程式碼核對:misviz.py:98 = is_misleading 那行;v25cls_eval.py = 現成評估腳本;對抗/監督 checkpoint 在 server /mnt/nfs/maokao_3,Mac 無。</p>
+
+</div>
+</body>
+</html>

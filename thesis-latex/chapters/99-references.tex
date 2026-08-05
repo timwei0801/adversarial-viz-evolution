@@ -7,57 +7,76 @@
 %   - 新增 12 筆（新架構文獻）：GRPO/DeepSeekMath、DeepSeek-R1、PPO、vLLM、TRL、
 %     Unsloth、ViT、SigLIP、InternVL、線性探針、AlphaZero (Science 2018)、CALVI
 %   - 共 50 筆，APA 格式，依第一作者姓氏字母排序，[n] 編號由 thebibliography 自動產生
+%   建立紀錄（2026-07-09）：新增 14 筆經查證之經典文獻（RLHF/reward hacking、CLIP/frozen
+%     probing、圖表理解、視覺化認知、self-play curriculum），共 64 筆；並為所有 arXiv／
+%     期刊／會議條目補上可點超連結（arXiv → arxiv.org/abs、其餘 → DOI／PMLR），
+%     僅實體書與 IDC 白皮書（Tufte、Few、Munzner、Reinsel）依 APA 慣例不附 URL。
 \renewcommand{\bibname}{參考文獻}
 
 % 參考文獻條目單倍行距、條目間距 12pt
 \begin{spacing}{1.4}
-\begin{thebibliography}{50}
+\begin{thebibliography}{64}
 \addcontentsline{toc}{chapter}{參考文獻}
 
 \bibitem{alain2016probes}
-Alain, G., \& Bengio, Y. (2016). Understanding intermediate layers using linear classifier probes. \textit{arXiv preprint} arXiv:1610.01644.
+Alain, G., \& Bengio, Y. (2016). Understanding intermediate layers using linear classifier probes. \textit{arXiv preprint} \url{https://arxiv.org/abs/1610.01644}.
+
+\bibitem{amodei2016concrete}
+Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., \& Man\'{e}, D. (2016). Concrete problems in AI safety. \textit{arXiv preprint} \url{https://arxiv.org/abs/1606.06565}.
 
 \bibitem{auer2002}
 Auer, P., Cesa-Bianchi, N., \& Fischer, P. (2002). Finite-time analysis of the multiarmed bandit problem. \textit{Machine Learning, 47}(2--3), 235--256. \url{https://doi.org/10.1023/A:1013689704352}
 
+\bibitem{bai2022constitutional}
+Bai, Y., Kadavath, S., Kundu, S., Askell, A., Kernion, J., Jones, A., Chen, A., Goldie, A., et al. (2022). Constitutional AI: Harmlessness from AI feedback. \textit{arXiv preprint} \url{https://arxiv.org/abs/2212.08073}.
+
 \bibitem{bai2025qwen}
-Bai, S., Chen, K., Liu, X., Wang, J., Ge, W., Song, S., Dang, K., Wang, P., et al. (2025). Qwen2.5-VL technical report. \textit{arXiv preprint} arXiv:2502.13923.
+Bai, S., Chen, K., Liu, X., Wang, J., Ge, W., Song, S., Dang, K., Wang, P., et al. (2025). Qwen2.5-VL technical report. \textit{arXiv preprint} \url{https://arxiv.org/abs/2502.13923}.
+
+\bibitem{bansal2018emergent}
+Bansal, T., Pachocki, J., Sidor, S., Sutskever, I., \& Mordatch, I. (2018). Emergent complexity via multi-agent competition. In \textit{Proceedings of the 6th International Conference on Learning Representations} (ICLR 2018). \url{https://arxiv.org/abs/1710.03748}.
 
 \bibitem{bengio2009}
 Bengio, Y., Louradour, J., Collobert, R., \& Weston, J. (2009). Curriculum learning. In \textit{Proceedings of the 26th International Conference on Machine Learning} (ICML 2009), 41--48. \url{https://doi.org/10.1145/1553374.1553380}
 
 \bibitem{beutel2024}
-Beutel, A., Xiao, K., Heidecke, J., \& Weng, L. (2024). Diverse and effective red teaming with auto-generated rewards and multi-step reinforcement learning. \textit{arXiv preprint} arXiv:2412.18693.
+Beutel, A., Xiao, K., Heidecke, J., \& Weng, L. (2024). Diverse and effective red teaming with auto-generated rewards and multi-step reinforcement learning. \textit{arXiv preprint} \url{https://arxiv.org/abs/2412.18693}.
 
 \bibitem{chen2024ofsp}
-Chen, J., Xie, W., Zhang, W., Yu, Y., \& Wen, Y. (2024). Offline fictitious self-play for competitive games. \textit{arXiv preprint} arXiv:2403.00841.
+Chen, J., Xie, W., Zhang, W., Yu, Y., \& Wen, Y. (2024). Offline fictitious self-play for competitive games. \textit{arXiv preprint} \url{https://arxiv.org/abs/2403.00841}.
 
 \bibitem{chen2025mae}
-Chen, Y., Wang, Y., Zhu, S., Yu, H., Feng, T., Zhang, M., Patwary, M., \& You, J. (2025). Multi-Agent Evolve: LLM self-improve through co-evolution. \textit{arXiv preprint} arXiv:2510.23595.
+Chen, Y., Wang, Y., Zhu, S., Yu, H., Feng, T., Zhang, M., Patwary, M., \& You, J. (2025). Multi-Agent Evolve: LLM self-improve through co-evolution. \textit{arXiv preprint} \url{https://arxiv.org/abs/2510.23595}.
 
 \bibitem{chen2024internvl}
-Chen, Z., Wu, J., Wang, W., Su, W., Chen, G., Xing, S., Zhong, M., Zhang, Q., et al. (2024). InternVL: Scaling up vision foundation models and aligning for generic visual-linguistic tasks. In \textit{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition} (CVPR 2024). arXiv:2312.14238.
+Chen, Z., Wu, J., Wang, W., Su, W., Chen, G., Xing, S., Zhong, M., Zhang, Q., et al. (2024). InternVL: Scaling up vision foundation models and aligning for generic visual-linguistic tasks. In \textit{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition} (CVPR 2024). \url{https://arxiv.org/abs/2312.14238}.
 
 \bibitem{chen2025mcqa}
-Chen, Z., Song, S., Shum, K., Lin, Y., Sheng, R., Wang, W., \& Qu, H. (2025). Unmasking deceptive visuals: Benchmarking multimodal large language models on misleading chart question answering. \textit{arXiv preprint} arXiv:2503.18172.
+Chen, Z., Song, S., Shum, K., Lin, Y., Sheng, R., Wang, W., \& Qu, H. (2025). Unmasking deceptive visuals: Benchmarking multimodal large language models on misleading chart question answering. \textit{arXiv preprint} \url{https://arxiv.org/abs/2503.18172}.
+
+\bibitem{christiano2017preferences}
+Christiano, P. F., Leike, J., Brown, T. B., Martic, M., Legg, S., \& Amodei, D. (2017). Deep reinforcement learning from human preferences. In \textit{Advances in Neural Information Processing Systems 30} (NeurIPS 2017). \url{https://arxiv.org/abs/1706.03741}.
 
 \bibitem{cleveland1984}
 Cleveland, W. S., \& McGill, R. (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods. \textit{Journal of the American Statistical Association, 79}(387), 531--554. \url{https://doi.org/10.1080/01621459.1984.10478080}
 
+\bibitem{correll2020truncating}
+Correll, M., Bertini, E., \& Franconeri, S. (2020). Truncating the Y-axis: Threat or menace? In \textit{Proceedings of the 2020 CHI Conference on Human Factors in Computing Systems} (CHI '20), 1--12. \url{https://doi.org/10.1145/3313831.3376222}
+
 \bibitem{dang2025rainbowplus}
-Dang, Q.-A., Ngo, C., \& Hy, T.-S. (2025). RainbowPlus: Enhancing adversarial prompt generation via evolutionary quality-diversity search. \textit{arXiv preprint} arXiv:2504.15047.
+Dang, Q.-A., Ngo, C., \& Hy, T.-S. (2025). RainbowPlus: Enhancing adversarial prompt generation via evolutionary quality-diversity search. \textit{arXiv preprint} \url{https://arxiv.org/abs/2504.15047}.
 
 \bibitem{deepseek2025r1}
-DeepSeek-AI. (2025). DeepSeek-R1: Incentivizing reasoning capability in LLMs via reinforcement learning. \textit{arXiv preprint} arXiv:2501.12948.
+DeepSeek-AI. (2025). DeepSeek-R1: Incentivizing reasoning capability in LLMs via reinforcement learning. \textit{Nature, 645}, 633--638. \url{https://doi.org/10.1038/s41586-025-09422-z}.
 
 \bibitem{ding2026agenther}
-Ding, L. (2026). AgentHER: Hindsight experience replay for LLM agent trajectory relabeling. \textit{arXiv preprint} arXiv:2603.21357.
+Ding, L. (2026). AgentHER: Hindsight experience replay for LLM agent trajectory relabeling. \textit{arXiv preprint} \url{https://arxiv.org/abs/2603.21357}.
 
 \bibitem{dosovitskiy2021vit}
-Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T., Dehghani, M., Minderer, M., et al. (2021). An image is worth 16$\times$16 words: Transformers for image recognition at scale. In \textit{Proceedings of the 9th International Conference on Learning Representations} (ICLR 2021). arXiv:2010.11929.
+Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T., Dehghani, M., Minderer, M., et al. (2021). An image is worth 16$\times$16 words: Transformers for image recognition at scale. In \textit{Proceedings of the 9th International Conference on Learning Representations} (ICLR 2021). \url{https://arxiv.org/abs/2010.11929}.
 
 \bibitem{fang2025serl}
-Fang, W., Liu, S., Zhou, Y., Zhang, K., Zheng, T., Chen, K., Song, M., \& Tao, D. (2025). SeRL: Self-play reinforcement learning for large language models with limited data. In \textit{Advances in Neural Information Processing Systems 38} (NeurIPS 2025). arXiv:2505.20347.
+Fang, W., Liu, S., Zhou, Y., Zhang, K., Zheng, T., Chen, K., Song, M., \& Tao, D. (2025). SeRL: Self-play reinforcement learning for large language models with limited data. In \textit{Advances in Neural Information Processing Systems 38} (NeurIPS 2025). \url{https://arxiv.org/abs/2505.20347}.
 
 \bibitem{few2009}
 Few, S. (2009). \textit{Now You See It: Simple Visualization Techniques for Quantitative Analysis}. Analytics Press.
@@ -66,25 +85,31 @@ Few, S. (2009). \textit{Now You See It: Simple Visualization Techniques for Quan
 Ge, L. W., Cui, Y., \& Kay, M. (2023). CALVI: Critical thinking assessment for literacy in visualizations. In \textit{Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems} (CHI '23), Article 815, 1--18. \url{https://doi.org/10.1145/3544548.3581406}
 
 \bibitem{goodfellow2014}
-Goodfellow, I., Pouget-Abadie, J., Mirza, M., Xu, B., Warde-Farley, D., Ozair, S., Courville, A., \& Bengio, Y. (2014). Generative adversarial nets. In \textit{Advances in Neural Information Processing Systems 27} (NeurIPS 2014), 2672--2680.
+Goodfellow, I., Pouget-Abadie, J., Mirza, M., Xu, B., Warde-Farley, D., Ozair, S., Courville, A., \& Bengio, Y. (2014). Generative adversarial nets. In \textit{Advances in Neural Information Processing Systems 27} (NeurIPS 2014), 2672--2680. \url{https://arxiv.org/abs/1406.2661}
 
 \bibitem{han2023unsloth}
 Han, D., \& Han, M. (2023). \textit{Unsloth: Finetune LLMs faster} [Computer software]. GitHub. \url{https://github.com/unslothai/unsloth}
 
 \bibitem{heinrich2015}
-Heinrich, J., Lanctot, M., \& Silver, D. (2015). Fictitious self-play in extensive-form games. In \textit{Proceedings of the 32nd International Conference on Machine Learning} (ICML 2015), 805--813.
+Heinrich, J., Lanctot, M., \& Silver, D. (2015). Fictitious self-play in extensive-form games. In \textit{Proceedings of the 32nd International Conference on Machine Learning} (ICML 2015), 805--813. \url{https://proceedings.mlr.press/v37/heinrich15.html}
 
 \bibitem{hu2022lora}
-Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W. (2022). LoRA: Low-rank adaptation of large language models. In \textit{Proceedings of the 10th International Conference on Learning Representations} (ICLR 2022). arXiv:2106.09685.
+Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W. (2022). LoRA: Low-rank adaptation of large language models. In \textit{Proceedings of the 10th International Conference on Learning Representations} (ICLR 2022). \url{https://arxiv.org/abs/2106.09685}.
 
 \bibitem{huang2025rzero}
-Huang, C., Yu, W., Wang, X., Zhang, H., Li, Z., Li, R., Huang, J., Mi, H., \& Yu, D. (2025). R-Zero: Self-evolving reasoning LLM from zero data. \textit{arXiv preprint} arXiv:2508.05004.
+Huang, C., Yu, W., Wang, X., Zhang, H., Li, Z., Li, R., Huang, J., Mi, H., \& Yu, D. (2025). R-Zero: Self-evolving reasoning LLM from zero data. \textit{arXiv preprint} \url{https://arxiv.org/abs/2508.05004}.
 
 \bibitem{jin2025marl}
-Jin, W., Liu, Y., Tang, S., Qi, J., Zhang, W., Wang, J., Zhao, B., \& Du, H. (2025). Overcoming environmental meta-stationarity in MARL via adaptive curriculum and counterfactual group advantage. \textit{arXiv preprint} arXiv:2506.07548.
+Jin, W., Liu, Y., Tang, S., Qi, J., Zhang, W., Wang, J., Zhao, B., \& Du, H. (2025). Overcoming environmental meta-stationarity in MARL via adaptive curriculum and counterfactual group advantage. \textit{arXiv preprint} \url{https://arxiv.org/abs/2506.07548}.
+
+\bibitem{kantharaj2022charttotext}
+Kantharaj, S., Leong, R. T. K., Lin, X., Masry, A., Thakkar, M., Hoque, E., \& Joty, S. (2022). Chart-to-Text: A large-scale benchmark for chart summarization. In \textit{Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics} (ACL 2022, Volume 1: Long Papers), 4005--4023. \url{https://arxiv.org/abs/2203.06486}.
 
 \bibitem{kwon2023vllm}
-Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E., Zhang, H., \& Stoica, I. (2023). Efficient memory management for large language model serving with PagedAttention. In \textit{Proceedings of the 29th Symposium on Operating Systems Principles} (SOSP 2023). arXiv:2309.06180.
+Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E., Zhang, H., \& Stoica, I. (2023). Efficient memory management for large language model serving with PagedAttention. In \textit{Proceedings of the 29th Symposium on Operating Systems Principles} (SOSP 2023). \url{https://arxiv.org/abs/2309.06180}.
+
+\bibitem{lee2017vlat}
+Lee, S., Kim, S.-H., \& Kwon, B. C. (2017). VLAT: Development of a visualization literacy assessment test. \textit{IEEE Transactions on Visualization and Computer Graphics, 23}(1), 551--560. \url{https://doi.org/10.1109/TVCG.2016.2598920}
 
 \bibitem{lee2021}
 Lee, C., Yang, T., Inchoco, G. D., Jones, G. M., \& Satyanarayan, A. (2021). Viral visualizations: How coronavirus skeptics use orthodox data practices to promote unorthodox science online. In \textit{Proceedings of the 2021 CHI Conference on Human Factors in Computing Systems} (CHI '21), Article 607, 1--18. \url{https://doi.org/10.1145/3411764.3445211}
@@ -93,13 +118,19 @@ Lee, C., Yang, T., Inchoco, G. D., Jones, G. M., \& Satyanarayan, A. (2021). Vir
 Lisnic, M., Polychronis, C., Lex, A., \& Kogan, M. (2023). Misleading beyond visual tricks: How people actually lie with charts. In \textit{Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems} (CHI '23), Article 391, 1--21. \url{https://doi.org/10.1145/3544548.3580910}
 
 \bibitem{liu2025spiral}
-Liu, B., Guertler, L., Yu, S., Liu, Z., Qi, P., Balcells, D., Liu, M., Tan, C., et al. (2025). SPIRAL: Self-play on zero-sum games incentivizes reasoning via multi-agent multi-turn reinforcement learning. \textit{arXiv preprint} arXiv:2506.24119.
+Liu, B., Guertler, L., Yu, S., Liu, Z., Qi, P., Balcells, D., Liu, M., Tan, C., et al. (2025). SPIRAL: Self-play on zero-sum games incentivizes reasoning via multi-agent multi-turn reinforcement learning. \textit{arXiv preprint} \url{https://arxiv.org/abs/2506.24119}.
+
+\bibitem{liu2023deplot}
+Liu, F., Eisenschlos, J. M., Piccinno, F., Krichene, S., Pang, C., Lee, K., Joshi, M., Chen, W., Collier, N., \& Altun, Y. (2023). DePlot: One-shot visual language reasoning by plot-to-table translation. In \textit{Findings of the Association for Computational Linguistics: ACL 2023}, 10381--10399. \url{https://arxiv.org/abs/2212.10505}.
 
 \bibitem{liu2023llava}
-Liu, H., Li, C., Wu, Q., \& Lee, Y. J. (2023). Visual instruction tuning. In \textit{Advances in Neural Information Processing Systems 36} (NeurIPS 2023). arXiv:2304.08485.
+Liu, H., Li, C., Wu, Q., \& Lee, Y. J. (2023). Visual instruction tuning. In \textit{Advances in Neural Information Processing Systems 36} (NeurIPS 2023). \url{https://arxiv.org/abs/2304.08485}.
+
+\bibitem{liu2023matcha}
+Liu, F., Piccinno, F., Krichene, S., Pang, C., Lee, K., Joshi, M., Altun, Y., Collier, N., \& Eisenschlos, J. M. (2023). MatCha: Enhancing visual language pretraining with math reasoning and chart derendering. In \textit{Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics} (ACL 2023, Volume 1: Long Papers), 12756--12770. \url{https://arxiv.org/abs/2212.09662}.
 
 \bibitem{liu2025selfredteam}
-Liu, M., Jiang, L., Liang, Y., Du, S. S., Choi, Y., Althoff, T., \& Jaques, N. (2025). Chasing moving targets with online self-play reinforcement learning for safer language models. \textit{arXiv preprint} arXiv:2506.07468.
+Liu, M., Jiang, L., Liang, Y., Du, S. S., Choi, Y., Althoff, T., \& Jaques, N. (2025). Chasing moving targets with online self-play reinforcement learning for safer language models. \textit{arXiv preprint} \url{https://arxiv.org/abs/2506.07468}.
 
 \bibitem{lo2022}
 Lo, L. Y.-H., Gupta, A., Shigyo, K., Wu, A., Bertini, E., \& Qu, H. (2022). Misinformed by visualization: What do we learn from misinformative visualizations? \textit{Computer Graphics Forum, 41}(3), 515--525. \url{https://doi.org/10.1111/cgf.14559}
@@ -108,10 +139,10 @@ Lo, L. Y.-H., Gupta, A., Shigyo, K., Wu, A., Bertini, E., \& Qu, H. (2022). Misi
 Lo, L. Y.-H., \& Qu, H. (2025). How good (or bad) are LLMs at detecting misleading visualizations? \textit{IEEE Transactions on Visualization and Computer Graphics, 31}(1), 1116--1125. \url{https://doi.org/10.1109/TVCG.2024.3456333}
 
 \bibitem{masry2022}
-Masry, A., Long, D. X., Tan, J. Q., Joty, S., \& Hoque, E. (2022). ChartQA: A benchmark for question answering about charts with visual and logical reasoning. In \textit{Findings of the Association for Computational Linguistics: ACL 2022}, 2263--2279. arXiv:2203.10244.
+Masry, A., Long, D. X., Tan, J. Q., Joty, S., \& Hoque, E. (2022). ChartQA: A benchmark for question answering about charts with visual and logical reasoning. In \textit{Findings of the Association for Computational Linguistics: ACL 2022}, 2263--2279. \url{https://arxiv.org/abs/2203.10244}.
 
 \bibitem{motwani2024malt}
-Motwani, S. R., Smith, C., Das, R. J., Rafailov, R., Laptev, I., Torr, P. H. S., Pizzati, F., Clark, R., \& Schroeder de Witt, C. (2024). MALT: Improving reasoning with multi-agent LLM training. \textit{arXiv preprint} arXiv:2412.01928.
+Motwani, S. R., Smith, C., Das, R. J., Rafailov, R., Laptev, I., Torr, P. H. S., Pizzati, F., Clark, R., \& Schroeder de Witt, C. (2024). MALT: Improving reasoning with multi-agent LLM training. \textit{arXiv preprint} \url{https://arxiv.org/abs/2412.01928}.
 
 \bibitem{munzner2014}
 Munzner, T. (2014). \textit{Visualization Analysis and Design}. CRC Press.
@@ -119,20 +150,29 @@ Munzner, T. (2014). \textit{Visualization Analysis and Design}. CRC Press.
 \bibitem{openai2023gpt4v}
 OpenAI. (2023). \textit{GPT-4V(ision) system card}. OpenAI. \url{https://openai.com/index/gpt-4v-system-card/}
 
+\bibitem{ouyang2022instructgpt}
+Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., Zhang, C., Agarwal, S., et al. (2022). Training language models to follow instructions with human feedback. In \textit{Advances in Neural Information Processing Systems 35} (NeurIPS 2022), 27730--27744. \url{https://arxiv.org/abs/2203.02155}.
+
 \bibitem{pandey2015}
 Pandey, A. V., Rall, K., Satterthwaite, M. L., Nov, O., \& Bertini, E. (2015). How deceptive are deceptive visualizations? An empirical analysis of common distortion techniques. In \textit{Proceedings of the 33rd Annual ACM Conference on Human Factors in Computing Systems} (CHI '15), 1469--1478. \url{https://doi.org/10.1145/2702123.2702608}
+
+\bibitem{radford2021clip}
+Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., Sastry, G., Askell, A., et al. (2021). Learning transferable visual models from natural language supervision. In \textit{Proceedings of the 38th International Conference on Machine Learning} (ICML 2021), 8748--8763. \url{https://arxiv.org/abs/2103.00020}.
+
+\bibitem{rafailov2023dpo}
+Rafailov, R., Sharma, A., Mitchell, E., Ermon, S., Manning, C. D., \& Finn, C. (2023). Direct preference optimization: Your language model is secretly a reward model. In \textit{Advances in Neural Information Processing Systems 36} (NeurIPS 2023). \url{https://arxiv.org/abs/2305.18290}.
 
 \bibitem{reinsel2018}
 Reinsel, D., Gantz, J., \& Rydning, J. (2018). \textit{The Digitization of the World: From Edge to Core} (IDC White Paper No. US44413318). International Data Corporation.
 
 \bibitem{samvelyan2024}
-Samvelyan, M., Raparthy, S. C., Lupu, A., Hambro, E., Markosyan, A. H., Bhatt, M., Mao, Y., Jiang, M., Parker-Holder, J., Foerster, J., Rockt\"{a}schel, T., \& Raileanu, R. (2024). Rainbow Teaming: Open-ended generation of diverse adversarial prompts. \textit{arXiv preprint} arXiv:2402.16822.
+Samvelyan, M., Raparthy, S. C., Lupu, A., Hambro, E., Markosyan, A. H., Bhatt, M., Mao, Y., Jiang, M., Parker-Holder, J., Foerster, J., Rockt\"{a}schel, T., \& Raileanu, R. (2024). Rainbow Teaming: Open-ended generation of diverse adversarial prompts. \textit{arXiv preprint} \url{https://arxiv.org/abs/2402.16822}.
 
 \bibitem{schulman2017ppo}
-Schulman, J., Wolski, F., Dhariwal, P., Radford, A., \& Klimov, O. (2017). Proximal policy optimization algorithms. \textit{arXiv preprint} arXiv:1707.06347.
+Schulman, J., Wolski, F., Dhariwal, P., Radford, A., \& Klimov, O. (2017). Proximal policy optimization algorithms. \textit{arXiv preprint} \url{https://arxiv.org/abs/1707.06347}.
 
 \bibitem{shao2024grpo}
-Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., Zhang, H., Zhang, M., et al. (2024). DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. \textit{arXiv preprint} arXiv:2402.03300.
+Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., Zhang, H., Zhang, M., et al. (2024). DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. \textit{arXiv preprint} \url{https://arxiv.org/abs/2402.03300}.
 
 \bibitem{silver2017}
 Silver, D., Schrittwieser, J., Simonyan, K., Antonoglou, I., Huang, A., Guez, A., Hubert, T., Baker, L., Lai, M., Bolton, A., et al. (2017). Mastering the game of Go without human knowledge. \textit{Nature, 550}(7676), 354--359. \url{https://doi.org/10.1038/nature24270}
@@ -140,8 +180,11 @@ Silver, D., Schrittwieser, J., Simonyan, K., Antonoglou, I., Huang, A., Guez, A.
 \bibitem{silver2018}
 Silver, D., Hubert, T., Schrittwieser, J., Antonoglou, I., Lai, M., Guez, A., Lanctot, M., Sifre, L., et al. (2018). A general reinforcement learning algorithm that masters chess, shogi, and Go through self-play. \textit{Science, 362}(6419), 1140--1144. \url{https://doi.org/10.1126/science.aar6404}
 
+\bibitem{sukhbaatar2018asymmetric}
+Sukhbaatar, S., Lin, Z., Kostrikov, I., Synnaeve, G., Szlam, A., \& Fergus, R. (2018). Intrinsic motivation and automatic curricula via asymmetric self-play. In \textit{Proceedings of the 6th International Conference on Learning Representations} (ICLR 2018). \url{https://arxiv.org/abs/1703.05407}.
+
 \bibitem{tonglet2025misviz}
-Tonglet, J., Zimny, M., Tuytelaars, T., \& Gurevych, I. (2025). Is this chart lying to me? Automating the detection of misleading visualizations. \textit{arXiv preprint} arXiv:2508.21675.
+Tonglet, J., Zimny, J., Tuytelaars, T., \& Gurevych, I. (2025). Is this chart lying to me? Automating the detection of misleading visualizations. In \textit{Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics} (ACL 2026, Main Conference, to appear). \url{https://arxiv.org/abs/2508.21675}.
 
 \bibitem{tufte1983}
 Tufte, E. R. (1983). \textit{The Visual Display of Quantitative Information}. Graphics Press.
@@ -153,16 +196,19 @@ Vinyals, O., Babuschkin, I., Czarnecki, W. M., Mathieu, M., Dudzik, A., Chung, J
 von Werra, L., Belkada, Y., Tunstall, L., Beeching, E., Thrush, T., Lambert, N., Huang, S., Rasul, K., \& Gallou\'{e}dec, Q. (2020). \textit{TRL: Transformers Reinforcement Learning} [Computer software]. GitHub. \url{https://github.com/huggingface/trl}
 
 \bibitem{wang2025qdrt}
-Wang, R.-J., Xue, K., Qin, Z., Li, Z., Tang, S., Li, H.-T., Liu, S., \& Qian, C. (2025). Quality-diversity red-teaming: Automated generation of high-quality and diverse attackers for large language models. \textit{arXiv preprint} arXiv:2506.07121.
+Wang, R.-J., Xue, K., Qin, Z., Li, Z., Tang, S., Li, H.-T., Liu, S., \& Qian, C. (2025). Quality-diversity red-teaming: Automated generation of high-quality and diverse attackers for large language models. \textit{arXiv preprint} \url{https://arxiv.org/abs/2506.07121}.
+
+\bibitem{yosinski2014transferable}
+Yosinski, J., Clune, J., Bengio, Y., \& Lipson, H. (2014). How transferable are features in deep neural networks? In \textit{Advances in Neural Information Processing Systems 27} (NeurIPS 2014). \url{https://arxiv.org/abs/1411.1792}.
 
 \bibitem{yuan2024selfreward}
-Yuan, W., Pang, R. Y., Cho, K., Li, X., Sukhbaatar, S., Xu, J., \& Weston, J. (2024). Self-rewarding language models. In \textit{Proceedings of the 41st International Conference on Machine Learning} (ICML 2024). arXiv:2401.10020.
+Yuan, W., Pang, R. Y., Cho, K., Li, X., Sukhbaatar, S., Xu, J., \& Weston, J. (2024). Self-rewarding language models. In \textit{Proceedings of the 41st International Conference on Machine Learning} (ICML 2024). \url{https://arxiv.org/abs/2401.10020}.
 
 \bibitem{zhai2023siglip}
-Zhai, X., Mustafa, B., Kolesnikov, A., \& Beyer, L. (2023). Sigmoid loss for language image pre-training. In \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision} (ICCV 2023). arXiv:2303.15343.
+Zhai, X., Mustafa, B., Kolesnikov, A., \& Beyer, L. (2023). Sigmoid loss for language image pre-training. In \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision} (ICCV 2023). \url{https://arxiv.org/abs/2303.15343}.
 
 \bibitem{zhao2025azr}
-Zhao, A., Wu, Y., Yue, Y., Wu, T., Xu, Q., Yue, Y., Lin, M., Wang, S., et al. (2025). Absolute Zero: Reinforced self-play reasoning with zero data. In \textit{Advances in Neural Information Processing Systems 38} (NeurIPS 2025). arXiv:2505.03335.
+Zhao, A., Wu, Y., Yue, Y., Wu, T., Xu, Q., Yue, Y., Lin, M., Wang, S., et al. (2025). Absolute Zero: Reinforced self-play reasoning with zero data. In \textit{Advances in Neural Information Processing Systems 38} (NeurIPS 2025). \url{https://arxiv.org/abs/2505.03335}.
 
 \end{thebibliography}
 \end{spacing}

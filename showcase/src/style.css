@@ -41,3 +41,154 @@ html {
 body {
   min-height: 100vh;
 }
+
+/* ============================================================
+   Motion layer — added for the interactive showcase.
+   Pure animation/transition; no colours or layout changed.
+   Everything below is disabled under prefers-reduced-motion.
+   ============================================================ */
+
+:root {
+  /* one set of timing tokens so every animation feels consistent */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 0.18s;
+  --dur-med: 0.4s;
+  --dur-slow: 0.6s;
+}
+
+/* ---- scroll-reveal (v-reveal directive) ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+  will-change: opacity, transform;
+}
+.reveal.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- router page transition (Transition name="page") ---- */
+.page-enter-active {
+  transition:
+    opacity var(--dur-med) var(--ease-out),
+    transform var(--dur-med) var(--ease-out);
+}
+.page-leave-active {
+  transition:
+    opacity 0.22s var(--ease-soft),
+    transform 0.22s var(--ease-soft);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* ---- hover micro-interactions (opt-in utility classes) ---- */
+/* Use on cards: subtle lift + deeper shadow, no colour shift. */
+.hover-lift {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -12px rgba(22, 32, 42, 0.22);
+}
+/* Use on buttons / clickable tiles: gentle press feedback. */
+.hover-press {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.hover-press:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -12px rgba(22, 32, 42, 0.25);
+}
+.hover-press:active {
+  transform: translateY(0);
+  transition-duration: 0.06s;
+}
+
+/* ---- chart draw-in (added by ChartReveal wrapper) ---- */
+/* Lines/areas trace themselves; bars/points/text fade-rise in. */
+.chart-draw path[data-draw],
+.chart-draw polyline[data-draw] {
+  stroke-dasharray: var(--draw-len, 1000);
+  stroke-dashoffset: var(--draw-len, 1000);
+}
+.chart-draw.chart-in path[data-draw],
+.chart-draw.chart-in polyline[data-draw] {
+  animation: chart-trace 0.9s var(--ease-out) forwards;
+}
+.chart-draw rect,
+.chart-draw circle,
+.chart-draw polygon,
+.chart-draw text {
+  opacity: 0;
+  transition:
+    opacity var(--dur-med) var(--ease-out),
+    transform var(--dur-med) var(--ease-out);
+}
+.chart-draw rect {
+  transform: scaleY(0.6);
+  transform-origin: bottom;
+  transform-box: fill-box;
+}
+.chart-draw.chart-in rect,
+.chart-draw.chart-in circle,
+.chart-draw.chart-in polygon,
+.chart-draw.chart-in text {
+  opacity: 1;
+  transform: none;
+}
+@keyframes chart-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.reveal-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .hover-lift,
+  .hover-press {
+    transition: none;
+  }
+  .hover-lift:hover,
+  .hover-press:hover,
+  .hover-press:active {
+    transform: none;
+    box-shadow: none;
+  }
+  .chart-draw path[data-draw],
+  .chart-draw polyline[data-draw],
+  .chart-draw rect,
+  .chart-draw circle,
+  .chart-draw polygon,
+  .chart-draw text {
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

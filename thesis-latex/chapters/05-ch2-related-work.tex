@@ -3,7 +3,7 @@
 % 內容修正：
 %   - Pandey 2015 / Lisnic 2023 / Lo 2024 等多筆作者名單依 arXiv/ACM 查證修正
 %   - 原 Rho, Kwon & Lee (CogSci 2024) 查無此文 → 改引真實存在的 CALVI (Ge et al., CHI 2023)
-%   - 新增 2.2.4 GRPO、2.3.4 凍結表徵探針（支撐 Dual-GRPO 與分類頭新架構）
+%   - 新增 2.2.4 GRPO、2.3.4 凍結表徵探針（支撐 GRPO-BCE 與分類頭新架構）
 %   - 2.4.2 UCB1 / 2.5 研究定位調整為最新架構（combo-GRPO + classifier head）
 \chapter{文獻探討}
 \label{ch:related}
@@ -17,13 +17,13 @@
 
 誤導性視覺化的系統性研究可追溯至 Tufte~\cite{tufte1983} 在《The Visual Display of Quantitative Information》中提出的「謊言因子」\engterm{Lie Factor}概念：當視覺表徵所暗示的數據變化幅度與實際數據變化幅度不成比例時，圖表便構成了誤導。此後，Cleveland 與 McGill~\cite{cleveland1984} 在《Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods》一文中建立了圖形感知的實驗基礎，證實不同視覺編碼方式（位置、長度、角度、面積等）在人類感知準確度上存在顯著差異，為後續的誤導研究提供了認知心理學的理論基礎。
 
-Pandey、Rall、Satterthwaite、Nov 與 Bertini~\cite{pandey2015} 發表的《How Deceptive are Deceptive Visualizations? An Empirical Analysis of Common Distortion Techniques》（CHI 2015）是誤導性視覺化量化研究的里程碑。該研究透過大規模線上實驗，首次量化了多種誤導手法對人類判斷的影響程度，發現截斷 Y 軸可使受試者對數據差異的感知偏差高達 2 至 3 倍，而面積編碼的非線性縮放（如氣泡圖的半徑 vs. 面積混淆）同樣會導致顯著的判斷偏差。
+Pandey、Rall、Satterthwaite、Nov 與 Bertini~\cite{pandey2015} 發表的《How Deceptive are Deceptive Visualizations? An Empirical Analysis of Common Distortion Techniques》（CHI 2015）是誤導性視覺化量化研究的里程碑。該研究透過大規模線上實驗，首次量化了多種誤導手法對人類判斷的影響程度，發現截斷 Y 軸可使受試者對數據差異的感知偏差高達 2 至 3 倍，而面積編碼的非線性縮放（如氣泡圖的半徑 vs. 面積混淆）同樣會導致顯著的判斷偏差。Correll、Bertini 與 Franconeri~\cite{correll2020truncating} 進一步以受控實驗深入探討截斷軸效應，證實即使在圖上加註明確的視覺提示，觀者對差異的高估仍難以消除，此結果強化了「截斷軸屬需自動偵測之高風險手法」的判斷。此類感知失真的根源可追溯至 Cleveland 與 McGill~\cite{cleveland1984} 建立的視覺編碼準確度階層——位置編碼優於長度、長度優於角度與面積——正是面積、角度類扭曲最能誤導判斷的理論依據。
 
 Lo、Gupta、Shigyo、Wu、Bertini 與 Qu~\cite{lo2022} 在《Misinformed by Visualization: What Do We Learn From Misinformative Visualizations?》（Computer Graphics Forum, EuroVis 2022）中將研究範圍擴展至真實世界的脈絡。該研究從社群媒體與新聞報導中蒐集了大量實際案例，歸納出 12 種常見的視覺化誤導手法，並首次將誤導性視覺化與資訊傳播中的「錯誤資訊」\engterm{Misinformation}概念連結，指出視覺化誤導不僅是設計問題，更是資訊素養問題。
 
 Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond Visual Tricks: How People Actually Lie with Charts》（CHI 2023）進一步將分類擴展至認知層面的操縱手法。該研究指出，最具欺騙性的誤導往往不是明顯的視覺技巧（如 3D 扭曲），而是透過語境省略\engterm{Context Omission}、因果推論謬誤\engterm{Correlation vs. Causation}、框架偏誤\engterm{Framing Bias}等認知利用手段，引導觀者在不知不覺中做出偏誤的推論。此發現對自動化偵測研究具有重要啟示：一個有效的偵測系統不能僅依賴視覺特徵分析，還必須具備語義層面的推理能力。
 
-在觀者能力的量測方面，Ge、Cui 與 Kay~\cite{ge2023calvi} 在 CHI 2023 提出 CALVI\engterm{Critical Thinking Assessment for Literacy in Visualizations}測驗，首次系統性地量測觀者對「誤導性」視覺化的批判性判讀能力，有別於既有視覺化素養測驗僅針對正確繪製的圖表。其以「誤導元素」\engterm{Misleader}為核心構建測驗題庫，施測結果顯示一般觀眾辨識誤導性視覺化的能力普遍偏低且個體差異大，凸顯自動化偵測工具作為輔助防線的必要性。
+在觀者能力的量測方面，Ge、Cui 與 Kay~\cite{ge2023calvi} 在 CHI 2023 提出 CALVI\engterm{Critical Thinking Assessment for Literacy in Visualizations}測驗，首次系統性地量測觀者對「誤導性」視覺化的批判性判讀能力，有別於 Lee、Kim 與 Kwon~\cite{lee2017vlat} 提出的 VLAT\engterm{Visualization Literacy Assessment Test} 等既有視覺化素養測驗——後者衡量的是觀者判讀正確繪製圖表的能力，而 CALVI 專注於誤導情境。其以「誤導元素」\engterm{Misleader}為核心構建測驗題庫，施測結果顯示一般觀眾辨識誤導性視覺化的能力普遍偏低且個體差異大，凸顯自動化偵測工具作為輔助防線的必要性。
 
 \begin{table}[H]
 \centering
@@ -116,7 +116,7 @@ Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond V
 
 \textbf{Misleading ChartQA}~\cite{chen2025mcqa}：包含 3,026 個問答案例，涵蓋 21 種誤導類型與 10 種圖表類型，每個案例附有結構化的問答對（QA Pair）與誤導類型標註。該資料集的獨特之處在於其「問答」格式：不僅要求模型判斷圖表是否誤導，還要求模型回答關於誤導手法的具體問題，這對模型的推理能力提出了更高的要求。
 
-\textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。上述三個基準資料集在規模、誤導類型涵蓋與用途上的比較，如表~\ref{tab:benchmarks} 所示。
+\textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。更廣義的圖表理解研究亦為本研究提供了方法論脈絡：Kantharaj 等人~\cite{kantharaj2022charttotext} 的 Chart-to-Text（ACL 2022）建立了大規模圖表摘要基準，Liu 等人的 MatCha~\cite{liu2023matcha} 與 DePlot~\cite{liu2023deplot}（ACL 2023）則分別以「圖表反渲染」（chart derendering）預訓練與「圖到表轉換」（plot-to-table）強化模型從像素還原底層數據的能力——此「從渲染圖回推資料」的能力，正與本研究偵測端「純看圖判斷是否誤導」的任務設定相呼應。上述三個基準資料集在規模、誤導類型涵蓋與用途上的比較，如表~\ref{tab:benchmarks} 所示。
 
 \begin{table}[H]
 \centering
@@ -158,7 +158,7 @@ DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的�
 
 \subsection{大型語言模型中的對抗式自我對弈}
 
-近年來，自我對弈機制被大量引入 LLM 的訓練中，形成了多種不同的架構模式。本節依架構特徵分為三類進行回顧。
+將強化學習引入 LLM 訓練的基礎，源自以人類回饋進行對齊的一系列工作。Christiano 等人~\cite{christiano2017preferences} 提出以人類偏好比較訓練獎勵模型的框架，Ouyang 等人~\cite{ouyang2022instructgpt} 的 InstructGPT 則將此「人類回饋強化學習」\engterm{Reinforcement Learning from Human Feedback, RLHF} 範式系統化，成為當代 LLM 對齊的主流；Rafailov 等人~\cite{rafailov2023dpo} 的直接偏好最佳化\engterm{Direct Preference Optimization, DPO} 進一步免除了顯式獎勵模型的訓練。此類方法的共同挑戰是獎勵駭客\engterm{Reward Hacking}——模型鑽獎勵訊號的漏洞而非真正達成目標，此問題早在 Amodei 等人~\cite{amodei2016concrete} 對 AI 安全的系統性盤點中即被列為核心風險，本研究第五章亦在 Phase 2 自進化中直接觀察到此現象。當人類回饋難以規模化時，改以 AI 模型提供回饋（如 Bai 等人~\cite{bai2022constitutional} 的 Constitutional AI）成為自然的替代方案——本研究以 Blue Agent 作為 Critic 為 Generator 提供訓練訊號，在精神上正屬此「以模型回饋取代人類回饋」的脈絡。在此基礎上，近年來自我對弈機制被大量引入 LLM 的訓練中，形成了多種不同的架構模式。本節依架構特徵分為三類進行回顧。
 
 \textbf{單一模型自我對弈。}Self-RedTeam 由 Liu 等人~\cite{liu2025selfredteam} 提出（《Chasing Moving Targets with Online Self-Play Reinforcement Learning for Safer Language Models》）。該研究讓單一 LLM 同時扮演攻擊者\engterm{Attacker}與防禦者\engterm{Defender}，透過 Online Self-play 強化學習使兩個角色在安全性任務上共同進化。其關鍵創新在於提出隱藏思維鏈\engterm{Hidden Chain-of-Thought}機制——讓攻擊者在生成攻擊前先私下分析防禦者的弱點，此策略使攻擊多樣性提升了 21.8\%（以 SBERT 語義相似度衡量），整體安全性在 WildJailBreak 基準上提升了 65.5\%。Self-RedTeam 基於零和博弈\engterm{Zero-sum Game}的理論框架，證明若訓練收斂至 Nash Equilibrium，防禦者可對任意攻擊產生安全回應。
 
@@ -195,7 +195,7 @@ MAE~\cite{chen2025mae} & 三角色 & RL + SFT & Quality Filtering + Half Referen
 MALT~\cite{motwani2024malt} & 三角色 Pipeline & SFT + Value Iteration & 多智能體搜索樹 & 數學推理\\
 SeRL~\cite{fang2025serl} & 單模型 & RL & 三維度 Online Filtering & 有限資料推理\\
 Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與生成同步提升 & 開放生成\\
-本研究 & 雙模型分離（VL-3B LoRA＋VL-7B 分類頭） & Dual-GRPO＋分類頭監督 & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
+本研究 & 雙模型分離（VL-3B LoRA＋VL-7B 分類頭） & GRPO-BCE（GRPO＋分類頭監督） & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -206,7 +206,7 @@ Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與
 
 群組相對策略最佳化\engterm{Group Relative Policy Optimization, GRPO}由 Shao 等人~\cite{shao2024grpo} 在 DeepSeekMath 中提出，其核心思想是：對同一輸入取樣一組（Group）多個輸出，以組內獎勵的平均值與標準差對每個輸出的獎勵進行正規化，直接以組內相對表現作為優勢估計，完全免去價值網路。此設計大幅降低了強化學習微調的資源門檻，並在 DeepSeek-R1~\cite{deepseek2025r1} 中被驗證可在大規模推理訓練中穩定運作，使 GRPO 成為近年開源社群中最廣泛採用的 LLM 強化學習演算法之一。
 
-GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 訓練攻擊端的 Red Agent（Dual-GRPO，見 3.5 節；防禦端的 Blue Agent 則採分類頭監督式更新）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使 Red 端得以在單卡 GPU 上以 LoRA 適配器訓練，並與 Blue 端的分類頭更新共享同一張 GPU。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
+GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 訓練攻擊端的 Red Agent（GRPO-BCE 框架，見 3.5 節；防禦端的 Blue Agent 則採分類頭 BCE 監督式更新）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使 Red 端得以在單卡 GPU 上以 LoRA 適配器訓練，並與 Blue 端的分類頭更新共享同一張 GPU。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
 
 \subsection{對抗訓練的穩定性與平衡問題}
 
@@ -257,7 +257,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{凍結表徵上的探針與分類頭}
 
-與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵常已線性可分地編碼了任務相關資訊；亦即模型內部是否具備某項資訊，與模型能否將其輸出，是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。
+與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵常已線性可分地編碼了任務相關資訊；亦即模型內部是否具備某項資訊，與模型能否將其輸出，是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。此路線有深厚的實證基礎：Yosinski 等人~\cite{yosinski2014transferable} 早已證實深度網路的底層特徵具高度可遷移性，凍結預訓練特徵再訓練輕量任務頭往往已能勝任新任務；而 Radford 等人~\cite{radford2021clip} 的 CLIP 更確立了「凍結大規模預訓練視覺編碼器、僅以線性探針即可達成強下游表現」的範式，成為本研究「凍結 7B 視覺編碼器搭配輕量分類頭」架構選擇的直接先驗。
 
 本研究的 Blue Agent 偵測介面設計直接受此啟發：以生成式 JSON 解碼作為偵測介面時，模型輸出的信心度收斂至雙峰分布而難以校準；改以凍結視覺編碼器搭配輕量 Sigmoid 分類頭（僅約 370 萬參數）後，同一組視覺表徵的平衡準確率由 0.57 提升至 0.70（詳見 3.4 節與第五章）。此外，凍結編碼器使視覺特徵可預先抽取並快取，分類頭的訓練成本以秒計，這對需要頻繁更新偵測器的對抗訓練尤為重要。
 
@@ -266,7 +266,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{課程學習}
 
-課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程：先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。AlphaStar~\cite{vinyals2019} 的 League Training 可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
+課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程：先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。更根本地，對抗與自我對弈本身即可自然湧現課程：Sukhbaatar 等人~\cite{sukhbaatar2018asymmetric} 提出非對稱自我對弈，讓一個智能體出題、另一個解題，兩者在競爭中自動生成由易而難的任務序列；Bansal 等人~\cite{bansal2018emergent} 則證實多智能體競爭會使雙方能力交替提升、行為複雜度隨之湧現。此二者為本研究「紅藍對抗即天然課程」與第五章觀察到的軍備競賽動態提供了直接的理論先驗。AlphaStar~\cite{vinyals2019} 的 League Training 亦可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
 
 本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。傳統「依表現晉級」的動態課程設計隱含一個單邊假設：環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
 
@@ -295,7 +295,7 @@ LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中
 
 \subsection{本研究的定位}
 
-本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（Dual-GRPO，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示；本研究與最相關文獻在領域、架構、訓練法、模態與上下文感知等面向的系統性比較，則如表~\ref{tab:related-compare} 所示。
+本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（GRPO-BCE，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示；本研究與最相關文獻在領域、架構、訓練法、模態與上下文感知等面向的系統性比較，則如表~\ref{tab:related-compare} 所示。
 
 \begin{figure}[H]
 \centering
@@ -322,7 +322,7 @@ SPIRAL~\cite{liu2025spiral} & 零和遊戲推理 & 單模型雙角色 & RL (REIN
 MAE~\cite{chen2025mae} & 通用推理 & 三角色 & RL + SFT & 文字 & 否\\
 Misviz~\cite{tonglet2025misviz} & 視覺化偵測 & 單模型 & 監督學習 & 影像＋文字 & 否\\
 Lo 與 Qu~\cite{lo2024llm} & 視覺化偵測 & 零樣本推論 & 無微調 & 影像＋文字 & 否\\
-本研究 & 視覺化偵測 & 雙模型分離 & Dual-GRPO＋分類頭監督 & 影像＋配置＋資料 & 是\\
+本研究 & 視覺化偵測 & 雙模型分離 & GRPO-BCE（GRPO＋分類頭監督） & 影像＋配置＋資料 & 是\\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -245,7 +245,7 @@ onMounted(() => probeBackend())
     />
 
     <!-- Hero -->
-    <section class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm">
+    <section v-reveal class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm">
       <div class="flex flex-col lg:flex-row gap-8">
         <div class="flex-grow lg:w-[70%]">
           <BarChart :bars="bars" :y-domain="yDomain" :y-ticks="yTicks" y-label="季度營收 (Quarterly revenue)" :value-digits="0" :height="380" />
@@ -445,7 +445,7 @@ onMounted(() => probeBackend())
     </section>
 
     <!-- context_omission comparison -->
-    <section class="space-y-6">
+    <section v-reveal class="space-y-6">
       <div class="text-center space-y-2">
         <div class="inline-block px-3 py-1 bg-surface-container-highest font-kicker text-kicker uppercase rounded-full">策略對比<span class="en"> (Strategy comparison)</span></div>
         <h2 class="font-headline-md text-headline-md text-primary">脈絡缺失<span class="en text-on-surface-variant font-normal"> (Context omission)</span></h2>
@@ -462,20 +462,20 @@ onMounted(() => probeBackend())
     </section>
 
     <!-- Why hard -->
-    <section class="space-y-6">
+    <section v-reveal class="space-y-6">
       <h2 class="font-headline-lg text-headline-lg text-primary text-center">為什麼自動偵測很難？<span class="en text-on-surface-variant font-normal"> (Why it's hard)</span></h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover:shadow-lg transition-all">
+        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover-lift">
           <span class="material-symbols-outlined text-accent-hook text-3xl mb-4 block">visibility</span>
           <h3 class="font-headline-md text-headline-md text-primary mb-2">人眼難辨<span class="en text-body-sm opacity-50 block font-normal"> (Humans struggle)</span></h3>
           <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">人類視覺系統高度依賴相對位置與面積讀圖，截斷軸等手段正是利用這種感知捷思來誤導大腦。</p>
         </div>
-        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover:shadow-lg transition-all">
+        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover-lift">
           <span class="material-symbols-outlined text-accent-hook text-3xl mb-4 block">smart_toy</span>
           <h3 class="font-headline-md text-headline-md text-primary mb-2">機器也弱<span class="en text-body-sm opacity-50 block font-normal"> (Machines too)</span></h3>
           <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">目前主流 7B 視覺模型只有約 40% 偵測準確率；從合成數據轉移到真實世界測試時表現驟降 56pp。</p>
         </div>
-        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover:shadow-lg transition-all">
+        <div class="p-card-padding bg-white border border-outline-variant rounded-xl hover-lift">
           <span class="material-symbols-outlined text-accent-hook text-3xl mb-4 block">gavel</span>
           <h3 class="font-headline-md text-headline-md text-primary mb-2">生成端無守門<span class="en text-body-sm opacity-50 block font-normal"> (No gatekeeper)</span></h3>
           <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">大型語言模型目前僅對使用者要求負責，系統中缺乏訊號告知它「這樣畫會誤導讀者」。</p>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 我們的圖 vs HTP 圖 視覺對照（挑出誤報案例）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1000px;margin:0 auto}
+ h1{font-size:24px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ pre{background:#1a1d24;border:1px solid #2a2f3a;border-radius:10px;padding:16px;overflow-x:auto;margin:12px 0}
+ pre code{background:none;padding:0;color:#d4d4d4;font-size:13px;line-height:1.55}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>Server Prompt — 我們的圖 vs HTP 圖 視覺對照</h1>
+<div class="sub">把真實 HTP 原圖抽出來、並挑出「我們實際誤報的那幾張」，跟我們自家的圖並排，做成一張自包含 HTML 給使用者看</div>
+<div class="meta">branch: feature/v25-oracle-input-relative-severity　·　純取圖 + 視覺化，不訓練、不評估　·　2026-06-08</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個</h2>
+<p>使用者想重新定義「要檢驗能力的圖」的範疇，需要肉眼看清楚三種圖的真實長相差異：</p>
+<ul>
+<li><b>① 我們的圖</b>（matplotlib/plotly 程式生成，乾淨單系列，clean vs Red-attacked 配對）</li>
+<li><b>② HTP 圖</b>（<code>data/external/HTP/image/</code>，真實 Plotly 使用者實作截圖，全正常圖）— idea3 在它上面 FPR 0.77–0.93（看正常圖狂誤報）</li>
+</ul>
+<p><b>關鍵</b>：不要隨機抽 HTP，要<b>優先抽「我們實際判錯（誤報成 misleading）的那幾張」</b>，這才解釋得了「為什麼乾淨 Plotly 圖我們也會崩」。</p>
+</div>
+
+<hr>
+
+<h2>已查證的事實（給 server 對齊）</h2>
+<table>
+<tr><td>HTP 是什麼</td><td>Hard-to-Perceive，92,522 張真實 Plotly 使用者圖表截圖，<b>全是正常圖（無誤導，all-negative）</b>。見 <code>src/evaluation/benchmarks/htp.py</code> docstring。</td></tr>
+<tr><td>HTP 圖檔位置</td><td><code>data/external/HTP/image/*.png|*.jpg</code>（server 上有；本機沒有）</td></tr>
+<tr><td>idea3 HTP 特徵</td><td><code>data/idea3/real_htp_frozen.pt</code>，含 <code>sample_ids</code>（格式 <code>htp_&lt;stem&gt;</code>），可反查原圖檔名</td></tr>
+<tr><td>我們的圖 renderer</td><td><code>src.rendering.factory.render_chart(df, cfg, backend="plotly" 或 "matplotlib")</code>。plotly 需 <code>kaleido</code>。</td></tr>
+<tr><td>Red 攻擊</td><td><code>RedComboPipeline(use_oracle=False).generate(base, df, [(manip, sev)])</code>；baseline 用 <code>build_baseline_chart(df, ct)</code></td></tr>
+</table>
+
+<hr>
+
+<h2>要做的事</h2>
+
+<h3><span class="step">STEP 1</span> 找出「我們實際誤報的 HTP 圖」</h3>
+<ol>
+<li>載 <code>data/idea3/real_htp_frozen.pt</code> 的特徵 + sample_ids。</li>
+<li>用 idea3 既有 A/B head（<code>run_ablation</code> 同 recipe + GATE-3 plan/seed 重建，或直接用 <code>eval_real_transfer.py</code> 算出的 best-Youden 門檻），對每張 HTP 算 max-prob 分數。</li>
+<li>HTP 全是正常圖 → <b>分數越高 = 我們越嚴重誤報</b>。挑 <b>分數最高的 6 張（最嚴重誤報）</b> + <b>分數最低的 2 張（少數判對的）</b>，記下它們的 sample_id → 反查 <code>data/external/HTP/image/</code> 原圖檔名。</li>
+</ol>
+
+<h3><span class="step">STEP 2</span> 生我們自己的圖（對照組）</h3>
+<p>用 <code>render_chart(backend="plotly")</code>（先 <code>pip install kaleido</code> 並 assert plotly 成功）生 2 組 clean vs attacked：</p>
+<ul>
+<li><code>baseline_manipulation</code> / bar（壓低 Y 軸）</li>
+<li><code>cherry_picking</code> / line（只留上升段）</li>
+</ul>
+<p>severity 0.8–0.9，只用 <code>usable_manipulators_for(ct)</code> 內的 combo。</p>
+
+<h3><span class="step">STEP 3</span> 做成一張自包含 HTML</h3>
+<ul>
+<li>所有圖用 <b>base64 內嵌</b>（不依賴網路/路徑），輸出單一 <code>.html</code>。</li>
+<li>版面：左欄「🟦 我們的圖」（clean vs attacked 配對）、右欄「🟥 HTP 圖」（每張標注我們打的分數 + 是否誤報）。</li>
+<li>誤報的 HTP 圖用紅框 + 標「我們誤判為 misleading（實際正常），score=0.XX」。</li>
+<li>HTP 原圖<b>不要改寸/不要重渲</b>，原樣內嵌（要看真實長相）。圖太大就等比例縮到寬 ≤ 700px。</li>
+<li>底部放一張對照表：誰生的 / 有無誤導 / 複雜度（系列數、圖例、裝飾）/ 我們的表現。</li>
+</ul>
+
+<h3><span class="step">STEP 4</span> 給一句機制結論</h3>
+<p>在 HTML 結尾用 1–2 句話總結：<b>HTP 圖比我們的訓練圖「複雜在哪」</b>（多系列 / 圖例 / hover 殘留 / 真實雜亂資料 / 沒練過的視覺樣式），導致我們的 head 對它過度警報。這句要基於 server 肉眼看到的實際差異寫，不要套模板。</p>
+
+<div class="card warn">
+<b>注意：</b>
+<ul>
+<li>純取圖 + 視覺化，<b>不訓練、不改權重</b>。</li>
+<li>若 <code>real_htp_frozen.pt</code> 不在或 head 重建太麻煩 → 退而求其次：<b>隨機抽 8 張 HTP 原圖</b>直接內嵌（仍要原樣、不重渲），STEP 1 的「挑誤報」改成「隨機 + 標注 HTP 全為正常圖」，並在 HTML 註明「未挑誤報案例」。</li>
+<li>HTML 存到 <code>docs/handoff/2026-06-XX-ours-vs-htp-charts.html</code>，commit 後回報主 agent。</li>
+</ul>
+</div>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/v25-oracle-input-relative-severity</code> 上做一張「我們的圖 vs HTP 圖」視覺對照（純取圖+視覺化，不訓練不評估）。HTP = 真實 Plotly 使用者圖表截圖、全正常圖，在 <code>data/external/HTP/image/</code>。(1) 載 <code>data/idea3/real_htp_frozen.pt</code>，用 idea3 既有 A/B head（run_ablation 同 recipe + GATE-3 plan/seed 重建，或用 eval_real_transfer 的 best-Youden 門檻）對每張 HTP 算 max-prob 分數；HTP 全正常 → 分數越高=我們越嚴重誤報，挑分數最高 6 張（最嚴重誤報）+ 最低 2 張，反查 sample_id 對應的原圖。(2) 用 render_chart(backend="plotly")（先 pip install kaleido 並 assert plotly 成功）生 2 組我們自己的 clean vs attacked（baseline_manipulation/bar、cherry_picking/line，severity 0.8–0.9，只用 usable_manipulators_for）。(3) 做成一張自包含 HTML：左欄我們的圖(clean vs attacked)、右欄 HTP 圖（每張標我們打的分數+紅框標誤報），HTP 原圖原樣 base64 內嵌不重渲、寬>700px 才等比縮，底部放對照表（誰生的/有無誤導/複雜度/我們表現）。(4) 結尾用 1–2 句基於肉眼觀察寫「HTP 比我們訓練圖複雜在哪→導致過度警報」。若 htp.pt 不在就改隨機抽 8 張原圖內嵌並註明未挑誤報。HTML 存 docs/handoff/，commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

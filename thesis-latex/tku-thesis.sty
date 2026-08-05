@@ -147,6 +147,27 @@
 \RequirePackage{tikz}
 \usetikzlibrary{positioning, fit, backgrounds, calc, arrows.meta}
 
+% ---------- 圖表白底（2026-07-23，配合學校浮水印系統）----------
+% 學校系統的浮水印置於頁面底層，透明背景的表格與 TikZ 圖會被浮水印透出影響閱讀。
+% 此處以 etoolbox 全域為所有 tabular 與 tikzpicture 加白色底：先收進 lrbox，
+% 再以 \fboxsep=0pt 的 \colorbox{white} 輸出——盒子尺寸與基線與原本完全相同，
+% 不會造成任何版面位移。（PNG 圖檔的透明背景另以影像壓白處理）
+\RequirePackage{etoolbox}
+\makeatletter  % 前方區塊的 \makeatother 已把 @ 變回非字母，此處需重新啟用
+\newsavebox{\tku@whitebg}
+% 輸出時將白底盒的寬/高/深「鎖回」原始盒尺寸，保證版面貢獻與未加白底時逐 pt 相同
+\newcommand{\tku@emitwhitebg}{%
+  \begingroup\setlength{\fboxsep}{0pt}%
+  \setbox\z@\hbox{\colorbox{white}{\usebox{\tku@whitebg}}}%
+  \ht\z@=\ht\tku@whitebg \dp\z@=\dp\tku@whitebg \wd\z@=\wd\tku@whitebg
+  % \leavevmode：與原生 tabular/tikzpicture 相同，以段落模式置盒，\centering 才會生效
+  \leavevmode\box\z@\endgroup}
+\BeforeBeginEnvironment{tabular}{\begin{lrbox}{\tku@whitebg}}
+\AfterEndEnvironment{tabular}{\end{lrbox}\tku@emitwhitebg}
+\BeforeBeginEnvironment{tikzpicture}{\begin{lrbox}{\tku@whitebg}}
+\AfterEndEnvironment{tikzpicture}{\end{lrbox}\tku@emitwhitebg}
+\makeatother
+
 % ---------- 超連結（目錄/圖表目錄/交叉引用皆可點擊跳轉）----------
 % linktoc=all：目錄的「標題文字」與「頁碼」都變成可點的連結
 % hidelinks：連結不顯示彩色框（保持論文乾淨外觀，但仍可點跳轉）

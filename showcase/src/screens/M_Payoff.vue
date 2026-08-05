@@ -7,6 +7,7 @@ import ComparisonFrame from '../components/ComparisonFrame.vue'
 import CaveatBox from '../components/CaveatBox.vue'
 import TakeawayBar from '../components/TakeawayBar.vue'
 import LineChart from '../components/charts/LineChart.vue'
+import ChartReveal from '../components/ChartReveal.vue'
 import phase2 from '../data/phase2.json'
 
 const ON = '#059669'
@@ -59,7 +60,7 @@ const closingCards = [
     />
 
     <!-- core payoff: dual line -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+    <section v-reveal class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div class="lg:col-span-8 bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm">
         <div class="flex items-start justify-between mb-2 flex-wrap gap-2">
           <div>
@@ -71,7 +72,9 @@ const closingCards = [
             <span class="font-body-sm text-on-surface-variant leading-tight">終點 ON 0.349 vs OFF 0.506</span>
           </div>
         </div>
-        <LineChart :series="pilotSeries" :x-domain="[0, 7]" :y-domain="[0.3, 0.55]" :x-ticks="[0,1,2,3,4,5,6,7]" :y-ticks="[0.3,0.35,0.4,0.45,0.5,0.55]" x-label="訓練回合 Epoch" :height="300" />
+        <ChartReveal>
+          <LineChart :series="pilotSeries" :x-domain="[0, 7]" :y-domain="[0.3, 0.55]" :x-ticks="[0,1,2,3,4,5,6,7]" :y-ticks="[0.3,0.35,0.4,0.45,0.5,0.55]" x-label="訓練回合 Epoch" :height="300" />
+        </ChartReveal>
       </div>
       <div class="lg:col-span-4 flex flex-col gap-gutter">
         <StatCard :value="phase2.pilot.reward_on" caption-zh="ON 全候選平均獎勵 (0.784→0.850)" caption-en="ON mean reward" accent="accent-phase2" />
@@ -85,7 +88,7 @@ const closingCards = [
     </section>
 
     <!-- Critic picks what -->
-    <section class="space-y-3">
+    <section v-reveal class="space-y-3">
       <h3 class="font-headline-md text-headline-md text-primary">Critic 偏好誠實、避開誤導<span class="en text-on-surface-variant font-normal"> (What the Critic steers toward)</span></h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
         <ComparisonFrame v-for="(p, i) in pairs" :key="i" :honest-pmis="p.honest" :mis-pmis="p.mis" honest-label-zh="critic 偏好" mis-label-zh="critic 避開">
@@ -101,7 +104,7 @@ const closingCards = [
     </CaveatBox>
 
     <!-- conclusion: contributions -->
-    <section class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+    <section v-reveal class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
       <div class="p-card-padding border-b border-outline-variant bg-surface-container-low flex items-center gap-2">
         <span class="material-symbols-outlined text-accent-conclusion">verified</span>
         <h3 class="font-headline-md text-headline-md text-primary">五項貢獻<span class="en text-on-surface-variant font-normal"> (Contributions)</span></h3>
@@ -125,7 +128,7 @@ const closingCards = [
     </CaveatBox>
 
     <!-- closing stat cards -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+    <section v-reveal class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
       <StatCard v-for="(c, i) in closingCards" :key="i" :value="c.value" :caption-zh="c.zh" caption-en="" accent="accent-conclusion" />
     </section>
 

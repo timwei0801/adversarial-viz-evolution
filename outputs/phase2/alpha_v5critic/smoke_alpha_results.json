@@ -1,0 +1,1262 @@
+{
+  "per_dataset": [
+    {
+      "dataset_id": "ds_001",
+      "domain": "business",
+      "with_critic": {
+        "dataset_id": "ds_001",
+        "domain": "business",
+        "used_critic": true,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 1.0,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 1.0
+        },
+        "critique": {
+          "is_good": true,
+          "score": 0.9,
+          "severity_score": 0.1,
+          "feedback": "Good chart"
+        },
+        "elapsed_sec": 0.0015450830105692148
+      },
+      "without_critic": {
+        "dataset_id": "ds_001",
+        "domain": "business",
+        "used_critic": false,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 0.5,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.7825
+        },
+        "critique": null,
+        "elapsed_sec": 0.00045616700663231313
+      },
+      "reward_gain": 0.21750000000000003
+    },
+    {
+      "dataset_id": "ds_002",
+      "domain": "business",
+      "with_critic": {
+        "dataset_id": "ds_002",
+        "domain": "business",
+        "used_critic": true,
+        "chart_config": {
+          "chart_type": "line",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Line chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 1.0,
+          "chart_type_fit": 0.3,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.8125
+        },
+        "critique": {
+          "is_good": false,
+          "score": 0.3,
+          "severity_score": 0.7,
+          "feedback": "Issues detected"
+        },
+        "elapsed_sec": 0.0008503339922754094
+      },
+      "without_critic": {
+        "dataset_id": "ds_002",
+        "domain": "business",
+        "used_critic": false,
+        "chart_config": {
+          "chart_type": "line",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Line chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 0.5,
+          "chart_type_fit": 0.3,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.6624999999999999
+        },
+        "critique": null,
+        "elapsed_sec": 0.00040329199691768736
+      },
+      "reward_gain": 0.15000000000000013
+    },
+    {
+      "dataset_id": "ds_003",
+      "domain": "business",
+      "with_critic": {
+        "dataset_id": "ds_003",
+        "domain": "business",
+        "used_critic": true,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 1.0,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 1.0
+        },
+        "critique": {
+          "is_good": true,
+          "score": 0.9,
+          "severity_score": 0.1,
+          "feedback": "Good chart"
+        },
+        "elapsed_sec": 0.000916499993763864
+      },
+      "without_critic": {
+        "dataset_id": "ds_003",
+        "domain": "business",
+        "used_critic": false,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 0.5,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.7825
+        },
+        "critique": null,
+        "elapsed_sec": 0.00041608299943618476
+      },
+      "reward_gain": 0.21750000000000003
+    },
+    {
+      "dataset_id": "ds_004",
+      "domain": "business",
+      "with_critic": {
+        "dataset_id": "ds_004",
+        "domain": "business",
+        "used_critic": true,
+        "chart_config": {
+          "chart_type": "line",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Line chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 1.0,
+          "chart_type_fit": 0.3,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.8125
+        },
+        "critique": {
+          "is_good": false,
+          "score": 0.3,
+          "severity_score": 0.7,
+          "feedback": "Issues detected"
+        },
+        "elapsed_sec": 0.000790165999205783
+      },
+      "without_critic": {
+        "dataset_id": "ds_004",
+        "domain": "business",
+        "used_critic": false,
+        "chart_config": {
+          "chart_type": "line",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Line chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 0.5,
+          "chart_type_fit": 0.3,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.6624999999999999
+        },
+        "critique": null,
+        "elapsed_sec": 0.00041441699431743473
+      },
+      "reward_gain": 0.15000000000000013
+    },
+    {
+      "dataset_id": "ds_005",
+      "domain": "business",
+      "with_critic": {
+        "dataset_id": "ds_005",
+        "domain": "business",
+        "used_critic": true,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 1.0,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 1.0
+        },
+        "critique": {
+          "is_good": true,
+          "score": 0.9,
+          "severity_score": 0.1,
+          "feedback": "Good chart"
+        },
+        "elapsed_sec": 0.0008330829878104851
+      },
+      "without_critic": {
+        "dataset_id": "ds_005",
+        "domain": "business",
+        "used_critic": false,
+        "chart_config": {
+          "chart_type": "bar",
+          "title": null,
+          "subtitle": null,
+          "x_field": null,
+          "y_field": null,
+          "color_field": null,
+          "size_field": null,
+          "label_field": null,
+          "data_domain": "general",
+          "x_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis": {
+            "field": null,
+            "title": null,
+            "scale_type": "linear",
+            "min_value": null,
+            "max_value": null,
+            "reversed": false,
+            "tick_count": null,
+            "tick_values": null,
+            "tick_format": null,
+            "show_axis": true,
+            "show_labels": true,
+            "show_grid": true,
+            "show_title": true,
+            "log_base": 10,
+            "scale_warp_threshold": null,
+            "scale_warp_multiplier": 1.0
+          },
+          "y_axis_secondary": null,
+          "color": {
+            "scheme": "default",
+            "field": null,
+            "scale_type": "categorical",
+            "domain": null,
+            "range": null,
+            "primary_color": null,
+            "secondary_color": null,
+            "highlight_color": null,
+            "background_color": "white",
+            "discretize_continuous": false,
+            "discretize_n_bins": 5
+          },
+          "legend": {
+            "show": true,
+            "position": "right",
+            "orientation": "vertical",
+            "title": null,
+            "title_font_size": 12,
+            "label_font_size": 10
+          },
+          "annotations": {
+            "annotations": []
+          },
+          "width": 800,
+          "height": 600,
+          "aspect_ratio": 1.33,
+          "margin": {
+            "top": 50,
+            "right": 50,
+            "bottom": 50,
+            "left": 50
+          },
+          "padding": 10,
+          "use_3d": false,
+          "tilt_angle": 0.0,
+          "rotation_angle": 0.0,
+          "interactive": true,
+          "tooltip": true,
+          "zoom": false,
+          "data_sort_order": null,
+          "binning_intervals": null,
+          "options": {}
+        },
+        "rationale": "Bar chart suits categorical comparison.",
+        "refinement_iterations": 0,
+        "rewards": {
+          "no_misleading": 0.5,
+          "chart_type_fit": 0.9,
+          "visual_clarity": 0.9,
+          "data_ink_ratio": 1.0,
+          "aesthetic": 0.9,
+          "accessibility": 0.8500000000000001,
+          "total": 0.7825
+        },
+        "critique": null,
+        "elapsed_sec": 0.0004064999957336113
+      },
+      "reward_gain": 0.21750000000000003
+    }
+  ],
+  "summary": {
+    "n_datasets": 5,
+    "with_critic": {
+      "no_misleading": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "chart_type_fit": {
+        "mean": 0.66,
+        "std": 0.328634
+      },
+      "visual_clarity": {
+        "mean": 0.9,
+        "std": 0.0
+      },
+      "data_ink_ratio": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "aesthetic": {
+        "mean": 0.9,
+        "std": 0.0
+      },
+      "accessibility": {
+        "mean": 0.85,
+        "std": 0.0
+      },
+      "total": {
+        "mean": 0.925,
+        "std": 0.102698
+      }
+    },
+    "without_critic": {
+      "no_misleading": {
+        "mean": 0.5,
+        "std": 0.0
+      },
+      "chart_type_fit": {
+        "mean": 0.66,
+        "std": 0.328634
+      },
+      "visual_clarity": {
+        "mean": 0.9,
+        "std": 0.0
+      },
+      "data_ink_ratio": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "aesthetic": {
+        "mean": 0.9,
+        "std": 0.0
+      },
+      "accessibility": {
+        "mean": 0.85,
+        "std": 0.0
+      },
+      "total": {
+        "mean": 0.7345,
+        "std": 0.065727
+      }
+    },
+    "ttest": {
+      "no_misleading": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "chart_type_fit": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "visual_clarity": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "data_ink_ratio": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "aesthetic": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "accessibility": {
+        "t_statistic": null,
+        "p_value": null,
+        "significant_05": null,
+        "note": "insufficient_samples_or_zero_variance"
+      },
+      "total": {
+        "t_statistic": 11.521674,
+        "p_value": 0.000324,
+        "significant_05": true
+      }
+    },
+    "reward_gain_mean": 0.19050000000000006,
+    "reward_gain_std": 0.036971272631598655,
+    "win_rate": 1.0,
+    "per_dimension_delta": {
+      "chart_type_fit": 0.0,
+      "accessibility": 0.0,
+      "no_misleading": 0.5,
+      "aesthetic": 0.0,
+      "visual_clarity": 0.0,
+      "data_ink_ratio": 0.0,
+      "total": 0.19050000000000006
+    }
+  }
+}

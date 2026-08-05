@@ -7,6 +7,7 @@ import CaveatBox from '../components/CaveatBox.vue'
 import TakeawayBar from '../components/TakeawayBar.vue'
 import BarChart from '../components/charts/BarChart.vue'
 import ScatterChart from '../components/charts/ScatterChart.vue'
+import ChartReveal from '../components/ChartReveal.vue'
 import ceiling from '../data/ceiling.json'
 import breakthroughs from '../data/breakthroughs.json'
 
@@ -54,17 +55,21 @@ const { stairs, target, cards } = breakthroughs
     />
 
     <!-- ACT 1 — the wall -->
-    <section class="space-y-4">
+    <section v-reveal class="space-y-4">
       <h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2"><span class="text-accent-wall font-data-lg">①</span>撞牆<span class="en text-on-surface-variant font-normal"> (The glass ceiling)</span></h3>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
-        <div class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm">
+        <div class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm hover-lift">
           <h4 class="font-body-sm font-bold text-on-surface mb-1">外部 BalAcc：10 個模型全擠在隨機附近</h4>
-          <BarChart :bars="ceiling.bars" :y-domain="[0.4, 0.7]" :y-ticks="[0.4,0.5,0.6,0.7]" :ref-lines="ceiling.barRefLines" y-label="Misviz BalAcc" :value-digits="3" :height="280" />
+          <ChartReveal>
+            <BarChart :bars="ceiling.bars" :y-domain="[0.4, 0.7]" :y-ticks="[0.4,0.5,0.6,0.7]" :ref-lines="ceiling.barRefLines" y-label="Misviz BalAcc" :value-digits="3" :height="280" />
+          </ChartReveal>
           <p class="font-body-sm text-on-surface-variant italic mt-2 text-[12px]">{{ ceiling.barFootnote }}</p>
         </div>
-        <div class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm">
+        <div class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm hover-lift">
           <h4 class="font-body-sm font-bold text-on-surface mb-1">兩吸子：全壓在 Youden J=0 隨機線上</h4>
-          <ScatterChart :points="scatterPoints" :x-domain="[0,1]" :y-domain="[0,1]" :ticks="[0,0.25,0.5,0.75,1]" x-label="FPR" y-label="Recall" :diagonal="true" diagonal-label="J=0 隨機線" :annotations="annotations" :height="280" />
+          <ChartReveal>
+            <ScatterChart :points="scatterPoints" :x-domain="[0,1]" :y-domain="[0,1]" :ticks="[0,0.25,0.5,0.75,1]" x-label="FPR" y-label="Recall" :diagonal="true" diagonal-label="J=0 隨機線" :annotations="annotations" :height="280" />
+          </ChartReveal>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
@@ -74,7 +79,7 @@ const { stairs, target, cards } = breakthroughs
     </section>
 
     <!-- ACT 2 — the bug -->
-    <section class="space-y-4">
+    <section v-reveal class="space-y-4">
       <h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2"><span class="text-accent-bug font-data-lg">②</span>診斷：一個社群級靜默 Bug<span class="en text-on-surface-variant font-normal"> (The silent bug)</span></h3>
       <p class="font-body-sm text-on-surface-variant">文獻說一定有效的多樣性方法全部沒反應 —— 這個反常本身就是線索。</p>
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-gutter">
@@ -102,17 +107,19 @@ const { stairs, target, cards } = breakthroughs
     </section>
 
     <!-- ACT 3 — the breakthrough -->
-    <section class="space-y-4">
+    <section v-reveal class="space-y-4">
       <h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2"><span class="text-accent-break font-data-lg">③</span>突破：逐一治好每個根因<span class="en text-on-surface-variant font-normal"> (The breakthrough chain)</span></h3>
       <div class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm space-y-4">
         <div class="flex justify-between items-start flex-wrap gap-3">
           <p class="font-body-sm text-on-surface-variant">Misviz 外部 BalAcc，從 RL 玻璃天花板到超標。</p>
           <div class="text-right"><div class="font-data-lg text-data-lg text-accent-break">0.8328</div><div class="text-[10px] text-on-surface-variant uppercase tracking-wider">Final · +18pp</div></div>
         </div>
-        <BarChart :bars="stairs" :y-domain="[0.4, 0.9]" :y-ticks="[0.4,0.5,0.6,0.7,0.8,0.9]" :staircase="true" :ref-lines="[{ y: target, label: '論文目標 (target)', color: '#059669' }]" :value-digits="4" y-label="Misviz BalAcc" :height="300" />
+        <ChartReveal>
+          <BarChart :bars="stairs" :y-domain="[0.4, 0.9]" :y-ticks="[0.4,0.5,0.6,0.7,0.8,0.9]" :staircase="true" :ref-lines="[{ y: target, label: '論文目標 (target)', color: '#059669' }]" :value-digits="4" y-label="Misviz BalAcc" :height="300" />
+        </ChartReveal>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
-        <div v-for="c in cards" :key="c.n" class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm space-y-3">
+        <div v-for="c in cards" :key="c.n" class="bg-white border border-outline-variant rounded-xl p-card-padding shadow-sm space-y-3 hover-lift">
           <div class="flex items-start gap-3">
             <span class="font-data-lg text-data-lg text-accent-break leading-none">{{ c.n }}</span>
             <div class="flex-1">

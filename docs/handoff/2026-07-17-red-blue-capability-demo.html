@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紅方 vs 藍方 — 能力獨立展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sage:      #8AA694;
+    --sage-d:    #6f9080;
+    --sage-l:    #a9c0b2;
+    --slate:     #34505e;
+    --slate-d:   #2b4350;
+    --teal:      #1b9e8e;
+    --teal-d:    #178375;
+    --navy:      #1f3a4d;
+    --orange:    #e8a33d;
+    --blue:      #2f6fb0;
+    --blue-l:    #eaf1f8;
+    --red:       #d4604f;
+    --red-l:     #fbede9;
+    --gold-d:    #c79a3e;
+    --gold-l:    #e6bd6a;
+
+    --bg:        #f0f0ee;
+    --ink:       #2e3438;
+    --ink-soft:  #5a6066;
+    --ink-dim:   #8b9197;
+    --line:      #d8dcd9;
+    --white:     #ffffff;
+
+    --serif: "Noto Serif TC", "Songti TC", serif;
+    --body:  "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --mono:  "SF Mono", Menlo, Consolas, monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; padding:32px 0 60px;
+    background:#c8ccc9;
+    font-family:var(--body); color:var(--ink-soft);
+    line-height:1.7;
+  }
+
+  .slide{
+    position:relative;
+    width:1100px; min-height:640px;
+    margin:0 auto 30px;
+    background:var(--bg);
+    overflow:hidden;
+    box-shadow:0 12px 34px rgba(31,58,77,0.24);
+    border-radius:6px;
+    padding:44px 54px 34px;
+  }
+  .slide::before{
+    content:""; position:absolute; right:-100px; top:-100px; width:300px; height:300px;
+    border-radius:50%; z-index:0; pointer-events:none;
+    background:radial-gradient(circle, rgba(138,166,148,0.16), rgba(138,166,148,0) 68%);
+  }
+
+  .eyebrow{
+    position:relative; z-index:2;
+    font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .eyebrow.red{ color:var(--red); }
+  .eyebrow.blue{ color:var(--blue); }
+
+  h1{
+    position:relative; z-index:2;
+    font-family:var(--serif); font-weight:900; font-size:29px;
+    color:var(--ink); margin:0 0 4px;
+  }
+  h1 .accent.red{ color:var(--red); }
+  h1 .accent.blue{ color:var(--blue); }
+  .subtitle{
+    position:relative; z-index:2;
+    font-size:13.5px; color:var(--ink-dim); margin-bottom:22px;
+  }
+
+  .grid{
+    position:relative; z-index:2;
+    display:grid; grid-template-columns: 430px 1fr; gap:28px;
+  }
+
+  /* ===== 左側：圖片區 ===== */
+  .imgcol{ display:flex; flex-direction:column; gap:14px; }
+  .imgpair{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .imgbox{
+    background:var(--white); border-radius:8px; overflow:hidden;
+    border:2px solid var(--line); box-shadow:0 3px 10px rgba(0,0,0,0.06);
+  }
+  .imgbox img{ width:100%; display:block; }
+  .imgbox .cap{
+    padding:8px 10px; font-size:11px; font-family:var(--mono);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .imgbox.honest .cap{ background:#eef4ee; color:var(--sage-d); }
+  .imgbox.attacked .cap{ background:var(--red-l); color:var(--red); }
+  .imgbox .cap b{ font-size:13px; }
+
+  .arrow-down{
+    text-align:center; font-size:20px; color:var(--ink-dim); margin:-2px 0;
+  }
+
+  .ladder-strip{
+    display:grid; grid-template-columns: repeat(4,1fr); gap:6px;
+  }
+  .ladder-strip img{ width:100%; border-radius:5px; border:1px solid var(--line); }
+  .ladder-strip .lbl{
+    text-align:center; font-family:var(--mono); font-size:9.5px; color:var(--ink-dim); margin-top:3px;
+  }
+
+  /* ===== 右側：資訊區 ===== */
+  .infocol{ display:flex; flex-direction:column; gap:16px; }
+
+  .scorecard{
+    background:var(--white); border-radius:10px; padding:16px 20px;
+    border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,0.05);
+  }
+  .scorecard-title{
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px;
+    color:var(--ink-dim); text-transform:uppercase; margin-bottom:10px;
+  }
+  .score-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:7px 0; border-bottom:1px dashed var(--line);
+  }
+  .score-row:last-child{ border-bottom:none; }
+  .score-row .k{ font-size:13px; color:var(--ink-soft); }
+  .score-row .v{ font-family:var(--mono); font-weight:700; font-size:15px; color:var(--ink); }
+  .score-row .v.big{ font-size:22px; }
+  .score-row .v.pos{ color:var(--red); }
+  .score-row .v.neg{ color:var(--sage-d); }
+
+  .badge{
+    display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700;
+    padding:2px 9px; border-radius:10px; margin-left:8px;
+  }
+  .badge.red{ background:var(--red-l); color:var(--red); }
+  .badge.blue{ background:var(--blue-l); color:var(--blue); }
+  .badge.gray{ background:#eceeec; color:var(--ink-dim); }
+
+  .taglist{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .tag{
+    font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:12px;
+    background:#eef2f0; color:var(--slate);
+  }
+  .tag.hot{ background:var(--red-l); color:var(--red); }
+
+  .catbox{
+    background:var(--white); border-radius:10px; padding:14px 18px;
+    border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,0.05);
+  }
+  .catbox-title{ font-size:12px; font-weight:700; color:var(--ink); margin-bottom:8px; }
+  .catgrid{ display:grid; grid-template-columns: 1fr 1fr; gap:8px 16px; }
+  .catitem{ font-size:11.5px; color:var(--ink-soft); }
+  .catitem b{ color:var(--red); display:block; font-size:12px; margin-bottom:2px; }
+
+  .explain-box{
+    background:linear-gradient(180deg, var(--blue-l), #fff);
+    border:1px solid #cfe0ee; border-radius:10px; padding:16px 20px;
+    position:relative;
+  }
+  .explain-box::before{
+    content:"AI 生成解釋"; position:absolute; top:-10px; left:16px;
+    background:var(--blue); color:#fff; font-family:var(--mono); font-size:10px;
+    font-weight:700; padding:2px 10px; border-radius:8px; letter-spacing:0.5px;
+  }
+  .explain-box p{ font-size:12.8px; color:var(--ink); line-height:1.75; margin:6px 0 0; }
+  .explain-box .conf{
+    font-family:var(--mono); font-size:11px; color:var(--blue); margin-top:8px; font-weight:700;
+  }
+
+  .flow{
+    display:flex; align-items:center; gap:8px; margin-top:2px;
+    font-family:var(--mono); font-size:10.5px; color:var(--ink-dim);
+  }
+  .flow .step{
+    background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 9px;
+  }
+  .flow .step.on{ border-color:var(--blue); color:var(--blue); font-weight:700; background:var(--blue-l); }
+
+  .footnote{
+    position:relative; z-index:2; margin-top:16px; padding-top:12px;
+    border-top:1px solid var(--line); font-size:11px; color:var(--ink-dim);
+  }
+  .footnote code{ font-family:var(--mono); background:#e7e9e7; padding:1px 5px; border-radius:3px; }
+
+  .pagehead{
+    max-width:1100px; margin:0 auto 14px; padding:0 4px;
+    font-family:var(--mono); font-size:11px; color:#5a6066; letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="pagehead">RED / BLUE CAPABILITY DEMO — 2026-07-17 — 真實推論結果，非示意</div>
+
+<!-- ============ PAGE A：紅方能力展示 ============ -->
+<div class="slide">
+  <div class="eyebrow red">RED AGENT — 誤導生成能力</div>
+  <h1>紅方能力展示 — <span class="accent red">原圖 → 誤導後</span></h1>
+  <div class="subtitle">同一組真實資料，紅方以「長寬比扭曲」手法生成嚴重度可控的誤導版本</div>
+
+  <div class="grid">
+    <div class="imgcol">
+      <div class="imgpair">
+        <div class="imgbox honest">
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__clean.png" alt="原圖（誠實版）">
+          <div class="cap"><span>原圖</span><b>長寬比 1.33</b></div>
+        </div>
+        <div class="imgbox attacked">
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__sev90.png" alt="誤導後（severity 0.9）">
+          <div class="cap"><span>誤導後</span><b>長寬比 0.51</b></div>
+        </div>
+      </div>
+      <div class="arrow-down">↓ 嚴重度可控階梯（同一手法，連續調整）↓</div>
+      <div class="ladder-strip">
+        <div>
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__clean.png" alt="clean">
+          <div class="lbl">clean · 1.33</div>
+        </div>
+        <div>
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__sev30.png" alt="sev30">
+          <div class="lbl">sev 0.3 · 0.83</div>
+        </div>
+        <div>
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__sev60.png" alt="sev60">
+          <div class="lbl">sev 0.6 · 0.60</div>
+        </div>
+        <div>
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__sev90.png" alt="sev90">
+          <div class="lbl">sev 0.9 · 0.51</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="infocol">
+      <div class="scorecard">
+        <div class="scorecard-title">本案例攻擊手法</div>
+        <div class="score-row">
+          <span class="k">手法</span>
+          <span class="v">aspect_ratio_distortion</span>
+        </div>
+        <div class="score-row">
+          <span class="k">套用嚴重度</span>
+          <span class="v pos">0.9 / 1.0</span>
+        </div>
+        <div class="score-row">
+          <span class="k">改動比例 changed_frac</span>
+          <span class="v">1.00</span>
+        </div>
+        <div class="score-row">
+          <span class="k">視覺誇大效果</span>
+          <span class="v pos big">"trends appear steeper"</span>
+        </div>
+      </div>
+
+      <div class="catbox">
+        <div class="catbox-title">紅方可用攻擊手法（共 19 種，4 大類）</div>
+        <div class="catgrid">
+          <div class="catitem"><b>軸與刻度（6）</b>截斷軸／反轉軸／非線性刻度／不均勻刻度／雙軸操控／隱藏刻度標籤</div>
+          <div class="catitem"><b>視覺變形（4）</b>長寬比扭曲／3D 透視／面積編碼／透視傾斜</div>
+          <div class="catitem"><b>資料動手腳（5）</b>脈絡缺失／櫻桃挑選／隱藏離群值／累積誤用／隱藏不確定性</div>
+          <div class="catitem"><b>設計誘導（4）</b>情緒化配色／誇大標註／隱藏圖例／誤導性標題</div>
+        </div>
+      </div>
+
+      <div class="taglist">
+        <span class="tag hot">正式訓練使用 12 種可驗證手法</span>
+        <span class="tag">嚴重度 Oracle 門檻把關</span>
+        <span class="tag">語言模型只決策、不直接改圖</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    圖檔來源：<code>data/thesis_demos/red/aspect_ratio_distortion_line__{clean,sev30,sev60,sev90}.png</code>
+    ／中繼資料：<code>red_severity_result.json</code>（2026-06-17 生成）
+  </div>
+</div>
+
+<!-- ============ PAGE B：藍方能力展示 ============ -->
+<div class="slide">
+  <div class="eyebrow blue">BLUE AGENT — 誤導偵測能力</div>
+  <h1>藍方能力展示 — <span class="accent blue">一圖進，判斷 + 依據出</span></h1>
+  <div class="subtitle">對紅方剛剛生成的同一張圖，藍方分類頭真實推論 → 二階段生成人類可讀解釋</div>
+
+  <div class="grid">
+    <div class="imgcol">
+      <div class="imgpair">
+        <div class="imgbox honest">
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__clean.png" alt="誠實版">
+          <div class="cap"><span>誠實版</span><b>判為誠實 ✓</b></div>
+        </div>
+        <div class="imgbox attacked">
+          <img src="../../data/thesis_demos/red/aspect_ratio_distortion_line__sev90.png" alt="誤導版">
+          <div class="cap"><span>誤導版</span><b>判為誤導 ✓</b></div>
+        </div>
+      </div>
+
+      <div class="scorecard">
+        <div class="scorecard-title">分類頭真實輸出（2026-07-17 server 重跑）</div>
+        <div class="score-row">
+          <span class="k">誠實版 P(mis)</span>
+          <span class="v neg">0.0836</span>
+        </div>
+        <div class="score-row">
+          <span class="k">誤導版 P(mis)</span>
+          <span class="v pos big">0.99998</span>
+        </div>
+        <div class="score-row">
+          <span class="k">判定門檻 τ</span>
+          <span class="v">0.8525</span>
+        </div>
+        <div class="score-row">
+          <span class="k">誤導版 top-1 類型</span>
+          <span class="v pos">aspect_ratio_distortion <span class="badge red">conf 1.00</span></span>
+        </div>
+        <div class="score-row">
+          <span class="k">型別定位</span>
+          <span class="v">type_hit = true <span class="badge gray">binary_correct = true</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="infocol">
+      <div class="flow">
+        <span class="step on">① 分類頭看圖</span>
+        <span>→</span>
+        <span class="step on">② P(mis) + top-3</span>
+        <span>→</span>
+        <span class="step on">③ 丟回 LLM 生成解釋</span>
+      </div>
+
+      <div class="catbox">
+        <div class="catbox-title">Top-3 機率分佈（誤導版）</div>
+        <div class="catgrid" style="grid-template-columns:1fr;">
+          <div class="catitem">aspect_ratio_distortion <b style="display:inline;color:var(--red);">0.99998</b></div>
+          <div class="catitem">cherry_picking <b style="display:inline;color:var(--ink-dim);">0.0597</b></div>
+          <div class="catitem">baseline_manipulation <b style="display:inline;color:var(--ink-dim);">0.0050</b></div>
+        </div>
+      </div>
+
+      <div class="explain-box">
+        <p>
+          This line chart's proportions have been stretched or squeezed so that the trend line
+          looks much steeper than it actually is. When you compare it to an honest version of the
+          exact same underlying data, the difference is dramatic: the honest version barely
+          registers as a concern, while this version is flagged with near-certainty. That gap
+          tells you the steep-looking trend here is a drawing artifact, not a reflection of how
+          fast the underlying values are actually changing — a viewer would walk away
+          overestimating the size or speed of the trend.
+        </p>
+        <div class="conf">is_misleading: true　confidence: 0.98　main_issues: [aspect_ratio_distortion]</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    分類頭推論：<code>experiments/thesis_demos/demo_blue_localize.py</code>（checkpoint <code>stage1_critic_r5.pt</code>，2026-07-17 server 重跑，非引用舊結果）
+    ／解釋生成：<code>src/agents/blue_agent/reasoner.py</code> 之 <code>REASONING_PROMPT</code>，經 server Ollama 執行
+    ／說明：解釋生成為事後獨立測試，未接回正式判斷流程（正式判斷完全由分類頭數值決定）
+  </div>
+</div>
+
+</body>
+</html>

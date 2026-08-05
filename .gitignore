@@ -208,3 +208,9 @@ experiments/results/fusion_ablation_latest.json
 
 # thesis_demos D3 renderer node deps (item 4)
 experiments/thesis_demos/d3render/node_modules/
+
+# Playwright MCP session artifacts
+.playwright-mcp/
+
+# Large re-generatable export (contents tracked in docs/handoff/ppt-package/)
+docs/handoff/pptx-export.zip

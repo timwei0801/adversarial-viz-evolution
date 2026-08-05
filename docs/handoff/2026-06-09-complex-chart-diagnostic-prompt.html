@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 診斷「補複雜圖訓練有沒有救」（最小成本驗證）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1000px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>Server Prompt — 診斷「補複雜圖訓練有沒有救」</h1>
+<div class="sub">最小成本驗證：藍方在「複雜版面圖上的 誠實 vs 誤導」分不分得出？分得出 → 補訓練有望；分不出 → 是 capacity/概念問題，生圖救不了</div>
+<div class="meta">branch: feature/v25-oracle-input-relative-severity　·　純評估，不訓練不改權重不走 API　·　2026-06-09　·　承接 54002e3</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個（決策邏輯，務必先讀）</h2>
+<p>54002e3 發現：藍方在真實 Plotly 圖上 over-flag（FPR 0.94），且分數其實在分「乾淨 vs 複雜/爛」（好vs爛 AUC 0.73），<b>不是在分「誠實 vs 誤導」</b>。懷疑藍方學到的是錯概念：<b>「長得像訓練圖（乾淨單系列）= 正常，複雜 = 誤導」</b>。</p>
+<p>使用者問：<b>多生一些像 HTP 那樣的複雜圖去訓練，有用嗎？</b> 在投入大規模生圖前，先用最小成本回答一個前置問題：</p>
+<p style="font-size:16px"><b>「藍方在【複雜版面】的圖上，能不能分出【誠實】vs【誤導】？」</b></p>
+<table>
+<tr><td class="step" style="color:#5fd39a">分得出</td><td>(AUC≥0.65) → 藍方有底力，只是沒見過複雜版面 → <b>補複雜圖對抗配對訓練有望</b>，值得大規模做</td></tr>
+<tr><td class="step" style="color:#f5897e">分不出</td><td>(AUC≈0.5) → 是概念/capacity 問題，藍方在複雜版面下根本看不出誤導 → <b>生再多圖也救不了</b>，省下大規模成本，走別的路</td></tr>
+</table>
+<p>⚠️ 關鍵設計：對照組必須是<b>同一張複雜圖的「誠實版 vs Red 攻擊版」</b>，唯一變因是「有沒有施加誤導手法」——不能是「乾淨 vs 複雜」（那只會重現已知的 0.73）。</p>
+</div>
+
+<hr>
+
+<h2>實驗設計（純評估，藍方不重訓）</h2>
+
+<h3><span class="step">STEP 1</span> 生「複雜版面」的對抗配對</h3>
+<ul>
+<li>造 ~80 筆<b>複雜版面</b>資料（模擬 HTP 風格）：
+  <ul>
+  <li><b>多系列</b>（2–4 個數值欄 → 多線/堆疊長條/多系列）</li>
+  <li>真實感資料（OWID/Wikipedia 風格的真實數字，或 ChartGen csv 子集；不要平滑假資料）</li>
+  <li>chart type 涵蓋 line/bar/scatter 的多系列版</li>
+  </ul></li>
+<li>每筆生<b>配對</b>（唯一變因＝誤導手法）：
+  <ul>
+  <li><b>誠實版（neg）</b>：<code>build_baseline_chart(df, ct)</code>（多欄 df → 自然多系列）→ <code>render_chart(backend="plotly")</code></li>
+  <li><b>誤導版（pos）</b>：<code>RedComboPipeline(use_oracle=False).generate(base, df, [(manip,sev)])</code>，manip 從 idea3 練過的 combo 取（truncated_axis/cherry_picking/baseline_manipulation…），severity 0.8–0.9 → 同 plotly render</li>
+  </ul></li>
+<li>得 ~80 對（~80 pos / ~80 neg），全部是<b>複雜版面</b>。Red not-applicable 的丟棄並 log。先 <code>pip install kaleido</code> 並 assert plotly 成功。</li>
+</ul>
+
+<h3><span class="step">STEP 2</span> 抽特徵 + 藍方打分</h3>
+<ul>
+<li>frozen base（<code>--adapter ''</code>，assert 0 LoRA）抽特徵，recipe 鏡像 <code>extract_real_features.py</code>。</li>
+<li>用 idea3 A/B head（run_ablation 同 recipe + GATE-3 plan/seed 重建，9 head 平均）對每張算 max-prob 分數。</li>
+</ul>
+
+<h3><span class="step">STEP 3</span> 算「複雜版面上 誠實 vs 誤導」的判別力</h3>
+<ul>
+<li>主指標：<b>AUC（誠實 neg vs 誤導 pos，threshold-free）</b> + best-Youden BalAcc。A/B head 各報。</li>
+<li><b>三方對照表</b>（這是結論關鍵）：
+  <table>
+  <tr><th>情境</th><th>測什麼</th><th>已知/待測</th></tr>
+  <tr><td>① 乾淨單系列（合成自測）</td><td>誠實 vs 誤導</td><td>已知 ~0.80（idea3 L2）</td></tr>
+  <tr><td>② 乾淨 vs 爛圖（HTP audit）</td><td>乾淨 vs 複雜/爛</td><td>已知 0.73（54002e3，非誤導軸）</td></tr>
+  <tr><td>③ <b>複雜版面（本測）</b></td><td><b>誠實 vs 誤導</b></td><td>← 要測的</td></tr>
+  </table>
+  ③ 對比 ① 的下降幅度 = 「版面複雜度」對「�both誤導判別力」的傷害有多大。</li>
+</ul>
+
+<hr>
+
+<h2>GATE 判準（預登記）</h2>
+<div class="card gate">
+<table>
+<tr><th>③ 複雜版面 誠實vs誤導 AUC</th><th>判定</th><th>意義 / 下一步</th></tr>
+<tr><td><b>≥0.70</b></td><td>🟢 <b>有救</b></td><td>藍方有判別底力，只缺複雜版面曝光 → 大規模生「複雜圖對抗配對」補訓練值得做</td></tr>
+<tr><td>0.60–0.70</td><td>🟡 <b>部分</b></td><td>有微弱底力但弱 → 補訓練可能小幅改善，但別期待解決真實圖</td></tr>
+<tr><td><b>&lt;0.60</b></td><td>🔴 <b>救不了</b></td><td>複雜版面下藍方根本分不出誠實/誤導 → 是概念/capacity 問題，生圖無用，應走換模型或重新定義範疇</td></tr>
+</table>
+<p>三種結果都照實判定。同時報「③ 比 ① 掉多少」當佐證。</p>
+</div>
+
+<div class="card warn">
+<b>注意</b>
+<ul>
+<li>純評估，<b>不重訓藍方、不改權重、不走 API</b>。這只是「診斷藍方現有能力在複雜版面上的表現」，不是訓練實驗。</li>
+<li>對照組嚴格＝<b>同 df 的誠實 vs Red 攻擊</b>，唯一變因是誤導手法。<b>不可</b>拿「乾淨單系列 vs 複雜」當對照（那是 ② 已知的混淆）。</li>
+<li>�end誤導版的 label 來自 Red（已知 ground truth），誠實版 label=neg。Red 套不上的丟棄並 log，不靜默截斷。</li>
+<li>n≈80 對，比 30 大但仍中等 → 報 AUC + CI，方向為主。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>腳本 <code>experiments/idea3/diag_complex_layout.py</code>、特徵 <code>data/idea3/complex_layout_frozen.pt</code></li>
+<li>結果 <code>data/idea3/complex_layout_result.json</code>（三方 AUC 對照 + GATE 判定 + 配對清單）</li>
+<li>自包含 HTML <code>docs/handoff/2026-06-09-complex-layout-diag.html</code>：幾組「複雜誠實 vs 複雜誤導」配對圖（base64 內嵌）+ 藍方分數 + 三方對照表 + GATE 判定</li>
+<li>memo <code>docs/analysis/2026-06-09-complex-layout-diagnostic.md</code>：回答「補複雜圖訓練有沒有救」+ 對應下一步建議</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/v25-oracle-input-relative-severity</code> 上做「補複雜圖訓練有沒有救」的最小成本診斷（純評估，不重訓藍方不改權重不走 API）。背景：54002e3 發現藍方在真實 Plotly 圖 over-flag，分數其實在分「乾淨 vs 複雜/爛」(AUC 0.73)而非「誠實 vs 誤導」，疑似學到「複雜=誤導」的錯概念。前置問題：藍方在【複雜版面】圖上能不能分【誠實 vs 誤導】？(1) 造 ~80 筆複雜版面資料（多系列 2-4 數值欄、真實感資料如 ChartGen csv 或 OWID 風格、line/bar/scatter 多系列），每筆生配對：誠實版=build_baseline_chart(df,ct)→render_chart(backend="plotly")，誤導版=RedComboPipeline(use_oracle=False).generate 套 idea3 練過的 combo（severity 0.8-0.9）同 plotly render；先 pip install kaleido 並 assert plotly 成功；唯一變因是誤導手法，不可拿乾淨vs複雜當對照。(2) frozen base(assert 0 LoRA)抽特徵鏡像 extract_real_features.py，用 idea3 A/B head(run_ablation 同 recipe+GATE-3 plan/seed 重建,9head平均)打分。(3) 算【複雜版面 誠實 vs 誤導】的 AUC+best-Youden BalAcc(A/B各報)，做三方對照表：①乾淨單系列誠實vs誤導~0.80(idea3 L2 已知)②乾淨vs爛 0.73(54002e3 已知)③複雜版面誠實vs誤導(本測)，報③比①掉多少。GATE：③ AUC≥0.70=🟢有救(補複雜圖對抗配對訓練值得做)、0.60-0.70=🟡部分、<0.60=🔴救不了(概念/capacity問題,生圖無用)。三種都照實判。產出 diag_complex_layout.py + complex_layout_frozen.pt + complex_layout_result.json + docs/handoff HTML(配對圖base64內嵌+藍方分數+三方表+GATE) + memo(回答補複雜圖有沒有救+下一步)。Red 套不上的 log 不靜默截斷。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

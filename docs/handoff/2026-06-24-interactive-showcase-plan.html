@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動式展示網站改造計畫 — 從「看結果」到「能玩的工具」</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1d212b; --line:#2a2f3a;
+    --tx:#e6e9ef; --mut:#9aa3b2; --dim:#6b7280;
+    --blue:#3b82f6; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --purple:#a855f7; --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;line-height:1.7;font-size:15px}
+  .wrap{max-width:980px;margin:0 auto;padding:48px 28px 120px}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:0 0 6px;line-height:1.25}
+  .sub{color:var(--mut);font-size:16px;margin-bottom:8px}
+  .meta{color:var(--dim);font-size:13px;margin-bottom:36px;border-bottom:1px solid var(--line);padding-bottom:24px}
+  h2{font-size:21px;font-weight:700;margin:48px 0 14px;padding-left:12px;border-left:4px solid var(--blue)}
+  h3{font-size:16px;font-weight:700;margin:26px 0 8px;color:#cdd3de}
+  p{margin:10px 0}
+  code{background:#11141a;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:13px;font-family:"JetBrains Mono",ui-monospace,monospace;color:#c8d0dc}
+  pre{background:#0b0d11;border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.55;font-family:"JetBrains Mono",ui-monospace,monospace;color:#c8d0dc}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:720px){.g3,.g2{grid-template-columns:1fr}}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;letter-spacing:.3px}
+  .p-can{background:rgba(16,185,129,.15);color:#34d399}
+  .p-gpu{background:rgba(245,158,11,.15);color:#fbbf24}
+  .p-hard{background:rgba(239,68,68,.15);color:#f87171}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  td code{font-size:12px}
+  .tag{font-size:12px;color:var(--dim)}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .ok{color:var(--green)} .warn{color:var(--amber)} .bad{color:var(--red)} .info{color:var(--cyan)}
+  .big{font-size:34px;font-weight:800;font-family:"JetBrains Mono",monospace;line-height:1}
+  .lbl{color:var(--mut);font-size:12.5px;margin-top:6px}
+  .flow{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:18px;font-family:"JetBrains Mono",monospace;font-size:12.5px;color:#b9c1cf;white-space:pre;overflow-x:auto;line-height:1.5}
+  .note{border-left:3px solid var(--amber);background:rgba(245,158,11,.06);padding:10px 14px;border-radius:0 6px 6px 0;margin:14px 0;font-size:14px}
+  .good{border-left:3px solid var(--green);background:rgba(16,185,129,.06);padding:10px 14px;border-radius:0 6px 6px 0;margin:14px 0;font-size:14px}
+  .q{border-left:3px solid var(--purple);background:rgba(168,85,247,.06);padding:10px 14px;border-radius:0 6px 6px 0;margin:14px 0;font-size:14px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:99px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;margin-right:8px}
+  .phase{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+  .phase-h{background:var(--card2);padding:14px 20px;font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .phase-b{padding:16px 20px}
+  .est{font-size:12px;color:var(--dim);font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>互動式展示網站改造計畫</h1>
+<div class="sub">從「呈現論文結果的展板」→「使用者能親手玩的工具」</div>
+<div class="meta">2026-06-24 · 規劃文件(動工前需你核可) · 基於對 <code>src/</code> 與 <code>showcase/</code> 的完整程式碼調查 · 尚未改動任何檔案</div>
+
+<!-- ============ 問題定義 ============ -->
+<h2>一、問題:現在做的不是你要的</h2>
+<div class="card">
+<p>目前 server 交付的 <code>showcase/</code> 本質是<b>「把論文算好的結果可視化貼上網頁」</b>—— 圖、分數、結論都是預先算好的靜態資料,雖然有滑桿/分頁/語言切換這些小互動,但<b>核心是「給你看結果」,不是「讓使用者自己產生結果」</b>。</p>
+<p>你要的是三種<b>真互動</b>(以你勾選的為準):</p>
+<table>
+<tr><th>你要的功能</th><th>本質</th><th>需不需要 GPU</th><th>可行性</th></tr>
+<tr><td><b>① 上傳自己的圖 → 即時評分</b></td><td>Critic 真的跑出 P(mis)</td><td><span class="pill p-gpu">需遠端 GPU</span></td><td><span class="ok">可行</span></td></tr>
+<tr><td><b>② 自己造一張誤導圖 → 看它變誤導 + 被抓</b></td><td>前端調參即時重繪</td><td><span class="pill p-can">純前端</span></td><td><span class="ok">最適合做,人人能玩</span></td></tr>
+<tr><td><b>④ 兩個 AI 當場對打</b></td><td>Red 生圖 + Blue 評分,回合制</td><td><span class="pill p-gpu">需遠端 GPU</span></td><td><span class="warn">可行但工程最重</span></td></tr>
+</table>
+</div>
+
+<!-- ============ 調查結論 ============ -->
+<h2>二、調查結論:後端零件幾乎都已就緒</h2>
+<div class="grid g3">
+  <div class="card"><div class="big ok">✓</div><div class="lbl">Critic 模型權重存在<br><code>head_ep9.pt</code> (14M, 5/29)<br>BalAcc 0.7037(model)→0.8328(fused)</div></div>
+  <div class="card"><div class="big ok">✓</div><div class="lbl">推論服務骨架存在<br><code>blue_inference_server_head.py</code> (40K)<br>已有 /health /critique 端點</div></div>
+  <div class="card"><div class="big ok">✓</div><div class="lbl">Red 攻擊是純規則<br><code>manipulators/{axis,visual,design}.py</code><br>截軸/改色/改比例不需 GPU</div></div>
+</div>
+
+<div class="good">
+<b>好消息三連:</b>
+<ul style="margin-bottom:0">
+<li><span class="ok">①</span> 模型 checkpoint + 推論 server 都在,只差「直接吃上傳 PNG 的端點」+「CORS」這兩個小改。</li>
+<li><span class="ok">②</span> Red 的軸/顏色/比例/刻度攻擊<b>全是純規則邏輯</b>,而現有 <code>S2_ChartsThatLie.vue</code> 的截軸滑桿已證明前端 SVG 能即時重繪 →「自己造誤導圖」可做成<b>完全離線、人人能玩</b>。</li>
+<li><span class="ok">env</span> 那台 GPU server 已裝 <code>fastapi</code> / <code>uvicorn</code> / <code>unsloth</code>,上傳評分能做乾淨。</li>
+</ul>
+</div>
+
+<div class="note">
+<b>一個必須先讓你知道的硬限制:</b> 你這台 Mac <b>沒有 CUDA</b>(<code>torch.cuda.is_available()=False</code>)。所以 ① 和 ④ 的「真模型評分」<b>一定得在遠端 GPU server 上跑</b>,口試筆電透過網路連過去。這跟你選的「遠端 server,透過網路接」「單一網頁自動偵測後端」完全吻合,計畫即按此設計。
+</div>
+
+<!-- ============ 架構 ============ -->
+<h2>三、整體架構:一個網頁,自動偵測後端</h2>
+<div class="card">
+<div class="flow">┌─────────────────────────────────────────────────────────────┐
+│  單一 Vue 網頁 (showcase/, 單檔離線可分享)                       │
+│                                                                 │
+│   啟動時探測 GPU 後端 /health (700ms timeout)                    │
+│        │                                                        │
+│        ├── 探測到 (口試: SSH tunnel 連到 server) ──┐             │
+│        │      ① 上傳圖→真評分   ④ 兩 AI 對打(真)    │             │
+│        │                                          │             │
+│        └── 探測不到 (分享給別人) ─────────────┐    │             │
+│               ① 退回預錄評分結果              │    │             │
+│               ④ 退回預錄對打回放              │    │             │
+│               ② 自己造誤導圖 ← 永遠可玩(純前端) ◄──┴────┘         │
+└──────────────────────────┬──────────────────────────────────┘
+                           │ HTTP POST /predict-image (multipart PNG)
+                           ▼
+        ┌──────────────────────────────────────────┐
+        │  遠端 GPU Server (A6000)                   │
+        │  FastAPI thin wrapper (新增, ~120 行)      │
+        │    /health  /predict-image  /red-generate  │
+        │       │                                    │
+        │       ▼                                    │
+        │  HeadInferenceServer (既有)                 │
+        │   Qwen2.5-VL-7B 4bit encoder (~7GB VRAM)   │
+        │   + MisleaderClassifierHead (head_ep9.pt)  │
+        └──────────────────────────────────────────┘</div>
+</div>
+<p class="tag">口試連線方式:<code>ssh -L 8077:localhost:8077 user@gpu-server</code> 把遠端埠轉到筆電 localhost,網頁就「以為」後端在本機 → 偵測成功 → live 開啟。分享給別人時沒這條 tunnel → 偵測失敗 → 自動退回預錄。網頁本身一份就好。</p>
+
+<!-- ============ 三個功能細節 ============ -->
+<h2>四、三個功能怎麼做</h2>
+
+<!-- 功能① -->
+<div class="phase">
+<div class="phase-h"><span><span class="num">①</span>上傳圖 → 即時評分</span><span class="pill p-gpu">需遠端 GPU</span></div>
+<div class="phase-b">
+<h3>後端要做的</h3>
+<ul>
+<li>新增一支 FastAPI thin wrapper(<code>serve/app.py</code>,~120 行),包住既有的 <code>HeadInferenceServer</code>。</li>
+<li>新端點 <code>POST /predict-image</code>:吃 multipart PNG → <code>PIL.Image</code> → encoder forward → head → 回 <code>{p_mis, detected, top_type, per_type, top_k}</code>。<br><span class="tag">核心 4 行推論邏輯已存在於 <code>blue_inference_server_head.py:876-891</code> 與 <code>experiments/v25cls_extract_features.py:116-122</code>,抽出來即可。</span></li>
+<li>加 CORS header(<code>Access-Control-Allow-Origin</code>),否則瀏覽器擋跨網域。</li>
+<li>寫一支啟動腳本 <code>scripts/start_critic_api.sh</code>(設 <code>CUDA_VISIBLE_DEVICES</code>、<code>host=0.0.0.0</code>、port 8077)。</li>
+</ul>
+<h3>前端要做的</h3>
+<ul>
+<li><code>S3_CriticBench.vue</code> 那塊「Upload &amp; Predict」目前<b>只是 UI 殼,沒有 @click、沒有 file input</b>。補上:檔案選擇 + 拖放 + <code>fetch POST /predict-image</code> + 把回傳分數灌進現有的 GaugeBar / VerdictPill / inspector(這些顯示元件都已做好)。</li>
+<li>離線時:此區自動顯示「靜態畫廊」狀態(現有 fallback 已就緒),上傳鈕 disabled。</li>
+</ul>
+<div class="note" style="margin-bottom:0">效能預期:模型載入一次 ~7GB VRAM、首次 30-60s(之後常駐)、單張推論 1-2s。口試前先在 server 把服務拉起來常駐即可。</div>
+</div>
+</div>
+
+<!-- 功能② -->
+<div class="phase">
+<div class="phase-h"><span><span class="num">②</span>自己造一張誤導圖 → 看它變誤導 + 被抓</span><span class="pill p-can">純前端 · 人人能玩</span></div>
+<div class="phase-b">
+<p>這是<b>最值得做、CP 值最高</b>的功能 —— 完全離線、分享出去誰都能玩、最有「工具感」,而且直接呼應你論文的核心論點:<b>「誤導是渲染層的選擇,不是資料造假」</b>。</p>
+<h3>做成一個新畫面(或擴充 S2):「誤導圖實驗室」</h3>
+<ul>
+<li>左邊:一組真實乾淨數據 + 一排控制項(沿用 Red 的規則式攻擊,前端用 JS 重現):
+  <ul>
+  <li><b>截斷軸</b>滑桿(已有雛形)</li>
+  <li><b>改顏色/配色</b>(誤導性紅綠、漸層欺騙)</li>
+  <li><b>改寬高比</b>(壓扁/拉高放大趨勢)</li>
+  <li><b>刪資料點 / 只留前半段</b>(cherry-picking / context omission)</li>
+  <li><b>改刻度間隔</b>(不均勻間隔)</li>
+  </ul>
+</li>
+<li>中間:SVG 圖即時重繪(現有 BarChart/LineChart/ScatterChart 純 SVG,改 props 就重畫)。</li>
+<li>右邊:一個<b>「誤導程度」指示器</b>。兩種做法,見下方待決問題 Q2。</li>
+</ul>
+<div class="good" style="margin-bottom:0">這個功能不依賴任何後端,口試斷網也能玩,分享連結給口委/同學自己拖也能玩。建議<b>第一個做</b>。</div>
+</div>
+</div>
+
+<!-- 功能④ -->
+<div class="phase">
+<div class="phase-h"><span><span class="num">④</span>兩個 AI 當場對打</span><span class="pill p-gpu">需遠端 GPU · 工程最重</span></div>
+<div class="phase-b">
+<p>你說「想要,但技術上允許的話」。誠實評估:<b>技術上允許,但這是三者中最重的</b>,而且「對打」的張力一部分來自訓練動態(epoch 演化),單張即時對打的戲劇性其實不如預錄回放。</p>
+<h3>務實做法(分兩種,建議先做 live-lite)</h3>
+<ul>
+<li><b>live-lite(建議)</b>:按鈕「Red 出招」→ 前端用規則式 manipulator 當場生一張誤導圖(純前端,不需 GPU)→ 送 <code>/predict-image</code> 給 Blue 真評分 → 顯示「Red 用了 X 手法 / Blue 抓到沒」。這版只需後端①就能成立。</li>
+<li><b>full(較重)</b>:連 Red 也用 LoRA 模型在 server 生圖。需要再包 Red 的推論服務,工程量大、口試現場延遲風險高。<b>不建議口試用。</b></li>
+<li><b>離線 fallback</b>:退回現有 S4 軍備競賽的 epoch 回放(已做好)。</li>
+</ul>
+<div class="note" style="margin-bottom:0">建議:④ 先做 live-lite(複用 ①+② 的零件,增量很小),full 版列為「行有餘力再說」。</div>
+</div>
+</div>
+
+<!-- ============ 分階段 ============ -->
+<h2>五、建議施工順序(分階段,可隨時喊停)</h2>
+<div class="phase">
+<div class="phase-h"><span>階段 A · ② 誤導圖實驗室(純前端)</span><span class="est">不需 GPU · 先看到成果</span></div>
+<div class="phase-b"><ul style="margin:0">
+<li>新畫面 + 5 種規則式攻擊控制 + SVG 即時重繪 + 誤導指示器(規則式估分)。</li>
+<li>完全離線、立刻能 demo。先交付這個讓你確認「互動感」是不是你要的方向。</li>
+</ul></div>
+</div>
+<div class="phase">
+<div class="phase-h"><span>階段 B · ① 上傳評分後端 + 前端接線</span><span class="est">需 GPU server</span></div>
+<div class="phase-b"><ul style="margin:0">
+<li>後端:FastAPI wrapper + <code>/predict-image</code> + CORS + 啟動腳本。先在 server 上 <code>curl</code> 驗證真的回得出分數。</li>
+<li>前端:Upload 區接線 + 自動偵測 + 離線 fallback。</li>
+<li>實測一條 SSH tunnel 口試連線流程,確保現場不出包。</li>
+</ul></div>
+</div>
+<div class="phase">
+<div class="phase-h"><span>階段 C · ④ AI 對打 live-lite</span><span class="est">複用 A+B 零件</span></div>
+<div class="phase-b"><ul style="margin:0">
+<li>「Red 出招(前端規則生圖)→ Blue 真評分」回合制 UI + 離線退回 epoch 回放。增量小。</li>
+</ul></div>
+</div>
+
+<!-- ============ 待決 ============ -->
+<h2>六、動工前還要你拍板的事</h2>
+
+<div class="q">
+<b>Q1 · ② 誤導圖實驗室:要做成全新畫面,還是擴充現有 S2「圖會說謊」?</b><br>
+新畫面 = nav 多一格、更獨立;擴充 S2 = 不增加導覽複雜度、把現有 hook 升級成工具。我傾向<b>擴充 S2</b>(它本來就是這主題)。
+</div>
+
+<div class="q">
+<b>Q2 · ② 的「誤導程度指示器」用哪種?</b>
+<ul style="margin-bottom:0">
+<li><b>(a) 規則式估計(純前端,離線)</b>:用 Red/Blue 的 11 條 linter 規則邏輯在前端算一個誤導分數。優點:離線即時、人人能玩。缺點:不是「真 Critic 模型」的分數。</li>
+<li><b>(b) 接真 Critic(需 GPU)</b>:把造出來的圖送 <code>/predict-image</code> 拿真 P(mis)。優點:真模型。缺點:離線時這指示器就沒了。</li>
+<li><b>(c) 兩者都做</b>:離線用 (a),偵測到後端時自動升級成 (b)。最完整但工最多。</li>
+</ul>
+</div>
+
+<div class="q">
+<b>Q3 · 口試連線要我幫你把 SSH tunnel 流程寫成一鍵腳本嗎?</b><br>
+例如 <code>scripts/oral-defense-connect.sh</code>,口試前一條指令把 tunnel 建好。降低現場手忙腳亂風險。
+</div>
+
+<div class="q">
+<b>Q4 · 階段順序你 OK 嗎?(A 純前端先 → B 後端 → C 對打)</b><br>
+我建議先做 A,因為它不依賴 GPU、最快讓你確認方向對不對。若你更想先打通 ① 的後端,也可以對調。
+</div>
+
+<!-- ============ 不碰 ============ -->
+<h2>七、我不會動的東西</h2>
+<div class="card" style="margin-bottom:0">
+<ul style="margin:0">
+<li>不改現有 9 個畫面的<b>內容/數字/論文敘事</b>(那些都對、誠實、有但書,維持原樣)。</li>
+<li>不改訓練程式碼 <code>src/training/</code>、<code>src/agents/</code> 的既有邏輯;只<b>新增</b>一支 FastAPI wrapper 與啟動腳本。</li>
+<li>所有新功能都保留<b>離線 fallback</b>,單檔可分享的特性不破壞。</li>
+<li>真模型分數一律標清楚來源,維持你「不美化、有但書」的一貫風格。</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

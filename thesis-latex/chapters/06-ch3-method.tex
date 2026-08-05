@@ -16,7 +16,7 @@
 
 \subsection{Phase 1：紅藍對抗訓練}
 
-紅藍對抗訓練的核心是一個迭代式的對抗博弈迴圈，其結構可類比於零和博弈\engterm{Zero-sum Game}：Red Agent 的目標是產生能夠騙過 Blue Agent 的誤導性圖表，Blue Agent 的目標是正確識破所有誤導。每一輪對抗（Episode）的流程如下：
+紅藍對抗訓練的核心是一個迭代式的對抗博弈迴圈：Red Agent 的目標是產生能夠騙過 Blue Agent 的誤導性圖表，Blue Agent 的目標是正確識破所有誤導，兩者的目標直接相互對立。需說明的是，此對抗結構並非嚴格意義的零和賽局\engterm{Zero-sum Game}——紅藍兩端的獎勵各自獨立設計（Red 端除欺騙成功與否外，另含合法性、多樣性等成分；Blue 端則為監督式損失），兩者之和並不恆為零——故本文以「對抗賽局」而非「零和賽局」描述之。每一輪對抗（Episode）的流程如下：
 
 \begin{enumerate}
 \item \textbf{資料抽樣：} 從資料集中隨機抽取一筆資料，並根據課程排程器\engterm{Curriculum Scheduler}當前的難度級別，決定可使用的誤導類型範圍。
@@ -43,7 +43,7 @@
 
 Phase 1 完成後，訓練產出的 Blue Agent 已具備經過對抗考驗的誤導偵測能力，將其角色轉換為 Critic，用於引導 Phase 2 的 Generator Agent。Generator 的任務是針對給定的資料集，產生在六個品質維度（無誤導性、圖表類型適配度、視覺清晰度、資料墨水比、美學性、無障礙性）上均表現優異的視覺化圖表。
 
-Generator 的自進化迴圈如圖~\ref{fig:generator-loop} 所示：Generator 產出候選圖表 $\rightarrow$ Evolved Critic 評分並給予回饋 $\rightarrow$ Generator 根據回饋修正 $\rightarrow$ 重複迭代直到品質達標。此設計的假設是：偵測誤導所學到的判別能力，可被重用為引導生成端避免誤導的訊號。需說明實作的範圍：本研究中 Phase 1 的對抗訓練與 Phase 2 的生成自進化係以分離的實驗軌道進行——Phase 2 以 Phase 1 產出的 Blue 偵測器（凍結）作為 Critic 引導生成器自進化，實驗已驗證此引導確實能降低生成圖表的誤導性，並揭示出一條「攻擊遷移—補洞」的對抗軍備競賽鏈（詳見第五章 5.6 節）；惟兩階段在單一訓練迴圈中即時、端對端的完整串聯（即 Critic 與 Generator 同步協同更新）仍為部分達成，留待後續工作。
+Generator 的自進化迴圈如圖~\ref{fig:generator-loop} 所示：Generator 產出候選圖表 $\rightarrow$ Evolved Critic 評分並給予回饋 $\rightarrow$ Generator 根據回饋修正 $\rightarrow$ 重複迭代直到品質達標。此設計的假設是：偵測誤導所學到的判別能力，可被重用為引導生成端避免誤導的訊號。需說明實作的範圍：本研究刻意將 Phase 1 的對抗訓練與 Phase 2 的生成自進化以分離的實驗軌道進行——Phase 2 以 Phase 1 產出的 Blue 偵測器（凍結）作為 Critic 引導生成器自進化，此解耦設計旨在排除兩端同時更新造成的混淆，使生成品質的改善能更明確地對應到 Critic 訊號。實驗已驗證此引導確實能降低生成圖表的誤導性，並揭示出一條「攻擊遷移—補洞」的對抗軍備競賽鏈（詳見第五章 5.6 節）；至於兩階段在單一訓練迴圈中即時、端對端的完整串聯（即 Critic 與 Generator 同步協同更新），因涉及獎勵駭客在閉環中放大的風險，列為需搭配額外穩定機制的後續方向。
 
 \begin{figure}[H]
 \centering

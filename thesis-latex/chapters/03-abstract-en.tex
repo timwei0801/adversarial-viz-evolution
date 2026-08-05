@@ -15,6 +15,7 @@
 % 故第二行起精準對齊到第一行內容首字（如 Key words 續行 L 對齊第一行 Adversarial 的 A）。
 \newlength{\fbENgap}\setlength{\fbENgap}{0.5em}
 \newlength{\fbENlab}
+\newlength{\fbENnmB}
 \newcommand{\fbENfield}[2]{%
   \par\noindent\parindent=0pt
   \settowidth{\fbENlab}{\mbox{\textbf{#1}}}%           標籤自然寬（不受 justify 影響）
@@ -23,13 +24,13 @@
   \mbox{\textbf{#1}}\hspace{\fbENgap}\ignorespaces#2\par}
 % Title 用與 \fbENfield 完全相同的段落機制（\parindent=0 + \hangindent），使標籤左緣
 % 與 Key words / Name of Institute 對齊到框內左緣（先前用 minipage 讓 Title 多縮 ~8pt）。
-% "Total pages: 109" 以 \rlap+\hfill 固定在該段右上角，且 \mbox 保證不斷行；Title 內容
+% "Total pages: 106" 以 \rlap+\hfill 固定在該段右上角，且 \mbox 保證不斷行；Title 內容
 % 段落右邊界用 \fbENright（右欄寬）預留給 Total pages，避免與其重疊。
 \newlength{\fbENright}\setlength{\fbENright}{0.21\linewidth}
 \par\noindent\parindent=0pt
 \settowidth{\fbENlab}{\mbox{\textbf{Title of Thesis:}}}\advance\fbENlab by \fbENgap
 \hangindent=\fbENlab \hangafter=1
-\rlap{\hbox to\linewidth{\hfil\mbox{\textbf{Total pages:} 114}}}% 右上角，不佔段落流
+\rlap{\hbox to\linewidth{\hfil\mbox{\textbf{Total pages:} 106}}}% 右上角，不佔段落流
 \mbox{\textbf{Title of Thesis:}}\hspace{\fbENgap}\ignorespaces
 \hsize=\dimexpr\linewidth-\fbENright\relax % 內容折行右界收窄，保留右欄給 Total pages
 Adversarial Self-Evolving Visualization System: Training Visualization Agents through Red-Blue Competition\par
@@ -39,25 +40,27 @@ Adversarial Self-Evolving Visualization System: Training Visualization Agents th
 \fbENfield{Key words:}{Adversarial Training, Misleading Visualization Detection, Vision-Language Model, Self-Play, LoRA Fine-tuning, Curriculum Learning}
 
 \vspace{0.4em}
-\fbENfield{Name of Institute:}{Master's Program in Data Science, Department of Statistics, Tamkang University}
+\fbENfield{Name of Institute:}{Master's Program in Data Science, Department of Statistics and Data Science, Tamkang University}
 
 \vspace{0.4em}\noindent\textbf{Graduate date:} June, 2026\hfill\textbf{Degree conferred:} Master
 
 \vspace{0.4em}\noindent
 % 左右兩欄：英文名列貼欄邊（研究生欄靠左、指導教授欄靠右對齊各自欄寬），
-% 中文姓名置中於「該欄英文名列的正中間」下一行。
+% 中文姓名下一行，開頭對齊該欄「英文名字」的開頭（非標籤開頭）。
+% 左欄：以 \hphantom 空出標籤寬度；右欄：中文放入與英文名同寬的左對齊盒再靠右。
+\settowidth{\fbENnmB}{Chiun-How Kao, Ph.D.}%
 \makebox[0.5\linewidth][l]{\textbf{Name of student:} Chi-Hung Wei}%
 \makebox[0.5\linewidth][r]{\textbf{Advisor:} Chiun-How Kao, Ph.D.}\\[0.2em]
-\makebox[0.5\linewidth][c]{魏祺紘}%
-\makebox[0.5\linewidth][c]{高君豪\ 博士}
+\makebox[0.5\linewidth][l]{\hphantom{\textbf{Name of student:} }魏祺紘}%
+\makebox[0.5\linewidth][r]{\makebox[\fbENnmB][l]{高君豪\ 博士}}
 
 \vspace{0.6em}\noindent\textbf{Abstract:}
 
 \vspace{0.3em}\noindent Misleading visualizations are increasingly used to manipulate information, yet current detection methods struggle to scale, to account for context, and to improve over time.
 
-This thesis proposes the Adversarial Self-Evolving Visualization System, the first framework applying red-blue adversarial training to misleading visualization detection. A Red Agent and a Blue Agent co-evolve through continuous adversarial interaction; the evolved Blue Agent then guides a Generator toward higher-quality visualizations. We build a unified taxonomy of 28 misleader types across 6 categories with contextual judgement rules, and implement the system on the Qwen2.5-VL family: the framework is deliberately asymmetric. The Red Agent (a lightweight 3B model) emits structured Combo attack decisions executed by a verifiable manipulation pipeline and is trained for adversarial exploration via group-relative policy optimization (GRPO), while the Blue Agent detects through a 28-way sigmoid classification head atop a frozen 7B vision encoder and is trained with supervised binary cross-entropy. We term this framework Dual-GRPO, where ``Dual'' denotes that the two policies update alternately and pressure each other within one adversarial loop, rather than both sides sharing the same optimization algorithm.
+This thesis proposes the Adversarial Self-Evolving Visualization System, the first framework applying red-blue adversarial training to misleading visualization detection. A Red Agent and a Blue Agent co-evolve through continuous adversarial interaction; the evolved Blue Agent then guides a Generator toward higher-quality visualizations. We build a unified taxonomy of 28 misleader types across 6 categories with contextual judgement rules, and implement the system on the Qwen2.5-VL family: the framework is deliberately asymmetric. The Red Agent (a lightweight 3B model) emits structured Combo attack decisions executed by a verifiable manipulation pipeline and is trained for adversarial exploration via group-relative policy optimization (GRPO), while the Blue Agent detects through a 28-way sigmoid classification head atop a frozen 7B vision encoder and is trained with supervised binary cross-entropy. We term this framework GRPO-BCE, after the optimization method each side employs; the two policies update alternately and pressure each other within one adversarial loop, rather than both sides sharing the same optimization algorithm.
 
-Our central empirical contribution is to identify and overcome the bottleneck of detection capability. Across twenty-odd training variants in a systematic exploration, we first find that a generative-JSON decoding interface drives the model's outputs toward a bimodal, poorly-calibrated distribution—a limitation rooted in the decoding interface rather than the representational capacity of the vision-language model itself. Replacing generative decoding with a frozen vision encoder coupled to a 28-way sigmoid classification head structurally breaks this bimodal collapse: the model's own balanced accuracy rises from 0.57 to 0.70, and reaches 0.83 when fused with a rule-based linter. The same VL representation yielding 0.57 under one decoding interface and 0.70 under another provides causal evidence that the bottleneck lies in the decoding interface, not model capacity. We further note that early generative free-form adversarial training exhibited strategic mode collapse (the Red Agent converging to a few misleader combinations); this observation motivated the final combo-structured action space, under which adversarial training no longer collapses and maintains attack diversity. In Phase 2, we further validate that the evolved detector, used as a Critic, effectively steers the Generator toward less misleading outputs while revealing an adversarial arms-race dynamic. We note honestly, however, that these gains lie primarily within the training distribution; on out-of-distribution real-world benchmarks the detector still meets a structural ceiling, which we characterize candidly together with its connection to renderer shift.
+Our central empirical contribution is to identify and overcome the bottleneck of detection capability. Across twenty-odd training variants in a systematic exploration, we first find that a generative-JSON decoding interface drives the model's outputs toward a bimodal, poorly-calibrated distribution—a limitation rooted in the decoding interface rather than the representational capacity of the vision-language model itself. Replacing generative decoding with a frozen vision encoder coupled to a 28-way sigmoid classification head structurally breaks this bimodal collapse: the model's own balanced accuracy rises from 0.57 to 0.70, and reaches 0.83 when fused with a rule-based linter. The same VL representation yielding 0.57 under one decoding interface and 0.70 under another provides causal evidence that the bottleneck lies in the decoding interface, not model capacity. On the attack side, we adopt a combo-structured action space paired with a verifiable manipulation pipeline, under which adversarial training maintains stable attack diversity and avoids degeneration to a few fixed misleader combinations. In Phase 2, we further validate that the evolved detector, used as a Critic, effectively steers the Generator toward less misleading outputs while revealing an adversarial arms-race dynamic. We note honestly, however, that these gains lie primarily within the training distribution; on out-of-distribution real-world benchmarks the detector still meets a structural ceiling, which we characterize candidly together with its connection to renderer shift.
 \end{framed}
 }
 

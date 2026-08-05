@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>論文進度報告 — 2026-06-04（合併 5/13 進度）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #fdfaf7;
+    --bg-soft:  #f7f1ec;
+    --ink:      #2e2a26;
+    --ink-soft: #5c554d;
+    --ink-dim:  #948b80;
+    --line:     #e8ddd2;
+
+    --pink-l:  #e89bb4;
+    --pink-d:  #cf6f8e;
+    --mint-l:  #7fc9af;
+    --mint-d:  #4fa888;
+    --gold-l:  #e6bd6a;
+    --gold-d:  #c79a3e;
+    --lilac-l: #b69bd6;
+    --lilac-d: #9072b8;
+    --sky-l:   #8fc4e3;
+    --sky-d:   #5b9bc4;
+
+    --serif: "Noto Serif TC", "Iowan Old Style", "Apple Garamond",
+             "Songti TC", "STSong", "PingFang TC", serif;
+    --body:  "LXGW WenKai TC", "PingFang TC", "Microsoft JhengHei",
+             "Noto Sans TC", -apple-system, sans-serif;
+    --mono:  "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: var(--body);
+    line-height: 1.75;
+    color: var(--ink-soft);
+    background: var(--bg);
+    margin: 0;
+    padding: 28px 24px 48px;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  h1, h2, h3, .serif {
+    font-family: var(--serif);
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  /* ============ Header ============ */
+  header {
+    border-bottom: 2px solid var(--mint-d);
+    padding-bottom: 18px;
+    margin-bottom: 32px;
+  }
+  header h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.3; }
+  header .meta { color: var(--ink-dim); font-size: 13px; line-height: 1.8; }
+  header .meta strong { color: var(--ink-soft); }
+
+  /* ============ TOC ============ */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 26px;
+    margin-bottom: 32px;
+  }
+  .toc h3 { margin: 0 0 12px; font-size: 14px; color: var(--mint-d); letter-spacing: 0.1em; }
+  .toc ol { margin: 0; padding-left: 24px; font-size: 14px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--mint-d); text-decoration: underline; }
+  .toc .grp { font-family: var(--serif); font-weight:700; color: var(--ink-dim); font-size:12px; letter-spacing:0.12em; margin:10px 0 2px; }
+
+  /* ============ Section ============ */
+  section {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px 32px;
+    margin-bottom: 26px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+  section h2 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  section h2::before {
+    content: attr(data-num);
+    font-family: var(--serif);
+    color: var(--mint-d);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  section h2 .sub {
+    font-family: var(--body);
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    font-weight: 400;
+  }
+  section.red h2 { border-bottom-color: var(--pink-l); }
+  section.red h2::before { color: var(--pink-d); }
+  section.blue h2 { border-bottom-color: var(--sky-l); }
+  section.blue h2::before { color: var(--sky-d); }
+  section h3 { font-size: 17px; margin: 22px 0 10px; color: var(--ink); }
+  section h3::before { content: "▎"; color: var(--mint-d); margin-right: 6px; }
+  section.red h3::before { color: var(--pink-d); }
+  section.blue h3::before { color: var(--sky-d); }
+  section p { margin: 10px 0; }
+
+  /* ============ 演講提示框 ============ */
+  .speaker-note {
+    background: linear-gradient(to right, var(--bg-soft), white 80%);
+    border-left: 4px solid var(--sky-d);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 18px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+  }
+  .speaker-note::before {
+    content: "🎤 口頭提示";
+    display: block;
+    font-family: var(--serif);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--sky-d);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  /* ============ Callouts ============ */
+  .callout {
+    border-left: 4px solid;
+    padding: 14px 18px;
+    margin: 14px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+  }
+  .callout.tip  { border-color: var(--mint-d);  background: #f3faf6; }
+  .callout.tip  .lbl { color: var(--mint-d); }
+  .callout.warn { border-color: var(--gold-d);  background: #fdf6e9; }
+  .callout.warn .lbl { color: var(--gold-d); }
+  .callout.note { border-color: var(--lilac-d); background: #f7f3fa; }
+  .callout.note .lbl { color: var(--lilac-d); }
+  .callout.info { border-color: var(--sky-d);   background: #f1f7fb; }
+  .callout.info .lbl { color: var(--sky-d); }
+  .callout.key  { border-color: var(--pink-d);  background: #fcf3f6; }
+  .callout.key  .lbl { color: var(--pink-d); }
+  .callout .lbl { font-family: var(--serif); font-weight: 700; display: inline-block; margin-right: 6px; }
+
+  /* ============ Glossary ============ */
+  .glossary-box {
+    border: 1px dashed var(--lilac-d);
+    background: #f7f3fa;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 12px 0;
+    font-size: 13.5px;
+  }
+  .glossary-box .label {
+    font-family: var(--serif); color: var(--lilac-d); font-weight: 700;
+    font-size: 12px; letter-spacing: 0.15em; margin-bottom: 6px;
+  }
+  .glossary-box .row { margin: 5px 0; line-height: 1.7; }
+  .glossary-box .row strong { color: var(--ink); font-family: var(--serif); }
+  .glossary-box .row strong::after { content: "："; color: var(--ink-dim); }
+
+  /* ============ Tables ============ */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; background: white; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg-soft); font-family: var(--serif); font-weight: 700; color: var(--ink); border-bottom: 2px solid var(--line); }
+  tr:hover td { background: #faf6f1; }
+  td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+  td.center { text-align: center; }
+
+  /* ============ Tags ============ */
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; font-family: var(--serif); }
+  .tag.pass { background: #e9f5ef; color: var(--mint-d); border: 1px solid var(--mint-l); }
+  .tag.fail { background: #fcf0f3; color: var(--pink-d); border: 1px solid var(--pink-l); }
+  .tag.mid  { background: #fbf2dd; color: var(--gold-d); border: 1px solid var(--gold-l); }
+  .tag.note { background: #f0e9f7; color: var(--lilac-d); border: 1px solid var(--lilac-l); }
+  .tag.info { background: #e8f1f8; color: var(--sky-d);   border: 1px solid var(--sky-l); }
+
+  /* ============ Code ============ */
+  code { font-family: var(--mono); background: #f3ede5; color: var(--ink); padding: 1px 6px; border-radius: 3px; font-size: 12.5px; }
+
+  /* ============ Figure ============ */
+  figure { margin: 18px 0; text-align: center; }
+  figure img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: white; }
+  figure figcaption { font-size: 12.5px; color: var(--ink-dim); margin-top: 8px; line-height: 1.6; }
+  .fig-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0; align-items: start; }
+  .fig-2 figure { margin: 0; }
+
+  /* ============ Big-number cards ============ */
+  .bignum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+  .bignum-card { border: 1px solid var(--line); border-radius: 10px; padding: 18px 16px; text-align: center; background: white; border-top: 4px solid var(--mint-d); }
+  .bignum-card .label { font-family: var(--serif); font-size: 12.5px; color: var(--ink-soft); font-weight: 700; margin-bottom: 8px; }
+  .bignum-card .from-to { font-family: var(--mono); font-size: 13px; color: var(--ink-dim); }
+  .bignum-card .big { font-family: var(--serif); font-size: 30px; font-weight: 700; color: var(--mint-d); margin: 4px 0; letter-spacing: 0.02em; }
+  .bignum-card .delta { font-family: var(--mono); font-size: 12px; color: var(--mint-d); font-weight: 700; }
+  .bignum-card .desc { font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.6; }
+
+  /* ============ Before / After cards ============ */
+  .ba-grid { display: grid; grid-template-columns: 1fr 50px 1fr; gap: 14px; align-items: stretch; margin: 16px 0; }
+  .ba-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: white; }
+  .ba-card.before { border-left: 4px solid var(--ink-dim); background: var(--bg-soft); }
+  .ba-card.after  { border-left: 4px solid var(--mint-d);  background: #f3faf6; }
+  .ba-card.after.red  { border-left: 4px solid var(--pink-d);  background: #fcf3f6; }
+  .ba-card.after.blue { border-left: 4px solid var(--sky-d);   background: #f1f7fb; }
+  .ba-card .head { font-family: var(--serif); font-size: 12px; font-weight: 700; letter-spacing: 0.15em; margin-bottom: 8px; }
+  .ba-card.before .head { color: var(--ink-dim); }
+  .ba-card.after .head  { color: var(--mint-d); }
+  .ba-card.after.red .head { color: var(--pink-d); }
+  .ba-card.after.blue .head { color: var(--sky-d); }
+  .ba-card .name { font-family: var(--serif); font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .ba-card ul { margin: 6px 0 0 16px; padding: 0; font-size: 13px; line-height: 1.7; }
+  .ba-card li { margin: 3px 0; }
+  .ba-arrow { font-family: var(--serif); font-size: 36px; color: var(--mint-d); text-align: center; align-self: center; }
+
+  /* ============ Change list (重大改動) ============ */
+  .changelist { margin: 16px 0; }
+  .change-item {
+    display: grid; grid-template-columns: 64px 1fr; gap: 14px;
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 10px 0; background: white;
+  }
+  .change-item .ver {
+    font-family: var(--mono); font-weight: 700; font-size: 13px; color: white;
+    background: var(--ink-dim); border-radius: 6px; height: fit-content;
+    padding: 4px 0; text-align: center; letter-spacing: -0.02em;
+  }
+  .change-item.red .ver  { background: var(--pink-d); }
+  .change-item.blue .ver { background: var(--sky-d); }
+  .change-item.win .ver  { background: var(--mint-d); }
+  .change-item .body .t { font-family: var(--serif); font-weight: 700; color: var(--ink); font-size: 14.5px; }
+  .change-item .body .d { font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.7; }
+
+  /* ============ Timeline (vertical) ============ */
+  .vtl { position: relative; padding: 10px 0 10px 34px; margin: 16px 0; }
+  .vtl::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, var(--line), var(--mint-l) 50%, var(--line)); }
+  .vtl-item { position: relative; margin: 14px 0; padding-left: 14px; }
+  .vtl-item::before { content: ""; position: absolute; left: -30px; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: white; border: 2px solid var(--ink-dim); }
+  .vtl-item.key::before { background: var(--mint-d); border-color: white; box-shadow: 0 0 0 2px var(--mint-d); width: 16px; height: 16px; left: -31px; top: 6px; }
+  .vtl-item.now::before { background: var(--pink-d); border-color: white; box-shadow: 0 0 0 2px var(--pink-d); }
+  .vtl-item .date { font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim); font-weight: 700; }
+  .vtl-item .what { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink); margin-top: 2px; }
+  .vtl-item .body { font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.7; }
+
+  /* ============ 三層 / 階梯卡片 ============ */
+  .layer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+  .layer-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: white; position: relative; }
+  .layer-card.l1 { border-top: 4px solid var(--pink-d); }
+  .layer-card.l2 { border-top: 4px solid var(--mint-d); }
+  .layer-card.l3 { border-top: 4px solid var(--gold-d); }
+  .layer-card .level { font-family: var(--serif); font-size: 11px; font-weight: 700; letter-spacing: 0.2em; color: var(--pink-d); }
+  .layer-card.l2 .level { color: var(--mint-d); }
+  .layer-card.l3 .level { color: var(--gold-d); }
+  .layer-card .title { font-family: var(--serif); font-weight: 700; margin: 6px 0 8px; font-size: 15px; color: var(--ink); line-height: 1.4; }
+  .layer-card .date { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-bottom: 10px; }
+  .layer-card .body { font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+  .layer-card .strength { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-family: var(--serif); font-size: 11px; color: var(--ink-dim); letter-spacing: 0.1em; }
+
+  /* ============ Architecture diagram ============ */
+  .arch-diagram { margin: 16px 0; background: white; border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+  .arch-phase { margin: 12px 0; padding: 16px; border-radius: 8px; }
+  .arch-phase.p1 { background: #fcf3f6; border: 1px solid var(--pink-l); }
+  .arch-phase.p2 { background: #f3faf6; border: 1px solid var(--mint-l); }
+  .arch-phase .phase-title { font-family: var(--serif); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .arch-phase.p1 .phase-title { color: var(--pink-d); }
+  .arch-phase.p2 .phase-title { color: var(--mint-d); }
+  .arch-row { display: grid; grid-template-columns: 1fr 50px 1fr 50px 1fr; gap: 12px; align-items: center; }
+  .arch-box { background: white; border: 1.5px solid; border-radius: 8px; padding: 12px 14px; text-align: center; }
+  .arch-box .role { font-family: var(--serif); font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .arch-box .sub { font-size: 11.5px; color: var(--ink-soft); }
+  .arch-phase.p1 .arch-box { border-color: var(--pink-l); }
+  .arch-phase.p1 .arch-box .role { color: var(--pink-d); }
+  .arch-phase.p2 .arch-box { border-color: var(--mint-l); }
+  .arch-phase.p2 .arch-box .role { color: var(--mint-d); }
+  .arch-arrow { text-align: center; font-family: var(--serif); font-size: 22px; color: var(--ink-dim); }
+  .arch-bridge { text-align: center; margin: 12px 0; font-family: var(--serif); font-size: 13px; color: var(--ink-dim); }
+  .arch-bridge .arrow-down { display: block; font-size: 26px; color: var(--gold-d); margin: 4px 0; }
+
+  /* ============ Discussion ============ */
+  .discuss-item { background: #fdf6e9; border: 1px solid var(--gold-l); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  .discuss-item .q-label { background: var(--gold-d); color: white; padding: 3px 10px; border-radius: 4px; font-family: var(--serif); font-size: 11px; font-weight: 700; margin-right: 10px; letter-spacing: 0.1em; }
+  .discuss-item .q-title { font-family: var(--serif); font-weight: 700; color: var(--ink); font-size: 14.5px; }
+  .discuss-item p { font-size: 13.5px; line-height: 1.75; }
+
+  /* ============ Footer ============ */
+  footer { text-align: center; color: var(--ink-dim); font-size: 12px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); line-height: 1.8; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    section { page-break-inside: avoid; box-shadow: none; }
+    .speaker-note { background: var(--bg-soft) !important; }
+    .toc { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>論文進度報告<br><span style="font-size:18px; color:var(--ink-dim); font-weight:500;">對抗式自進化視覺化系統　·　紅藍架構演進與機制發現</span></h1>
+  <div class="meta">
+    <strong>日期</strong>：2026-06-04　|　<strong>預計時長</strong>：20-25 分鐘　|
+    <strong>本次涵蓋</strong>：合併 5/13（尚未匯報）+ 最新進度，一次講完<br>
+    <strong>模型</strong>：Qwen2.5-VL-7B（凍結 vision encoder + 28-way 分類頭 + vision-LoRA）　|
+    <strong>分支</strong>：<code>feature/v25-oracle-input-relative-severity</code><br>
+    <strong>本期主軸</strong>：模型本身首次突破天花板（0.57→0.83）· 紅藍架構大改 · 雙向協同進化首次跑起來
+  </div>
+</header>
+
+<div class="toc">
+  <h3>本次報告大綱</h3>
+  <div class="grp">一、為什麼做這個研究</div>
+  <ol>
+    <li><a href="#s0">研究動機、目的、與發現的問題</a></li>
+    <li><a href="#s1">名詞速查表</a></li>
+    <li><a href="#s2">系統整體架構（紅 / 藍 / Generator 三角）</a></li>
+  </ol>
+  <div class="grp">二、紅藍方架構與重大改動（本報告核心）</div>
+  <ol start="4">
+    <li><a href="#s3">🔴 紅方 Red Agent — 架構與重大改動</a></li>
+    <li><a href="#s4">🔵 藍方 Blue Agent — 架構與重大改動</a></li>
+    <li><a href="#s5">紅藍演進完整數據（圖表）</a></li>
+    <li><a href="#s6">雙向協同進化 — 第一次真的跑起來</a></li>
+  </ol>
+  <div class="grp">三、目前卡關與待優化</div>
+  <ol start="8">
+    <li><a href="#s7">目前的卡關點</a></li>
+    <li><a href="#s8">還需要優化的地方</a></li>
+    <li><a href="#s9">需要老師意見的討論點</a></li>
+  </ol>
+</div>
+
+<!-- =================== 0. MOTIVATION =================== -->
+<section id="s0">
+  <h2 data-num="0.">研究動機、目的、與發現的問題 <span class="sub">— 為什麼要做這個</span></h2>
+
+  <div class="speaker-note">
+    這頁先把「為什麼做」講清楚。一句話動機：誤導性圖表（砍 Y 軸、挑資料、配色暗示）在真實世界到處都是，
+    而且有認知科學文獻證明<strong>人會被騙</strong>（83.5% 受試者被軸截斷誤導）。
+    我想做一個 AI，不只會「畫圖」，還會「看穿誤導」。核心方法是讓兩個 AI 對抗：
+    一個專門製造誤導（紅方），一個專門抓誤導（藍方），互相逼對方變強。
+  </div>
+
+  <h3>動機：誤導視覺化是真實且被低估的問題</h3>
+  <p>圖表是現代資訊傳遞的主力，但同一份資料可以透過<strong>軸截斷、挑選區間、配色暗示、比例扭曲</strong>等手法，
+  畫出「技術上沒造假、視覺上卻嚴重誤導」的圖。認知科學文獻已證實人類會被這些手法系統性地誤導。
+  目前的 AI 視覺化工具只追求「畫得漂亮」，沒有「主動偵測並避免誤導」的能力。</p>
+
+  <h3>目的：用紅藍對抗，訓練出「會看穿誤導」的 AI</h3>
+  <div class="arch-diagram" style="padding:18px 22px;">
+    <div style="text-align:center; font-family:var(--mono); font-size:13.5px; color:var(--ink-soft); line-height:2.2;">
+      <span style="color:var(--pink-d); font-weight:700;">紅方 Red</span>（製造誤導）
+      &nbsp;⇄&nbsp;
+      <span style="color:var(--sky-d); font-weight:700;">藍方 Blue</span>（偵測誤導）
+      &nbsp;&nbsp;<span style="color:var(--ink-dim);">→ 對抗逼出更強的</span>&nbsp;
+      <span style="color:var(--mint-d); font-weight:700;">Critic 評審員</span><br>
+      <span style="color:var(--ink-dim); font-size:12px;">↓ 凍結傳遞 ↓</span><br>
+      <span style="color:var(--mint-d); font-weight:700;">Generator</span>（生成圖表）
+      &nbsp;⇄&nbsp;
+      <span style="color:var(--mint-d); font-weight:700;">Critic</span>（評分）
+      &nbsp;&nbsp;<span style="color:var(--ink-dim);">→</span>&nbsp;
+      <strong style="color:var(--ink);">能產生高品質、無誤導的視覺化</strong>
+    </div>
+  </div>
+
+  <h3>研究問題（RQ）</h3>
+  <table>
+    <thead><tr><th>編號</th><th>研究問題</th><th>本期狀態</th></tr></thead>
+    <tbody>
+      <tr><td><strong>RQ1</strong></td><td>紅方能否透過對抗，<strong>自主發現</strong>新的誤導手法（而非選單選擇）？</td><td><span class="tag mid">部分</span> 受工程 confound 影響，見 §7</td></tr>
+      <tr><td><strong>RQ2</strong></td><td>藍方能否訓練出對誤導圖<strong>有效的偵測能力</strong>？</td><td><span class="tag pass">本期突破</span> 0.57→0.83</td></tr>
+      <tr><td><strong>RQ3</strong></td><td>紅藍能否<strong>雙向協同進化</strong>，互相變強而不崩潰？</td><td><span class="tag pass">本期首次成立</span> 見 §6</td></tr>
+    </tbody>
+  </table>
+
+  <h3>過程中發現的核心問題（為什麼這份報告講的是「架構大改」）</h3>
+  <div class="callout key">
+    <span class="lbl">上次報告（5/13）的結論：</span>
+    當時藍方用「生成式」做法（讓 VL-7B 吐文字判斷），偵測真實圖只有 BalAcc <strong>0.46–0.48（比亂猜還差）</strong>，
+    輸出呈病態雙峰、over-flag 一切。當時傾向把它當 negative result 寫。
+    <br><br>
+    <strong>這三週的核心問題就是去拆解：這個天花板是「模型能力」的極限，還是「我們的做法」造成的？</strong>
+    答案是後者 —— 於是有了這份報告的主軸：<strong>紅方與藍方的架構大改</strong>。
+  </div>
+</section>
+
+<!-- =================== 1. GLOSSARY =================== -->
+<section id="s1">
+  <h2 data-num="1.">名詞速查表 <span class="sub">— 後面會反覆出現</span></h2>
+
+  <div class="glossary-box">
+    <div class="label">藍方相關</div>
+    <div class="row"><strong>生成式 Blue（舊）</strong>讓 VL-7B 吐 JSON 文字判斷。雙峰病態元兇。</div>
+    <div class="row"><strong>分類頭（新）</strong>凍結「眼睛」（vision encoder），外接 28 輸出小網路當「大腦」直接判斷，不吐文字。</div>
+    <div class="row"><strong>vision-LoRA</strong>輕量微調「眼睛」本身（動 encoder），讓表徵變好。</div>
+    <div class="row"><strong>融合 fusion</strong>模型預測 + 11 條規則式 linter 一起判斷，互補拉高分數。</div>
+  </div>
+
+  <div class="glossary-box">
+    <div class="label">紅方相關</div>
+    <div class="row"><strong>freeform（舊）</strong>紅方直接亂改 config 欄位 → ~60% 空包彈 + 標籤靠藍方猜。</div>
+    <div class="row"><strong>combo Red（新）</strong>固定函式保證標籤+有效，RL 只學「組哪幾種誤導 / 各多強 / 看圖換招」。</div>
+    <div class="row"><strong>attractor</strong>紅方訓練後一定收斂到的單一最強攻擊（mode collapse 的具體現象）。</div>
+  </div>
+
+  <div class="glossary-box">
+    <div class="label">指標</div>
+    <div class="row"><strong>BalAcc</strong>平衡準確率，0.5=亂猜。<strong>AUC</strong>排序能力（突破必須讓它動）。</div>
+    <div class="row"><strong>mid_frac</strong>輸出落中段比例，越高越健康（沒雙峰）。<strong>FPR</strong>誤報率，飆高=over-flag。</div>
+    <div class="row"><strong>capacity vs data-bottleneck</strong>分數上不去是「模型能力」極限，還是「訓練量」不夠。</div>
+  </div>
+</section>
+
+<!-- =================== 2. SYSTEM ARCHITECTURE =================== -->
+<section id="s2">
+  <h2 data-num="2.">系統整體架構 <span class="sub">— 紅 / 藍 / Generator 三角</span></h2>
+
+  <div class="speaker-note">
+    這頁給老師一張全景，提醒兩階段：Phase 1 紅藍對抗養出一個強藍方（Critic），
+    凍結後傳給 Phase 2 當評審，去訓練 Generator 畫好圖。本期工作集中在 Phase 1 的紅藍兩方。
+  </div>
+
+  <figure>
+    <img src="assets/r2/gpt_system_arch.png" alt="系統雙階段架構">
+    <figcaption>
+      <strong>Phase 1（對抗）</strong>：紅方製造誤導 ⇄ 藍方偵測誤導，對抗逼出更強的 Critic。
+      <strong>Phase 2（合作）</strong>：凍結的 Critic 當評審，引導 Generator 畫出高品質、無誤導的圖。
+      本期工作集中在 Phase 1 的紅藍兩方（§3 / §4）。
+    </figcaption>
+  </figure>
+</section>
+
+<!-- =================== 3. RED AGENT =================== -->
+<section id="s3" class="red">
+  <h2 data-num="3.">🔴 紅方 Red Agent <span class="sub">— 架構與重大改動</span></h2>
+
+  <p>紅方負責「製造誤導圖」，逼藍方學會偵測。它的演進核心問題一直是：
+  <strong>紅方總是收斂到單一最強攻擊（attractor / mode collapse）</strong>，沒有真正「自主發現多樣誤導」。
+  這節把紅方的重大改動依序攤開。</p>
+
+  <div class="speaker-note">
+    講紅方分兩段：先講「舊的 freeform 紅方為什麼一直 collapse」，再講「新的 combo 混合架構怎麼解標籤死結」。
+    最後給一張遷移實驗的圖證明：新紅方學到的攻擊是「真的難」、連沒見過的偵測器也抓不到，不是鑽漏洞。
+  </div>
+
+  <h3>架構大改：freeform → combo 混合架構</h3>
+  <div class="ba-grid">
+    <div class="ba-card before">
+      <div class="head">舊 · freeform 紅方</div>
+      <div class="name">直接亂改 config 欄位</div>
+      <ul>
+        <li>~60% 攻擊是空包彈（沒真改到圖）</li>
+        <li>標籤靠藍方猜 → 循環自參照</li>
+        <li>mode collapse 死守一招（attractor）</li>
+        <li>給藍方爛素材 → 藍方一起學就崩</li>
+      </ul>
+    </div>
+    <div class="ba-arrow">→</div>
+    <div class="ba-card after red">
+      <div class="head">新 · combo 混合架構</div>
+      <div class="name">固定函式 + RL 學三層</div>
+      <ul>
+        <li><strong>底層固定函式</strong>：每種誤導一個函式 → 標籤保證正確、圖保證有效</li>
+        <li><strong>RL 只學</strong>：① 組哪幾種 ② 各調多強 ③ 看圖換招</li>
+        <li>不合理組合（圓餅+截軸）自動 ×0</li>
+        <li>給藍方乾淨素材 → 藍方不再崩</li>
+      </ul>
+    </div>
+  </div>
+
+  <figure>
+    <img src="assets/r2/gpt_red_arch.png" alt="紅方混合架構兩層">
+    <figcaption>
+      紅方攻擊拆成兩層：<strong>底層固定誤導函式</strong>（保證標籤正確 + 真的渲染出誤導），
+      <strong>上層 RL 只學「組哪幾種 / 各多強 / 針對哪種圖」</strong>。
+      這拆解了卡住專案的「標籤死結」—— 保住乾淨標籤，同時保住紅方的自進化。
+    </figcaption>
+  </figure>
+
+  <h3>紅方重大改動清單（依時間）</h3>
+  <div class="changelist">
+    <div class="change-item red">
+      <div class="ver">3月</div>
+      <div class="body">
+        <div class="t">範式轉換：UCB1 選單 → LLM + LoRA 生成</div>
+        <div class="d">從「在 28 種預定義策略裡選」改成「LLM 直接生成 config 修改 + LoRA 微調」。打開策略空間，但也埋下 attractor 的根。</div>
+      </div>
+    </div>
+    <div class="change-item red">
+      <div class="ver">v5–v9</div>
+      <div class="body">
+        <div class="t">11 個 lever 全失敗 — attractor 打不破</div>
+        <div class="d">試了 entropy 獎勵、頻率懲罰（反效果 +13.5pp）、curiosity、SNR 過濾… 全部沒過門檻。ANOVA 證明 reward function 數學上 input-agnostic（input 只解釋 1.3% 變異，combo 解釋 64.2%）。</div>
+      </div>
+    </div>
+    <div class="change-item red">
+      <div class="ver">v10</div>
+      <div class="body">
+        <div class="t">擴充 action vocabulary（+6 個新攻擊）</div>
+        <div class="d">第一個 PASS 的 lever（top-1 share 0.43），但 attractor identity 不變 → 「攻擊面可擴張，但 attractor 沒被擊敗，只被稀釋」。</div>
+      </div>
+    </div>
+    <div class="change-item win">
+      <div class="ver">5/25</div>
+      <div class="body">
+        <div class="t">pipeline 三 bug 修復 — 欄位接受率 16% → 88%</div>
+        <div class="d">發現紅方 GRPO worker 硬編碼舊 prompt 只提 2 欄位、SFT 只 35 步嚴重不足、缺欄位驗證獎勵。修完紅方探索出 10 種不同 combo（原本只 3 種），多樣性真的打開。</div>
+      </div>
+    </div>
+    <div class="change-item win">
+      <div class="ver">6/02</div>
+      <div class="body">
+        <div class="t">combo 混合架構 + input-relative severity oracle</div>
+        <div class="d">解開標籤死結。建構首個「輸入相對嚴重度」評分機（η² input 0.013→0.33，紅方獎勵終於會看圖）。配合 GRPO 健康訓練、無 mode collapse。</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>紅方學到的攻擊「真的難」嗎？— 遷移實驗</h3>
+  <figure>
+    <img src="assets/r2/red_transfer.png" alt="紅方攻擊遷移可偵測性">
+    <figcaption>
+      combo 紅方最愛的攻擊 <code>aspect_ratio_distortion</code>（用了 125 次，#1）對<strong>它訓練時對手</strong>（被偵測率 0.36）
+      與<strong>它從未見過的獨立 critic</strong>（0.25）都最難偵測 → 證明這是「真的難」的攻擊，不只是鑽訓練對手的漏洞。
+      反之它正確放棄了最好抓的 <code>inverted_axis</code>（0.85 / 0.95）。
+    </figcaption>
+  </figure>
+
+  <div class="fig-2">
+    <figure>
+      <img src="assets/r2/sample_attractor.png" alt="attractor 範例">
+      <figcaption><strong>紅方產出範例 ①</strong>：Y 軸截斷 + 紅綠對比 —— 看起來差很多，實際只差 8%。</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/r2/sample_cherry.png" alt="cherry 範例">
+      <figcaption><strong>紅方產出範例 ②</strong>：挑選資料區間（cherry-picking），只秀好看的時段。</figcaption>
+    </figure>
+  </div>
+
+  <div class="callout note">
+    <span class="lbl">紅方目前的論文級發現：</span>
+    過去「紅方學會騙藍方」其實是「騙一個關鍵字啟發式」（dual-GRPO 從沒把藍方 URL 傳給紅方 worker）。
+    而 attractor 有一大部分是「紅方<strong>理性</strong>收斂到少數真會被渲染出來的攻擊」，不是純 policy 病態 —— 這條線連到 §7 的渲染器發現。
+  </div>
+</section>
+
+<!-- =================== 4. BLUE AGENT =================== -->
+<section id="s4" class="blue">
+  <h2 data-num="4.">🔵 藍方 Blue Agent <span class="sub">— 架構與重大改動（本期最大突破）</span></h2>
+
+  <p>藍方負責「偵測誤導圖」。上次報告它撞玻璃天花板（真實圖 0.46–0.48）。
+  本期把藍方<strong>架構整個換掉</strong>，模型本身首次大幅突破。這是這份報告最重要的正面成果。</p>
+
+  <div class="speaker-note">
+    藍方這節是全場高潮。一句話：我把「會講話的藍方」換成「會打勾的藍方」。
+    過去逼 VL-7B 用文字描述誤導，輸出非黑即白（雙峰），鑑別力出不來。
+    換成分類頭、再動眼睛之後，model-only 從 0.57 跳到 0.70，融合規則到 0.83，雙峰結構性消失。
+    然後用「操大腦會崩 / 動眼睛會升」的鏡像對照，把瓶頸釘死在 encoder 表徵。
+  </div>
+
+  <h3>架構大改：生成式 → 分類頭 + vision-LoRA</h3>
+  <div class="ba-grid">
+    <div class="ba-card before">
+      <div class="head">舊 · 生成式 Blue</div>
+      <div class="name">讓 VL-7B 吐 JSON 文字</div>
+      <ul>
+        <li>真實圖 BalAcc <strong>0.46–0.48</strong>（差於亂猜）</li>
+        <li>over-flag 一切，FPR 0.60–0.87</li>
+        <li>輸出病態雙峰（信心擠在 0/1）</li>
+        <li>26 版（v17–v24m）卡 0.50–0.57</li>
+      </ul>
+    </div>
+    <div class="ba-arrow">→</div>
+    <div class="ba-card after blue">
+      <div class="head">新 · 分類頭 + 動眼睛</div>
+      <div class="name">凍結 encoder + 28-way 分類頭</div>
+      <ul>
+        <li>丟掉吐文字的 decoder（雙峰元兇）</li>
+        <li>外接 sigmoid 分類頭 → 天生無雙峰、可多標籤</li>
+        <li>再用 vision-LoRA 動 encoder（眼睛）</li>
+        <li>model-only <strong>0.70</strong>、融合 <strong>0.83</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <figure>
+    <img src="assets/r2/gpt_blue_brain.png" alt="藍方換大腦架構">
+    <figcaption>
+      把「眼睛」（vision encoder）凍結，外接一個 28-way 分類頭當「大腦」直接判斷誤導類型；
+      <strong>丟掉中間會吐文字的 language decoder —— 那正是雙峰病態的元兇</strong>。
+      訓練只需 7 秒（眼睛特徵預先快取）。後續再用 vision-LoRA 微調眼睛本身。
+    </figcaption>
+  </figure>
+
+  <h3>藍方三步躍升的關鍵數字</h3>
+  <div class="bignum-grid">
+    <div class="bignum-card" style="border-top-color:var(--sky-d);">
+      <div class="label">Model-only BalAcc</div>
+      <div class="from-to">0.5731</div>
+      <div class="big" style="color:var(--sky-d);">0.7037</div>
+      <div class="delta" style="color:var(--sky-d);">+13.1pp</div>
+      <div class="desc">純模型不靠規則首次過 0.65 目標。過去 26 版全卡 0.50–0.57。</div>
+    </div>
+    <div class="bignum-card" style="border-top-color:var(--sky-d);">
+      <div class="label">vision-LoRA 動眼睛 AUC</div>
+      <div class="from-to">0.7764</div>
+      <div class="big" style="color:var(--sky-d);">0.8007</div>
+      <div class="delta" style="color:var(--sky-d);">0 類崩潰</div>
+      <div class="desc">Step 3 三個 gate 全過、8/10 類升、2 類持平。</div>
+    </div>
+    <div class="bignum-card">
+      <div class="label">融合（+11 規則）</div>
+      <div class="from-to">舊天花板 0.8255</div>
+      <div class="big">0.8328</div>
+      <div class="delta">新天花板</div>
+      <div class="desc">模型抓到規則看不到的語意誤導，聯集 +7.1pp。</div>
+    </div>
+  </div>
+
+  <h3>怎麼證明瓶頸是「眼睛」不是「大腦」— 負對照（鏡像）</h3>
+  <figure>
+    <img src="assets/r2/negative_control.png" alt="負對照 鏡像">
+    <figcaption>
+      <strong>對照 A（操大腦 Step 2-B）</strong>：凍眼睛、學習率拉 5× → AUC 崩 0.78→0.67、災難性遺忘 6/10 類。
+      <strong>對照 B（動眼睛 Step 3）</strong>：vision-LoRA 溫和微調 → AUC 升 0.78→0.80、0 類崩潰。
+      一升一降是鏡像，把「瓶頸在 encoder 表徵」從猜測升級為對照實驗證實。
+    </figcaption>
+  </figure>
+
+  <h3>藍方重大改動清單（依時間）</h3>
+  <div class="changelist">
+    <div class="change-item blue">
+      <div class="ver">v17<br>–v24</div>
+      <div class="body">
+        <div class="t">生成式 Blue 全卡 0.50–0.57（26 版）</div>
+        <div class="d">VL-7B 吐文字，雙峰病態，真實圖 0.46–0.48。上次報告當 negative result 的根源。</div>
+      </div>
+    </div>
+    <div class="change-item win">
+      <div class="ver">5/29<br>v25cls</div>
+      <div class="body">
+        <div class="t">換分類頭 → 模型本身首次破 0.60</div>
+        <div class="d">凍眼睛 + 28-way sigmoid 頭。model-only 0.7037、雙峰中段佔比 1%→26%（結構性解掉）、9/28 類 F1&gt;0.5。</div>
+      </div>
+    </div>
+    <div class="change-item blue">
+      <div class="ver">Step<br>2/2-B</div>
+      <div class="body">
+        <div class="t">負對照：操大腦 → 崩</div>
+        <div class="d">證明加大大腦火力沒用、反而災難性遺忘 → 瓶頸不在大腦。</div>
+      </div>
+    </div>
+    <div class="change-item win">
+      <div class="ver">Step3</div>
+      <div class="body">
+        <div class="t">vision-LoRA 動眼睛 → 破天花板（STRONG PASS）</div>
+        <div class="d">best-Youden 0.7223、AUC 0.8007、0 類崩潰。micro-pilot 先抓 3 個 bug（驗證集全正樣本 / bf16 dtype / grad-ckpt 把梯度 detach）才跑全量。</div>
+      </div>
+    </div>
+    <div class="change-item win">
+      <div class="ver">融合</div>
+      <div class="body">
+        <div class="t">LoRA head + 11 規則 → 0.8328 新天花板</div>
+        <div class="d">可部署的有效 critic = 0.83，0.65 目標超標 18pp。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 5. EVOLUTION DATA =================== -->
+<section id="s5">
+  <h2 data-num="5.">紅藍演進完整數據 <span class="sub">— 一張圖、一張表看全貌</span></h2>
+
+  <figure>
+    <img src="assets/r2/model_evolution.png" alt="模型演進折線">
+    <figcaption>藍方偵測能力三步躍升：生成式 0.57 → 分類頭 0.70 → 動眼睛 0.80(AUC) → 融合 0.83(BalAcc)。過去 26 版全卡 0.50–0.57。</figcaption>
+  </figure>
+
+  <table>
+    <thead>
+      <tr>
+        <th>版本</th><th>方</th><th>做法</th>
+        <th style="text-align:right;">model-only BalAcc</th>
+        <th style="text-align:right;">AUC</th>
+        <th class="center">判定</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>v24f</td><td>🔵</td><td>生成式 Blue 吐文字</td><td class="num">0.5731</td><td class="num">~0.59</td><td class="center"><span class="tag fail">卡關</span></td></tr>
+      <tr><td><strong>v25cls</strong></td><td>🔵</td><td>凍眼睛 + 分類頭</td><td class="num">0.7037</td><td class="num">0.7764</td><td class="center"><span class="tag pass">突破</span></td></tr>
+      <tr><td>Step 2-B</td><td>🔵</td><td>凍眼睛 + 猛操大腦</td><td class="num">~0.629</td><td class="num">0.6683</td><td class="center"><span class="tag fail">反例</span></td></tr>
+      <tr style="background:#f1f7fb;"><td><strong>Step 3 ⭐</strong></td><td>🔵</td><td>動眼睛 vision-LoRA</td><td class="num"><strong>0.7223</strong></td><td class="num"><strong>0.8007</strong></td><td class="center"><span class="tag pass">STRONG</span></td></tr>
+      <tr style="background:#f3faf6;"><td><strong>Step 3+融合</strong></td><td>🔵</td><td>LoRA head + 11 規則</td><td class="num"><strong>0.8328</strong></td><td class="num">—</td><td class="center"><span class="tag pass">天花板</span></td></tr>
+      <tr><td>combo Red</td><td>🔴</td><td>固定函式 + RL 三層</td><td class="num">—</td><td class="num">—</td><td class="center"><span class="tag pass">不崩 / 多樣</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout key">
+    <span class="lbl">完整證據鏈（論文核心故事）：</span>
+    v25cls 破 0.57 天花板　→　Step 2/2-B（負對照證明瓶頸是表徵）　→
+    Step 3 vision-LoRA 破天花板　→　融合 0.8328　→　接回對抗訓練健康 co-evolution。<strong>0.65 目標超標 18pp。</strong>
+  </div>
+</section>
+
+<!-- =================== 6. CO-EVOLUTION =================== -->
+<section id="s6">
+  <h2 data-num="6.">雙向協同進化 <span class="sub">— 第一次真的跑起來（RQ3）</span></h2>
+
+  <p>有了夠強的藍方（0.83）+ 乾淨的紅方素材，終於可以追最終願景：<strong>紅藍同時學、互相變強</strong>。
+  過去紅藍一起學一定崩；本期是<strong>專案第一次線上藍方不崩</strong>，存在真正的軍備競賽動態。</p>
+
+  <div class="speaker-note">
+    這節證明 RQ3。先給 Step E 的好消息（線上藍方第一次不崩、FPR 從 0.70 降到 0.40），
+    再誠實講 Step E2 線上動眼睛撞天花板 —— 重點是後面的稽核：我自己推翻自己「能力天花板」的結論，
+    用一個 1 GPU-h 的 warm-start 實驗證明那其實是「訓練量不夠」。這種研究紀律是論文最值錢的地方。
+  </div>
+
+  <h3>Step E：第一個「不崩」的線上藍方</h3>
+  <table>
+    <thead><tr><th>epoch</th><th style="text-align:right;">BalAcc@0.5</th><th style="text-align:right;">FPR@0.5</th><th style="text-align:right;">mid_frac 健康度</th><th>Red 多樣性</th></tr></thead>
+    <tbody>
+      <tr><td>frozen 起點</td><td class="num">0.6249</td><td class="num">0.700</td><td class="num">—</td><td>—</td></tr>
+      <tr><td>3</td><td class="num">0.6589</td><td class="num">0.573</td><td class="num">0.381</td><td>多樣</td></tr>
+      <tr><td>6</td><td class="num">0.6749</td><td class="num">0.446</td><td class="num">0.478</td><td>多樣</td></tr>
+      <tr style="background:#f3faf6;"><td><strong>9</strong></td><td class="num"><strong>0.6838</strong></td><td class="num"><strong>0.400</strong></td><td class="num"><strong>0.513</strong></td><td>≤0.62 不崩</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px;color:var(--ink-soft);">
+    BalAcc@0.5 單調爬升 +5.9pp、FPR 從 0.70 降到 0.40、紅方全程多樣不崩 →
+    <strong>專案第一次線上藍方不崩</strong>。（誠實校正：這個增益是「重新校準門檻」不是「鑑別力提升」，AUC 微降。）
+  </p>
+
+  <h3>Step E2 撞天花板 → 但稽核翻案（誠實的研究紀律）</h3>
+  <figure>
+    <img src="assets/r2/warmstart_curve.png" alt="warm-start HOLD REGRESS">
+    <figcaption>
+      第一版下結論「線上 0.78 撞 capacity 天花板」，但自我稽核發現：線上只給眼睛 <strong>10 步</strong>優化、離線給了 <strong>5528 步</strong>（差 553×）。
+      決定性實驗（EXP-1 warm-start）：從離線 0.80 暖啟動再跑同一迴圈 → <strong>線上追平 0.80（綠線 HOLD ~5 epoch）</strong>，
+      之後才被 over-flagger 漂移侵蝕（REGRESS）。<strong>證偽「0.78 是能力牆」（信心 0.82）。</strong>
+    </figcaption>
+  </figure>
+
+  <div class="callout key">
+    <span class="lbl">給論文的兩問題切分：</span>
+    <ol style="margin:6px 0 0 18px; line-height:1.85;">
+      <li><strong>「線上 0.78 是能力牆嗎？」→ 已證偽</strong>。同迴圈暖啟動就追平 0.80；差別只在訓練量+起點。</li>
+      <li><strong>「0.80 本身是 VL-7B 上限嗎？」→ 仍開放</strong>。離線曲線還在升、只用 12% 資料；要 EXP-3 才能定案。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 7. BLOCKERS =================== -->
+<section id="s7">
+  <h2 data-num="7.">目前的卡關點 <span class="sub">— 誠實列出</span></h2>
+
+  <div class="speaker-note">
+    這節開始講壞消息與限制。最重要、也最震撼的是渲染器 bug ——
+    它意味過去所有 RL 結論都有工程 confound 污染。我用一頁圖把它講清楚，誠實但不躲。
+  </div>
+
+  <h3>卡關 1：渲染器靜默吃掉 ~60% 攻擊（最上游、最震撼）</h3>
+  <div class="fig-2">
+    <figure>
+      <img src="assets/r2/renderer_dropout.png" alt="渲染器丟棄率">
+      <figcaption>藍方真正看的線上路徑：424 個攻擊只有 168（40%）真被畫出來，256（60%）被渲染器靜默吃掉。</figcaption>
+    </figure>
+    <div>
+      <table style="margin-top:0;">
+        <thead><tr><th>破洞</th><th>例子</th></tr></thead>
+        <tbody>
+          <tr><td><strong>SILENT-DROP</strong></td><td>整組 <code>color.*</code> 渲染器用主題調色盤從不讀 config 顏色；<code>axis.reversed</code> 沒接 invert</td></tr>
+          <tr><td><strong>RENDER-FAIL</strong></td><td>annotations 預設 anchor 不合法 → 整圖渲染失敗 → 連帶犧牲該次所有攻擊</td></tr>
+          <tr><td><strong>PATH-MISMATCH</strong></td><td>資料層攻擊（cherry/outlier）在藍方路徑不帶 data → 藍方評的是<strong>沒被攻擊的圖</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="lbl">為什麼這是大事：</span>
+    這解釋了為什麼 v5–v24 所有 reward/RL 努力都沒用 —— <strong>它們都在優化一個「大部分攻擊根本沒被渲染」的破系統</strong>。
+    過去的 attractor / collapse 至少有一部分是「紅方理性收斂到少數真會渲染的攻擊」，不是純 policy 病態。
+    這是個誠實但震撼的「工程 confound 污染了 RL 結論」發現，論文須正面處理。
+  </div>
+
+  <h3>卡關 2：偵測天花板 0.80 — 線上推不過去</h3>
+  <p>凍結/離線訓練好的 critic（0.83）仍是目前最強；線上對抗迴圈本身是「溫和腐蝕」的（over-flagger 漂移），
+  能追平但無法<em>超越</em>離線天花板。且「0.80 本身是不是模型真上限」尚未定案（需 EXP-3）。</p>
+
+  <h3>卡關 3：紅方跨輸入仍不分支</h3>
+  <p>即使建了 input-relative 評分機（紅方獎勵會看圖了），嚴謹的排列檢定顯示紅方<strong>policy 仍不跨圖型分支</strong>（p=0.576）。
+  深挖發現主因是評分機在很多圖型上「根本沒有嚴重攻擊可打分」（死區），不是紅方不想分支。</p>
+
+  <h3>卡關 4（最上游、尚未碰）：synth → real 鴻溝</h3>
+  <div class="callout key">
+    <span class="lbl">真正決定論文上限的牆：</span>
+    目前所有 0.7–0.83 的分數都在<strong>合成測試集</strong>（Misviz-synth）上。
+    上次報告測真實圖只有 0.46–0.48。「合成圖訓練 → 真實圖泛化」這條鏈本期完全沒碰，是最上游、補評分機也碰不到的牆。
+  </div>
+</section>
+
+<!-- =================== 8. TODO / OPTIMIZE =================== -->
+<section id="s8">
+  <h2 data-num="8.">還需要優化的地方 <span class="sub">— 可選補強 vs 必做</span></h2>
+
+  <div class="layer-grid">
+    <div class="layer-card l2">
+      <div class="level">高 CP · 建議做</div>
+      <div class="title">修渲染器低難度破洞</div>
+      <div class="body">annotations 預設 anchor、藍方路徑帶 data、reversed→invert、binning key 對齊。修完攻擊面從 40% 大幅提升，對 Phase 2 直接有用。</div>
+      <div class="strength">工程量小 · 收益大</div>
+    </div>
+    <div class="layer-card l3">
+      <div class="level">中 · 可選</div>
+      <div class="title">EXP-3 釘死「0.80 是否真天花板」</div>
+      <div class="body">全資料離線飽和探針，~12–25 GPU-h。得到乾淨的「能力上限」數字，或誠實標註開放問題。</div>
+      <div class="strength">看論文要不要這個數字</div>
+    </div>
+    <div class="layer-card l1">
+      <div class="level">最上游 · 太貴</div>
+      <div class="title">synth → real 真實圖泛化</div>
+      <div class="body">真正決定論文上限，但需要真實圖資料 + 大工程。建議留 Future Work，論文誠實標為限制。</div>
+      <div class="strength">Future Work</div>
+    </div>
+  </div>
+
+  <h3>論文定位（這三週收斂出來的）</h3>
+  <div class="callout tip">
+    <span class="lbl">賣點：</span>
+    「橫跨 AI + VIS 兩領域的探路者 + 機制發現」，不是「成功的系統」。
+    獨創性：「to the best of our knowledge，<strong>首個將對抗式協同進化用於誤導視覺化偵測</strong>」。
+    四個可寫進論文的機制發現都已有對照實驗或可審查腳本撐腰：
+    ① 雙峰是做法造成的 ② 瓶頸是 encoder 表徵 ③ 線上迴圈溫和腐蝕 ④ 渲染器 confound 污染 RL 結論。
+  </div>
+</section>
+
+<!-- =================== 9. DISCUSSION =================== -->
+<section id="s9">
+  <h2 data-num="9.">需要老師意見的討論點</h2>
+
+  <div class="discuss-item">
+    <span class="q-label">Q1 最重要</span>
+    <span class="q-title">現在就凍結實驗、轉全力寫論文嗎？</span>
+    <p>
+    模型端已有完整正面結果（0.83）+ 四個機制發現，素材足夠；跟頂會的差距是「故事框架」不是「再做實驗」。
+    我傾向先把章節（架構 / 機制發現 / 結果）寫出初稿，把 Q2/Q3 當「可選補強」。
+    <strong>想請老師判斷</strong>：這個收尾節奏合理嗎？要不要安排兩週後給老師看初稿的中點 check？
+    </p>
+  </div>
+
+  <div class="discuss-item">
+    <span class="q-label">Q2</span>
+    <span class="q-title">渲染器 60% 靜默丟棄 — 修到什麼程度？</span>
+    <p>
+    這個 bug 同時是「論文發現」也是「Phase 2 基礎設施問題」。我傾向只修低難度的幾個（攻擊面 40%→大幅提升、對 Phase 2 有用），
+    其餘當 Phase 1 限制誠實寫。<strong>想請老師判斷</strong>優先順序。
+    </p>
+  </div>
+
+  <div class="discuss-item">
+    <span class="q-label">Q3</span>
+    <span class="q-title">要不要花 GPU 跑 EXP-3，把「0.80 是不是真天花板」釘死？</span>
+    <p>
+    目前能誠實說「線上 0.78 不是能力牆」，但「0.80 本身是不是 VL-7B 上限」開放。
+    <strong>想請老師判斷</strong>：碩論需要這個數字釘死（花 12–25 GPU-h），還是誠實標開放問題就夠？
+    </p>
+  </div>
+</section>
+
+<footer>
+  論文進度報告 · 對抗式自進化視覺化系統 · 紅藍架構演進與機制發現<br>
+  完整資料：<code>docs/analysis/2026-06-03-exp1-warmstart-holdregress-result.md</code> ·
+  <code>docs/analysis/2026-06-02-red-combo-stepE-online-blue-result.md</code><br>
+  <code>docs/handoff/2026-06-02-red-combo-evolution-design.html</code> ·
+  圖表資料來源：<code>experiments/results/</code> · <code>experiments/validation_charts_v7e/</code>
+</footer>
+
+</div>
+</body>
+</html>

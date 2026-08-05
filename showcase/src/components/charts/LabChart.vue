@@ -108,7 +108,7 @@ const secTicks = computed(() => props.yTicks.map((t) => (t * 1000).toLocaleStrin
             <line :x1="cx(i) - 5" :x2="cx(i) + 5" :y1="areaTopY(bar.value) - 14" :y2="areaTopY(bar.value) - 14" stroke="#3b3f46" stroke-width="1.5" />
             <line :x1="cx(i) - 5" :x2="cx(i) + 5" :y1="areaTopY(bar.value) + 14" :y2="areaTopY(bar.value) + 14" stroke="#3b3f46" stroke-width="1.5" />
           </g>
-          <text v-if="!hideAxis && !hideLegend" :x="cx(i)" :y="Math.min(areaTopY(bar.value), baseY) - 8 - (threeD ? depth : 0)" text-anchor="middle"
+          <text v-if="!hideAxis && !hideLegend" :x="cx(i)" :y="Math.min(areaTopY(bar.value), baseY) - (errorBars ? 22 : 8) - (threeD ? depth : 0)" text-anchor="middle"
             font-size="11" font-weight="700" fill="#3b3f46" font-family="JetBrains Mono" class="lab-anim">{{ Math.round(bar.value) }}</text>
           <text :x="cx(i)" :y="H - M.b + 17" text-anchor="middle" font-size="10.5" fill="#6b7280">{{ bar.label }}</text>
         </g>
