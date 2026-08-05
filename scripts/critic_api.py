@@ -24,13 +24,13 @@ Stdlib only (http.server) — no FastAPI/uvicorn dependency, matching the existi
 HeadInferenceServer. Run on the GPU server:
 
     CUDA_VISIBLE_DEVICES=0 \
-    /path/to/python serve/critic_api.py \
+    /path/to/python scripts/critic_api.py \
         --head outputs/exp25grpo_step2_pilot/head_checkpoints/head_ep9.pt \
         --host 0.0.0.0 --port 8077
 
 Local API smoke test (no GPU):
 
-    python serve/critic_api.py --fake --port 8077
+    python scripts/critic_api.py --fake --port 8077
 """
 from __future__ import annotations
 

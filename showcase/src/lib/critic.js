@@ -4,7 +4,7 @@
 //  - reachable  → real Critic P(mis) via POST /predict-image
 //  - unreachable → callers fall back to the offline rule-based estimate
 //
-// Backend = serve/critic_api.py running on the GPU server. The Mac browser and
+// Backend = scripts/critic_api.py running on the GPU server. The Mac browser and
 // the server are on the same network, so we point the page straight at the
 // server's IP. The URL is resolved (highest priority first) from:
 //   1. ?api=http://<server-ip>:8077   in the page URL  (also remembered)
