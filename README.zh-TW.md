@@ -11,7 +11,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Base model: Qwen2.5-VL](https://img.shields.io/badge/base--model-Qwen2.5--VL-purple.svg)](https://github.com/QwenLM/Qwen2.5-VL)
-[![Thesis](https://img.shields.io/badge/thesis-PDF-red.svg)](thesis-latex/main.pdf)
+[![Thesis](https://img.shields.io/badge/thesis-PDF-red.svg)](https://github.com/timwei0801/adversarial-viz-evolution/releases/download/v1.0.0/thesis.pdf)
 
 📖 **Language / 語言:** [English](README.md) · **繁體中文**
 
