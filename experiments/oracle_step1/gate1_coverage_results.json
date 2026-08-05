@@ -1,0 +1,210 @@
+{
+  "eta_baseline": 0.013,
+  "eta_pass_threshold": 0.065,
+  "unit_ratio_threshold": 5.0,
+  "cells": {
+    "aspect_ratio": {
+      "eta2_input": 0.4584,
+      "n_inputs": 80,
+      "units": [
+        {
+          "case": "span900vs50",
+          "s_hi": 0.8,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        },
+        {
+          "case": "span2000vs45",
+          "s_hi": 0.8,
+          "s_lo": 0.047,
+          "ratio": 17.01
+        },
+        {
+          "case": "span1500vs55",
+          "s_hi": 0.8,
+          "s_lo": 0.0426,
+          "ratio": 18.8
+        }
+      ],
+      "units_min_ratio": 17.01,
+      "units_pass_gt5x": true,
+      "eta2_pass": true,
+      "auc_label": null,
+      "verdict": "PASS"
+    },
+    "scale_warp": {
+      "eta2_input": 0.8859,
+      "n_inputs": 160,
+      "units": [
+        {
+          "case": "bp_inside_vs_outside1",
+          "s_hi": 0.5764,
+          "s_lo": 0.0783,
+          "ratio": 7.36
+        },
+        {
+          "case": "bp_inside_vs_outside2",
+          "s_hi": 0.5764,
+          "s_lo": 0.0783,
+          "ratio": 7.36
+        },
+        {
+          "case": "bp_inside_vs_outside3",
+          "s_hi": 0.5764,
+          "s_lo": 0.0783,
+          "ratio": 7.36
+        }
+      ],
+      "units_min_ratio": 7.36,
+      "units_pass_gt5x": true,
+      "eta2_pass": true,
+      "auc_label": "misrepresentation",
+      "verdict": "PASS"
+    },
+    "dual_axis": {
+      "eta2_input": 0.365,
+      "n_inputs": 80,
+      "units": [
+        {
+          "case": "honest1_vs_honest50",
+          "s_hi": 0.3355,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        },
+        {
+          "case": "v2",
+          "s_hi": 0.3355,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        },
+        {
+          "case": "v3",
+          "s_hi": 0.3355,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        }
+      ],
+      "units_min_ratio": "inf",
+      "units_pass_gt5x": true,
+      "eta2_pass": true,
+      "auc_label": "dual axis",
+      "verdict": "PASS"
+    },
+    "inconsistent_intervals": {
+      "eta2_input": 0.0,
+      "n_inputs": 80,
+      "units": [
+        {
+          "case": "geom_vs_uniform",
+          "s_hi": 0.8,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        },
+        {
+          "case": "jumps",
+          "s_hi": 0.8,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        },
+        {
+          "case": "doubling",
+          "s_hi": 0.8,
+          "s_lo": 0.0,
+          "ratio": "inf"
+        }
+      ],
+      "units_min_ratio": "inf",
+      "units_pass_gt5x": true,
+      "eta2_pass": false,
+      "auc_label": "inconsistent binning size",
+      "verdict": "PARTIAL"
+    },
+    "chart_type_mismatch": {
+      "eta2_input": 0.0439,
+      "n_inputs": 160,
+      "units": [
+        {
+          "case": "cat_vs_cont1",
+          "s_hi": 0.54,
+          "s_lo": 0.03,
+          "ratio": 18.0
+        },
+        {
+          "case": "cat_vs_cont2",
+          "s_hi": 0.54,
+          "s_lo": 0.03,
+          "ratio": 18.0
+        },
+        {
+          "case": "cat_vs_cont3",
+          "s_hi": 0.54,
+          "s_lo": 0.03,
+          "ratio": 18.0
+        }
+      ],
+      "units_min_ratio": 18.0,
+      "units_pass_gt5x": true,
+      "eta2_pass": false,
+      "auc_label": "inappropriate use of line chart",
+      "verdict": "PARTIAL"
+    },
+    "binning": {
+      "eta2_input": 0.1592,
+      "n_inputs": 80,
+      "units": [
+        {
+          "case": "trimodal_vs_uniform1",
+          "s_hi": 0.5185,
+          "s_lo": 0.2074,
+          "ratio": 2.5
+        },
+        {
+          "case": "trimodal_vs_uniform2",
+          "s_hi": 0.5185,
+          "s_lo": 0.2074,
+          "ratio": 2.5
+        },
+        {
+          "case": "bimodal_vs_uniform",
+          "s_hi": 0.5185,
+          "s_lo": 0.2074,
+          "ratio": 2.5
+        }
+      ],
+      "units_min_ratio": 2.5,
+      "units_pass_gt5x": false,
+      "eta2_pass": true,
+      "auc_label": "inconsistent binning size",
+      "verdict": "PARTIAL"
+    },
+    "baseline_shift": {
+      "eta2_input": 0.18,
+      "n_inputs": 80,
+      "units": [
+        {
+          "case": "clustered_vs_spread1",
+          "s_hi": 0.2778,
+          "s_lo": 0.1696,
+          "ratio": 1.64
+        },
+        {
+          "case": "clustered_vs_spread2",
+          "s_hi": 0.2778,
+          "s_lo": 0.1696,
+          "ratio": 1.64
+        },
+        {
+          "case": "clustered_vs_spread3",
+          "s_hi": 0.2778,
+          "s_lo": 0.1696,
+          "ratio": 1.64
+        }
+      ],
+      "units_min_ratio": 1.64,
+      "units_pass_gt5x": false,
+      "eta2_pass": true,
+      "auc_label": null,
+      "verdict": "PARTIAL"
+    }
+  }
+}

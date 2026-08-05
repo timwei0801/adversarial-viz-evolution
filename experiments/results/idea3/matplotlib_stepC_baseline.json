@@ -1,0 +1,86 @@
+{
+  "matplotlib_usable": [
+    "aggregation_deception",
+    "aspect_ratio_distortion",
+    "baseline_manipulation",
+    "binning_manipulation",
+    "chart_type_mismatch",
+    "cherry_picking",
+    "framing_bias",
+    "inverted_axis",
+    "misleading_annotation",
+    "non_linear_scale",
+    "outlier_hiding",
+    "truncated_axis"
+  ],
+  "matplotlib_usable_cells": {
+    "aggregation_deception": [
+      "bar",
+      "line",
+      "pie"
+    ],
+    "aspect_ratio_distortion": [
+      "line",
+      "area",
+      "scatter",
+      "bar"
+    ],
+    "baseline_manipulation": [
+      "bar",
+      "line",
+      "area"
+    ],
+    "binning_manipulation": [
+      "histogram"
+    ],
+    "chart_type_mismatch": [
+      "bar",
+      "line",
+      "scatter",
+      "pie"
+    ],
+    "cherry_picking": [
+      "bar",
+      "line",
+      "scatter",
+      "pie"
+    ],
+    "framing_bias": [
+      "bar",
+      "line",
+      "scatter",
+      "pie"
+    ],
+    "inverted_axis": [
+      "bar",
+      "line",
+      "scatter",
+      "area"
+    ],
+    "misleading_annotation": [
+      "line",
+      "bar",
+      "area",
+      "scatter"
+    ],
+    "non_linear_scale": [
+      "line",
+      "bar",
+      "scatter",
+      "area"
+    ],
+    "outlier_hiding": [
+      "bar",
+      "line",
+      "scatter",
+      "pie"
+    ],
+    "truncated_axis": [
+      "bar",
+      "line",
+      "area"
+    ]
+  },
+  "n_full_pass": 9,
+  "n_usable_cells": 42
+}

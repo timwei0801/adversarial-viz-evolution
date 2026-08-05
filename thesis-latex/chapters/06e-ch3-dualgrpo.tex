@@ -1,0 +1,69 @@
+% ===================== 3.5 對抗訓練框架：GRPO-BCE =====================
+% ★新增（2026-06-12）：最新對抗訓練框架；★更名（2026-07-23）：Dual-GRPO → GRPO-BCE（口試修訂）
+\section{對抗訓練框架：GRPO-BCE}
+
+前述的 Red Agent（Combo 結構化攻擊）與 Blue Agent（分類頭偵測）透過一個非對稱的 GRPO-BCE 框架\engterm{Group Relative Policy Optimization--Binary Cross-Entropy, GRPO-BCE}進行對抗訓練：Red 端以群組相對策略最佳化（GRPO）更新、Blue 端以二元交叉熵（BCE）監督式更新，框架名稱即由此二最佳化方法組成。本節說明此框架的獎勵設計、優勢估計穩定化機制，以及單一 Epoch 的完整訓練流程。
+
+\subsection{紅藍分離的群組相對最佳化}
+
+GRPO（群組相對策略最佳化）的核心是：對同一輸入取樣一組（group）多個輸出，以組內獎勵的相對高低估計優勢，免去額外的價值網路。本框架刻意採取\textbf{非對稱}的訓練設計：Red Agent 以 GRPO 進行對抗式策略探索（群組大小為 8），而 Blue Agent 的分類頭則以二元交叉熵監督式更新。採非對稱設計的理由在於兩端任務性質不同：Red 端的攻擊策略空間大且無現成標籤，適合用強化學習在組內相對優勢中探索；Blue 端有正確標籤可用，監督式訓練收斂較快也較穩定，並從架構上避開了生成式介面的雙峰坍縮（3.4.1 節）。GRPO-BCE 之名即直接標示此非對稱設計——連字號兩側分別為紅、藍兩端各自的最佳化方法；紅藍兩個策略在同一對抗迴圈中交替更新、相互施壓，而非兩端採用相同的最佳化演算法。每個 Epoch 內，先進行 Red Agent 階段（對當前的 Blue Agent 發動攻擊並以 GRPO 更新 Red 的 LoRA 適配器），再進行 Blue Agent 階段（在 Red Agent 產生的攻擊上以監督式更新偵測能力）。由於 Red Agent（VL-3B 生成模型）與 Blue Agent（建構於 VL-7B 視覺編碼器之上的分類頭）為各自獨立的模型，兩者在同一張 GPU 上交替載入與推論，以共享運算資源。表~\ref{tab:asymmetry} 並列兩端在模型、最佳化方法、更新對象等面向的差異，以彰顯此非對稱設計的合理性。
+
+\begin{table}[H]
+\centering
+\caption{Red 與 Blue 兩端的非對稱設計對照}
+\label{tab:asymmetry}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{p{2.6cm}p{5.0cm}p{5.0cm}}
+\toprule
+\textbf{面向} & \textbf{Red Agent（攻擊方）} & \textbf{Blue Agent（偵測方）}\\
+\midrule
+底層模型 & Qwen2.5-VL-3B + LoRA & Qwen2.5-VL-7B 凍結視覺編碼器 + 分類頭\\
+最佳化方法 & GRPO（強化學習，對抗式探索） & 二元交叉熵（監督式）\\
+更新對象 & LoRA 適配器 & 分類頭（必要時加選配視覺 LoRA）\\
+標籤來源 & 無現成標籤，靠組內相對優勢 & 有正確標籤（管線保證）\\
+群組取樣 & 群組大小 8 & 無（確定性前向）\\
+選擇此法之由 & 攻擊策略空間大、無標籤，適合 RL 探索 & 有標籤可循，收斂快且穩、架構上避開雙峰坍縮\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+GRPO 在 Red 端的核心機制（組內相對優勢估計）如圖~\ref{fig:grpo-concept} 所示：同一輸入的一組取樣彼此互為基準，優勢訊號完全來自組內比較，因此對抗訓練無需為 Red 另訓一個與策略同規模的價值網路，這是紅藍雙方得以在單卡 GPU 上交替訓練的關鍵。
+
+% GPT 生成版（2026-07-06，公式已逐字核對）；TikZ 版備援：figures/fig3-grpo-concept-tikz.tex
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3-grpo-concept.png}
+\caption[GRPO 群組相對優勢估計示意]{GRPO 群組相對優勢估計示意（Red 端）：對同一輸入取樣一組 $G=8$ 個攻擊決策，各自經管線渲染與 Blue 評分取得獎勵後，以組內平均與標準差正規化為相對優勢，直接作為策略梯度的權重；優勢來自組內相對比較，無需如 PPO 另訓價值網路}
+\label{fig:grpo-concept}
+\end{figure}
+
+\subsection{獎勵設計}
+
+\textbf{Red Agent 獎勵} 由多個維度加權而成：(1) 合法性獎勵：攻擊決策能被正確解析為結構化格式；(2) 可學習性獎勵\engterm{Learnability Reward}：以 Blue Agent 對該攻擊的信心度為函數，獎勵落在 Blue 能力邊界的攻擊（既非過於明顯被輕易識破、也非完全無效），引導 Red 持續產生具學習價值的攻擊。本研究採用其階梯式（step-shaped）變體，以 Blue 的偵測門檻（0.4）為界：偵測信心度低於門檻（成功誘騙）時給予滿額獎勵 1.0，高於門檻（被正確識破）時則隨信心度線性衰減至 0，使獎勵訊號維持在 $[0, 1]$ 的有界區間而穩定；(3) 嚴重度獎勵：由 3.3.3 節的輸入相對嚴重度 Oracle 提供，並輔以一項實證成功獎勵（以滑動窗 100 回合統計 Red 對 Blue 的實際成功率，權重 0.15），使 Red 除了名目嚴重度之外，也針對實際奏效的攻擊進行最佳化；(4) 多樣性獎勵：以手法組合多樣性權重 0.5 搭配多樣性與細緻度紅利（各 0.1 與 0.15），鼓勵嘗試不同的手法組合、避免策略崩潰。分類頭輸出的連續信心度分布（而非生成式介面的雙峰分布）使可學習性獎勵能提供平滑、有區別度的梯度訊號，這是 Red Agent 能穩定學習的前提。
+
+\textbf{Blue Agent 更新} 在正典訓練組態中，Blue 端不採 GRPO，而是以單一的二元交叉熵損失，在 Red Agent 的攻擊樣本上線上更新分類頭（必要時搭配少量視覺編碼器 LoRA），並混入正常圖表作為錨點以控制假陽性；正負兩類別的損失權重均為 1.0，以維持對誤導與正常圖表的對等處理。此外，框架另保留一條 Blue-GRPO 生成式更新路徑作為設計選項，其獎勵拆解為四項加權成分：校準項（log-loss，權重 0.50）、二元判別項（0.20）、非對稱代價項（0.15）與輔助項（0.15），校準項佔最大比重，呼應本研究將「可校準的連續信心度」視為偵測器核心價值的設計理念。惟此路徑在本研究的正典實驗中未啟用，於此記錄以完整刻畫框架設計。
+
+圖~\ref{fig:dual-grpo-detail} 完整呈現此非對稱機制的兩端：左側 Red 端以 GRPO 進行對抗式策略探索，含四維獎勵與優勢估計穩定化機制；右側 Blue 端以 BCE 監督式更新分類頭（圖中的四項訊號分解屬備用之 Blue-GRPO 設計選項）；兩端透過「攻擊圖送交評分、偵測信心度回饋為可學習性獎勵」形成對抗迴圈。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-dual-grpo-detail.png}
+\caption[GRPO-BCE 的非對稱對抗訓練機制]{GRPO-BCE 的非對稱對抗訓練機制：左 Red 端為生成式對抗（GRPO，含四維獎勵與 RAE/DAPO/GAPO 穩定化），右 Blue 端為判別式穩定（BCE 監督；四項訊號分解屬備用之 Blue-GRPO 設計選項）；兩端於同一對抗迴圈中交替施壓}
+\label{fig:dual-grpo-detail}
+\end{figure}
+
+對抗訓練中，紅藍雙方的獎勵分布並不對稱，容易造成優勢估計的梯度不穩定。為此，本框架採用角色條件化優勢估計（SPIRAL RAE~\cite{liu2025spiral}）：為紅藍各角色分別維護一個指數移動平均（EMA）基線（平滑係數 0.9），使各角色的優勢估計以自身的歷史表現為基準，避免因角色間獎勵尺度差異而產生的梯度震盪。在此基礎上，Red 端的 GRPO 取樣再疊加三項互補的穩定化機制：(1) \textbf{正規化優勢（NGRPO）}——將組內優勢正規化至上界 $1.0$，抑制離群優勢主導更新；(2) \textbf{非對稱裁剪（DAPO）}——對正向與負向優勢採用不同的裁剪界（$\epsilon_{low}=0.20$、$\epsilon_{high}=0.28$），對有益的探索給予較寬的更新空間；(3) \textbf{組合頻率懲罰（GAPO）}——以頻率懲罰權重 0.5 抑制攻擊手法組合過度集中，正面引導 Red 維持策略多樣性。Red 端的 KL 正則化係數 $\beta$ 設為 0.04、取樣溫度為 1.0（較高溫以利探索）；Blue 端因採監督式更新，無 GRPO 取樣參數。這些設定的完整數值列於第四章表~\ref{tab:train-hparams}。
+
+\subsection{單一 Epoch 訓練流程}
+
+綜合上述機制，單一 Epoch 的對抗訓練流程如圖~\ref{fig:dual-grpo-loop} 所示，分為三個階段：(1) \textbf{Red 階段}：從資料池依固定混合課程（3.2.4 節）抽樣輸入，Red Agent 對每個輸入取樣一組攻擊決策（每步 5 個提示、每組大小 8），經 RedComboPipeline 執行並渲染為圖表，送交分類頭評分取得信心度，據以計算 Red 的多維獎勵並以 GRPO 更新 Red 的 LoRA；(2) \textbf{Blue 階段}：若啟用線上偵測器更新，則以 Red 本回合的攻擊（混入正常圖表錨點）以二元交叉熵更新分類頭；(3) \textbf{適配器抽換與指標聚合}：更新後的適配器就緒以供下一回合使用，並彙整本回合的紅藍指標（如攻擊解析率、信心度分布、手法組合多樣性、偵測準確率等）。
+
+在實作上，Red 端的 GRPO 取樣 rollout 採用 HuggingFace generate（而非 vLLM）以確保與視覺編碼器 LoRA 的相容性，單次生成長度上限為 512 個 token；Blue 端的評分則透過獨立的頭部推論服務即時回應（逾時上限 30 秒），使 rollout 過程中 Red 能取得當前 Blue 真實的偵測信心度作為獎勵訊號，而非離線快取的近似值。此流程持續進行，使 Red Agent 與 Blue Agent 在可驗證、標籤正確的環境中持續相互施壓、共同進化。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-8.png}
+\caption[GRPO-BCE 單一 Epoch 的紅藍交替訓練流程]{GRPO-BCE 單一 Epoch 的紅藍交替訓練流程：Red 以 GRPO 對抗式更新、Blue 以二元交叉熵監督式更新，於同一可驗證環境中交替施壓。圖中紅、藍兩側的色碼凸顯本框架的非對稱設計：紅方為生成式對抗（強化學習），藍方為判別式監督（BCE）}
+\label{fig:dual-grpo-loop}
+\end{figure}

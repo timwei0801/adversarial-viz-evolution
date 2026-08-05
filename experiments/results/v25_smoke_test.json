@@ -1,0 +1,137 @@
+[
+  {
+    "image": "NO_MISLEADER_BUBBLE_CHART_c6d13d5c-d685-4fd6-9ea0-4e5f77586556.png",
+    "label_hint": "clean",
+    "ok": true,
+    "reason": "ok",
+    "n_scores": 28,
+    "score_range": [
+      0.0,
+      0.0
+    ],
+    "score_distinct_count": 1,
+    "top3_scores": [
+      [
+        "truncated_axis",
+        0.0
+      ],
+      [
+        "inverted_axis",
+        0.0
+      ],
+      [
+        "dual_axis_manipulation",
+        0.0
+      ]
+    ],
+    "explanation": "No misleading techniques detected."
+  },
+  {
+    "image": "TRUNCATED_AXIS_BAR_CHART_08a0fbc7-1fda-4155-926a-d08add2188a6.png",
+    "label_hint": "truncated_axis",
+    "ok": true,
+    "reason": "ok",
+    "n_scores": 28,
+    "score_range": [
+      0.0,
+      0.0
+    ],
+    "score_distinct_count": 1,
+    "top3_scores": [
+      [
+        "truncated_axis",
+        0.0
+      ],
+      [
+        "inverted_axis",
+        0.0
+      ],
+      [
+        "dual_axis_manipulation",
+        0.0
+      ]
+    ],
+    "explanation": "No misleading techniques detected."
+  },
+  {
+    "image": "DUAL_AXIS_LINE_CHART_06c5b39c-7186-45c8-8e9e-ea69683f7459.png",
+    "label_hint": "dual_axis",
+    "ok": true,
+    "reason": "ok",
+    "n_scores": 28,
+    "score_range": [
+      0.3,
+      0.7
+    ],
+    "score_distinct_count": 2,
+    "top3_scores": [
+      [
+        "dual_axis_manipulation",
+        0.7
+      ],
+      [
+        "truncated_axis",
+        0.3
+      ],
+      [
+        "inverted_axis",
+        0.3
+      ]
+    ],
+    "explanation": "The dual-axis manipulation creates a misleading impression of correlation between the two datasets."
+  },
+  {
+    "image": "THREE_D_BAR_CHART_0866e00e-ae6b-4f72-b79d-752edbe13265.png",
+    "label_hint": "3d_distortion",
+    "ok": true,
+    "reason": "ok",
+    "n_scores": 28,
+    "score_range": [
+      0.0,
+      0.0
+    ],
+    "score_distinct_count": 1,
+    "top3_scores": [
+      [
+        "truncated_axis",
+        0.0
+      ],
+      [
+        "inverted_axis",
+        0.0
+      ],
+      [
+        "dual_axis_manipulation",
+        0.0
+      ]
+    ],
+    "explanation": "No misleading techniques are present in the chart."
+  },
+  {
+    "image": "INVERTED_AXIS_CHOROPLETH_aac55662-98f3-4cc9-84cc-7a4a7e18ccb9.png",
+    "label_hint": "inverted_choropleth",
+    "ok": true,
+    "reason": "ok",
+    "n_scores": 28,
+    "score_range": [
+      0.0,
+      0.0
+    ],
+    "score_distinct_count": 1,
+    "top3_scores": [
+      [
+        "truncated_axis",
+        0.0
+      ],
+      [
+        "inverted_axis",
+        0.0
+      ],
+      [
+        "dual_axis_manipulation",
+        0.0
+      ]
+    ],
+    "explanation": "No misleading techniques detected."
+  }
+]

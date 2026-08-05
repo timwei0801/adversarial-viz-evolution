@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 17 類盲區小批驗證（紅方生得出嗎 + 藍方看得出嗎）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1020px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+ th,td{border:1px solid #2a2f3a;padding:8px 10px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:13px}
+ .g{color:#5fd39a}.y{color:#ffd479}.r{color:#f5897e}
+</style></head>
+<body><div class="wrap">
+
+<h1>17 類盲區小批驗證 — 紅方生得出嗎 + 藍方看得出嗎</h1>
+<div class="sub">藍方 28 類只訓練了 10 類，17 類是 0 樣本盲區（train+val+test 全缺）。補洞前先各生一小批驗證可行性，再決定全量重訓。</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　偵察（小批，非全量訓練）·　2026-06-12　·　承接 717961c（R3 收尾，Generator 鑽 misrepresentation 盲區）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">背景（已盤點，給 server 對齊）</h2>
+<p>主 agent 盤點 stage1 複雜圖訓練資料 vs 28-class head：</p>
+<ul>
+<li><b>藍方只學了 10 類</b>（chart_type_mismatch/misleading_annotation/inverted_axis/aspect_ratio/non_linear/framing/baseline/truncated/cherry_picking/outlier_hiding，各 150-400 筆）+ aggregation_deception 36 筆。</li>
+<li><b>17 類是 0 樣本盲區</b>，且 <b>train+val+test 全缺</b>（訓練圖與測試圖同源於紅方，紅方不生 → 兩者同時缺）。Generator R3 鑽的 misrepresentation（換變數）正是這 17 個之一。</li>
+</ul>
+<p>使用者決定：<b>17 類全部要補、全部重訓</b>。但補全量前，先<b>各生一小批做品質檢查</b>，回答每類三個問題（見下）。</p>
+</div>
+
+<hr>
+
+<h2>17 類盲區 × 紅方現況（主 agent 已查 registry + 程式碼）</h2>
+<table>
+<tr><th>分級</th><th>類型</th><th>紅方現況</th></tr>
+<tr><td class="g">🟢 現成 function（10）</td><td>dual_axis_manipulation, inconsistent_intervals, missing_axis_labels, 3d_distortion, area_size_manipulation, perspective_distortion, bubble_size_scaling, color_manipulation, legend_manipulation, <b>misrepresentation</b></td><td>registry 已註冊 manipulator，直接生</td></tr>
+<tr><td class="y">🟡 半成品（1）</td><td>binning_manipulation</td><td>程式碼有痕跡（2 處）但未註冊，需確認/補完</td></tr>
+<tr><td class="r">🔴 全新（6）</td><td>correlation_causation, context_omission, comparison_distortion, concealed_uncertainty, missing_normalization, cumulative_misuse</td><td>紅方 0 痕跡，多為語意/統計層，需新寫 function</td></tr>
+</table>
+
+<hr>
+
+<h2>要做的事（小批，17 類全覆蓋）</h2>
+
+<h3><span class="num">1</span>每類生一小批（目標各 ~10-15 張攻擊圖）</h3>
+<ul>
+<li><b>🟢 10 類現成</b>：直接用對應 manipulator 生（baseline 圖 + 套攻擊 + plotly render，先 kaleido preflight）。</li>
+<li><b>🟡 binning</b>：先確認那 2 處痕跡能不能跑；不能就歸到 🔴 處理。</li>
+<li><b>🔴 6 類全新</b>：<b>不要求完美 function</b>，先寫「最小可行版」生幾張示意圖（能表達該誤導語意即可）。寫不出來的，<b>誠實標「無法生成、需更大工程」並說明卡在哪</b>（例：correlation_causation 需要捏造兩個變數的假相關，非單純改 config）。</li>
+<li>資料用簡單清楚的 demo data（像 render_showcase 那樣，看得出誤導即可）。</li>
+</ul>
+
+<h3><span class="num">2</span>每類回答三個問題（這是驗證的核心）</h3>
+<table>
+<tr><th>問題</th><th>怎麼判</th></tr>
+<tr><td>Q1 <b>紅方生得出來嗎？</b></td><td>🟢 順利生 / 🟡 勉強/品質差 / 🔴 生不出來（標原因 + 工程量估計）</td></tr>
+<tr><td>Q2 <b>生出來像不像真的誤導？</b></td><td>Claude Code 直接看圖判（沿用 claude_judge rubric 的 D3 misleadingness）：D3≥5 = 像誤導 / <5 = 不夠像</td></tr>
+<tr><td>Q3 <b>藍方的眼睛看不看得出？</b>（關鍵）</td><td>把生的圖丟給<b>現有 stage1 critic</b>（凍結 head）打分：<br>- 對應類別那一格分數高 → 眼睛<b>看得出</b>，只是沒訓練到 → 補訓練有望<br>- 那一格分數低/亂 → 可能眼睛<b>本來就看不出</b> → 補訓練也難（真盲）</td></tr>
+</table>
+<p><b>Q3 最重要</b>：它區分「沒訓練到（餵資料就會）」vs「眼睛本來就看不出（餵資料也學不起來）」。這決定 17 類裡哪些補得起來。</p>
+
+<h3><span class="num">3</span>彙整成「補洞可行性地圖」</h3>
+<ul>
+<li>17 類 × {Q1 生得出, Q2 像誤導, Q3 眼睛看得出} 的表格。</li>
+<li>分三組結論：
+  <ul>
+  <li><b class="g">✅ 可補</b>：生得出 + 像誤導 + 眼睛看得出 → 納入全量重訓</li>
+  <li><b class="y">🟡 有難度</b>：生得出但品質差 / 眼睛半盲 → 需調整</li>
+  <li><b class="r">❌ 卡住</b>：生不出 或 眼睛真盲 → 標 Future Work + 卡在哪</li>
+  </ul></li>
+</ul>
+
+<hr>
+
+<h2>GATE / 判定（給使用者決策用）</h2>
+<div class="card gate">
+<p>不設硬 GATE（這是偵察）。輸出「17 類可行性地圖」+ 一句總結：</p>
+<ul>
+<li><b>大多數可補</b>（✅ ≥12 類）→ 值得規劃全量重訓（紅方生全量 → 切 train/test → 重訓藍方），分批：先 🟢 現成、再 🔴 全新。</li>
+<li><b>不少卡住</b>（❌ 多）→ 重新評估，可能部分留 Future Work，不要盲目全補。</li>
+</ul>
+<p>誠實標每類卡在哪，不可為了「17 類都能補」美化。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li>這是<b>小批偵察，不是全量訓練</b> — 每類 ~10-15 張足夠判斷，不要生幾百張。</li>
+<li>🔴 6 類全新 function <b>不要求完美</b> — 最小可行版即可，重點是判斷「能不能做、工程多大」。生不出就誠實標。</li>
+<li>Q3 用<b>現有 stage1 critic</b>（不重訓）— 這步零訓練成本，只 forward。</li>
+<li>kaleido preflight、plotly render assert、list_field 沿用 49448eb。</li>
+<li>用 Claude Code 直接判圖（Q2），<b>不走 Claude API</b>。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>17 類各 ~10-15 張攻擊圖（🔴 生不出的標明）</li>
+<li><b>可行性地圖</b> JSON + 表：17 類 × {Q1/Q2/Q3 + 結論分組}</li>
+<li>自包含 HTML：每類幾張示意圖（base64）+ 三問結果 + 三組分類 + 全量重訓 go/no-go 建議</li>
+<li>memo：哪些可補、哪些卡住、卡在哪、全量重訓規劃（分批）+ Future Work（生不出的類）</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做「17 類盲區小批驗證」（偵察，非全量訓練，不走 API，Claude Code 直接判圖）。背景：主 agent 盤點 stage1 複雜圖訓練資料，藍方 28 類只訓練了 10 類，<b>17 類是 0 樣本盲區（train+val+test 全缺，因訓練/測試圖同源於紅方）</b>，Generator R3 鑽的 misrepresentation 就在其中。使用者要 17 類全補全重訓，但補全量前先各生一小批驗證。分級（主 agent 已查 registry+程式碼）：🟢現成 manipulator 10 類(dual_axis/inconsistent_intervals/missing_axis_labels/3d_distortion/area_size/perspective/bubble_size/color_manipulation/legend_manipulation/misrepresentation)、🟡半成品 1 類(binning_manipulation 有 2 處痕跡未註冊)、🔴全新 6 類(correlation_causation/context_omission/comparison_distortion/concealed_uncertainty/missing_normalization/cumulative_misuse 紅方 0 痕跡多為語意統計層)。(1) 每類生 ~10-15 張攻擊圖：🟢直接用 manipulator 生(baseline+套攻擊+plotly render kaleido preflight)、🟡binning 先確認痕跡能否跑、🔴6 類寫最小可行版生幾張示意(不要求完美 function，生不出誠實標原因+工程量，如 correlation_causation 需捏造假相關非改 config)，用簡單 demo data。(2) 每類答三問：Q1 紅方生得出嗎(🟢/🟡/🔴+原因工程量)、Q2 像不像誤導(Claude Code 看圖判 claude_judge D3，≥5 像)、Q3 <b>藍方眼睛看不看得出(關鍵)</b>= 把圖丟現有 stage1 critic 凍結 head 打分，對應類別格分數高=看得出只是沒訓練到(補有望)、分數低亂=眼睛本來看不出(真盲補也難)。(3) 彙整 17 類×{Q1/Q2/Q3} 可行性地圖，分三組：✅可補(生得出+像誤導+眼睛看得出→納入重訓)/🟡有難度/❌卡住(生不出或真盲→Future Work)。判定：✅≥12 類→值得全量重訓(紅方生全量→切 train/test→重訓藍方，先🟢再🔴)；❌多→部分留 Future Work。誠實標每類卡哪不美化。小批偵察每類 10-15 張足夠不要幾百張、🔴不要求完美、Q3 用現有 critic 只 forward 零訓練成本。產出 17 類示意圖+可行性地圖 JSON/表+自包含 HTML+memo(可補/卡住/全量重訓分批規劃/Future Work)。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

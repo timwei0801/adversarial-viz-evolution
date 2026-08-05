@@ -48,6 +48,30 @@ if TYPE_CHECKING:
 # ========== Configuration ==========
 
 
+def _serialise_sample_data(sample_data: Any, max_rows: int = 200) -> Optional[Dict[str, Any]]:
+    """Fix 3 (2026-06-02): serialise a DataFrame to a JSON-safe column->list dict
+    so the REAL sample_data can ride the /critique payload and the reward
+    metadata. Datetime columns -> ISO strings; numpy scalars -> native via
+    Series.tolist(); capped at ``max_rows`` (synthetic charts are tiny). Returns
+    None on any failure so the renderers fall back to deterministic minimal data."""
+    try:
+        df = sample_data
+        if df is None or getattr(df, "empty", True):
+            return None
+        if len(df) > max_rows:
+            df = df.iloc[:max_rows]
+        out: Dict[str, Any] = {}
+        for c in df.columns:
+            col = df[c]
+            if str(col.dtype).startswith("datetime"):
+                out[str(c)] = [None if v is None else str(v) for v in col.tolist()]
+            else:
+                out[str(c)] = col.tolist()
+        return out
+    except Exception:
+        return None
+
+
 @dataclass
 class TrainerConfig:
     """Configuration for adversarial training."""
@@ -204,6 +228,23 @@ class TrainerConfig:
     # Issue #49 Phase 1: Red Agent cold-start SFT data path
     red_coldstart_sft_path: Optional[str] = None
 
+    # v24g (2026-05-27): pre-trained Blue SFT adapter to use as the GRPO
+    # starting point instead of running a fresh Blue cold-start SFT. When set,
+    # `_train_phase1` populates `self.blue_lora_finetuner.coldstart_adapter_path`
+    # so `_resolve_prior_adapter("blue")` returns this adapter on the first
+    # epoch. Use case: Stage B GRPO-on-SFT (Bug I fix).
+    blue_coldstart_adapter_path: Optional[str] = None
+
+    # v24i (2026-05-27, Bug K fix #2A): force Blue training batch to be
+    # roughly 50/50 misleading/valid by up-sampling the minority class.
+    # Default True. Set False for ablation tests.
+    blue_force_balanced_batch: bool = True
+
+    # v24j (2026-05-28, Bug K fix #2B): inject HTP valid samples into the
+    # Active Attacks SFT batch so Blue doesn't learn "everything is
+    # misleading" every refresh. Default True. Set False for ablation.
+    active_attacks_inject_valid: bool = True
+
     # EPO: Entropy-regularized Policy Optimization for Red LoRA finetune.
     #
     # Motivation: Phase 1 experiments (exp5 through exp6sysopt v6e) identified
@@ -335,11 +376,95 @@ class TrainerConfig:
     blue_reward_w_aux: float = 0.15
     blue_reward_class_weight_misleading: float = 2.0
     blue_reward_class_weight_valid: float = 1.0
+    # v22 Wave 2a: calibration formula. "brier" (default) preserves all
+    # v17-v21 behaviour. "log_loss" swaps the (1 - Brier) calibration term
+    # with a normalised log-loss (eps=0.02 clip) to test whether harsher
+    # boundary penalty + stronger mid-range gradient breaks the binary
+    # {0, 1} policy attractor confirmed in v22 Wave 1b.
+    blue_reward_calibration_type: str = "brier"
+
+    # ---- v22c Red r_learnability shape (Phase C co-evolution recovery) ----
+    # Default "step" preserves v9-v22b numerics (plateau at blue_conf<thresh,
+    # linear decay after). The plateau is the root cause of Red mode collapse:
+    # once Red finds any combo with blue_conf<0.4, EVERY rollout of that combo
+    # gets r_learnability=1.0 → group-flat reward → zero GRPO advantage → no
+    # gradient to diversify combos.
+    # "tent" (v22c-A): 4*c*(1-c), peak 1.0 at blue_conf=0.5. Rewards subtle
+    # attacks (make Blue UNSURE), removes the 1.0 plateau entirely.
+    # "trap_aware" (v22c-B): ChartCynics-style asymmetric: +1.0..+fool_max when
+    # Blue is fooled (scaled by mean detection_difficulty/5.0 of emitted types);
+    # catch_min..0 when caught (scaled identically — easy traps caught cost more).
+    red_learnability_shape: str = "step"
+    red_learnability_trap_fool_max: float = 2.0
+    red_learnability_trap_catch_min: float = -2.0
+
+    # ---- v25-oracle: input-relative severity gate on r_learnability ----
+    # When True, the Red worker multiplies r_learnability by the oracle severity
+    # (src.evaluation.input_relative_severity) of Red's emitted attack for THIS
+    # chart's data range + type. Makes a fixed attack score differently per input
+    # (eta^2(input)>0) -> breaks Red's cross-input mode collapse. Multiplicative
+    # (NOT additive — additive repeats v9c/v17). Default False keeps v17-v24
+    # numerics byte-identical. Floor adds a non-zero base multiplier for
+    # applicable-but-low-severity attacks (0.0 = pure gate, hard x0 still applies
+    # to chart-type-inapplicable attacks via the oracle's applicability gate).
+    red_vuln_oracle_enabled: bool = False
+    red_vuln_gate_floor: float = 0.0
+
+    # ---- Step D: red-combo two-layer attack (2026-06-02) ----
+    # red_action_space "freeform" (default, byte-identical to v17-v25) | "combo".
+    # In "combo" mode Red emits {attacks:[{misleader_type, severity}]} executed by
+    # the fixed RedComboPipeline (guaranteed-correct labels, only the 12 Step-C
+    # usable manipulators). red_data_source "toy" (default 4 generators) |
+    # "misviz_pool" (real Misviz data tables via MisvizDataPool).
+    red_action_space: str = "freeform"
+    red_data_source: str = "toy"
+
+    # ---- v22c Blue aux trap-weighting (Phase C co-evolution recovery) ----
+    # Default False preserves v17-v22b numerics. When True, weight Blue's
+    # main_issues_hit_rate by detection_difficulty/5.0 — catching a
+    # CONTEXT_OMISSION (difficulty 5) is worth 5x catching TRUNCATED_AXIS
+    # (difficulty 1). Pairs with red_learnability_shape="trap_aware".
+    blue_reward_aux_trap_weighting: bool = False
+
+    # ---- v21 Blue training data mixer (master spec v21) ----
+    # Per-epoch Blue training set is augmented with external real-world charts:
+    #   - MisleadingChartQA (~305 images) — labeled "misleading", types parsed
+    #     from filename pattern "MS_(?P<type>\w+?)_(bar|line|pie|...)_chart_N.jpeg"
+    #   - HTP (~200 images) — labeled "valid", no misleader types
+    # Ratios are relative to the per-epoch Red attack count: if Red emits 40
+    # attacks and chartqa_ratio=0.30, we add round(40 * 0.30) = 12 ChartQA
+    # samples (sampled WITHOUT replacement per epoch, with replacement across
+    # epochs).  Default DISABLED (0.0) so v17/v18/v19/v20 yamls stay bit-identical.
+    blue_mix_chartqa_ratio: float = 0.0
+    blue_mix_htp_ratio: float = 0.0
+    chartqa_data_dir: str = "data/external/MisleadingChartQA/figures"
+    htp_data_dir: str = "data/external/HTP/image"
 
     # Red anti-empty: r_modification_count 6th reward dim (v16.2). When
     # Red emits modifications=[], this term subtracts ~0.15 from the
     # 6-dim reward, breaking the v15 empty-mods reward hack.
     red_mod_count_weight: float = 0.15
+
+    # ---- v20 degenerate-image filter (Red side, master spec v20) ----
+    # Detects rendered_attacks/*.png with zero/sparse data primitives (Red
+    # produced an "empty" chart — title + grid only). Defaults DISABLED
+    # (penalty=0.0 → inspection-only mode that still populates counts in
+    # GRPOWorkerResult.red_degenerate_n_* for post-hoc audit). When penalty
+    # > 0 the Red worker subtracts the value from each degenerate rollout's
+    # reward, and (if skip_blue=True) drops it from Blue's training data so
+    # Blue does not learn on garbage. See
+    # docs/analysis/2026-05-20-v20-phase1-degeneration-scan.md.
+    red_degenerate_penalty: float = 0.0
+    red_degenerate_skip_blue: bool = True
+    # W2 (2026-05-23) — when True, route the degen filter through the new
+    # src.training.render_validator (adds degenerate_axis check, all Critical
+    # per D3 lenient). Decouples from penalty: combining
+    # `red_render_gate_strict=true` + `red_degenerate_penalty=0.0` +
+    # `red_degenerate_skip_blue=true` gives the W2 "skip-blue-only" mode that
+    # cleans Blue's training data without biasing Red's reward (v20's penalty
+    # path collapsed Blue to constant-negative — see docs/analysis/
+    # 2026-05-20-v20-degenfilter-final-result.md).
+    red_render_gate_strict: bool = False
 
     # ---- v17 DIVER diversity-incentivized exploration (master spec v17) ----
     # Group-level Jaccard-based diversity bonus with Blue-conditional gating.
@@ -379,6 +504,35 @@ class TrainerConfig:
     rae_alpha: float = 0.9
     rae_baseline_path: str = ""  # "" → auto-derived from output_dir
 
+    # ---- v22 Wave 2b: GOPO rank-based advantage (arXiv:2602.03876) ----
+    # Replaces GRPO's z-score (mean-mean / std) within-group advantage with
+    # WITHIN-GROUP RANK normalised to [-1, +1]. Targets the gradient-vanishing
+    # failure mode when group rollouts produce identical rewards (binary
+    # attractor). Takes priority over NGRPO when both enabled. RAE baseline
+    # still applies on top if use_spiral_rae=True.
+    use_gopo: bool = False
+
+    # ---- v19a DAPO Clip-Higher (arXiv:2503.14476 ByteDance Mar 2025) ----
+    # TRL 0.24 native: GRPOConfig(epsilon=..., epsilon_high=...).  When both
+    # left None → vanilla GRPO (symmetric clip eps=0.2). DAPO recommendation:
+    # epsilon=0.20, epsilon_high=0.28 — decouples upper clip so low-prob
+    # exploratory tokens aren't clipped aggressively, opposing entropy collapse.
+    # Stacks transparently with NGRPO+RAE (those only modify advantages).
+    dapo_epsilon: Optional[float] = None
+    dapo_epsilon_high: Optional[float] = None
+
+    # ---- v19d Active Attacks (arXiv:2509.21947, 2025) ----
+    # Periodically (every K epochs) run a supervised cross-entropy SFT pass on
+    # Blue using Red's recent successful attacks with hard labels.  Targets
+    # the Red-mode-collapse failure mode observed in v19a/v19b/v19c (where
+    # GRPO advantage degeneracy on homogeneous groups blocks Blue from
+    # adapting).  Default OFF so all prior yamls stay bit-identical.
+    active_attacks_enabled: bool = False
+    active_attacks_every_k_epochs: int = 2
+    active_attacks_replay_buffer_size: int = 200
+    active_attacks_replay_mix_ratio: float = 0.5  # fraction of replay vs current-epoch
+    active_attacks_lr: float = 5e-5
+
     # Fixed curriculum mix (v15 replaces dynamic threshold which stuck at L1)
     curriculum_use_fixed_mix: bool = False
     fixed_mix_l1: float = 0.30
@@ -390,6 +544,106 @@ class TrainerConfig:
     adapter_swap_shutdown_timeout: float = 60.0
     adapter_swap_startup_timeout: float = 120.0
     adapter_swap_gpu_release_timeout: float = 30.0
+
+    # Option A (v25grpo, 2026-05-29): Blue critique backend selector.
+    #   "generative"      — legacy BlueInferenceServer wrapping a Blue LoRA
+    #                       VLM (v17-v24m default).
+    #   "classifier_head" — HeadInferenceServer wrapping the v25cls
+    #                       classifier head on frozen Qwen2.5-VL-7B vision
+    #                       encoder. Read by ``_ensure_adapter_swap_manager``
+    #                       to pick the server_factory branch.
+    # Default preserves all v17-v24m yamls bit-identical.
+    blue_critique_backend: str = "generative"
+    # Path to a v25cls head .pt (head_state_dict + hidden_dim + mlp_dim).
+    # Required when blue_critique_backend == "classifier_head".
+    blue_head_checkpoint_path: Optional[str] = None
+    # Option A Step 3 (做法1): optional vision-tower LoRA adapter dir to load
+    # on the frozen encoder (the HeadInferenceServer loads base + this LoRA and
+    # runs its forward under bf16 autocast). Pair with the matching LoRA-trained
+    # head in blue_head_checkpoint_path. None = frozen base (Step 1/2 behaviour).
+    blue_head_encoder_adapter_path: Optional[str] = None
+    # When True, skip the Blue GRPO + Active Attacks SFT branches of
+    # ``_run_dual_grpo_epoch`` entirely. Used for Option A Step 1 to verify
+    # the head-based reward path with NO Blue training. (Step 2 enables
+    # online head BCE separately via blue_head_train_online below.)
+    blue_skip_training: bool = False
+
+    # Option A Step 2 (2026-05-29) — online BCE updates on the v25cls
+    # classifier head per dual-GRPO epoch. Only meaningful when
+    # blue_critique_backend == "classifier_head". When True, after each
+    # Red phase the trainer extracts vision features from Red's rendered
+    # attacks, mixes them with a sample from a Misviz `train_small`
+    # cached-features pool, runs one BCE gradient step on the head, hot-
+    # swaps the head weights in-process, and (optionally) runs a quick
+    # eval on a cached test split. Replaces the legacy Blue GRPO step in
+    # this backend.
+    blue_head_train_online: bool = False
+    # Learning rate for the per-epoch single BCE step on the head.
+    blue_head_lr: float = 1e-4
+    # AdamW weight decay for the head update.
+    blue_head_weight_decay: float = 1e-4
+    # Ratio of Misviz samples to Red samples in each BCE batch. 1.0 =
+    # equal counts; 2.0 = twice as many Misviz as Red. The Misviz pool
+    # preserves type coverage of categories Red doesn't explore.
+    blue_head_misviz_mix_ratio: float = 1.0
+    # Path to a torch-saved {features, gt_types, is_misleading} dict
+    # (output of experiments/v25cls_extract_features.py on train_small).
+    # When set, the trainer caches it once per run and samples from it
+    # for the Misviz mix. When unset, only Red attacks train the head.
+    blue_head_train_features_cache: Optional[str] = None
+    # Optional eval cache (Misviz test split features). When set, after
+    # each BCE update the trainer runs head.eval_on_cached_features and
+    # logs per-epoch BalAcc / Youden J trajectory.
+    blue_head_eval_features_cache: Optional[str] = None
+    # Directory to write per-epoch head checkpoints to (head_ep{N}.pt).
+    blue_head_save_dir: Optional[str] = None
+
+    # === B-online Step 1 (2026-05-30) — joint head + vision-LoRA online ===
+    # When True (and a vision LoRA is attached via blue_head_encoder_adapter_path)
+    # the per-epoch online step forwards Red + Misviz IMAGES live and backprops
+    # into the head AND the vision-tower LoRA (vs blue_head_train_online alone,
+    # which is head-only on cached features). Requires the Misviz manifest split
+    # below for the live anchor.
+    blue_head_train_vision_lora_online: bool = False
+    # AdamW LR for the vision-LoRA group in the joint online step (head uses
+    # blue_head_lr). Step 3 validated 1e-5; do NOT use Step 2-B's 5e-4.
+    blue_head_vision_lora_lr: float = 1e-5
+    # Misviz split used to build the live anchor IMAGE pool (paths + labels).
+    blue_head_misviz_image_split: str = "train_small"
+    # Misviz split used for the per-epoch live quick-eval; subset size capped.
+    blue_head_eval_image_split: str = "test"
+    blue_head_eval_image_n: int = 256
+    # === EXP-2 (volume-matched online climb, 2026-06-03) ===
+    # When >0, draw exactly this many live Misviz anchor images per online epoch
+    # (overrides the n_red*mix_ratio default of ~8). Lets the online BCE see
+    # offline-scale data per epoch — the knob that tests whether a FRESH delta-0
+    # online critic can CLIMB to 0.80 once given the optimizer steps exp28 lacked.
+    blue_head_online_anchor_n: int = 0
+    # When >0, the joint live BCE step takes one optimizer.step() every this many
+    # images (multiple steps/epoch) instead of one full-batch step — so a large
+    # anchor yields hundreds of optimizer steps, not a single giant-batch step.
+    blue_head_online_minibatch: int = 0
+    # --- Guards ---
+    # Guard 2: abort if any epoch's live mid_frac drops below this (bimodal relapse).
+    blue_head_mid_frac_abort: float = 0.15
+    # Guard 3: AUC baseline (Step-3 frozen) + patience for the regress early-stop.
+    blue_head_auc_baseline: float = 0.8007
+    blue_head_auc_regress_patience: int = 3
+    # Step 1b: when True, ignore the static blue_head_auc_baseline and instead
+    # calibrate Guard 3 to the FROZEN critic's AUC on the SAME eval subset
+    # (computed once at the first online step, before any update) — fixes the
+    # subset-vs-full-test mismatch that made Guard 3 over-eager in Step 1.
+    blue_head_auc_baseline_dynamic: bool = True
+    # Step 1b: graceful early-stop — stop when best-Youden BalAcc has not improved
+    # for this many epochs (lets a healthy run reach ep8-10 instead of an
+    # over-eager abort, while still closing a plateaued/regressing run).
+    blue_head_earlystop_patience: int = 4
+
+    # Red-freeze ("等效"): when True, after the dual-GRPO Red phase do NOT advance
+    # _red_grpo_last_adapter_path, so Red keeps generating from the fixed
+    # cold-start adapter every epoch (only Blue learns). dual_grpo still requires
+    # enable_red_lora_finetune=True; this gates the adapter chain, not the assert.
+    red_freeze: bool = False
 
 
 @dataclass
@@ -1042,6 +1296,20 @@ class AdversarialTrainer:
         # for full backward compatibility — v14 Red GRPO path is unchanged.
         self._red_grpo_last_adapter_path: Optional[str] = None
         self._blue_grpo_last_adapter_path: Optional[str] = None
+        # Step D: lazily-loaded real-data pool (only when red_data_source="misviz_pool")
+        self._misviz_pool: Optional[Any] = None
+
+        # v19d Active Attacks: replay buffer for SFT refresh.  Stores raw
+        # attack dicts from per_completion_attacks; mixed 50/50 with current
+        # epoch's attacks when refresh fires.
+        from collections import deque
+        self._active_attacks_replay: deque = deque(
+            maxlen=int(self.config.active_attacks_replay_buffer_size)
+        )
+        # Counter surfaced through trainer state for diagnostics.
+        self._active_attacks_refresh_count: int = 0
+        # v24j Bug K #2B — cached HTP valid pool for Active Attacks injection
+        self._active_attacks_external_valid_cache: Optional[List[Dict[str, Any]]] = None
 
         # v15 Phase 4 — failure recovery state.
         # Counts consecutive epochs where either Red OR Blue training fully
@@ -1268,6 +1536,30 @@ class AdversarialTrainer:
                     f"Cold-start SFT data not found: {coldstart_path}"
                 )
 
+        # v24g (2026-05-27): hand off a pre-trained Blue SFT adapter to the
+        # GRPO loop without re-running SFT inside the trainer. Setting
+        # ``coldstart_adapter_path`` on the finetuner makes
+        # ``_resolve_prior_adapter("blue")`` return this path on the first
+        # epoch (see resolution order in that helper).
+        if (
+            self.config.blue_coldstart_adapter_path
+            and self.blue_lora_finetuner is not None
+            and getattr(self.blue_lora_finetuner, "coldstart_adapter_path", None)
+            is None
+        ):
+            blue_cs = Path(self.config.blue_coldstart_adapter_path)
+            if blue_cs.exists():
+                self.blue_lora_finetuner.coldstart_adapter_path = str(blue_cs)
+                logger.info(
+                    f"[v24g] Blue GRPO will start from pre-trained SFT "
+                    f"adapter: {blue_cs}"
+                )
+            else:
+                logger.warning(
+                    f"[v24g] blue_coldstart_adapter_path set but path missing: "
+                    f"{blue_cs}"
+                )
+
         results = {
             "epochs": [],
             "red_win_rate": [],
@@ -1350,6 +1642,74 @@ class AdversarialTrainer:
                         f"dual-GRPO training. Manual intervention required."
                     )
                     break
+
+                # B-online Step 1b guards (joint head+vision-LoRA online only).
+                if getattr(
+                    self.config, "blue_head_train_vision_lora_online", False
+                ):
+                    _rep = getattr(self, "_last_head_online_report", None)
+                    _qe = _rep.get("quick_eval") if isinstance(_rep, dict) else None
+                    if _qe:
+                        _mf = float(_qe.get("max_score_middle_frac", 1.0))
+                        _auc = float(_qe.get("auc", 1.0))
+                        _bj = float(_qe.get("best_balacc", 0.0))
+                        # Guard 2 — bimodal relapse.
+                        if _mf < float(
+                            getattr(self.config, "blue_head_mid_frac_abort", 0.15)
+                        ):
+                            logger.error(
+                                f"[B-online Guard 2] Epoch {epoch}: mid_frac "
+                                f"{_mf:.3f} < {self.config.blue_head_mid_frac_abort} "
+                                f"— bimodal relapse. ABORT."
+                            )
+                            self._bonline_abort = "guard2_mid_frac"
+                            break
+                        # Step 1b: calibrated Guard-3 baseline = frozen-critic-on-
+                        # subset AUC if available, else the static config value.
+                        _base = getattr(self, "_bonline_auc_baseline_dynamic", None)
+                        if _base is None:
+                            _base = float(
+                                getattr(self.config, "blue_head_auc_baseline", 0.8007)
+                            )
+                        # Guard 3 — AUC below the calibrated baseline AND falling.
+                        _hist = getattr(self, "_bonline_auc_hist", [])
+                        _hist.append(_auc)
+                        self._bonline_auc_hist = _hist
+                        _pat = int(
+                            getattr(self.config, "blue_head_auc_regress_patience", 3)
+                        )
+                        if len(_hist) >= _pat:
+                            _recent = _hist[-_pat:]
+                            _below = all(a < _base for a in _recent)
+                            _falling = all(
+                                _recent[k] <= _recent[k - 1]
+                                for k in range(1, len(_recent))
+                            )
+                            if _below and _falling:
+                                logger.error(
+                                    f"[B-online Guard 3] Epoch {epoch}: AUC "
+                                    f"{[round(a, 4) for a in _recent]} below CALIBRATED "
+                                    f"baseline {_base:.4f} and falling {_pat} epochs — "
+                                    f"online regress. ABORT."
+                                )
+                                self._bonline_abort = "guard3_auc_regress"
+                                break
+                        # Step 1b: best-checkpoint early-stop on best-Youden BalAcc.
+                        if _bj > getattr(self, "_bonline_best_bj", -1.0) + 1e-4:
+                            self._bonline_best_bj = _bj
+                            self._bonline_best_epoch = epoch
+                        _espat = int(
+                            getattr(self.config, "blue_head_earlystop_patience", 4)
+                        )
+                        _bep = getattr(self, "_bonline_best_epoch", epoch)
+                        if (epoch - _bep) >= _espat:
+                            logger.error(
+                                f"[B-online early-stop] Epoch {epoch}: best-Youden "
+                                f"BalAcc {getattr(self, '_bonline_best_bj', 0.0):.4f} "
+                                f"@ep{_bep}, no improvement for {_espat} epochs — STOP."
+                            )
+                            self._bonline_abort = "earlystop_no_improve"
+                            break
             elif training_mode == "grpo":
                 epoch_results = self._run_grpo_epoch(dataset, curr_level, epoch)
             else:
@@ -1826,6 +2186,33 @@ class AdversarialTrainer:
                     logger.debug(f"[GRPO] data_stats computation failed: {_stats_err}")
                     data_stats = {}
 
+                # v25-oracle coverage fix (2026-06-02): build the RICHER
+                # multi-column context for the oracle ONLY. The filtered
+                # single-column ``data_stats`` above stays byte-identical for the
+                # SFT prompt (build_sft_aligned_user_message); ``data_stats_full``
+                # carries all numeric cols + __meta__ (X domain/type, 2nd series +
+                # Pearson r, raw value arrays) so the dual-axis / intervals /
+                # binning / chart-type / aspect cells can read the real input
+                # instead of a single value column. Pure-derived from sample_data.
+                try:
+                    from src.evaluation.input_relative_severity import (
+                        build_data_stats_from_df,
+                    )
+                    data_stats_full = build_data_stats_from_df(
+                        sample_data,
+                        x_field=getattr(baseline_chart, "x_field", None),
+                        y_field=y_field_local,
+                        chart_type=chart_type,
+                    )
+                except Exception as _full_err:
+                    logger.debug(f"[GRPO] data_stats_full failed: {_full_err}")
+                    data_stats_full = {}
+
+                # Fix 3 (2026-06-02): serialise the REAL sample_data (column->list,
+                # JSON-safe) so the Blue server + Red render the ACTUAL attacked
+                # chart (cherry_pick / outlier mutate THIS frame) byte-identical.
+                sample_data_records = _serialise_sample_data(sample_data)
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -1839,6 +2226,16 @@ class AdversarialTrainer:
                     "detection_threshold": float(
                         getattr(self.config, "red_learnability_detection_threshold", 0.4)
                     ),
+                    # v22c Phase C: per-prompt r_learnability shape dispatch.
+                    "red_learnability_shape": str(
+                        getattr(self.config, "red_learnability_shape", "step")
+                    ),
+                    "red_learnability_trap_fool_max": float(
+                        getattr(self.config, "red_learnability_trap_fool_max", 2.0)
+                    ),
+                    "red_learnability_trap_catch_min": float(
+                        getattr(self.config, "red_learnability_trap_catch_min", -2.0)
+                    ),
                     # v14 real-Blue fix: pass baseline config to worker so Blue server
                     # can reconstruct + modify config, render image, run real Blue VLM.
                     "baseline_config_dict": baseline_config_dict,
@@ -1847,6 +2244,15 @@ class AdversarialTrainer:
                     # reconstruct chat-template prompt byte-identical to SFT training.
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    "data_stats_full": data_stats_full,
+                    "sample_data_records": sample_data_records,
+                    # v25-oracle: input-relative severity gate on r_learnability.
+                    "red_vuln_oracle_enabled": bool(
+                        getattr(self.config, "red_vuln_oracle_enabled", False)
+                    ),
+                    "red_vuln_gate_floor": float(
+                        getattr(self.config, "red_vuln_gate_floor", 0.0)
+                    ),
                 })
             except Exception as e:
                 logger.warning(f"[GRPO] Prompt building failed: {e}")
@@ -3207,18 +3613,60 @@ class AdversarialTrainer:
         from .blue_inference_server import BlueInferenceServer
 
         blue_agent_ref = self.blue_agent
+        backend = str(getattr(self.config, "blue_critique_backend", "generative")).lower()
+        head_ckpt_path = getattr(self.config, "blue_head_checkpoint_path", None)
 
-        def _factory(*, adapter_path: Optional[str] = None) -> Any:
-            # NB: BlueInferenceServer's constructor doesn't currently load
-            # an adapter — adapter loading is the caller's responsibility
-            # (the v14b path runs Blue with its already-loaded weights).
-            # In dual_grpo the Blue weights are swapped externally via
-            # ``_switch_blue_agent_model`` (which itself is short-circuited
-            # in v15 mode).  The adapter_path arg is captured for telemetry
-            # and downstream Phase 4 checkpoint use.
-            server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
-            server.adapter_path = adapter_path  # type: ignore[attr-defined]
-            return server
+        if backend == "classifier_head":
+            if not head_ckpt_path:
+                raise ValueError(
+                    "blue_critique_backend='classifier_head' requires "
+                    "blue_head_checkpoint_path to be set in the yaml."
+                )
+            from .blue_inference_server_head import HeadInferenceServer
+
+            # Resolve the GPU id the same way as the generative path
+            # (VLLM_GPU_ID env var, default 0). The head + frozen
+            # encoder live there for the lifetime of each spawned server.
+            try:
+                head_gpu_id = int(os.environ.get("VLLM_GPU_ID", "0"))
+            except (TypeError, ValueError):
+                head_gpu_id = 0
+
+            head_ckpt_resolved = str(head_ckpt_path)
+            # Option A Step 3: optional vision-tower LoRA adapter on the encoder.
+            _enc_adapter = getattr(self.config, "blue_head_encoder_adapter_path", None)
+            encoder_adapter_resolved = str(_enc_adapter) if _enc_adapter else None
+            head_threshold = float(getattr(
+                self.config,
+                "red_learnability_detection_threshold",
+                0.4,
+            ))
+
+            def _factory(*, adapter_path: Optional[str] = None) -> Any:
+                # adapter_path is ignored — head + encoder LoRA are fixed at
+                # construction. The arg is preserved so AdapterSwapManager's
+                # contract (server_factory(adapter_path=...)) holds unchanged.
+                server = HeadInferenceServer(
+                    head_checkpoint_path=head_ckpt_resolved,
+                    encoder_adapter_path=encoder_adapter_resolved,
+                    detection_threshold=head_threshold,
+                    port=0,
+                    gpu_id=head_gpu_id,
+                )
+                server.adapter_path = adapter_path  # type: ignore[attr-defined]
+                return server
+        else:
+            def _factory(*, adapter_path: Optional[str] = None) -> Any:
+                # NB: BlueInferenceServer's constructor doesn't currently load
+                # an adapter — adapter loading is the caller's responsibility
+                # (the v14b path runs Blue with its already-loaded weights).
+                # In dual_grpo the Blue weights are swapped externally via
+                # ``_switch_blue_agent_model`` (which itself is short-circuited
+                # in v15 mode).  The adapter_path arg is captured for telemetry
+                # and downstream Phase 4 checkpoint use.
+                server = BlueInferenceServer(blue_agent=blue_agent_ref, port=0)
+                server.adapter_path = adapter_path  # type: ignore[attr-defined]
+                return server
 
         # BlueServer's vLLM runs on whatever GPU exp15 yaml's ``vllm.gpu_id``
         # selected — read via env var set by ``_inject_vllm_env_settings``.
@@ -3512,6 +3960,34 @@ class AdversarialTrainer:
             "red_diver_gate_threshold": float(
                 self.config.red_diver_gate_threshold
             ),
+            # v20 degenerate-image filter — Red worker subtracts penalty from
+            # rewards of rollouts whose rendered chart has zero/sparse data
+            # primitives; if skip_blue, the rollout is also dropped from Blue's
+            # training set for the next finetune. penalty=0.0 → inspection-only
+            # (still populates GRPOWorkerResult.red_degenerate_n_* counts).
+            "red_degenerate_penalty": float(
+                self.config.red_degenerate_penalty
+            ),
+            "red_degenerate_skip_blue": bool(
+                self.config.red_degenerate_skip_blue
+            ),
+            # W2 (2026-05-23) — strict render gate using render_validator.py
+            # (no_data + sparse_data + degenerate_axis, all Critical per D3).
+            # Off by default → v17-v22c yamls keep v20's looser
+            # _check_image_degeneration filter.
+            "red_render_gate_strict": bool(
+                getattr(self.config, "red_render_gate_strict", False)
+            ),
+            # Step D (2026-06-02) — red-combo two-layer action space. Worker reads
+            # via params.get("red_action_space", "freeform"); default keeps the
+            # freeform path byte-identical. red_data_source is diagnostic here
+            # (the trainer branches the sampler directly).
+            "red_action_space": str(
+                getattr(self.config, "red_action_space", "freeform")
+            ),
+            "red_data_source": str(
+                getattr(self.config, "red_data_source", "toy")
+            ),
             # v18.1 NGRPO + RAE flags (defaults disabled — v17 yamls keep
             # vanilla GRPO).  rae_baseline_path may be empty here; the worker
             # auto-derives it under output_dir if so.
@@ -3520,6 +3996,16 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            "use_gopo": bool(self.config.use_gopo),
+            # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
+            "dapo_epsilon": self.config.dapo_epsilon,
+            "dapo_epsilon_high": self.config.dapo_epsilon_high,
+            # v19b GAPO group-frequency reward (0.0 → disabled, mirrors trainer)
+            "gapo_frequency_penalty_weight": float(
+                self.config.gapo_frequency_penalty_weight
+            ),
+            "gapo_frequency_window": int(self.config.gapo_frequency_window),
+            "gapo_frequency_threshold": float(self.config.gapo_frequency_threshold),
         }
 
     def _build_blue_grpo_config(self) -> Dict[str, Any]:
@@ -3556,6 +4042,16 @@ class AdversarialTrainer:
             "blue_reward_class_weight_valid": float(
                 self.config.blue_reward_class_weight_valid
             ),
+            "blue_reward_calibration_type": str(
+                self.config.blue_reward_calibration_type
+            ),
+            # v22c: trap-weighted main_issues recall.  Default False keeps
+            # v17-v22b numerics byte-identical.
+            "blue_reward_aux_trap_weighting": bool(
+                getattr(
+                    self.config, "blue_reward_aux_trap_weighting", False
+                )
+            ),
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 1,
             # v18.1 NGRPO + RAE flags — same defaults as Red.  Blue worker
@@ -3567,12 +4063,17 @@ class AdversarialTrainer:
             "use_spiral_rae": bool(self.config.use_spiral_rae),
             "rae_alpha": float(self.config.rae_alpha),
             "rae_baseline_path": str(self.config.rae_baseline_path or ""),
+            "use_gopo": bool(self.config.use_gopo),
+            # v19a DAPO Clip-Higher (None → vanilla TRL clip eps=0.2)
+            "dapo_epsilon": self.config.dapo_epsilon,
+            "dapo_epsilon_high": self.config.dapo_epsilon_high,
         }
 
     def _build_blue_training_data(
         self,
         red_attacks: List[Dict[str, Any]],
         epoch: int,
+        external_samples: Optional[List[Dict[str, Any]]] = None,
     ) -> List[Dict[str, Any]]:
         """Convert Red worker ``per_completion_attacks`` → Blue training prompts.
 
@@ -3710,7 +4211,1134 @@ class AdversarialTrainer:
                 f"with missing rendered_image_path "
                 f"(kept {len(blue_training_data)}/{len(red_attacks)})"
             )
+
+        # v21: mix in external real-world samples proportionally.  Sampling is
+        # WITHOUT replacement within an epoch (max set_size capped by available
+        # pool); WITH replacement across epochs (resamples each call).
+        if external_samples and (self.config.blue_mix_chartqa_ratio > 0 or self.config.blue_mix_htp_ratio > 0):
+            import random as _random
+            red_count = len(blue_training_data)
+            cq_target = int(round(red_count * float(self.config.blue_mix_chartqa_ratio)))
+            htp_target = int(round(red_count * float(self.config.blue_mix_htp_ratio)))
+            cq_pool = [s for s in external_samples if s.get("_source") == "chartqa"]
+            htp_pool = [s for s in external_samples if s.get("_source") == "htp"]
+            picked_cq = _random.sample(cq_pool, min(cq_target, len(cq_pool))) if cq_target > 0 else []
+            picked_htp = _random.sample(htp_pool, min(htp_target, len(htp_pool))) if htp_target > 0 else []
+            blue_training_data.extend(picked_cq)
+            blue_training_data.extend(picked_htp)
+            # Logging matches existing pattern (lines ~3773-3778 in trainer.py)
+            logger.info(
+                f"[v21 blue-mix] epoch {epoch}: red={red_count} + chartqa={len(picked_cq)}/{len(cq_pool)} "
+                f"+ htp={len(picked_htp)}/{len(htp_pool)} = {len(blue_training_data)} total"
+            )
+
+        # Bug K fix (v24i, 2026-05-27): force ~50/50 misleading/valid balance.
+        # Red attacks are all misleading by construction; even after blue_mix
+        # the batch is 85/15 misleading-heavy → GRPO converges to over-flagger.
+        # If yaml sets ``blue_force_balanced_batch=true`` (default), this block
+        # up-samples the minority class (with replacement on HTP for negatives,
+        # without replacement on Red attacks for positives) until the batch
+        # is at least within 60/40 of each label.
+        if getattr(self.config, "blue_force_balanced_batch", True):
+            import random as _random
+            mis_samples = [
+                s for s in blue_training_data
+                if str(s.get("ground_truth_label", "")).lower() == "misleading"
+            ]
+            val_samples = [
+                s for s in blue_training_data
+                if str(s.get("ground_truth_label", "")).lower() == "valid"
+            ]
+            n_mis = len(mis_samples)
+            n_val = len(val_samples)
+            total = n_mis + n_val
+
+            if total >= 4 and (n_mis == 0 or n_val == 0 or
+                               max(n_mis, n_val) / total > 0.60):
+                # Up-sample minority (with replacement; if no minority pool
+                # exists at all, pull additional HTP samples from external_samples).
+                if n_val == 0 and external_samples:
+                    htp_pool_extra = [
+                        s for s in external_samples if s.get("_source") == "htp"
+                    ]
+                    if htp_pool_extra:
+                        val_samples = _random.sample(
+                            htp_pool_extra, min(n_mis, len(htp_pool_extra))
+                        )
+                        n_val = len(val_samples)
+                if n_mis == 0 or n_val == 0:
+                    logger.warning(
+                        f"[v24i balance] Epoch {epoch}: cannot balance "
+                        f"(mis={n_mis}, val={n_val}) — keeping unbalanced batch."
+                    )
+                else:
+                    target_each = max(n_mis, n_val)
+                    if n_mis < target_each:
+                        mis_samples = mis_samples + _random.choices(
+                            mis_samples, k=target_each - n_mis
+                        )
+                    if n_val < target_each:
+                        val_samples = val_samples + _random.choices(
+                            val_samples, k=target_each - n_val
+                        )
+                    blue_training_data = mis_samples + val_samples
+                    _random.shuffle(blue_training_data)
+                    logger.info(
+                        f"[v24i balance] Epoch {epoch}: rebalanced to "
+                        f"mis={len(mis_samples)}, val={len(val_samples)} "
+                        f"(total={len(blue_training_data)})"
+                    )
+
         return blue_training_data
+
+    def _load_misviz_valid_samples(self) -> List[Dict[str, Any]]:
+        """v24k (Bug K #2B refinement, 2026-05-28): load matplotlib-rendered
+        VALID samples from Misviz-synth `train_small` split for Active
+        Attacks injection.
+
+        Why this and not HTP photos: HTP charts are photographic-style
+        (different visual domain from Red's matplotlib attacks). Using HTP
+        as the "valid" class in AA SFT teaches Blue to discriminate by
+        STYLE (matplotlib → misleading, photo → valid), which collapses
+        the Misviz eval (all matplotlib) to over-flagger. Misviz train_small
+        valid samples ARE matplotlib-rendered, same domain as Red attacks,
+        so Blue must learn CONTENT discrimination instead.
+
+        Returns a list of {attack_image_path, ground_truth_label="valid",
+        ground_truth_misleader_types=[], ...} dicts ready to mix into
+        Active Attacks SFT records.
+        """
+        from pathlib import Path
+        manifest_path = (
+            Path("data/external/Misviz/extracted/data/misviz_synth")
+            / "misviz_synth.json"
+        )
+        if not manifest_path.exists():
+            logger.warning(
+                f"[v24k] Misviz manifest not found at {manifest_path}; "
+                f"Active Attacks valid-injection disabled for this run."
+            )
+            return []
+
+        try:
+            import json as _json
+            with open(manifest_path) as f:
+                all_records = _json.load(f)
+        except Exception as exc:
+            logger.warning(
+                f"[v24k] Failed to load Misviz manifest: {exc!r}"
+            )
+            return []
+
+        png_root = Path("data/external/Misviz/extracted")
+        valid_samples: List[Dict[str, Any]] = []
+        for r in all_records:
+            # Source: train_small split (disjoint from Misviz test set we
+            # eval on). Only valid records (empty misleader list).
+            if r.get("split") != "train_small":
+                continue
+            if r.get("misleader"):
+                continue
+            image_rel = r.get("image_path", "")
+            image_abs = png_root / image_rel
+            if not image_abs.exists():
+                continue
+            valid_samples.append({
+                "attack_image_path": str(image_abs.resolve()),
+                "ground_truth_label": "valid",
+                "ground_truth_severity": 0.0,
+                "ground_truth_misleader_types": [],
+                "_source": "misviz_valid",
+            })
+
+        logger.info(
+            f"[v24k] Loaded {len(valid_samples)} Misviz train_small valid "
+            f"samples for Active Attacks injection."
+        )
+        return valid_samples
+
+    # ------------------------------------------------------------------
+    # Option A Step 2 — online head training helpers (2026-05-29)
+    # ------------------------------------------------------------------
+
+    def _load_head_train_pool(self) -> Optional[Dict[str, Any]]:
+        """Load the cached Misviz `train_small` feature tensor once per run.
+
+        Returns the same dict shape as ``experiments/v25cls_train_head.
+        load_cached`` produces (features tensor, labels tensor (N, N_TYPES),
+        actuals tensor (N,)). Returns None when the path is unset or the
+        file is missing — caller falls back to Red-only training.
+        """
+        if getattr(self, "_head_train_pool_cache", None) is not None:
+            return self._head_train_pool_cache
+
+        path = getattr(self.config, "blue_head_train_features_cache", None)
+        if not path:
+            self._head_train_pool_cache = None
+            return None
+        p = Path(path)
+        if not p.exists():
+            logger.warning(
+                f"[Option A Step 2] blue_head_train_features_cache path "
+                f"missing: {path} — falling back to Red-only head training."
+            )
+            self._head_train_pool_cache = None
+            return None
+
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        blob = torch.load(p, weights_only=False)
+        n = blob["features"].shape[0]
+        type_to_idx = {n_: i for i, n_ in enumerate(MisleaderClassifierHead.TYPE_NAMES)}
+        labels = torch.zeros(
+            (n, MisleaderClassifierHead.N_TYPES), dtype=torch.float32
+        )
+        for i, gts in enumerate(blob["gt_types"]):
+            for g in gts:
+                j = type_to_idx.get(g)
+                if j is not None:
+                    labels[i, j] = 1.0
+        self._head_train_pool_cache = {
+            "features": blob["features"],
+            "labels": labels,
+            "n_samples": n,
+            "hidden_dim": blob["hidden_dim"],
+        }
+        logger.info(
+            f"[Option A Step 2] Loaded Misviz head-train pool: {n} samples, "
+            f"hidden_dim={blob['hidden_dim']} (cache={path})"
+        )
+        return self._head_train_pool_cache
+
+    def _load_head_eval_pool(self) -> Optional[Dict[str, Any]]:
+        """Load the cached Misviz test feature tensor once per run.
+
+        Used for per-epoch quick eval to track BalAcc trajectory across
+        the 10-ep Step 2 pilot.
+        """
+        if getattr(self, "_head_eval_pool_cache", None) is not None:
+            return self._head_eval_pool_cache
+
+        path = getattr(self.config, "blue_head_eval_features_cache", None)
+        if not path:
+            self._head_eval_pool_cache = None
+            return None
+        p = Path(path)
+        if not p.exists():
+            logger.warning(
+                f"[Option A Step 2] blue_head_eval_features_cache missing: "
+                f"{path} — per-epoch eval disabled."
+            )
+            self._head_eval_pool_cache = None
+            return None
+
+        import torch
+        import numpy as np
+
+        blob = torch.load(p, weights_only=False)
+        actuals = torch.from_numpy(np.array(blob["is_misleading"], dtype=np.int64))
+        self._head_eval_pool_cache = {
+            "features": blob["features"],
+            "actuals": actuals,
+            "n_samples": int(blob["features"].shape[0]),
+            "hidden_dim": int(blob["hidden_dim"]),
+        }
+        logger.info(
+            f"[Option A Step 2] Loaded Misviz head-eval pool: "
+            f"{self._head_eval_pool_cache['n_samples']} samples "
+            f"(cache={path})"
+        )
+        return self._head_eval_pool_cache
+
+    def _build_head_red_targets(
+        self,
+        red_attacks: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """Filter Red attacks to those with rendered images AND derive
+        canonical misleader-type labels via the trainer's NoveltyClassifier.
+
+        Returns a list of {"image_path", "gt_types"} dicts. Mirrors the
+        labelling path used by ``_build_blue_training_data`` (v16.3) so
+        the head sees the same label schema as the legacy Blue would
+        have.
+        """
+        try:
+            from src.agents.red_agent.novelty_classifier import NoveltyClassifier
+            from src.agents.red_agent.freeform_manipulator import (
+                ConfigModification,
+            )
+            classifier = NoveltyClassifier()
+        except Exception as exc:
+            logger.warning(
+                f"[Option A Step 2] NoveltyClassifier import failed: {exc!r}; "
+                f"falling back to attack['strategy_combo']."
+            )
+            classifier = None
+            ConfigModification = None  # type: ignore[assignment]
+
+        out: List[Dict[str, Any]] = []
+        for attack in red_attacks:
+            img_path = attack.get("rendered_image_path")
+            if not isinstance(img_path, str) or not img_path:
+                continue
+            mods_raw = (
+                attack.get("modifications")
+                or attack.get("config_modifications")
+                or []
+            )
+            gt_types: List[str] = []
+            if mods_raw and classifier is not None and ConfigModification is not None:
+                try:
+                    matched: set = set()
+                    for m in mods_raw:
+                        if not isinstance(m, dict):
+                            continue
+                        f = m.get("field")
+                        if not isinstance(f, str) or not f:
+                            continue
+                        mod_obj = ConfigModification(
+                            field=f,
+                            value=m.get("value"),
+                            action=str(m.get("action", "set")),
+                            reason=str(m.get("reason", "")),
+                        )
+                        for mt in classifier._classify_single(mod_obj):
+                            matched.add(mt.value)
+                    gt_types = sorted(matched)
+                except Exception:
+                    gt_types = list(attack.get("strategy_combo") or [])
+            else:
+                gt_types = list(attack.get("strategy_combo") or [])
+            out.append({"image_path": img_path, "gt_types": gt_types})
+        return out
+
+    def _train_head_step_online(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        head_server: Any,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """One BCE gradient step on the classifier head — Option A Step 2.
+
+        Pipeline:
+          1. Filter Red attacks to those with rendered images and derive
+             GT misleader-type labels.
+          2. Extract vision features online via the head server's frozen
+             encoder.
+          3. Sample a Misviz mix from the cached `train_small` pool to
+             preserve type coverage (mix ratio configurable).
+          4. Run a single BCEWithLogitsLoss + AdamW step on the head.
+          5. Save the new head checkpoint under
+             ``blue_head_save_dir/head_ep{epoch}.pt``.
+
+        The head weights are mutated in place so subsequent ``/critique``
+        calls see the new policy without a server restart.
+        """
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        report: Dict[str, Any] = {
+            "epoch": epoch,
+            "n_red_used": 0,
+            "n_misviz_mixed": 0,
+            "loss": None,
+            "grad_norm": None,
+            "checkpoint_path": None,
+            "error": None,
+        }
+
+        # 1. Filter + label Red attacks.
+        red_records = self._build_head_red_targets(red_attacks)
+        if not red_records:
+            report["error"] = "no_red_attacks_with_images"
+            logger.warning(
+                f"[Option A Step 2] Epoch {epoch}: no Red attacks with rendered "
+                f"images — skipping head update this epoch."
+            )
+            return report
+
+        # 2. Extract Red features online (encoder forward).
+        try:
+            red_features = head_server.extract_features_from_images(
+                [r["image_path"] for r in red_records]
+            )
+        except Exception as exc:
+            report["error"] = f"red_feature_extract_failed: {exc!r}"
+            logger.warning(f"[Option A Step 2] {report['error']}")
+            return report
+        red_targets = MisleaderClassifierHead.build_targets(
+            [r["gt_types"] for r in red_records],
+            device=red_features.device,
+        )
+        report["n_red_used"] = int(red_features.shape[0])
+
+        # 3. Misviz mix.
+        pool = self._load_head_train_pool()
+        if pool is not None and float(self.config.blue_head_misviz_mix_ratio) > 0.0:
+            mix_n = max(
+                1,
+                int(round(
+                    report["n_red_used"]
+                    * float(self.config.blue_head_misviz_mix_ratio)
+                )),
+            )
+            mix_n = min(mix_n, pool["n_samples"])
+            # Sample WITHOUT replacement each epoch (with-replacement across
+            # epochs — the pool is large vs the per-epoch sample).
+            import random as _random
+            idxs = _random.sample(range(pool["n_samples"]), mix_n)
+            idxs_t = torch.tensor(idxs, dtype=torch.long)
+            mix_features = pool["features"][idxs_t].to(red_features.device)
+            mix_targets = pool["labels"][idxs_t].to(red_features.device)
+            features = torch.cat([red_features, mix_features], dim=0)
+            targets = torch.cat([red_targets, mix_targets], dim=0)
+            report["n_misviz_mixed"] = int(mix_features.shape[0])
+        else:
+            features = red_features
+            targets = red_targets
+
+        # 4. BCE step.
+        try:
+            step_metrics = head_server.train_step(
+                features=features,
+                targets=targets,
+                lr=float(self.config.blue_head_lr),
+                weight_decay=float(self.config.blue_head_weight_decay),
+            )
+        except Exception as exc:
+            report["error"] = f"train_step_failed: {exc!r}"
+            logger.warning(f"[Option A Step 2] {report['error']}")
+            return report
+        report["loss"] = step_metrics["loss"]
+        report["grad_norm"] = step_metrics["grad_norm"]
+        report["n_total_batch"] = step_metrics["n_samples"]
+
+        # 5. Save checkpoint (best-effort).
+        save_dir = self.config.blue_head_save_dir
+        if save_dir:
+            ckpt_path = str(Path(save_dir) / f"head_ep{epoch}.pt")
+            try:
+                head_server.save_head(ckpt_path)
+                report["checkpoint_path"] = ckpt_path
+            except Exception as exc:
+                logger.warning(
+                    f"[Option A Step 2] save_head failed at {ckpt_path}: "
+                    f"{exc!r}"
+                )
+
+        # 6. Quick eval (optional).
+        eval_pool = self._load_head_eval_pool()
+        if eval_pool is not None:
+            try:
+                eval_metrics = head_server.eval_on_cached_features(
+                    features=eval_pool["features"],
+                    actuals=eval_pool["actuals"],
+                    threshold=0.5,
+                )
+                report["quick_eval"] = eval_metrics
+                logger.info(
+                    f"[Option A Step 2] Epoch {epoch}: head quick-eval "
+                    f"BalAcc={eval_metrics['balacc']:.4f} "
+                    f"J={eval_metrics['youden_j']:+.4f} "
+                    f"recall={eval_metrics['recall']:.3f} "
+                    f"FPR={eval_metrics['fpr']:.3f} "
+                    f"mid_frac={eval_metrics['max_score_middle_frac']:.3f}"
+                )
+            except Exception as exc:
+                logger.warning(
+                    f"[Option A Step 2] quick-eval failed: {exc!r}"
+                )
+
+        logger.info(
+            f"[Option A Step 2] Epoch {epoch}: BCE step "
+            f"loss={report['loss']:.4f} grad_norm={report['grad_norm']:.4f} "
+            f"red={report['n_red_used']} mix={report['n_misviz_mixed']} "
+            f"ckpt={report['checkpoint_path']!r}"
+        )
+        return report
+
+    # ------------------------------------------------------------------
+    # B-online Step 1 — joint head + vision-LoRA online (live forward)
+    # ------------------------------------------------------------------
+
+    def _build_misviz_image_records(self, split: str) -> List[Dict[str, Any]]:
+        """Manifest → [{image_path, gt_types, is_misleading}] for a Misviz split.
+
+        Mirrors experiments/v25cls_extract_features.py (same manifest, IMG_ROOT,
+        EXTERNAL_MISLEADER_MAP, dedupe) so the live anchor/eval images live in the
+        same distribution the head was trained on.
+        """
+        import json as _json
+        from src.evaluation.benchmarks.base import EXTERNAL_MISLEADER_MAP
+
+        root = Path(__file__).resolve().parent.parent.parent
+        manifest_path = (
+            root
+            / "data/external/Misviz/arxiv2025-misviz/data/misviz_synth/misviz_synth.json"
+        )
+        img_root = root / "data/external/Misviz/extracted"
+        if not manifest_path.exists():
+            logger.warning(f"[B-online] Misviz manifest missing: {manifest_path}")
+            return []
+        manifest = _json.loads(manifest_path.read_text())
+        recs: List[Dict[str, Any]] = []
+        for rec in manifest:
+            if rec.get("split") != split:
+                continue
+            ip = img_root / rec.get("image_path", "")
+            if not ip.exists():
+                continue
+            raw = rec.get("misleader") or []
+            seen: set = set()
+            gt: List[str] = []
+            for r in raw:
+                mt = EXTERNAL_MISLEADER_MAP.get(r)
+                if mt is not None and mt.value not in seen:
+                    seen.add(mt.value)
+                    gt.append(mt.value)
+            recs.append({
+                "image_path": str(ip),
+                "gt_types": gt,
+                "is_misleading": bool(raw) and bool(gt),
+            })
+        return recs
+
+    def _load_head_train_image_pool(self) -> Optional[List[Dict[str, Any]]]:
+        """Misviz IMAGE anchor pool (paths + labels) for the live vision-LoRA
+        update. Cached once per run. None when the manifest is missing."""
+        if getattr(self, "_head_train_image_pool", None) is not None:
+            return self._head_train_image_pool or None
+        split = getattr(self.config, "blue_head_misviz_image_split", "train_small")
+        pool = self._build_misviz_image_records(split)
+        self._head_train_image_pool = pool
+        if pool:
+            logger.info(
+                f"[B-online] Misviz anchor image pool: {len(pool)} {split} images"
+            )
+        return pool or None
+
+    def _load_head_eval_image_pool(self) -> Optional[List[Dict[str, Any]]]:
+        """Deterministic Misviz eval IMAGE subset for the per-epoch live eval.
+
+        Random subset (manifest is class-ordered → first-N would be all-positive).
+        """
+        if getattr(self, "_head_eval_image_pool", None) is not None:
+            return self._head_eval_image_pool or None
+        split = getattr(self.config, "blue_head_eval_image_split", "test")
+        n = int(getattr(self.config, "blue_head_eval_image_n", 256))
+        recs = self._build_misviz_image_records(split)
+        if recs and n and n < len(recs):
+            import random as _r
+            recs = _r.Random(42).sample(recs, n)
+        self._head_eval_image_pool = recs
+        if recs:
+            n_pos = sum(1 for r in recs if r["is_misleading"])
+            logger.info(
+                f"[B-online] Misviz eval image subset: {len(recs)} {split} "
+                f"images (pos={n_pos})"
+            )
+        return recs or None
+
+    def _train_head_step_online_joint(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        head_server: Any,
+        epoch: int,
+    ) -> Dict[str, Any]:
+        """B-online Step 1: one joint head + vision-LoRA BCE step (live), with the
+        live Misviz-image anchor (Guard 1) and a live quick-eval (Guards 2/3)."""
+        import torch
+        from src.agents.blue_agent.classifier_head import MisleaderClassifierHead
+
+        report: Dict[str, Any] = {
+            "epoch": epoch, "n_red_used": 0, "n_misviz_mixed": 0,
+            "loss": None, "lora_grad_norm": None, "head_grad_norm": None,
+            "checkpoint_path": None, "error": None, "quick_eval": None,
+        }
+
+        # 0. Step 1b — dynamic Guard-3 baseline. On the FIRST call (epoch 0,
+        # BEFORE any online update → critic is still the frozen Step-3 critic),
+        # eval it on the SAME eval subset so Guard 3 compares subset-AUC vs
+        # subset-AUC (fixes the Step-1 subset-vs-full-test 0.8007 mismatch).
+        if (getattr(self.config, "blue_head_auc_baseline_dynamic", True)
+                and getattr(self, "_bonline_auc_baseline_dynamic", None) is None):
+            _ep0 = self._load_head_eval_image_pool()
+            if _ep0:
+                try:
+                    _bqm = head_server.eval_live(
+                        [r["image_path"] for r in _ep0],
+                        [int(r["is_misleading"]) for r in _ep0], threshold=0.5)
+                    self._bonline_auc_baseline_dynamic = float(_bqm["auc"])
+                    self._bonline_bestj_baseline_dynamic = float(_bqm["best_balacc"])
+                    logger.info(
+                        f"[B-online step1b] dynamic guard baseline (FROZEN critic on "
+                        f"{len(_ep0)}-img subset): AUC={_bqm['auc']:.4f} "
+                        f"bestJ_BalAcc={_bqm['best_balacc']:.4f} mid_frac="
+                        f"{_bqm.get('max_score_middle_frac', float('nan')):.3f} "
+                        f"(full-test frozen ref = AUC 0.8007 / bestJ 0.7223)")
+                except Exception as _exc:
+                    logger.warning(f"[B-online step1b] baseline eval failed: {_exc!r}")
+
+        # 1. Red attack image records.
+        red_records = [
+            r for r in self._build_head_red_targets(red_attacks)
+            if r.get("image_path") and Path(r["image_path"]).exists()
+        ]
+        n_red = len(red_records)
+        report["n_red_used"] = n_red
+
+        # 2. Misviz anchor — Guard 1: ratio >= 1.0 (hard enforced).
+        ratio = float(getattr(self.config, "blue_head_misviz_mix_ratio", 1.0))
+        if ratio < 1.0:
+            raise ValueError(
+                f"[B-online Guard 1] blue_head_misviz_mix_ratio={ratio} < 1.0 "
+                f"— Misviz anchor must not be cut (Step 2-B lesson)."
+            )
+        pool = self._load_head_train_image_pool()
+        mix_records: List[Dict[str, Any]] = []
+        if pool and n_red > 0:
+            import random as _r
+            # EXP-2: blue_head_online_anchor_n>0 overrides the n_red*ratio default
+            # (~8) with a fixed, larger anchor so the online BCE sees offline-scale
+            # data per epoch. Default 0 keeps the exp28/exp29 1:1 behaviour.
+            anchor_n = int(getattr(self.config, "blue_head_online_anchor_n", 0) or 0)
+            if anchor_n > 0:
+                mix_n = min(len(pool), anchor_n)
+            else:
+                mix_n = min(len(pool), max(1, int(round(n_red * ratio))))
+            mix_records = _r.Random(1000 + epoch).sample(pool, mix_n)
+        report["n_misviz_mixed"] = len(mix_records)
+
+        # 3. Joint live BCE step on Red + Misviz images.
+        all_records = red_records + mix_records
+        # EXP-2: when minibatching a large anchor, shuffle so Red attacks are
+        # distributed across minibatches (else the 8 all-positive Red land in the
+        # first minibatch each epoch — a per-epoch over-flagger nudge). Seeded for
+        # determinism. No-op for the single-step path (one minibatch = whole batch).
+        if int(getattr(self.config, "blue_head_online_minibatch", 0) or 0) > 0:
+            import random as _rsh
+            _rsh.Random(2000 + epoch).shuffle(all_records)
+        if all_records:
+            image_paths = [r["image_path"] for r in all_records]
+            targets = MisleaderClassifierHead.build_targets(
+                [r["gt_types"] for r in all_records], device="cpu")
+            pos_weight = None
+            if pool:
+                plabels = MisleaderClassifierHead.build_targets(
+                    [r["gt_types"] for r in pool], device="cpu")
+                pos = plabels.sum(dim=0)
+                neg = plabels.shape[0] - pos
+                pos_weight = torch.where(
+                    pos > 0, neg / pos.clamp(min=1.0), torch.tensor(1.0)
+                ).clamp(1.0, 50.0)
+            try:
+                step = head_server.train_step_joint_live(
+                    image_paths=image_paths,
+                    targets=targets,
+                    vision_lr=float(self.config.blue_head_vision_lora_lr),
+                    head_lr=float(self.config.blue_head_lr),
+                    weight_decay=float(self.config.blue_head_weight_decay),
+                    pos_weight=pos_weight,
+                    minibatch_size=int(getattr(self.config, "blue_head_online_minibatch", 0) or 0),
+                )
+                report["loss"] = step["loss"]
+                report["lora_grad_norm"] = step["lora_grad_norm"]
+                report["head_grad_norm"] = step["head_grad_norm"]
+                report["n_opt_steps"] = step.get("n_opt_steps")
+            except Exception as exc:
+                report["error"] = f"joint_step_failed: {exc!r}"
+                logger.warning(f"[B-online] {report['error']}")
+        else:
+            report["error"] = "no_training_images"
+            logger.warning(f"[B-online] Epoch {epoch}: no Red+Misviz images to train on.")
+
+        # 4. Save per-epoch head + adapter.
+        save_dir = self.config.blue_head_save_dir
+        if save_dir:
+            try:
+                ck = str(Path(save_dir) / f"head_ep{epoch}.pt")
+                head_server.save_head(ck)
+                head_server.save_adapter(str(Path(save_dir) / f"adapter_ep{epoch}"))
+                report["checkpoint_path"] = ck
+            except Exception as exc:
+                logger.warning(f"[B-online] save failed: {exc!r}")
+
+        # 5. Live quick-eval (Guards 2/3 read this).
+        eval_pool = self._load_head_eval_image_pool()
+        if eval_pool:
+            try:
+                qm = head_server.eval_live(
+                    [r["image_path"] for r in eval_pool],
+                    [int(r["is_misleading"]) for r in eval_pool],
+                    threshold=0.5,
+                )
+                report["quick_eval"] = qm
+                logger.info(
+                    f"[B-online] Epoch {epoch}: live-eval "
+                    f"BalAcc={qm['balacc']:.4f} AUC={qm['auc']:.4f} "
+                    f"bestJ_BalAcc={qm['best_balacc']:.4f} "
+                    f"mid_frac={qm['max_score_middle_frac']:.3f} "
+                    f"rec={qm['recall']:.3f} FPR={qm['fpr']:.3f} | "
+                    f"red={n_red} mix={len(mix_records)} "
+                    f"steps={report.get('n_opt_steps')} "
+                    f"lora_gn={report['lora_grad_norm']} "
+                    f"head_gn={report['head_grad_norm']} loss={report['loss']}"
+                )
+            except Exception as exc:
+                logger.warning(f"[B-online] live-eval failed: {exc!r}")
+        return report
+
+    def _load_external_chart_samples(self) -> List[Dict[str, Any]]:
+        """v21: scan ChartQA + HTP dirs once, return list of Blue-training schema samples.
+
+        Schema matches the Red-attack samples emitted by _build_blue_training_data:
+            {
+                "attack_image_path": absolute_path_str,
+                "ground_truth_label": "misleading" | "valid",
+                "ground_truth_severity": float,
+                "ground_truth_misleader_types": List[str],
+                "source_red_completion_id": "chartqa_..." | "htp_...",
+                "_source": "chartqa" | "htp",  # internal, used for ratio splits
+            }
+        """
+        import re
+        from pathlib import Path
+
+        samples: List[Dict[str, Any]] = []
+        skipped_unknown = 0
+
+        # --- MisleadingChartQA ---
+        cq_dir = Path(self.config.chartqa_data_dir).resolve()
+        if cq_dir.exists():
+            # Filename pattern: MS_<type>_<chart_type>_chart_<N>.jpeg
+            # Example: MS_inappropriate_order_bar_chart_4.jpeg → type="inappropriate_order"
+            pattern = re.compile(r"^MS_(?P<misleader>[a-z_]+)_(?P<chart>bar|line|pie|area|scatter|histogram|box)_chart_\d+\.jpe?g$", re.IGNORECASE)
+            for img_path in cq_dir.glob("*/*/*.jpe*g"):
+                m = pattern.match(img_path.name)
+                if m:
+                    misleader = m.group("misleader")
+                    samples.append({
+                        "attack_image_path": str(img_path.resolve()),
+                        "ground_truth_label": "misleading",
+                        "ground_truth_severity": 0.5,  # midpoint: filename has no severity
+                        "ground_truth_misleader_types": [misleader],
+                        "source_red_completion_id": f"chartqa_{misleader}_{img_path.stem}",
+                        "_source": "chartqa",
+                    })
+                else:
+                    skipped_unknown += 1
+
+        # --- HTP (clean / valid) ---
+        htp_dir = Path(self.config.htp_data_dir).resolve()
+        if htp_dir.exists():
+            for img_path in htp_dir.glob("*.png"):
+                samples.append({
+                    "attack_image_path": str(img_path.resolve()),
+                    "ground_truth_label": "valid",
+                    "ground_truth_severity": 0.0,
+                    "ground_truth_misleader_types": [],
+                    "source_red_completion_id": f"htp_{img_path.stem}",
+                    "_source": "htp",
+                })
+
+        cq_n = sum(1 for s in samples if s["_source"] == "chartqa")
+        htp_n = sum(1 for s in samples if s["_source"] == "htp")
+        logger.info(
+            f"[v21 blue-mix] Loaded external samples: chartqa={cq_n} (skipped {skipped_unknown} unparseable) htp={htp_n}"
+        )
+        return samples
+
+    def _active_attacks_refresh_blue(
+        self,
+        red_attacks: List[Dict[str, Any]],
+        current_blue_adapter_path: Optional[str],
+        epoch: int,
+    ) -> Optional[str]:
+        """v19d Active Attacks: supervised cross-entropy refresh of Blue.
+
+        Builds a Blue SFT JSONL from current-epoch attacks + replay buffer
+        (mixed per ``active_attacks_replay_mix_ratio``), runs a single-epoch
+        ``coldstart_finetune`` on Blue, and returns the path to the new Blue
+        LoRA adapter (or None if no usable training data).
+
+        Targets the v19a/v19b/v19c Red mode collapse failure mode where Red
+        converges to one combo and GRPO's group-relative advantage degenerates
+        to ~0.  Direct cross-entropy on hard labels gives Blue token-level
+        gradient regardless of GRPO advantage shape.
+
+        Per-attack target output (matches BlueAgent JSON schema):
+            is_misleading  : bool(gt_misleader_types)
+            confidence     : 0.9 if misleading else 0.1   (soft, leaves Brier mass)
+            main_issues    : gt_misleader_types verbatim
+            explanation    : templated string
+
+        Records without ``rendered_image_path`` are dropped (same as existing
+        Blue training data builder).  The vision SFT worker
+        (``lora_subprocess_worker_vision.py``) consumes JSONL with key
+        ``chart_image_path`` per record — that's what we emit here.
+        """
+        if self.blue_lora_finetuner is None:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: blue_lora_finetuner is None — "
+                f"cannot refresh Blue; returning None."
+            )
+            return None
+
+        # 1) Filter current-epoch attacks to those with valid image paths
+        #    (mirror _build_blue_training_data:3660-3664).
+        filtered_current: List[Dict[str, Any]] = []
+        for attack in red_attacks:
+            image_path = attack.get("rendered_image_path")
+            if isinstance(image_path, str) and image_path:
+                filtered_current.append(attack)
+
+        # 2) Push filtered current into replay buffer BEFORE sampling so
+        #    epoch N's attacks are available to subsequent refreshes.
+        for attack in filtered_current:
+            self._active_attacks_replay.append(attack)
+
+        # 3) Compute mix sizes per active_attacks_replay_mix_ratio.
+        mix_ratio = float(self.config.active_attacks_replay_mix_ratio)
+        mix_ratio = max(0.0, min(1.0, mix_ratio))
+        n_current = len(filtered_current)
+        if n_current == 0 and len(self._active_attacks_replay) == 0:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: no usable attacks "
+                f"(current=0, replay=0) — skipping refresh."
+            )
+            return None
+
+        # Replay samples = mix_ratio * total budget; budget = max(n_current, 1).
+        # Cap at len(replay buffer) so random.sample doesn't raise.
+        budget = max(n_current, 1)
+        n_replay_target = int(round(budget * mix_ratio))
+        n_replay = min(n_replay_target, len(self._active_attacks_replay))
+
+        replay_samples: List[Dict[str, Any]] = []
+        if n_replay > 0:
+            replay_samples = random.sample(
+                list(self._active_attacks_replay), n_replay
+            )
+
+        combined: List[Dict[str, Any]] = list(filtered_current) + replay_samples
+        if not combined:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: combined attack set "
+                f"empty after filtering — skipping refresh."
+            )
+            return None
+
+        # Bug K fix #2B (v24i+v24k, 2026-05-28): inject valid-chart samples
+        # into Active Attacks SFT so Blue doesn't learn "everything is
+        # misleading". v24j first used HTP photos (wrong domain — Blue
+        # learned matplotlib=misleading, photo=valid → over-flagger on
+        # matplotlib eval). v24k switches the pool to Misviz-synth valid
+        # samples (matplotlib-rendered, same domain as Red attacks AND
+        # Misviz test eval) so the SFT teaches CONTENT discrimination
+        # instead of STYLE discrimination.
+        n_negatives_injected = 0
+        if getattr(self.config, "active_attacks_inject_valid", True):
+            ext_samples = self._active_attacks_external_valid_cache
+            if ext_samples is None:
+                ext_samples = self._load_misviz_valid_samples()
+                self._active_attacks_external_valid_cache = ext_samples
+            if ext_samples:
+                n_target = len(combined)
+                n_take = min(n_target, len(ext_samples))
+                valid_picks = random.sample(ext_samples, n_take)
+                # Mark these so the SFT-record builder writes is_misleading=False
+                for v in valid_picks:
+                    v["_active_attacks_valid_marker"] = True
+                combined = list(combined) + valid_picks
+                n_negatives_injected = n_take
+
+        # 4) Build SFT records.  Lazy import worker prompts so circular imports
+        #    (trainer → worker → trainer) cannot fire.
+        # Bug J (2026-05-27, v24g): previously emitted ONLY single-stage
+        # BLUE_USER_PROMPT records — that re-introduced Bug I (train/eval
+        # prompt mismatch) every active_attacks_every_k_epochs, undoing the
+        # dual-format SFT calibration that v24f relies on. We now emit each
+        # attack as TWO records (Format A vision_analyzer + Format B reasoner)
+        # to match the eval pipeline exactly, mirroring v24f's
+        # build_blue_misviz_sft_v3.py.
+        try:
+            from ..agents.blue_agent.vision_analyzer import (
+                BLUE_AGENT_VISION_SYSTEM_PROMPT,
+                VISUAL_ANALYSIS_PROMPT,
+            )
+            from ..agents.blue_agent.reasoner import (
+                REASONING_PROMPT,
+                REASONING_SYSTEM_PROMPT,
+            )
+            from ..data.misleader_types import MisleaderType as _MT
+        except Exception as exc:  # pragma: no cover
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: failed to import Blue "
+                f"eval-pipeline prompts ({exc!r}) — skipping refresh."
+            )
+            return None
+
+        # Re-derive ground-truth types via the same classifier path
+        # _build_blue_training_data uses (Bug M alignment).
+        classifier = None
+        ConfigModification = None
+        try:
+            from ..agents.red_agent.novelty_classifier import NoveltyClassifier
+            from ..agents.red_agent.freeform_manipulator import (
+                ConfigModification as _CM,
+            )
+            classifier = NoveltyClassifier()
+            ConfigModification = _CM
+        except Exception as exc:  # pragma: no cover
+            logger.warning(
+                f"[v19d Active Attacks] Classifier import failed ({exc!r}); "
+                f"falling back to attack['strategy_combo']."
+            )
+
+        out_dir = Path(self.config.output_dir) / "active_attacks"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        jsonl_path = out_dir / f"ep{epoch}.jsonl"
+
+        n_written = 0
+        n_written_valid = 0
+        with open(jsonl_path, "w") as f:
+            for attack in combined:
+                # Bug K #2B (v24i): valid-chart samples injected from HTP pool
+                # carry the marker. They use a different image-path key
+                # (``attack_image_path``) and have gt_types == [].
+                is_valid_injection = bool(
+                    attack.get("_active_attacks_valid_marker")
+                )
+
+                if is_valid_injection:
+                    # Valid sample uses the same path key as Blue training data
+                    image_path = attack.get("attack_image_path")
+                else:
+                    image_path = attack.get("rendered_image_path")
+                if not isinstance(image_path, str) or not image_path:
+                    continue
+                abs_image_path = str(Path(image_path).resolve())
+
+                if is_valid_injection:
+                    gt_types: List[str] = []
+                else:
+                    # Derive gt_types via classifier when possible.
+                    mods_raw = (
+                        attack.get("modifications")
+                        or attack.get("config_modifications")
+                        or []
+                    )
+                    gt_types = []
+                    if mods_raw and classifier is not None and ConfigModification is not None:
+                        try:
+                            matched: set = set()
+                            for m in mods_raw:
+                                if not isinstance(m, dict):
+                                    continue
+                                field_path = m.get("field")
+                                if not isinstance(field_path, str) or not field_path:
+                                    continue
+                                mod_obj = ConfigModification(
+                                    field=field_path,
+                                    value=m.get("value"),
+                                    action=str(m.get("action", "set")),
+                                    reason=str(m.get("reason", "")),
+                                )
+                                for mt in classifier._classify_single(mod_obj):
+                                    matched.add(mt.value)
+                            gt_types = sorted(matched)
+                        except Exception:
+                            gt_types = list(attack.get("strategy_combo") or [])
+                    else:
+                        gt_types = list(attack.get("strategy_combo") or [])
+
+                is_misleading = bool(gt_types)
+                confidence = 0.9 if is_misleading else 0.1
+
+                # Map lowercase gt_types → UPPERCASE for Format A's issues_found.
+                # Falls back to the lowercase string if the enum lookup fails
+                # (defensive — every classifier output should round-trip).
+                upper_types: List[str] = []
+                for low in gt_types:
+                    try:
+                        upper_types.append(_MT(low).name)
+                    except Exception:
+                        upper_types.append(low.upper())
+
+                # ---- Format A: vision_analyzer schema (issues_found, UPPERCASE)
+                if is_misleading:
+                    issues_found = [
+                        {
+                            "type": up,
+                            "severity": 0.7,
+                            "confidence": 0.85,
+                            "location": "chart-area",
+                            "description": f"{low.replace('_', ' ')} detected.",
+                            "visual_evidence": (
+                                f"Visual cues consistent with "
+                                f"{low.replace('_', ' ')}."
+                            ),
+                        }
+                        for low, up in zip(gt_types, upper_types)
+                    ]
+                    overall_a = (
+                        f"Chart exhibits {len(gt_types)} misleading design "
+                        f"pattern{'s' if len(gt_types) != 1 else ''}."
+                    )
+                else:
+                    issues_found = []
+                    overall_a = "Chart shows no misleading design patterns."
+
+                target_a = {
+                    "chart_type_detected": "unknown",
+                    "chart_elements": {
+                        "has_title": True,
+                        "has_x_axis_label": True,
+                        "has_y_axis_label": True,
+                        "has_legend": False,
+                        "has_grid": False,
+                    },
+                    "issues_found": issues_found,
+                    "color_scheme": "categorical",
+                    "overall_assessment": overall_a,
+                }
+                record_a = {
+                    "messages": [
+                        {"role": "system", "content": BLUE_AGENT_VISION_SYSTEM_PROMPT},
+                        {"role": "user", "content": VISUAL_ANALYSIS_PROMPT},
+                        {"role": "assistant", "content": json.dumps(target_a)},
+                    ],
+                    "chart_image_path": abs_image_path,
+                }
+                f.write(json.dumps(record_a) + "\n")
+                n_written += 1
+                if is_valid_injection:
+                    n_written_valid += 1
+
+                # ---- Format B: reasoner schema (main_issues lowercase)
+                # Synthesize the visual_findings text that the reasoner's
+                # prompt template expects. Matches the v3 builder's logic
+                # so the SFT distribution stays consistent.
+                if is_misleading:
+                    lines = [
+                        "Chart type detected: unknown",
+                        f"Number of issues: {len(gt_types)}",
+                        "",
+                        "Issues found:",
+                    ]
+                    for i, low in enumerate(gt_types, 1):
+                        lines.append(
+                            f"  {i}. {low} (severity: 0.70, confidence: 0.85)"
+                        )
+                        lines.append(
+                            f"     Description: {low.replace('_', ' ')} detected."
+                        )
+                        lines.append("     Location: chart-area")
+                    lines.append("")
+                    lines.append(
+                        f"Overall assessment: Chart exhibits {len(gt_types)} "
+                        f"misleading design pattern"
+                        f"{'s' if len(gt_types) != 1 else ''}."
+                    )
+                    visual_text = "\n".join(lines)
+                    explanation_b = (
+                        f"The chart shows {len(gt_types)} misleading design "
+                        f"issue{'s' if len(gt_types) != 1 else ''}: "
+                        f"{', '.join(gt_types)}. "
+                        f"These distort the data's apparent meaning."
+                    )
+                    reasoning_b = (
+                        "The visual findings identify clear misleading "
+                        "patterns with non-trivial severity and confidence."
+                    )
+                    action_b = "Revise the chart to remove these patterns."
+                else:
+                    visual_text = (
+                        "Chart type detected: unknown\n"
+                        "No visual issues found.\n"
+                        "Overall assessment: Chart shows no misleading design patterns."
+                    )
+                    explanation_b = (
+                        "The chart appears clean with no misleading design "
+                        "patterns from the available findings."
+                    )
+                    reasoning_b = (
+                        "No findings indicate misleading design; "
+                        "the chart can be accepted as-is."
+                    )
+                    action_b = "Chart is acceptable; publish as-is."
+
+                user_b = REASONING_PROMPT.format(
+                    visual_findings=visual_text,
+                    config_findings="No configuration issues found.",
+                    data_findings="No data issues found.",
+                )
+                target_b = {
+                    "is_misleading": is_misleading,
+                    "confidence": confidence,
+                    "main_issues": gt_types,
+                    "explanation": explanation_b,
+                    "reasoning": reasoning_b,
+                    "recommended_action": action_b,
+                }
+                record_b = {
+                    "messages": [
+                        {"role": "system", "content": REASONING_SYSTEM_PROMPT},
+                        {"role": "user", "content": user_b},
+                        {"role": "assistant", "content": json.dumps(target_b)},
+                    ],
+                    "chart_image_path": abs_image_path,
+                }
+                f.write(json.dumps(record_b) + "\n")
+                n_written += 1
+
+        if n_written == 0:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: wrote 0 records to "
+                f"{jsonl_path} — skipping refresh."
+            )
+            return None
+
+        logger.info(
+            f"[v19d Active Attacks] Epoch {epoch}: wrote {n_written} SFT records "
+            f"(current={n_current}, replay={len(replay_samples)}, "
+            f"valid_inj={n_negatives_injected} "
+            f"[written={n_written_valid}], "
+            f"replay_buffer_size={len(self._active_attacks_replay)}) "
+            f"to {jsonl_path}"
+        )
+
+        # 5) Call Blue coldstart_finetune.  We don't pass active_attacks_lr
+        #    through here — the Blue lora_config already carries learning_rate.
+        #    A future change could override per-call, but coldstart_finetune
+        #    has no lr kwarg today; documenting the gap rather than improvising.
+        try:
+            cs_result = self.blue_lora_finetuner.coldstart_finetune(jsonl_path)
+        except Exception as exc:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune raised "
+                f"{exc!r} — refresh aborted, keeping current Blue adapter."
+            )
+            return None
+
+        if not cs_result.get("success"):
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune returned "
+                f"failure ({cs_result.get('error')!r}) — keeping current Blue adapter."
+            )
+            return None
+
+        new_adapter_path = cs_result.get("adapter_path")
+        if not new_adapter_path:
+            logger.warning(
+                f"[v19d Active Attacks] Epoch {epoch}: coldstart_finetune succeeded "
+                f"but returned no adapter_path — keeping current Blue adapter."
+            )
+            return None
+
+        self._active_attacks_refresh_count += 1
+        return str(new_adapter_path)
 
     def _build_red_prompts_dual_grpo(
         self,
@@ -3769,9 +5397,30 @@ class AdversarialTrainer:
             prompt_level = levels[prompt_idx]
             target_severity = severity_cache[prompt_level]
             try:
-                sample_data = dataset.sample(min(100, len(dataset)))
-                baseline_chart = self._create_baseline_chart(sample_data)
+                # Step D: data source + baseline builder branch. Defaults
+                # (toy + freeform) keep the original two lines byte-identical.
+                _red_data_source = str(getattr(self.config, "red_data_source", "toy"))
+                _red_action_space = str(getattr(self.config, "red_action_space", "freeform"))
+                if _red_data_source == "misviz_pool":
+                    sample_data, _pool_meta = self._get_misviz_pool().sample_table()
+                    _pool_chart_type = _pool_meta.chart_type
+                else:
+                    sample_data = dataset.sample(min(100, len(dataset)))
+                    _pool_chart_type = None
+                if _red_action_space == "combo":
+                    # honour the real table's chart type with the deterministic builder
+                    from src.data.baseline_chart import build_baseline_chart
+                    baseline_chart = build_baseline_chart(sample_data, _pool_chart_type)
+                else:
+                    baseline_chart = self._create_baseline_chart(sample_data)
                 chart_type = getattr(baseline_chart, "chart_type", "bar")
+                if _red_action_space == "combo":
+                    from src.agents.red_agent.combo_pipeline import (
+                        usable_manipulators_for,
+                    )
+                    _usable_manips = usable_manipulators_for(chart_type)
+                else:
+                    _usable_manips = []
 
                 prompt_text = self._build_grpo_red_prompt(
                     baseline_chart=baseline_chart,
@@ -3838,6 +5487,25 @@ class AdversarialTrainer:
                     )
                     data_stats = {}
 
+                # v25-oracle coverage fix (2026-06-02): richer oracle context
+                # (filtered data_stats above is unchanged for the SFT prompt).
+                try:
+                    from src.evaluation.input_relative_severity import (
+                        build_data_stats_from_df,
+                    )
+                    data_stats_full = build_data_stats_from_df(
+                        sample_data,
+                        x_field=getattr(baseline_chart, "x_field", None),
+                        y_field=y_field_local,
+                        chart_type=chart_type,
+                    )
+                except Exception as full_err:
+                    logger.debug(f"[v15] dual-grpo data_stats_full failed: {full_err}")
+                    data_stats_full = {}
+
+                # Fix 3 (2026-06-02): real sample_data for Blue/Red parity render.
+                sample_data_records = _serialise_sample_data(sample_data)
+
                 prompts_with_metadata.append({
                     "prompt_text": prompt_text,
                     "image_path": image_path,
@@ -3849,13 +5517,41 @@ class AdversarialTrainer:
                     "ia_weight": 0.0,
                     "ia_clamp": 0.3,
                     "detection_threshold": 0.4,
+                    # Step D: combo-mode routing + per-chart-type usable vocabulary.
+                    # Freeform ignores these keys (build_chat_messages branches on
+                    # red_action_space == "combo").
+                    "red_action_space": _red_action_space,
+                    "usable_manipulators": _usable_manips,
+                    "red_learnability_detection_threshold": float(
+                        getattr(self.config, "red_learnability_detection_threshold", 0.4)
+                    ),
                     "baseline_config_dict": baseline_config_dict,
                     "baseline_image_path": image_path,
                     "n_data_points": n_data_points,
                     "data_stats": data_stats,
+                    "data_stats_full": data_stats_full,
+                    "sample_data_records": sample_data_records,
                     # Phase 6: per-prompt curriculum level (None when dynamic
                     # curriculum is off and use_curriculum=False).
                     "curriculum_level": prompt_level,
+                    # v22c Phase C: per-prompt r_learnability shape dispatch.
+                    # Default "step" preserves v9-v22b dual-GRPO numerics.
+                    "red_learnability_shape": str(
+                        getattr(self.config, "red_learnability_shape", "step")
+                    ),
+                    "red_learnability_trap_fool_max": float(
+                        getattr(self.config, "red_learnability_trap_fool_max", 2.0)
+                    ),
+                    "red_learnability_trap_catch_min": float(
+                        getattr(self.config, "red_learnability_trap_catch_min", -2.0)
+                    ),
+                    # v25-oracle: input-relative severity gate on r_learnability.
+                    "red_vuln_oracle_enabled": bool(
+                        getattr(self.config, "red_vuln_oracle_enabled", False)
+                    ),
+                    "red_vuln_gate_floor": float(
+                        getattr(self.config, "red_vuln_gate_floor", 0.0)
+                    ),
                 })
             except Exception as e:
                 logger.warning(f"[v15] dual-grpo prompt build failed: {e}")
@@ -3906,6 +5602,14 @@ class AdversarialTrainer:
         """
         logger.info(f"[v15 dual-GRPO] === Epoch {epoch} START ===")
 
+        # v21: lazily load external samples once per training run (not per epoch)
+        if (self.config.blue_mix_chartqa_ratio > 0 or self.config.blue_mix_htp_ratio > 0):
+            if not hasattr(self, "_v21_external_samples"):
+                self._v21_external_samples = self._load_external_chart_samples()
+            external_samples = self._v21_external_samples
+        else:
+            external_samples = None
+
         if self.red_lora_finetuner is None:
             raise RuntimeError(
                 "[v15 dual-GRPO] red_lora_finetuner not initialised — "
@@ -3938,9 +5642,44 @@ class AdversarialTrainer:
         red_grpo_cfg["prior_adapter_path"] = prior_red_adapter
         red_grpo_cfg["epoch"] = epoch  # worker uses for attack file naming
 
+        # Option A (2026-05-29): wire the live BlueServer (head or generative)
+        # URL through to the Red worker so its r_learnability sees real Blue
+        # confidence instead of falling back to the keyword heuristic. Legacy
+        # v15-v24m dual-GRPO never set this — Red was silently keyword-only.
+        # When the head backend is selected we pre-start the server here
+        # because the prior loop only spun it up after Step 4 of the FIRST
+        # epoch, leaving epoch-0 Red with no critic.
+        if (
+            getattr(self.config, "blue_critique_backend", "generative").lower()
+            == "classifier_head"
+        ):
+            current_url = manager.get_current_server_url()
+            if current_url is None:
+                pre_start_target = str(self.config.blue_head_checkpoint_path or "")
+                pre_start_result = manager.start_server(
+                    adapter_path=pre_start_target or "head_only",
+                )
+                if not pre_start_result.get("success"):
+                    logger.warning(
+                        f"[v15 dual-GRPO] Pre-start of HeadServer failed: "
+                        f"{pre_start_result.get('error')!r} — Red worker will "
+                        f"fall back to keyword heuristic this epoch."
+                    )
+                current_url = manager.get_current_server_url()
+            if current_url is not None:
+                red_grpo_cfg["blue_server_url"] = current_url
+        else:
+            # Generative backend: BlueServer may already be up (epoch > 0)
+            # — pass through the URL when available. Leave undefined when
+            # not (matches legacy keyword-fallback behaviour for epoch 0).
+            current_url = manager.get_current_server_url()
+            if current_url is not None:
+                red_grpo_cfg["blue_server_url"] = current_url
+
         logger.info(
             f"[v15 dual-GRPO] Step 1: Red phase "
-            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)})"
+            f"(prior_adapter={prior_red_adapter!r}, n_prompts={len(red_prompts)}, "
+            f"blue_server_url={red_grpo_cfg.get('blue_server_url', 'KEYWORD-FALLBACK')!r})"
         )
 
         # Default empty Red result for the "Red crashed before producing
@@ -3980,15 +5719,37 @@ class AdversarialTrainer:
                     f"Check Red worker schema + chart render pipeline."
                 )
 
-            if red_result.get("success") and red_result.get("adapter_path"):
+            if (
+                red_result.get("success")
+                and red_result.get("adapter_path")
+                and not getattr(self.config, "red_freeze", False)
+            ):
                 self._red_grpo_last_adapter_path = red_result["adapter_path"]
+            elif getattr(self.config, "red_freeze", False):
+                # B-online Step 1: do NOT chain to the GRPO-updated adapter —
+                # Red keeps generating from the fixed cold-start adapter so only
+                # Blue learns. (The GRPO subprocess ran but its output is ignored.)
+                logger.info(
+                    f"[B-online red_freeze] Epoch {epoch}: discarding Red GRPO "
+                    f"adapter update — Red stays frozen at the cold-start adapter."
+                )
 
         # === Step 2: BlueServer stop (frees GPU for Blue worker GPU sharing) ===
         # Only stop if we're actually going to train Blue this epoch.  If
         # Red was skipped there are no new attacks → Blue is auto-skipped
         # → no need to disturb BlueServer.
+        # Option A Step 1 (2026-05-29): when blue_skip_training=True we
+        # also leave BlueServer running — there is no Blue training to
+        # make room for, and stopping the head server would just waste
+        # GPU release / reload time. See docs/analysis/2026-05-28-option-a-step0-design.md.
+        blue_skip_training = bool(getattr(self.config, "blue_skip_training", False))
+        if blue_skip_training and not red_skipped:
+            logger.info(
+                f"[v15 dual-GRPO] Epoch {epoch}: blue_skip_training=True — "
+                f"keeping BlueServer up and skipping Blue GRPO + Active Attacks."
+            )
         stop_result: Dict[str, Any] = {"success": True, "elapsed_sec": 0.0}
-        if not red_skipped:
+        if not red_skipped and not blue_skip_training:
             logger.info("[v15 dual-GRPO] Step 2: stopping BlueServer")
             try:
                 stop_result = manager.stop_server()
@@ -4012,8 +5773,52 @@ class AdversarialTrainer:
                 f"[v15 dual-GRPO] Epoch {epoch}: skipping Blue training — "
                 f"upstream Red phase was skipped (no attacks to train on)"
             )
+        elif blue_skip_training:
+            blue_skipped = True
+            blue_error = "blue_skip_training"
+            blue_result = {
+                "success": True,
+                "error": None,
+                "adapter_path": None,
+                "skipped_reason": "blue_skip_training",
+            }
+
+            # Option A Step 2 (2026-05-29) — online BCE on the head.
+            # Replaces the legacy Blue GRPO step entirely for the
+            # classifier_head backend. Mutates the live head in place so
+            # next epoch's Red rollouts see the updated policy without
+            # a server restart.
+            if (
+                getattr(self.config, "blue_head_train_online", False)
+                and str(getattr(self.config, "blue_critique_backend", "")).lower()
+                == "classifier_head"
+            ):
+                head_server = manager._current_server
+                if head_server is None:
+                    logger.warning(
+                        f"[Option A Step 2] Epoch {epoch}: head server not "
+                        f"running — cannot run online head update."
+                    )
+                else:
+                    if getattr(
+                        self.config, "blue_head_train_vision_lora_online", False
+                    ):
+                        # B-online Step 1: joint head + vision-LoRA live update.
+                        head_report = self._train_head_step_online_joint(
+                            red_attacks=red_attacks,
+                            head_server=head_server,
+                            epoch=epoch,
+                        )
+                    else:
+                        head_report = self._train_head_step_online(
+                            red_attacks=red_attacks,
+                            head_server=head_server,
+                            epoch=epoch,
+                        )
+                    blue_result["head_train_report"] = head_report
+                    self._last_head_online_report = head_report
         else:
-            blue_training_data = self._build_blue_training_data(red_attacks, epoch)
+            blue_training_data = self._build_blue_training_data(red_attacks, epoch, external_samples=external_samples)
             if not blue_training_data:
                 # No usable attacks → cannot train Blue this epoch.
                 blue_skipped = True
@@ -4060,6 +5865,28 @@ class AdversarialTrainer:
             new_blue_adapter_path = blue_result["adapter_path"]
             self._blue_grpo_last_adapter_path = new_blue_adapter_path
 
+        # v19d Active Attacks: supervised Blue refresh every K epochs
+        # (Option A: never runs when blue_skip_training=True regardless of
+        # active_attacks_enabled — defensive belt-and-braces.)
+        if (
+            self.config.active_attacks_enabled
+            and not blue_skip_training
+            and epoch > 0
+            and epoch % int(self.config.active_attacks_every_k_epochs) == 0
+        ):
+            refreshed = self._active_attacks_refresh_blue(
+                red_attacks=red_attacks,
+                current_blue_adapter_path=new_blue_adapter_path,
+                epoch=epoch,
+            )
+            if refreshed:
+                new_blue_adapter_path = refreshed
+                self._blue_grpo_last_adapter_path = refreshed
+                logger.info(
+                    f"[v19d Active Attacks] Epoch {epoch}: Blue refreshed via SFT, "
+                    f"new adapter at {refreshed} (refresh count: {self._active_attacks_refresh_count})"
+                )
+
         # === Step 4: BlueServer start with new adapter ===
         # If Blue was skipped (no new adapter) we still bring BlueServer
         # back up using the prior Blue adapter (or coldstart) so the
@@ -4067,14 +5894,16 @@ class AdversarialTrainer:
         # If Red was skipped, BlueServer was never stopped, so we don't
         # need to start it either — but we DO need to mark the start
         # result as success so health tracking stays consistent.
+        # Option A Step 1: when blue_skip_training=True we also never
+        # stopped BlueServer, so the existing health = True; skip start.
         start_result: Dict[str, Any] = {
-            "success": True if red_skipped else False,
+            "success": True if (red_skipped or blue_skip_training) else False,
             "elapsed_sec": 0.0,
             "vram_peak_during_start_gb": 0.0,
         }
         swap_failure_recovery_needed = False
 
-        if not red_skipped:
+        if not red_skipped and not blue_skip_training:
             start_target = (
                 new_blue_adapter_path or self._resolve_prior_adapter("blue")
             )
@@ -4126,7 +5955,15 @@ class AdversarialTrainer:
         #   Red or Blue (or both) failed → increment by 1
         # AdapterSwapManager start_server failure does NOT count (infra,
         # not training).
-        if red_skipped or blue_skipped:
+        # Option A: intentional blue_skip_training is NOT a failure (we
+        # deliberately bypass Blue training in Step 1 to measure Red's
+        # head-driven reward distribution in isolation).
+        blue_skip_was_intentional = (
+            blue_skipped
+            and blue_skip_training
+            and blue_error == "blue_skip_training"
+        )
+        if (red_skipped or blue_skipped) and not blue_skip_was_intentional:
             self._consecutive_dual_grpo_failures += 1
             logger.warning(
                 f"[v15 dual-GRPO] Epoch {epoch}: consecutive failure count "
@@ -5372,6 +7209,26 @@ class AdversarialTrainer:
             "avg_iterations": avg_iterations,
             "total_episodes": total_episodes,
         }
+
+    def _get_misviz_pool(self):
+        """Lazily load the Misviz real-data pool (Step D, red_data_source=misviz_pool).
+
+        Uses the cached index at data/processed/misviz_pool_index.jsonl (built by
+        experiments/red_combo/build_and_audit_data_pool.py). No cost when the
+        toy-generator source is used.
+        """
+        if self._misviz_pool is None:
+            from src.data.data_pool import MisvizDataPool
+
+            pool = MisvizDataPool(clean_only=True)
+            pool.load_index()
+            if not pool.index:
+                raise RuntimeError(
+                    "MisvizDataPool index is empty — run "
+                    "experiments/red_combo/build_and_audit_data_pool.py first."
+                )
+            self._misviz_pool = pool
+        return self._misviz_pool
 
     def _create_baseline_chart(self, data: pd.DataFrame) -> ChartConfig:
         """

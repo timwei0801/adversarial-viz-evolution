@@ -1,0 +1,97 @@
+{
+  "audit": "stepE2_01_training_volume",
+  "question": "How much vision-LoRA training did offline (broke ceiling to AUC 0.8007) get vs online (stalled ~0.78)?",
+  "offline_step3": {
+    "source": "outputs/exp25cls_vlora/history.json",
+    "pool_size_train_small": 5522,
+    "batch_size": 1,
+    "grad_accum": 8,
+    "epochs_run_field": 8,
+    "n_training_epochs": 8,
+    "memo_claimed_epochs": 12,
+    "memo_epoch_claim_correct": false,
+    "steps_per_epoch": 691,
+    "image_passes": 44176,
+    "optimizer_steps": 5528,
+    "data_composition": "pure Misviz-synth train_small (no Red, no adversarial mix)"
+  },
+  "online_stepE2": {
+    "source": "logs/exp28_full/full.log",
+    "n_epochs": 10,
+    "per_epoch_batch": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      14,
+      16
+    ],
+    "per_epoch_red": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      7,
+      8
+    ],
+    "per_epoch_mix": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      7,
+      8
+    ],
+    "optimizer_steps_per_epoch": 1,
+    "image_passes": 158,
+    "optimizer_steps": 10,
+    "data_composition": "8 Red (rendered combo attacks, all is_misleading=1) + 8 Misviz train_small anchor (1:1), per epoch",
+    "bce_loss_per_epoch": [
+      1.6007647970109247,
+      0.3143063022289425,
+      0.38170045617152937,
+      0.9501800669240765,
+      1.2474409791466314,
+      1.3247150904498994,
+      1.6136593440605793,
+      1.85025998018682,
+      0.4409362683072686,
+      0.7081328261410818
+    ],
+    "lora_gn_per_epoch": [
+      16.60880470275879,
+      1.3886666297912598,
+      3.143859624862671,
+      5.064563751220703,
+      11.928945541381836,
+      7.218796253204346,
+      5.295461654663086,
+      12.233729362487793,
+      1.6281951665878296,
+      4.660618305206299
+    ]
+  },
+  "gap": {
+    "image_pass_ratio_offline_over_online": 279.6,
+    "optimizer_step_ratio_offline_over_online": 552.8
+  },
+  "memo_factcheck": {
+    "memo_says_offline_epochs": 12,
+    "history_says_offline_epochs": 8,
+    "memo_says_offline_image_passes": "~5522 x 12 = 66264",
+    "true_offline_image_passes": 44176,
+    "verdict": "Memo over-states offline epochs (12 vs actual 8); true image-pass gap is still ~279x, optimizer-step gap ~552x."
+  }
+}

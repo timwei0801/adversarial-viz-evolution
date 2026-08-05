@@ -1,0 +1,33 @@
+{
+  "note": "External-benchmark BalAcc per version and the FPR×Recall attractor scatter — real eval values.",
+  "bars": [
+    { "label": "v17", "value": 0.477, "color": "#dc2626" },
+    { "label": "v18", "value": 0.469, "color": "#dc2626" },
+    { "label": "v18*", "sub": "修bug", "value": 0.448, "color": "#dc2626" },
+    { "label": "v19d", "sub": "全stack", "value": 0.458, "color": "#dc2626" },
+    { "label": "v20", "sub": "濾資料†", "value": 0.5, "color": "#9aa0aa" },
+    { "label": "v21", "sub": "混真實†", "value": 0.5, "color": "#9aa0aa" }
+  ],
+  "barRefLines": [
+    { "y": 0.5, "label": "隨機 (random)", "color": "#dc2626" },
+    { "y": 0.65, "label": "論文目標 (target)", "color": "#059669" }
+  ],
+  "barFootnote": "† = 常數預測器，Youden J = 0，無判別力。",
+  "scatter": {
+    "overflag": [
+      { "x": 0.6, "y": 0.61 },
+      { "x": 0.69, "y": 0.63 },
+      { "x": 0.66, "y": 0.6 },
+      { "x": 0.71, "y": 0.65 },
+      { "x": 0.63, "y": 0.59 },
+      { "x": 0.68, "y": 0.62 }
+    ],
+    "silent": [
+      { "x": 0.02, "y": 0.013 },
+      { "x": 0.025, "y": 0.02 },
+      { "x": 0.005, "y": 0.0 },
+      { "x": 0.03, "y": 0.022 }
+    ],
+    "escape": { "x": 0.29, "y": 0.44 }
+  }
+}

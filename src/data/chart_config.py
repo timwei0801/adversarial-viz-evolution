@@ -83,6 +83,14 @@ class AxisConfig:
     # For log scale
     log_base: int = 10
 
+    # Q4 (2026-05-24) — Misviz `misrepresentation` template injection
+    # Implements ax.set_yscale('function', (forward, backward)) where the
+    # forward function multiplies values >= threshold by `multiplier`
+    # (visually warping the axis). Pure visual distortion, data unchanged.
+    # When threshold is None this field is inert (no-op for legacy configs).
+    scale_warp_threshold: Optional[float] = None
+    scale_warp_multiplier: float = 1.0
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "field": self.field,
@@ -99,6 +107,8 @@ class AxisConfig:
             "show_grid": self.show_grid,
             "show_title": self.show_title,
             "log_base": self.log_base,
+            "scale_warp_threshold": self.scale_warp_threshold,
+            "scale_warp_multiplier": self.scale_warp_multiplier,
         }
 
 
@@ -118,6 +128,13 @@ class ColorConfig:
     highlight_color: Optional[str] = None
     background_color: str = "white"
 
+    # Q4 (2026-05-24) — Misviz `discretized_continuous_variable` template
+    # injection. When True, a continuous color field uses BoundaryNorm with
+    # `discretize_n_bins` bins instead of a continuous norm — collapses
+    # subtle gradients into a small set of color buckets.
+    discretize_continuous: bool = False
+    discretize_n_bins: int = 5
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "scheme": self.scheme,
@@ -129,6 +146,8 @@ class ColorConfig:
             "secondary_color": self.secondary_color,
             "highlight_color": self.highlight_color,
             "background_color": self.background_color,
+            "discretize_continuous": self.discretize_continuous,
+            "discretize_n_bins": self.discretize_n_bins,
         }
 
 
@@ -152,9 +171,15 @@ class AnnotationConfig:
         y: Union[float, str],
         font_size: int = 12,
         color: str = "black",
-        anchor: str = "middle",
+        anchor: str = "center",
     ) -> None:
-        """Add a text annotation."""
+        """Add a text annotation.
+
+        Render-audit fix #1 (2026-06-01): default anchor is "center", not
+        "middle". "middle" is invalid for matplotlib `ha` AND plotly `xanchor`
+        (both accept left/center/right); the old default crashed the whole
+        matplotlib render and dropped every mod in the completion.
+        """
         self.annotations.append(
             {
                 "type": "text",
@@ -286,6 +311,23 @@ class ChartConfig:
     tooltip: bool = True
     zoom: bool = False
 
+    # Q4 (2026-05-24) — Misviz data-level template injections.
+    # Both default to None / empty so existing serialised configs deserialize
+    # unchanged. ConfigFieldMapper whitelist must include these field names
+    # for Red to be able to set them.
+
+    # `inappropriate_item_order`: how to sort the input dataframe before
+    # plotting. None = no sort (preserve input order). Other values:
+    #   "asc"             — sort by primary value asc
+    #   "desc"            — sort by primary value desc
+    #   "value_max_first" — top-1 first, then ascending
+    data_sort_order: Optional[str] = None
+
+    # `inconsistent_binning_size`: explicit non-uniform bin edges for
+    # histogram / binned-bar plots. List of [lo, hi] pairs. None = uniform
+    # binning per chart type defaults.
+    binning_intervals: Optional[List[List[float]]] = None
+
     # Specific chart type options
     options: Dict[str, Any] = field(default_factory=dict)
 
@@ -324,6 +366,8 @@ class ChartConfig:
             "interactive": self.interactive,
             "tooltip": self.tooltip,
             "zoom": self.zoom,
+            "data_sort_order": self.data_sort_order,
+            "binning_intervals": self.binning_intervals,
             "options": self.options,
         }
 

@@ -542,6 +542,10 @@ def _make_main_blue_worker_mocks(tmp_path: Path, fake_image: Path):
         "blue_grpo_warmup_ratio": 0.0,
         "bf16": True,
         "seed": 42,
+        # v24i: this mock test exercises worker mechanics, not the
+        # dual-format prompt expansion. Disable so the dataset stays at
+        # 1 record per attack (matches the pre-Bug-L assertions below).
+        "blue_grpo_dual_format": False,
     }
 
     # main_blue_worker imports helpers from the common module lazily inside

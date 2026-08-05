@@ -1,0 +1,678 @@
+{
+  "task": "detection_modality_ablation",
+  "hypothesis": "COMPREHENSIVE >= CONFIG_AWARE >= VISUAL_ONLY",
+  "deterministic_single_pass": true,
+  "multi_seed_applicable": false,
+  "multi_seed_note": "Frozen head + fixed feature cache + deterministic linter/ROC -> no training or sampling randomness; the eval is a single deterministic pass, identical across seeds.",
+  "head_path": "outputs/exp25cls/head_v1/head_best.pt",
+  "test_features_path": "data/v25cls_features_test.pt",
+  "vision_encoder": "frozen Qwen2.5-VL-7B (exp25cls head_v1 features)",
+  "n_samples": 2343,
+  "n_positives": 1493,
+  "linter_match_rate": 1.0,
+  "modality_mapping": {
+    "VISUAL_ONLY": "head signal only: norm(max_score)+norm(n_det) (black-box)",
+    "CONFIG_AWARE": "head + axis-config linter (4 config rules, axis_data; gray-box)",
+    "COMPREHENSIVE": "head + axis-config + matplotlib-source linter (11 rules; white-box)"
+  },
+  "results": {
+    "VISUAL_ONLY": {
+      "balanced_accuracy": 0.724247271581104,
+      "youden_j": 0.448494543162208,
+      "auc": 0.7759363303258343,
+      "tpr": 0.7026121902210315,
+      "fpr": 0.2541176470588235,
+      "best_youden_threshold": 1.1325774192810059,
+      "macro_f1_present_types": 0.6320163548998058,
+      "per_type_f1": {
+        "truncated_axis": {
+          "n_pos": 20,
+          "tp": 20,
+          "fp": 124,
+          "fn": 0,
+          "precision": 0.1388888888888889,
+          "recall": 1.0,
+          "f1": 0.24390243902439024,
+          "threshold": 0.19088943302631378
+        },
+        "inverted_axis": {
+          "n_pos": 286,
+          "tp": 265,
+          "fp": 292,
+          "fn": 21,
+          "precision": 0.4757630161579892,
+          "recall": 0.9265734265734266,
+          "f1": 0.6287069988137604,
+          "threshold": 0.4411988854408264
+        },
+        "dual_axis_manipulation": {
+          "n_pos": 64,
+          "tp": 63,
+          "fp": 26,
+          "fn": 1,
+          "precision": 0.7078651685393258,
+          "recall": 0.984375,
+          "f1": 0.8235294117647058,
+          "threshold": 0.12283410131931305
+        },
+        "non_linear_scale": {
+          "n_pos": 92,
+          "tp": 92,
+          "fp": 191,
+          "fn": 0,
+          "precision": 0.3250883392226148,
+          "recall": 1.0,
+          "f1": 0.49066666666666664,
+          "threshold": 0.04572658985853195
+        },
+        "inconsistent_intervals": {
+          "n_pos": 399,
+          "tp": 359,
+          "fp": 629,
+          "fn": 40,
+          "precision": 0.3633603238866397,
+          "recall": 0.899749373433584,
+          "f1": 0.517664023071377,
+          "threshold": 0.3782113492488861
+        },
+        "missing_axis_labels": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "aspect_ratio_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "3d_distortion": {
+          "n_pos": 57,
+          "tp": 57,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "threshold": 0.8050230145454407
+        },
+        "area_size_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "perspective_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "bubble_size_scaling": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cherry_picking": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "binning_manipulation": {
+          "n_pos": 148,
+          "tp": 148,
+          "fp": 165,
+          "fn": 0,
+          "precision": 0.4728434504792332,
+          "recall": 1.0,
+          "f1": 0.6420824295010846,
+          "threshold": 0.5572177767753601
+        },
+        "aggregation_deception": {
+          "n_pos": 194,
+          "tp": 179,
+          "fp": 191,
+          "fn": 15,
+          "precision": 0.4837837837837838,
+          "recall": 0.9226804123711341,
+          "f1": 0.6347517730496454,
+          "threshold": 0.5723913311958313
+        },
+        "outlier_hiding": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "baseline_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "color_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misleading_annotation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "chart_type_mismatch": {
+          "n_pos": 93,
+          "tp": 93,
+          "fp": 56,
+          "fn": 0,
+          "precision": 0.6241610738255033,
+          "recall": 1.0,
+          "f1": 0.768595041322314,
+          "threshold": 0.673369824886322
+        },
+        "legend_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "correlation_causation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "context_omission": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "framing_bias": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "comparison_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misrepresentation": {
+          "n_pos": 140,
+          "tp": 140,
+          "fp": 211,
+          "fn": 0,
+          "precision": 0.39886039886039887,
+          "recall": 1.0,
+          "f1": 0.570264765784114,
+          "threshold": 0.44231289625167847
+        },
+        "concealed_uncertainty": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "missing_normalization": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cumulative_misuse": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      }
+    },
+    "CONFIG_AWARE": {
+      "balanced_accuracy": 0.7628261297821205,
+      "youden_j": 0.5256522595642409,
+      "auc": 0.8193814270517317,
+      "tpr": 0.6985934360348292,
+      "fpr": 0.17294117647058824,
+      "best_youden_threshold": 1.2050426602363586,
+      "macro_f1_present_types": 0.6458456638973767,
+      "per_type_f1": {
+        "truncated_axis": {
+          "n_pos": 20,
+          "tp": 20,
+          "fp": 101,
+          "fn": 0,
+          "precision": 0.1652892561983471,
+          "recall": 1.0,
+          "f1": 0.28368794326241137,
+          "threshold": 0.5281347632408142
+        },
+        "inverted_axis": {
+          "n_pos": 286,
+          "tp": 270,
+          "fp": 319,
+          "fn": 16,
+          "precision": 0.45840407470288624,
+          "recall": 0.9440559440559441,
+          "f1": 0.6171428571428571,
+          "threshold": 0.4873652756214142
+        },
+        "dual_axis_manipulation": {
+          "n_pos": 64,
+          "tp": 64,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "threshold": 1.0
+        },
+        "non_linear_scale": {
+          "n_pos": 92,
+          "tp": 92,
+          "fp": 292,
+          "fn": 0,
+          "precision": 0.23958333333333334,
+          "recall": 1.0,
+          "f1": 0.3865546218487395,
+          "threshold": 0.04572658985853195
+        },
+        "inconsistent_intervals": {
+          "n_pos": 399,
+          "tp": 346,
+          "fp": 501,
+          "fn": 53,
+          "precision": 0.4085005903187721,
+          "recall": 0.8671679197994987,
+          "f1": 0.5553772070626003,
+          "threshold": 0.4657178223133087
+        },
+        "missing_axis_labels": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "aspect_ratio_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "3d_distortion": {
+          "n_pos": 57,
+          "tp": 57,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "threshold": 0.8050230145454407
+        },
+        "area_size_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "perspective_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "bubble_size_scaling": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cherry_picking": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "binning_manipulation": {
+          "n_pos": 148,
+          "tp": 148,
+          "fp": 165,
+          "fn": 0,
+          "precision": 0.4728434504792332,
+          "recall": 1.0,
+          "f1": 0.6420824295010846,
+          "threshold": 0.5572177767753601
+        },
+        "aggregation_deception": {
+          "n_pos": 194,
+          "tp": 179,
+          "fp": 191,
+          "fn": 15,
+          "precision": 0.4837837837837838,
+          "recall": 0.9226804123711341,
+          "f1": 0.6347517730496454,
+          "threshold": 0.5723913311958313
+        },
+        "outlier_hiding": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "baseline_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "color_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misleading_annotation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "chart_type_mismatch": {
+          "n_pos": 93,
+          "tp": 93,
+          "fp": 56,
+          "fn": 0,
+          "precision": 0.6241610738255033,
+          "recall": 1.0,
+          "f1": 0.768595041322314,
+          "threshold": 0.673369824886322
+        },
+        "legend_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "correlation_causation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "context_omission": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "framing_bias": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "comparison_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misrepresentation": {
+          "n_pos": 140,
+          "tp": 140,
+          "fp": 211,
+          "fn": 0,
+          "precision": 0.39886039886039887,
+          "recall": 1.0,
+          "f1": 0.570264765784114,
+          "threshold": 0.44231289625167847
+        },
+        "concealed_uncertainty": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "missing_normalization": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cumulative_misuse": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      }
+    },
+    "COMPREHENSIVE": {
+      "balanced_accuracy": 0.8254777195539971,
+      "youden_j": 0.6509554391079941,
+      "auc": 0.8833387179386154,
+      "tpr": 0.8097789685197588,
+      "fpr": 0.1588235294117647,
+      "best_youden_threshold": 1.2172158360481262,
+      "macro_f1_present_types": 0.6588359575228377,
+      "per_type_f1": {
+        "truncated_axis": {
+          "n_pos": 20,
+          "tp": 20,
+          "fp": 101,
+          "fn": 0,
+          "precision": 0.1652892561983471,
+          "recall": 1.0,
+          "f1": 0.28368794326241137,
+          "threshold": 0.5281347632408142
+        },
+        "inverted_axis": {
+          "n_pos": 286,
+          "tp": 273,
+          "fp": 319,
+          "fn": 13,
+          "precision": 0.46114864864864863,
+          "recall": 0.9545454545454546,
+          "f1": 0.621867881548975,
+          "threshold": 0.4873652756214142
+        },
+        "dual_axis_manipulation": {
+          "n_pos": 64,
+          "tp": 64,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "threshold": 1.0
+        },
+        "non_linear_scale": {
+          "n_pos": 92,
+          "tp": 92,
+          "fp": 292,
+          "fn": 0,
+          "precision": 0.23958333333333334,
+          "recall": 1.0,
+          "f1": 0.3865546218487395,
+          "threshold": 0.04572658985853195
+        },
+        "inconsistent_intervals": {
+          "n_pos": 399,
+          "tp": 346,
+          "fp": 501,
+          "fn": 53,
+          "precision": 0.4085005903187721,
+          "recall": 0.8671679197994987,
+          "f1": 0.5553772070626003,
+          "threshold": 0.4657178223133087
+        },
+        "missing_axis_labels": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "aspect_ratio_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "3d_distortion": {
+          "n_pos": 57,
+          "tp": 57,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "threshold": 1.0
+        },
+        "area_size_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "perspective_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "bubble_size_scaling": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cherry_picking": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "binning_manipulation": {
+          "n_pos": 148,
+          "tp": 147,
+          "fp": 140,
+          "fn": 1,
+          "precision": 0.5121951219512195,
+          "recall": 0.9932432432432432,
+          "f1": 0.6758620689655173,
+          "threshold": 0.6798496842384338
+        },
+        "aggregation_deception": {
+          "n_pos": 194,
+          "tp": 187,
+          "fp": 156,
+          "fn": 7,
+          "precision": 0.5451895043731778,
+          "recall": 0.9639175257731959,
+          "f1": 0.6964618249534451,
+          "threshold": 0.6449847221374512
+        },
+        "outlier_hiding": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "baseline_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "color_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misleading_annotation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "chart_type_mismatch": {
+          "n_pos": 93,
+          "tp": 93,
+          "fp": 47,
+          "fn": 0,
+          "precision": 0.6642857142857143,
+          "recall": 1.0,
+          "f1": 0.7982832618025751,
+          "threshold": 0.8034462332725525
+        },
+        "legend_manipulation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "correlation_causation": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "context_omission": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "framing_bias": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "comparison_distortion": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "misrepresentation": {
+          "n_pos": 140,
+          "tp": 140,
+          "fp": 211,
+          "fn": 0,
+          "precision": 0.39886039886039887,
+          "recall": 1.0,
+          "f1": 0.570264765784114,
+          "threshold": 0.44231289625167847
+        },
+        "concealed_uncertainty": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "missing_normalization": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "cumulative_misuse": {
+          "n_pos": 0,
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      }
+    }
+  },
+  "ordering_holds": true
+}

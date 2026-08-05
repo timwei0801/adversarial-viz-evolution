@@ -1,0 +1,641 @@
+{
+  "audit": "A_existence",
+  "claim_tokens": [
+    "exp28",
+    "vlora_online",
+    "stepE2",
+    "step_e2",
+    "stepe2"
+  ],
+  "claim_date": "2026-06-03",
+  "filesystem_sweep": {
+    "repo": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/checkpoints/exp28_redcombo_vlora_online_seed42",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/assert_exp28_wiring.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/configs/exp28_redcombo_vlora_online.yaml",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/exp28_posthoc_fulltest_eval.sh",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/exp28_redcombo_vlora_online_seed42",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/exp28_smoke",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online_seed42"
+    ],
+    "user_tree": [
+      "/mnt/nfs/maokao_3/.claude/projects/-mnt-nfs-maokao-3-adversarial-viz-evolution/1fbd1aaf-4d8f-497b-8088-4d20901098c7/workflows/scripts/stepe2-vlora-audit-skeptics-wf_fb66868a-aed.js",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/checkpoints/exp28_redcombo_vlora_online_seed42",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/assert_exp28_wiring.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/configs/exp28_redcombo_vlora_online.yaml",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/exp28_posthoc_fulltest_eval.sh",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/exp28_redcombo_vlora_online_seed42",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/exp28_smoke",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online_seed42"
+    ]
+  },
+  "content_grep": {
+    "exp28": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/configs/exp28_redcombo_vlora_online.yaml",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/make_fresh_vision_lora.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/assert_exp28_wiring.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online/red-agent-evolved_lora_checkpoints_seed42/coldstart_v1/subprocess_params.json"
+    ],
+    "vlora_online": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/configs/exp28_redcombo_vlora_online.yaml",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/assert_exp28_wiring.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_redcombo_vlora_online/red-agent-evolved_lora_checkpoints_seed42/coldstart_v1/subprocess_params.json"
+    ],
+    "stepE2": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md"
+    ],
+    "step_e2": [],
+    "stepe2": []
+  },
+  "git_history": {
+    "exp28_or_stepE2_in_log": [],
+    "exp28_or_stepE2_in_reflog": [],
+    "related_vlora_online_commits_INFORMATIONAL": [
+      "1f3b969 feat(b-online step1): joint head+vision-LoRA online, Red frozen, 3 guards"
+    ],
+    "latest_commit": "066b681 result(red-combo Task 2): held-out detectability \u2014 combo Red learned harder-to-detect attacks (partial transfer)"
+  },
+  "vision_lora_online_flags": {
+    "per_config": {
+      "exp10_action_vocab_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp10_action_vocab_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp10_combo_strategy.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp11_llm_model.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp11_taxonomy_fix_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp12_softban_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp14_grpo_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp14_grpo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp14_v14b_harvest.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp15_dual_grpo.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp16_dual_grpo_asymmetric.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp17_diver_diversity.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp18_ngrpo_rae_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp18_ngrpo_rae_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp18_postfix_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp18_postfix_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp19a_dapo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp19b_dapo_gapo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp19c_dapo_gapo_temp_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp19d_dapo_gapo_activeattacks_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp19d_postfix_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp1_baseline.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp20_degenfilter_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp20_degenfilter_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp21_blue_mix_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp21_blue_mix_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22a_logloss_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22b_gopo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22c_chartcynics_b_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22c_tent_only_c_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22c_tent_reward_a_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22c_tent_smoketest_1ep.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp22d_w2_render_gate_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp23a_balanced_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24a_q4_schema_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24b_mini_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24b_q4_pipeline_fix.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24c_blue_vocab_fix.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24c_mini_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24d_mini_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24d_tier2_fixes.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24g_grpo_on_sft.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24h_no_active_attacks.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24i_bug_lmk_fixes.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24j_active_attacks_balance.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24k_misviz_valid_aa.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24l_no_aa_with_fixes.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp24m_20ep_no_aa.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_bonline_step1_pilot.yaml": {
+        "vision_lora_online": "true",
+        "red_action_space_combo": false,
+        "blue_head_train_online": true
+      },
+      "exp25grpo_bonline_step1b_pilot.yaml": {
+        "vision_lora_online": "true",
+        "red_action_space_combo": false,
+        "blue_head_train_online": true
+      },
+      "exp25grpo_oracle_rerun_postfix.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_oracle_step4_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_oracle_step4_off.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_oracle_step4_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp25grpo_step2_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": true
+      },
+      "exp25grpo_step2b_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": true
+      },
+      "exp25grpo_step3_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": true
+      },
+      "exp25grpo_vloracritic_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp26_redcombo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": true,
+        "blue_head_train_online": false
+      },
+      "exp27_redcombo_bonline.yaml": {
+        "vision_lora_online": "false",
+        "red_action_space_combo": true,
+        "blue_head_train_online": true
+      },
+      "exp28_redcombo_vlora_online.yaml": {
+        "vision_lora_online": "true",
+        "red_action_space_combo": true,
+        "blue_head_train_online": true
+      },
+      "exp2_curriculum.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp3_llm_comparison.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp3_lora_finetune.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp4_dual_lora_finetune.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp4_hyperparam.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5_ablation_mode.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5b_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5c_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5d2_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5d_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp5e_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6_baseline_no_learning.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6sysopt_v3_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6sysopt_v4_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6sysopt_v5_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6sysopt_v6e_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp6sysopt_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp7_baseline_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp7_epo_smoke_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp7_epo_vl7b_adversarial.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp7_learning_mechanism.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_curiosity_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_curiosity_pilot_v2.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_detection_mode_ablation.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_gapo_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_snr_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8_snr_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8d_snr_curiosity.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp8d_snr_curiosity_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9_curriculum_ablation.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9a_input_aware_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9a_input_aware_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9b_fixed_baseline_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9c_fixed_baseline_full.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "exp9c_fixed_baseline_pilot.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "phase2_alpha_v4critic.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "phase2_alpha_v5critic.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      },
+      "phase2_gamma_v5critic.yaml": {
+        "vision_lora_online": "absent(default-false)",
+        "red_action_space_combo": false,
+        "blue_head_train_online": false
+      }
+    },
+    "configs_with_vision_lora_online_TRUE": [
+      "exp25grpo_bonline_step1_pilot.yaml",
+      "exp25grpo_bonline_step1b_pilot.yaml",
+      "exp28_redcombo_vlora_online.yaml"
+    ],
+    "configs_combo_red_AND_online_blue": [
+      "exp27_redcombo_bonline.yaml",
+      "exp28_redcombo_vlora_online.yaml"
+    ]
+  },
+  "most_recent_artifacts": {
+    "latest_result_json": "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/results/red_combo_task2_transfer_detectability.json",
+    "latest_3_memos": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-02-red-combo-task2-transfer-detectability.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-02-red-combo-stepE-online-blue-result.md"
+    ],
+    "latest_3_logs": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/blue_agent.log",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/generator.log",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/logs/red_agent.log"
+    ],
+    "files_modified_on_claim_date": [
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/docs/analysis/2026-06-03-stepE2-vlora-audit.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/configs/exp28_redcombo_vlora_online.yaml",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/results/audit_B_stepE_recompute.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/results/audit_A_existence.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/results/audit_C_concurrent_session.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/audit_B_stepE_recompute.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/audit_C_concurrent_session.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/audit/audit_A_existence.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/make_fresh_vision_lora.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/assert_exp28_wiring.py",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/experiments/exp28_posthoc_fulltest_eval.sh",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/README.md",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/adapter_model.safetensors",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/adapter_config.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/preprocessor_config.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/chat_template.jinja",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/tokenizer_config.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/special_tokens_map.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/added_tokens.json",
+      "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/exp28_fresh_vision_lora/lora_adapter/vocab.json"
+    ]
+  },
+  "verdict": {
+    "exp28_scaffold_exists_in_tree": true,
+    "exp28_committed_to_git": false,
+    "exp28_RESULT_exists (json or memo)": false,
+    "exp28_result_json": "NONE",
+    "exp28_memo_2026-06-03": "NONE",
+    "filesystem_hits": true,
+    "content_grep_hits": true,
+    "git_history_hits (exp28-specific)": false,
+    "related_vlora_online_commits_INFORMATIONAL": [
+      "1f3b969 feat(b-online step1): joint head+vision-LoRA online, Red frozen, 3 guards"
+    ],
+    "files_modified_on_2026-06-03": true,
+    "exp27_is_combo_red_online_blue": true,
+    "exp27_vision_lora_online_flag": "false",
+    "configs_with_vision_lora_online_TRUE": [
+      "exp25grpo_bonline_step1_pilot.yaml",
+      "exp25grpo_bonline_step1b_pilot.yaml",
+      "exp28_redcombo_vlora_online.yaml"
+    ],
+    "CONCLUSION": "exp28 has NO COMPLETED RESULT (no result JSON, no 2026-06-03 memo) and is NOT committed to git. Any scaffold present in the tree (config / fresh adapter / smoke) was created mid-audit by a CONCURRENT session \u2014 see audit_C. exp27 (Step E), the only combo-Red online-Blue run with results, has vision_lora_online=false (eyes frozen). The only configs that pre-existed with vision_lora_online TRUE are ['exp25grpo_bonline_step1_pilot.yaml', 'exp25grpo_bonline_step1b_pilot.yaml'] (Step 1/1b: Red FROZEN, not combo-Red co-evolution)."
+  }
+}

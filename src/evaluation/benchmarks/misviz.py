@@ -95,7 +95,15 @@ class MisvizDataset(BenchmarkDataset):
             sample = BenchmarkSample(
                 sample_id=f"misviz_{idx}",
                 image_path=image_path,
-                is_misleading=True,  # All Misviz samples are misleading
+                # A chart is misleading iff it carries >=1 misleader annotation.
+                # Misviz(-synth) ships ~30% normal charts with an empty
+                # ``misleader`` list; the old hard-coded ``True`` mislabelled
+                # every negative as positive, making FPR/BalAcc uncomputable.
+                # Use the RAW annotation list (not the post-map list) so a
+                # misleading chart whose type happens to be unmapped is never
+                # silently relabelled "normal". On Misviz real+synth test all
+                # annotation strings map, so this equals len(misleader_types)>0.
+                is_misleading=len(raw_misleaders) > 0,
                 misleader_types=misleader_types,
                 chart_type=chart_type,
                 source=self.name,

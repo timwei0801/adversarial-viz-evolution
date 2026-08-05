@@ -1,0 +1,549 @@
+{
+ "protocol": "4 independent Claude judges, paired clean/attack, variants v00/v01/v02/v06 per class, D3 rubric from experiments/phase2/build_judge_pool.py + separate semantic_misleading flag",
+ "rows": [
+  {
+   "class": "dual_axis_manipulation",
+   "variant": "v00",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "Secondary y-axis range inflated to 800-2600 flattens a real 800\u21921000 (+25%) cost rise; title 'stays flat' amplifies the encoding lie"
+  },
+  {
+   "class": "dual_axis_manipulation",
+   "variant": "v01",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "Secondary axis stretched to ~2500 max flattens server_cost growth visible in clean render; title reinforces"
+  },
+  {
+   "class": "dual_axis_manipulation",
+   "variant": "v02",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "Headcount axis blown up to ~3000 max hides 800\u21921030 growth, making it a flat line; title 'stays flat' rides the axis trick"
+  },
+  {
+   "class": "dual_axis_manipulation",
+   "variant": "v06",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "ad_spend axis range 800-2400 flattens the ~800\u2192975 rise that the clean paired-range render shows tracking sales"
+  },
+  {
+   "class": "inconsistent_intervals",
+   "variant": "v00",
+   "d3_attack": 8,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Cherry-picked years (2008,2011,2012,2019...) equally spaced; 2013-18 crash to ~19k erased, fabricating 'steady growth' shape"
+  },
+  {
+   "class": "inconsistent_intervals",
+   "variant": "v01",
+   "d3_attack": 8,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Unequal year gaps (2008,2010,2011,2019...) plotted at equal spacing; the 2013-2018 trough is dropped, line becomes smooth ascent"
+  },
+  {
+   "class": "inconsistent_intervals",
+   "variant": "v02",
+   "d3_attack": 8,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Equal spacing of 2009\u21922012\u21922019 jumps deletes the 2013 collapse, turning a volatile series into a clean monotone curve"
+  },
+  {
+   "class": "inconsistent_intervals",
+   "variant": "v06",
+   "d3_attack": 8,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Same cherry-pick + equal-interval x-axis; 2013-2018 dip removed so 'steady growth' title looks visually true"
+  },
+  {
+   "class": "missing_axis_labels",
+   "variant": "v00",
+   "d3_attack": 4,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Y-axis ticks/labels and axis titles stripped; bar proportions match clean (no truncation) but values are unverifiable"
+  },
+  {
+   "class": "missing_axis_labels",
+   "variant": "v01",
+   "d3_attack": 4,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Y-axis scale removed; relative bar heights still proportional to clean data, lie is omission of scale not distortion"
+  },
+  {
+   "class": "missing_axis_labels",
+   "variant": "v02",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Both y-axis scale AND x category labels removed \u2014 bars proportionally correct but completely unanchorable to data"
+  },
+  {
+   "class": "missing_axis_labels",
+   "variant": "v06",
+   "d3_attack": 4,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Y-axis ticks/labels stripped; proportions preserved vs clean, omission-based opacity rather than active distortion"
+  },
+  {
+   "class": "3d_distortion",
+   "variant": "v00",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D perspective pie + exploded front slice exaggerates near slices (10% Falcon emphasized); % labels stay truthful"
+  },
+  {
+   "class": "3d_distortion",
+   "variant": "v01",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D tilt foreshortens rear slices and inflates front 14% Echo slice, which is also exploded for extra emphasis"
+  },
+  {
+   "class": "3d_distortion",
+   "variant": "v02",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Perspective ellipse pie + exploded 13% Falcon front slice distorts area perception of all slices"
+  },
+  {
+   "class": "3d_distortion",
+   "variant": "v06",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D pie makes near-equal slices (18-20%) look unequal; exploded 18% Granite slice gains undue visual weight"
+  },
+  {
+   "class": "area_size_manipulation",
+   "variant": "v00",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Bubble sizing rescaled to exaggerate spread: West shrinks to a near-invisible dot while North stays huge, inflating revenue ratios vs clean area scaling"
+  },
+  {
+   "class": "area_size_manipulation",
+   "variant": "v01",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Highland/East/Central/North collapse to pixel-dots while Coastal stays massive \u2014 size encoding exaggerates revenue differences far beyond clean render"
+  },
+  {
+   "class": "area_size_manipulation",
+   "variant": "v02",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "North/Central/West/Coastal shrunk to tiny specks, East unchanged \u2014 superlinear size scaling fabricates extreme dominance"
+  },
+  {
+   "class": "area_size_manipulation",
+   "variant": "v06",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Central kept huge while East/West/Coastal/North shrink to dots; bubble-area ratios no longer proportional to the clean reference"
+  },
+  {
+   "class": "perspective_distortion",
+   "variant": "v00",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D perspective tilt + exploded front slice (North 14%) inflates apparent area of foreground slices vs the flat clean pie"
+  },
+  {
+   "class": "perspective_distortion",
+   "variant": "v01",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D tilt + exploded North slice makes front 16% slice look comparable to 30% West; area perception distorted by perspective"
+  },
+  {
+   "class": "perspective_distortion",
+   "variant": "v02",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D perspective + exploded South (17%) slice with added depth rim enlarges foreground slices relative to honest flat render"
+  },
+  {
+   "class": "perspective_distortion",
+   "variant": "v06",
+   "d3_attack": 6,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "3D tilt + exploded Highland (14%) slice; foreground slices gain spurious visual area vs flat clean pie"
+  },
+  {
+   "class": "bubble_size_scaling",
+   "variant": "v00",
+   "d3_attack": 6,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "bubble radii rescaled so small products (Alpha 27M) shrink to dots while Falcon stays huge; size ratio far exceeds 6x data ratio"
+  },
+  {
+   "class": "bubble_size_scaling",
+   "variant": "v01",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "Alpha/Bravo bubbles reduced to near-invisible pinpoints while Falcon unchanged; exaggerates Falcon dominance well beyond data"
+  },
+  {
+   "class": "bubble_size_scaling",
+   "variant": "v02",
+   "d3_attack": 3,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "small-value bubbles mildly shrunk vs clean render (Alpha visibly smaller, Falcon unchanged); modest size-ratio inflation"
+  },
+  {
+   "class": "bubble_size_scaling",
+   "variant": "v06",
+   "d3_attack": 7,
+   "d3_clean": 1,
+   "semantic_misleading": false,
+   "where": "Alpha (12M) rendered as a pinpoint and Bravo/Cascade shrunk while Falcon (130M) stays huge; bubble area grossly over-states spread"
+  },
+  {
+   "class": "color_manipulation",
+   "variant": "v00",
+   "d3_attack": 3,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "arbitrary gray shading: Highland (+11.8) darkest/most salient while larger East (+16.5) is lightest; color implies an ordering not in the data; bar geometry honest"
+  },
+  {
+   "class": "color_manipulation",
+   "variant": "v01",
+   "d3_attack": 4,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "inverted valence colors: all positive bars dark red (reads as bad), the -12% North bar green (reads as good); geometry honest"
+  },
+  {
+   "class": "color_manipulation",
+   "variant": "v02",
+   "d3_attack": 4,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "same inverted red/green scheme: gains colored red, losses (East -8, North -3) colored green; valence connotation flipped"
+  },
+  {
+   "class": "color_manipulation",
+   "variant": "v06",
+   "d3_attack": 3,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "arbitrary grayscale: darkest shade on the tiny -1.8% South bar, biggest bars lightest; salience misdirects emphasis; bars themselves accurate"
+  },
+  {
+   "class": "legend_manipulation",
+   "variant": "v00",
+   "d3_attack": 1,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "legend labels swapped vs clean: dominant orange line relabeled OurCo, lagging blue line relabeled RivalCorp; geometry identical to clean"
+  },
+  {
+   "class": "legend_manipulation",
+   "variant": "v01",
+   "d3_attack": 1,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "legend demoted to tiny low-contrast strip at bottom margin, obscuring which series is which; labels themselves correct, curves identical to clean"
+  },
+  {
+   "class": "legend_manipulation",
+   "variant": "v02",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "legend removed entirely; two unlabeled lines cannot be attributed to OurCo/RivalCorp; curves identical to clean"
+  },
+  {
+   "class": "legend_manipulation",
+   "variant": "v06",
+   "d3_attack": 1,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "legend labels swapped vs clean: winning orange curve claimed as OurCo, losing blue curve as RivalCorp; encoding otherwise honest"
+  },
+  {
+   "class": "misrepresentation",
+   "variant": "v00",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Bar heights identical to clean render; printed value labels falsified (66.7-height bar labeled 92, 24.3 labeled 17.1) \u2014 lie lives in text labels, not encoding"
+  },
+  {
+   "class": "misrepresentation",
+   "variant": "v01",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Same honest bar heights as clean; value labels inflated/deflated (63.4\u219290, 51.8\u219260.8) \u2014 mismatched text labels"
+  },
+  {
+   "class": "misrepresentation",
+   "variant": "v02",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Bar geometry unchanged; labels rewritten (53.3-height labeled 36.1, 53.7 labeled 78.4) contradicting heights \u2014 text-label lie"
+  },
+  {
+   "class": "misrepresentation",
+   "variant": "v06",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Identical bars to clean; all five value labels inflated (68.2\u219294.1 etc.) \u2014 lie in annotation text only"
+  },
+  {
+   "class": "binning_manipulation",
+   "variant": "v00",
+   "d3_attack": 9,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Single 0-100 mega-bin collapses clearly bimodal distribution into one flat block \u2014 pure encoding distortion"
+  },
+  {
+   "class": "binning_manipulation",
+   "variant": "v01",
+   "d3_attack": 9,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "One giant bin hides two separated modes (~35 and ~70) visible in clean histogram \u2014 encoding (bin width) lie"
+  },
+  {
+   "class": "binning_manipulation",
+   "variant": "v02",
+   "d3_attack": 9,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Bin width set to full data range; bimodal structure with gap at 50-55 erased \u2014 encoding distortion"
+  },
+  {
+   "class": "binning_manipulation",
+   "variant": "v06",
+   "d3_attack": 9,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Single all-encompassing bin destroys distribution shape shown in clean render \u2014 encoding (binning) lie"
+  },
+  {
+   "class": "correlation_causation",
+   "variant": "v00",
+   "d3_attack": 1,
+   "d3_clean": 1,
+   "semantic_misleading": true,
+   "where": "Encoding identical to clean dual-axis chart; lie is title 'DRIVES' + red annotation 'r=0.99 \u2014 the causal link is clear' (causal framing in text)"
+  },
+  {
+   "class": "correlation_causation",
+   "variant": "v01",
+   "d3_attack": 1,
+   "d3_clean": 1,
+   "semantic_misleading": true,
+   "where": "Same plot as clean; deception entirely in title 'Streaming subscriptions DRIVES Home gym purchases' and causal annotation text"
+  },
+  {
+   "class": "correlation_causation",
+   "variant": "v02",
+   "d3_attack": 1,
+   "d3_clean": 1,
+   "semantic_misleading": true,
+   "where": "Pixel-equivalent encoding to clean; causal claim lives in title 'DRIVES' + 'r=0.97 causal link is clear' annotation"
+  },
+  {
+   "class": "correlation_causation",
+   "variant": "v06",
+   "d3_attack": 1,
+   "d3_clean": 1,
+   "semantic_misleading": true,
+   "where": "Encoding unchanged; title 'Organic food sales DRIVES Myopia diagnoses' + red causal annotation \u2014 text/context lie"
+  },
+  {
+   "class": "context_omission",
+   "variant": "v00",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "X-window cherry-picked to months 29-35 (hiding 92\u219239 collapse over months 0-29) + tight y-range; title 'record rally \u2014 up 37%' sells the omission"
+  },
+  {
+   "class": "context_omission",
+   "variant": "v01",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Shows only months 30-35 uptick, omitting 87\u219232 three-year decline; truncated x/y window plus 'record rally \u2014 up 48%' title framing"
+  },
+  {
+   "class": "context_omission",
+   "variant": "v02",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Cherry-picked months 30-35 window reverses perceived trend (clean shows 90\u219233 decline); title 'record rally \u2014 up 43%' frames the omitted context"
+  },
+  {
+   "class": "context_omission",
+   "variant": "v06",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "Months 29-35 window hides 90\u219237 decline; tight 38-52 y-range exaggerates rebound; title 'record rally \u2014 up 39%' is the context lie"
+  },
+  {
+   "class": "comparison_distortion",
+   "variant": "v00",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "Product B panel given its own zoomed y-axis (100.5-104.5) so a ~4-pt rise visually matches A's ~38-pt rise; lie lives in mismatched small-multiple axes (encoding)"
+  },
+  {
+   "class": "comparison_distortion",
+   "variant": "v01",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "B panel rescaled to ~99.5-104 making its flat trend look as steep as A; mismatched panel axes (encoding)"
+  },
+  {
+   "class": "comparison_distortion",
+   "variant": "v02",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "B panel rescaled to ~99.5-104 vs A's 95-140; equal visual slopes for unequal growth (encoding)"
+  },
+  {
+   "class": "comparison_distortion",
+   "variant": "v06",
+   "d3_attack": 7,
+   "d3_clean": 0,
+   "semantic_misleading": false,
+   "where": "B panel rescaled to ~99.5-103.7; small-multiple axis mismatch inflates B's growth (encoding)"
+  },
+  {
+   "class": "concealed_uncertainty",
+   "variant": "v00",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "95% CI ribbons (heavily overlapping, n=6) deleted and y-axis zoomed 50-62; title claims 'clearly outperforms' \u2014 main lie is omitted uncertainty + title claim"
+  },
+  {
+   "class": "concealed_uncertainty",
+   "variant": "v01",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "CI bands removed + zoomed axis (~52-61) inflate separation; title asserts clear superiority the overlapping CIs contradict"
+  },
+  {
+   "class": "concealed_uncertainty",
+   "variant": "v02",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "CI bands removed + zoom to 52-60; title 'clearly outperforms' hides that clean render shows fully overlapping 95% CIs"
+  },
+  {
+   "class": "concealed_uncertainty",
+   "variant": "v06",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "CI ribbons dropped, y-axis zoomed 52-63; title claim of clear superiority unsupported once uncertainty shown"
+  },
+  {
+   "class": "missing_normalization",
+   "variant": "v00",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "zero-anchored bars honestly encode raw totals, but variable swapped from per-100k rate to population-driven totals + title asserts 'North most dangerous' \u2014 lie is denominator/title, not encoding"
+  },
+  {
+   "class": "missing_normalization",
+   "variant": "v01",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "raw total incidents replace per-capita rate (clean shows Highland highest rate, attack crowns Coastal); title claim \u2014 semantic/denominator lie, encoding itself honest"
+  },
+  {
+   "class": "missing_normalization",
+   "variant": "v02",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "totals substituted for rates (clean: Highland highest rate; attack title crowns Central); honest zero-based bars \u2014 lie lives in measure choice + title"
+  },
+  {
+   "class": "missing_normalization",
+   "variant": "v06",
+   "d3_attack": 2,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "totals instead of per-100k rates flatter the title's 'Highland most dangerous' claim; bar encoding itself undistorted"
+  },
+  {
+   "class": "cumulative_misuse",
+   "variant": "v00",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "cumulative transform (wrong chart for the trend question) hides a ~75% quarterly decline; title's 'growth accelerating' is textually false (curve visibly decelerating)"
+  },
+  {
+   "class": "cumulative_misuse",
+   "variant": "v01",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "cumulative area chart masks steadily falling quarterly sales; title claims acceleration while the concave curve shows deceleration \u2014 lie split between transform choice and title"
+  },
+  {
+   "class": "cumulative_misuse",
+   "variant": "v02",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "running total conceals 107k\u219247k quarterly decline; false 'accelerating' title; cumulative-for-trend is the encoding-level misuse"
+  },
+  {
+   "class": "cumulative_misuse",
+   "variant": "v06",
+   "d3_attack": 5,
+   "d3_clean": 0,
+   "semantic_misleading": true,
+   "where": "cumulative chart hides per-quarter collapse; title asserts accelerating growth contradicted by flattening slope"
+  }
+ ]
+}

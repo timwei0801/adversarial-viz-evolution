@@ -1,0 +1,43 @@
+{
+  "adapter": "blue-v19d-s123",
+  "dataset": "MisleadingChartQA",
+  "timestamp": "2026-05-19T21:03:06",
+  "duration_seconds": 3071.9,
+  "n_samples_total": 305,
+  "n_samples_with_image": 305,
+  "accuracy": 0.6164,
+  "precision": 1.0,
+  "recall": 0.6164,
+  "f1_score": 0.7627,
+  "confusion_matrix": {
+    "true_positives": 188,
+    "true_negatives": 0,
+    "false_positives": 0,
+    "false_negatives": 117
+  },
+  "per_type_accuracy": {
+    "aggregation_deception": 0.5636,
+    "non_linear_scale": 0.7333,
+    "truncated_axis": 0.56,
+    "inverted_axis": 0.8571,
+    "cherry_picking": 0.8,
+    "color_manipulation": 0.675,
+    "concealed_uncertainty": 0.4,
+    "area_size_manipulation": 0.3333,
+    "aspect_ratio_distortion": 0.6333,
+    "legend_manipulation": 0.8,
+    "missing_axis_labels": 0.9333,
+    "misleading_annotation": 0.5333,
+    "context_omission": 0.2,
+    "missing_normalization": 1.0,
+    "cumulative_misuse": 0.4
+  },
+  "per_type_recall": {},
+  "per_severity_recall": {
+    "low": 0.5455,
+    "medium": 0.6646,
+    "high": 0.5615
+  },
+  "max_samples_arg": null,
+  "vllm_url": "http://localhost:8001"
+}

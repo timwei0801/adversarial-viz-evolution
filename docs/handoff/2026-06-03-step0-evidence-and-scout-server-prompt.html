@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step 0 執行 Prompt — 露出 28 維證據 + per-chart-type 校準偵察(零風險)</title>
+<style>
+  :root {
+    --bg:#0f1117; --card:#1a1d27; --card2:#232734; --ink:#e6e9ef; --muted:#9aa3b2;
+    --accent:#6ea8fe; --green:#3fb950; --yellow:#d29922; --red:#f85149; --line:#2d3340;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:25px;border-bottom:2px solid var(--accent);padding-bottom:12px;}
+  h2{font-size:19px;margin-top:38px;color:var(--accent);border-left:4px solid var(--accent);padding-left:12px;}
+  h3{font-size:16px;margin-top:22px;color:#c8d0dc;}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:8px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0;}
+  .tldr{background:linear-gradient(135deg,#1a2740,#1a1d27);border-left:4px solid var(--accent);}
+  code{background:#11141c;padding:2px 6px;border-radius:4px;font-size:13px;color:#ffa657;font-family:"SF Mono",Menlo,monospace;}
+  pre{background:#11141c;border-radius:8px;padding:16px;overflow-x:auto;font-size:13px;color:#b8c2d0;
+    font-family:"SF Mono",Menlo,monospace;white-space:pre;}
+  .green{color:var(--green);} .yellow{color:var(--yellow);} .red{color:var(--red);}
+  .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600;}
+  .p-green{background:#16321c;color:var(--green);}
+  .p-yellow{background:#33280c;color:var(--yellow);}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--card2);color:#c8d0dc;}
+  .warn{background:#2a210c;border-left:4px solid var(--yellow);border-radius:8px;padding:14px 18px;margin:16px 0;}
+  .ok{background:#11261a;border-left:4px solid var(--green);border-radius:8px;padding:14px 18px;margin:16px 0;}
+  ul{padding-left:22px;} li{margin:5px 0;}
+  .small{font-size:13px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Step 0 執行 Prompt — 露出 28 維證據 + per-chart-type 校準偵察</h1>
+<div class="meta">日期:2026-06-03 ｜ 分支:feature/v25-oracle-input-relative-severity ｜ 風險:<span class="green">零(不動模型/不重訓/分數不變)</span></div>
+
+<div class="card tldr">
+<h3 style="margin-top:0">這份 prompt 在做什麼(一句話)</h3>
+兩件零風險的事:<b>Task A</b> 把藍方分類頭已經算好、但被 <code>argmax</code> 蓋掉的 28 維 per-type 證據露出來(讓藍方「有理有據」);<b>Task B</b> 用既有 rollout 資料離線偵察「per-chart-type 校準」這條優化路活不活,<b>不開 GPU</b>。兩者都不改模型權重、不重訓、不改任何分數 → 判別力一個 bit 都不變。Task B 的結果決定之後那條高風險「重訓眼睛」要不要投。
+</div>
+
+<h2>給 Server 的完整指令(以下整段複製)</h2>
+<div class="card">
+<pre>你是這個對抗式視覺化專案的後端工程師。請在分支 feature/v25-oracle-input-relative-severity
+上完成以下兩個「零風險」任務。鐵律:不動模型權重、不重訓、不改任何 inference 分數;
+每個任務各自 commit;產出 memo;誠實判定,GATE 沒過就停手不要硬調參。
+
+=========================================================
+TASK A — 露出藍方 28 維 per-type 證據(讓判斷「有理有據」)
+=========================================================
+目標:現在 HeadInferenceServer 的 /critique 只回 (confidence, detected, top_type),
+把 head 早就算好的完整 28 維 per-type 機率露出來,讓每個判斷可解釋。
+分數不變、判別力不變,純加可解釋輸出。
+
+實作:
+1. 檔案 src/training/blue_inference_server_head.py,_scorer 內約 line 773-790。
+   現況:
+       probs = self._head.forward(pooled).squeeze(0).cpu()   # 完整 28 維,已存在
+       max_idx = int(probs.argmax().item())
+       confidence = float(probs[max_idx].item())
+       top_type = self._head.type_names[max_idx]
+       return { confidence, detected, ..., top_type }
+   改動:在 return dict 多加兩個欄位(不改 confidence/detected/top_type 的算法):
+       - "per_type": {type_name: float(prob)} 全 28 維(用 self._head.type_names 對齊;
+                     可直接複用 classifier_head.py:103 的 predict() 邏輯,或就地 zip)
+       - "top_k": 前 k=5 名 [(type_name, prob), ...] 由高到低排序
+   confidence 仍 = max(28 sigmoid),detected 仍 = confidence>=threshold,top_type 不變。
+   → 純加欄位,呼叫端沒讀新欄位也不受影響(向後相容)。
+
+2. 同檔 fallback 路徑(keyword_fallback,約 line 793-801):per_type 給 {}、top_k 給 []、
+   並確保 "fallback": True 旗標保留(下游要能區分這不是真 head 判斷)。
+
+3. 加 2-3 個單元測試(tests/ 下):
+   - 餵一個已知 vision feature,assert return dict 有 per_type(28 鍵)與 top_k(<=5)。
+   - assert confidence == max(per_type.values())(證明只是露出、沒改算法)。
+   - assert top_type == top_k[0][0]。
+
+4. 驗證 callsite 不爆:grep 所有讀 /critique 回傳的地方(trainer.py、blue server caller),
+   確認它們只讀既有欄位、不會因為多了 per_type/top_k 而 KeyError 或 schema 驗證失敗。
+   把 grep 結果寫進 memo。
+
+GATE A(全部要過):
+  - 既有測試全綠(回歸不破)。
+  - 新增測試證明 confidence/detected/top_type 數值與改動前 byte-identical
+    (跑同一張圖,改動前後 confidence 完全相同)。
+  - per_type 28 維、top_k 正常輸出。
+commit 訊息建議:feat(blue-evidence): expose 28-dim per-type evidence in /critique (no score change)
+
+=========================================================
+TASK B — per-chart-type 校準「偵察」(零 GPU,純離線分析)
+=========================================================
+目標:回答一個問題 ——「把藍方的全域單一 threshold 換成 per-chart-type,
+被飽和壓扁的訊號能不能重新拉開?」這決定之後要不要投入高風險的重訓。
+完全離線、不開 GPU、不訓練。
+
+背景:現在 confidence=max(28 sigmoid) 配一個全域 threshold;在 pie 等飽和圖型上
+conf 全擠到 ~0.9-1.0,導致 reward 公式 r_learnability(trainer.py 約 6697 的 tent)
+把紅方獎勵壓到 ~0 → advantage 退化。若 per-chart-type 重映後同型內 conf 能拉開,
+這條優化路就活;拉不開就死(但那本身是論文級的「飽和封頂」證據)。
+
+實作(寫成可審查腳本 experiments/scout/per_chart_type_calibration_scout.py):
+1. 載入既有 rollout 資料(server 端那份 rvuln_all.jsonl,240 rollout × 8 chart type;
+   若檔名/路徑不同,用最近一次 oracle GATE2 跑出來、含 blue_conf + chart_type 的那份)。
+   每列至少要有:chart_type、blue_conf(真 head conf,排除 fallback 列)、
+   攻擊類型/combo。**務必排除 fallback=True 的列與 render 失敗列**(過去梯度表的教訓)。
+2. 對每個 chart_type 各自算 blue_conf 的分布:n、mean、std、min、max、分位數。
+3. 模擬 per-chart-type 校準:對每型把 conf 重映成「相對該型分布的分位數/z-score」,
+   再代回 tent 公式 r_learnability = max(0, 1 - |conf_remapped - 0.5|*2),
+   算「校準後」每型組內 r_learnability 的 std。
+4. 對照「校準前」(用全域 conf 直接代 tent)的組內 r_learnability std。
+
+GATE B(決定 per-chart-type 這條路活不活):
+  - 過(路活):校準後,至少在 cartesian 主力圖型(bar/line/scatter)組內
+    r_learnability std 顯著 >> 0(明顯大於校準前的 ~0),代表訊號能被拉開。
+  - 不過(路死):若各型內 blue_conf std 本身就 ~0(conf 全擠在一起),
+    校準也拉不開 → 立刻停手,不接 trainer。把「per-type 內部方差 ~0」寫進 memo
+    當 frozen-critic saturation 的封頂證據(零 GPU 換一個確定的論文結論)。
+
+輸出:per_chart_type_calibration_scout.json(各型分布 + 校準前後 std 對照) + memo:
+  docs/analysis/2026-06-03-per-chart-type-calibration-scout.md
+  明確寫 GATE B 過或不過、原始數字、以及「下一步是否值得做 per-type 校準接 trainer」。
+
+=========================================================
+共同要求
+=========================================================
+- 兩個 task 分開 commit,各自有 memo。
+- 誠實判定:Task B 拉不開就說拉不開,不要為了讓路活而調參數硬湊。
+- 不要碰:外部真實圖泛化、接回生成式 decoder、重訓任何模型 — 那些是別的議題。
+- 完成後回報:GATE A / GATE B 各過不過、Task B 結論「per-chart-type 校準值不值得投」。
+</pre>
+</div>
+
+<h2>為什麼這份是零風險(你可以放心)</h2>
+<div class="ok">
+<ul>
+<li><b>Task A 不改任何分數</b>:<code>probs</code>(28 維)在 <code>blue_inference_server_head.py:773</code> 早就算好了,現在只是 <code>:774</code> 用 <code>argmax</code> 把它砍成一個值。我們只是把完整向量也回傳,<code>confidence</code>/<code>detected</code> 的算法一字不改 → 判別力不可能變。head 還有現成的 <code>predict()</code> 方法(<code>classifier_head.py:103</code>)直接回完整字典,連邏輯都不用重寫。</li>
+<li><b>Task B 不開 GPU、不訓練</b>:純粹拿已經存在的 rollout 資料做離線統計,連模型都不載入。</li>
+<li><b>兩者都向後相容</b>:只「加欄位」,舊呼叫端不讀新欄位也照常運作。</li>
+</ul>
+</div>
+
+<h2>這份 prompt 跑完,你會得到什麼</h2>
+<table>
+<tr><th>產出</th><th>對你的意義</th></tr>
+<tr><td>Task A:藍方每個判斷附 28 維 per-type 證據 + top-5</td><td>藍方從「黑箱一個數字」變成「<b>有理有據</b>:判定誤導,因 truncated_axis=0.91、dual_axis=0.78…」。正好接回你記憶裡「一系列題目」的設計。</td></tr>
+<tr><td>Task B:GATE 過/不過 + memo</td><td><b>過</b> → per-chart-type 校準這條優化路活,且之後那條高風險「重訓眼睛」更可能有 headroom,值得投。<br><b>不過</b> → 直接得到「藍方在每種圖型內部都飽和了」的論文級封頂證據,零 GPU 換一個確定結論,不虧。</td></tr>
+</table>
+
+<h2>跑完之後,你的決策分岔</h2>
+<div class="card">
+<ul>
+<li><b>GATE B 過</b>:可以考慮往下做 per-chart-type 校準接進訓練(低風險,一輪 ~41min×3-seed),再評估要不要投高風險的「combo 產圖重訓眼睛」去衝破 0.80。</li>
+<li><b>GATE B 不過</b>:這條優化路收掉,把證據寫進論文。此時最值得做的剩「combo 產圖重訓眼睛」(唯一可能升判別力的)或直接收尾寫論文。</li>
+</ul>
+<p class="small">無論哪個分岔,你都不會在沒探明的情況下投入高風險改動 — 這正是「想進化但怕出事」該有的節奏。</p>
+</div>
+
+<div class="warn">
+<b>給 server 的提醒已內建在 prompt 裡</b>:① 驗證 callsite(專案曾兩次漏改 wiring);② Task B 務必排除 fallback 列與 render 失敗列(過去無腳本梯度表的教訓);③ rvuln_all.jsonl 路徑若不同,用最近一次含 blue_conf+chart_type 的 rollout dump。
+</div>
+
+</div>
+</body>
+</html>

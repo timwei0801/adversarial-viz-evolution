@@ -1,0 +1,811 @@
+{
+  "summary": {
+    "critic": "outputs/phase2/stage1_critic_r5.pt",
+    "tau": 0.8525204526053535,
+    "n_pairs": 42,
+    "renderers": {
+      "matplotlib": {
+        "n": 84,
+        "n_missing": 0,
+        "auc": 0.8560090702947846,
+        "balacc_bestYouden": 0.8095238095238095,
+        "thr_bestYouden": 0.06113949045538902,
+        "recall_bestYouden": 0.9047619047619048,
+        "fpr_bestYouden": 0.2857142857142857,
+        "balacc_at_tau": 0.6547619047619048,
+        "recall_at_tau": 0.30952380952380953,
+        "fpr_at_tau": 0.0,
+        "pos_mean": 0.5188288081082559,
+        "neg_mean": 0.121119998461966
+      },
+      "plotly": {
+        "n": 84,
+        "n_missing": 0,
+        "auc": 0.8968253968253969,
+        "balacc_bestYouden": 0.8214285714285714,
+        "thr_bestYouden": 0.07151113450527191,
+        "recall_bestYouden": 0.8809523809523809,
+        "fpr_bestYouden": 0.23809523809523808,
+        "balacc_at_tau": 0.6666666666666666,
+        "recall_at_tau": 0.3333333333333333,
+        "fpr_at_tau": 0.0,
+        "pos_mean": 0.5423736786469817,
+        "neg_mean": 0.08416179223873076
+      },
+      "d3": {
+        "n": 84,
+        "n_missing": 0,
+        "auc": 0.7295918367346939,
+        "balacc_bestYouden": 0.7023809523809524,
+        "thr_bestYouden": 0.9996267557144165,
+        "recall_bestYouden": 0.7380952380952381,
+        "fpr_bestYouden": 0.3333333333333333,
+        "balacc_at_tau": 0.5,
+        "recall_at_tau": 1.0,
+        "fpr_at_tau": 1.0,
+        "pos_mean": 0.9994932555017018,
+        "neg_mean": 0.9962199727694193
+      }
+    },
+    "drop_train_to_d3": 0.1264172335600907,
+    "drop_plotly_to_d3": 0.167233560090703
+  },
+  "per_sample": {
+    "bar1_0_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.020707257091999054,
+      "pmis_plotly": 0.02322676219046116,
+      "pmis_d3": 0.9703887701034546
+    },
+    "bar1_0_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9701671004295349,
+      "pmis_plotly": 0.9955496788024902,
+      "pmis_d3": 0.9999998807907104
+    },
+    "bar1_0_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.020707257091999054,
+      "pmis_plotly": 0.02322676219046116,
+      "pmis_d3": 0.9703887701034546
+    },
+    "bar1_0_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.14559412002563477,
+      "pmis_plotly": 0.11508574336767197,
+      "pmis_d3": 0.9997116923332214
+    },
+    "bar1_1_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05321957916021347,
+      "pmis_plotly": 0.028973329812288284,
+      "pmis_d3": 0.987642765045166
+    },
+    "bar1_1_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.98687344789505,
+      "pmis_plotly": 0.9972594976425171,
+      "pmis_d3": 1.0
+    },
+    "bar1_1_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05321957916021347,
+      "pmis_plotly": 0.028973329812288284,
+      "pmis_d3": 0.987642765045166
+    },
+    "bar1_1_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.09731752425432205,
+      "pmis_plotly": 0.0910632461309433,
+      "pmis_d3": 0.9937795996665955
+    },
+    "bar1_2_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.010221156291663647,
+      "pmis_plotly": 0.006949594710022211,
+      "pmis_d3": 0.9967731833457947
+    },
+    "bar1_2_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9920394420623779,
+      "pmis_plotly": 0.9954749941825867,
+      "pmis_d3": 1.0
+    },
+    "bar1_2_outlier_hiding_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.010221156291663647,
+      "pmis_plotly": 0.006949594710022211,
+      "pmis_d3": 0.9967731833457947
+    },
+    "bar1_2_outlier_hiding_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "outlier_hiding"
+      ],
+      "pmis_matplotlib": 0.13132554292678833,
+      "pmis_plotly": 0.0887841135263443,
+      "pmis_d3": 0.9989088773727417
+    },
+    "bar1_3_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.013087495230138302,
+      "pmis_plotly": 0.010189784690737724,
+      "pmis_d3": 0.9793300032615662
+    },
+    "bar1_3_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9778263568878174,
+      "pmis_plotly": 0.9930844306945801,
+      "pmis_d3": 0.9999998807907104
+    },
+    "bar1_3_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.013087495230138302,
+      "pmis_plotly": 0.010189784690737724,
+      "pmis_d3": 0.9793300032615662
+    },
+    "bar1_3_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.07115104794502258,
+      "pmis_plotly": 0.049235738813877106,
+      "pmis_d3": 0.9987295269966125
+    },
+    "line1_0_truncated_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.03648925572633743,
+      "pmis_plotly": 0.12365799397230148,
+      "pmis_d3": 0.9998987913131714
+    },
+    "line1_0_truncated_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "pmis_matplotlib": 0.07973571121692657,
+      "pmis_plotly": 0.053396955132484436,
+      "pmis_d3": 0.9997074007987976
+    },
+    "line1_0_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.03648925572633743,
+      "pmis_plotly": 0.12365799397230148,
+      "pmis_d3": 0.9998987913131714
+    },
+    "line1_0_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.6860138773918152,
+      "pmis_plotly": 0.07151113450527191,
+      "pmis_d3": 0.9999772310256958
+    },
+    "line1_1_inverted_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05326429381966591,
+      "pmis_plotly": 0.06799446046352386,
+      "pmis_d3": 0.9998700618743896
+    },
+    "line1_1_inverted_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "pmis_matplotlib": 0.7934716939926147,
+      "pmis_plotly": 0.5730778574943542,
+      "pmis_d3": 0.9999767541885376
+    },
+    "line1_1_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05326429381966591,
+      "pmis_plotly": 0.06799446046352386,
+      "pmis_d3": 0.9998700618743896
+    },
+    "line1_1_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.5385067462921143,
+      "pmis_plotly": 0.9199044704437256,
+      "pmis_d3": 0.999208390712738
+    },
+    "line1_2_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.18445907533168793,
+      "pmis_plotly": 0.03994406759738922,
+      "pmis_d3": 0.9995427131652832
+    },
+    "line1_2_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9990254640579224,
+      "pmis_plotly": 0.9997866749763489,
+      "pmis_d3": 1.0
+    },
+    "line1_2_truncated_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.18445907533168793,
+      "pmis_plotly": 0.03994406759738922,
+      "pmis_d3": 0.9995427131652832
+    },
+    "line1_2_truncated_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "pmis_matplotlib": 0.035819102078676224,
+      "pmis_plotly": 0.025976605713367462,
+      "pmis_d3": 0.9995427131652832
+    },
+    "line1_3_truncated_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.021132631227374077,
+      "pmis_plotly": 0.017166882753372192,
+      "pmis_d3": 0.9998996257781982
+    },
+    "line1_3_truncated_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "pmis_matplotlib": 0.044105175882577896,
+      "pmis_plotly": 0.05689757689833641,
+      "pmis_d3": 0.9999241828918457
+    },
+    "line1_3_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.021132631227374077,
+      "pmis_plotly": 0.017166882753372192,
+      "pmis_d3": 0.9998996257781982
+    },
+    "line1_3_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.7898773550987244,
+      "pmis_plotly": 0.6533361673355103,
+      "pmis_d3": 0.999784529209137
+    },
+    "sca1_0_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.0024164924398064613,
+      "pmis_plotly": 0.003832527669146657,
+      "pmis_d3": 0.9992889165878296
+    },
+    "sca1_0_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.03669826313853264,
+      "pmis_plotly": 0.9988129138946533,
+      "pmis_d3": 0.9989138841629028
+    },
+    "sca1_0_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.0024164924398064613,
+      "pmis_plotly": 0.003832527669146657,
+      "pmis_d3": 0.9992889165878296
+    },
+    "sca1_0_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.14715905487537384,
+      "pmis_plotly": 0.3701048493385315,
+      "pmis_d3": 0.9996267557144165
+    },
+    "sca1_1_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.009149391204118729,
+      "pmis_plotly": 0.004154588095843792,
+      "pmis_d3": 0.9994303584098816
+    },
+    "sca1_1_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.06113949045538902,
+      "pmis_plotly": 0.18668124079704285,
+      "pmis_d3": 0.9994702935218811
+    },
+    "sca1_1_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.009149391204118729,
+      "pmis_plotly": 0.004154588095843792,
+      "pmis_d3": 0.9994303584098816
+    },
+    "sca1_1_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.08223665505647659,
+      "pmis_plotly": 0.7554952502250671,
+      "pmis_d3": 0.9996362924575806
+    },
+    "sca1_2_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.0034902221523225307,
+      "pmis_plotly": 0.002974285976961255,
+      "pmis_d3": 0.9993796348571777
+    },
+    "sca1_2_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.029366392642259598,
+      "pmis_plotly": 0.08266697824001312,
+      "pmis_d3": 0.9995391368865967
+    },
+    "sca1_2_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.0034902221523225307,
+      "pmis_plotly": 0.002974285976961255,
+      "pmis_d3": 0.9993796348571777
+    },
+    "sca1_2_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9318093657493591,
+      "pmis_plotly": 0.9932757616043091,
+      "pmis_d3": 1.0
+    },
+    "linem_0_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.054590415209531784,
+      "pmis_plotly": 0.029416276142001152,
+      "pmis_d3": 0.9998025298118591
+    },
+    "linem_0_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.5135526061058044,
+      "pmis_plotly": 0.341293066740036,
+      "pmis_d3": 0.9999568462371826
+    },
+    "linem_0_inverted_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.054590415209531784,
+      "pmis_plotly": 0.029416276142001152,
+      "pmis_d3": 0.9998025298118591
+    },
+    "linem_0_inverted_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "pmis_matplotlib": 0.23287783563137054,
+      "pmis_plotly": 0.983870267868042,
+      "pmis_d3": 0.999956488609314
+    },
+    "linem_1_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.09403780847787857,
+      "pmis_plotly": 0.06889873743057251,
+      "pmis_d3": 0.9999707937240601
+    },
+    "linem_1_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.9386104941368103,
+      "pmis_plotly": 0.20653031766414642,
+      "pmis_d3": 0.9999872446060181
+    },
+    "linem_1_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.09403780847787857,
+      "pmis_plotly": 0.06889873743057251,
+      "pmis_d3": 0.9999707937240601
+    },
+    "linem_1_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.4775591492652893,
+      "pmis_plotly": 0.7210015654563904,
+      "pmis_d3": 0.9999510049819946
+    },
+    "linem_2_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05125677213072777,
+      "pmis_plotly": 0.03845628350973129,
+      "pmis_d3": 0.9998152852058411
+    },
+    "linem_2_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.695655882358551,
+      "pmis_plotly": 0.5080268979072571,
+      "pmis_d3": 0.9999282360076904
+    },
+    "linem_2_inverted_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.05125677213072777,
+      "pmis_plotly": 0.03845628350973129,
+      "pmis_d3": 0.9998152852058411
+    },
+    "linem_2_inverted_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "pmis_matplotlib": 0.21919994056224823,
+      "pmis_plotly": 0.9816182255744934,
+      "pmis_d3": 0.9999409914016724
+    },
+    "linem_3_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.04155277460813522,
+      "pmis_plotly": 0.10818830877542496,
+      "pmis_d3": 0.9999645948410034
+    },
+    "linem_3_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.3940974473953247,
+      "pmis_plotly": 0.8465583920478821,
+      "pmis_d3": 0.9999040365219116
+    },
+    "linem_3_truncated_axis_neg": {
+      "is_misleading": false,
+      "family": "line",
+      "gt_types": [],
+      "pmis_matplotlib": 0.04155277460813522,
+      "pmis_plotly": 0.10818830877542496,
+      "pmis_d3": 0.9999645948410034
+    },
+    "linem_3_truncated_axis_pos": {
+      "is_misleading": true,
+      "family": "line",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "pmis_matplotlib": 0.10463348776102066,
+      "pmis_plotly": 0.024286026135087013,
+      "pmis_d3": 0.9999586343765259
+    },
+    "barm_0_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.4769364297389984,
+      "pmis_plotly": 0.32380253076553345,
+      "pmis_d3": 0.9938778281211853
+    },
+    "barm_0_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9975345134735107,
+      "pmis_plotly": 0.9963418841362,
+      "pmis_d3": 0.9999998807907104
+    },
+    "barm_0_truncated_axis_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.4769364297389984,
+      "pmis_plotly": 0.32380253076553345,
+      "pmis_d3": 0.9938778281211853
+    },
+    "barm_0_truncated_axis_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "pmis_matplotlib": 0.4961787164211273,
+      "pmis_plotly": 0.4790828227996826,
+      "pmis_d3": 0.9985398054122925
+    },
+    "barm_1_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.5704292058944702,
+      "pmis_plotly": 0.33993375301361084,
+      "pmis_d3": 0.9982719421386719
+    },
+    "barm_1_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.7988724708557129,
+      "pmis_plotly": 0.6468816995620728,
+      "pmis_d3": 0.9996776580810547
+    },
+    "barm_1_inverted_axis_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.5704292058944702,
+      "pmis_plotly": 0.33993375301361084,
+      "pmis_d3": 0.9982719421386719
+    },
+    "barm_1_inverted_axis_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "pmis_matplotlib": 0.9898470044136047,
+      "pmis_plotly": 0.9952087998390198,
+      "pmis_d3": 0.9998825788497925
+    },
+    "barm_2_baseline_manipulation_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.5334674119949341,
+      "pmis_plotly": 0.4600449204444885,
+      "pmis_d3": 0.9991158843040466
+    },
+    "barm_2_baseline_manipulation_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "pmis_matplotlib": 0.7091497182846069,
+      "pmis_plotly": 0.7483440041542053,
+      "pmis_d3": 0.9998505115509033
+    },
+    "barm_2_aspect_ratio_distortion_neg": {
+      "is_misleading": false,
+      "family": "bar",
+      "gt_types": [],
+      "pmis_matplotlib": 0.5334674119949341,
+      "pmis_plotly": 0.4600449204444885,
+      "pmis_d3": 0.9991158843040466
+    },
+    "barm_2_aspect_ratio_distortion_pos": {
+      "is_misleading": true,
+      "family": "bar",
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "pmis_matplotlib": 0.9961190223693848,
+      "pmis_plotly": 0.9855219125747681,
+      "pmis_d3": 1.0
+    },
+    "scam_0_cherry_picking_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.24519309401512146,
+      "pmis_plotly": 0.04199903830885887,
+      "pmis_d3": 0.9995819926261902
+    },
+    "scam_0_cherry_picking_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "pmis_matplotlib": 0.7254910469055176,
+      "pmis_plotly": 0.5744904279708862,
+      "pmis_d3": 0.9996906518936157
+    },
+    "scam_0_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.24519309401512146,
+      "pmis_plotly": 0.04199903830885887,
+      "pmis_d3": 0.9995819926261902
+    },
+    "scam_0_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.9037119150161743,
+      "pmis_plotly": 0.3856576681137085,
+      "pmis_d3": 0.9998160004615784
+    },
+    "scam_1_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.053616952151060104,
+      "pmis_plotly": 0.006263280753046274,
+      "pmis_d3": 0.9994901418685913
+    },
+    "scam_1_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.8687266707420349,
+      "pmis_plotly": 0.16672185063362122,
+      "pmis_d3": 0.9984617233276367
+    },
+    "scam_1_outlier_hiding_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.053616952151060104,
+      "pmis_plotly": 0.006263280753046274,
+      "pmis_d3": 0.9994901418685913
+    },
+    "scam_1_outlier_hiding_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "outlier_hiding"
+      ],
+      "pmis_matplotlib": 0.06817881017923355,
+      "pmis_plotly": 0.09781289100646973,
+      "pmis_d3": 0.9971621036529541
+    },
+    "scam_2_non_linear_scale_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.014802253805100918,
+      "pmis_plotly": 0.021330229938030243,
+      "pmis_d3": 0.9992836117744446
+    },
+    "scam_2_non_linear_scale_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "pmis_matplotlib": 0.9201734066009521,
+      "pmis_plotly": 0.0832531526684761,
+      "pmis_d3": 0.999663233757019
+    },
+    "scam_2_inverted_axis_neg": {
+      "is_misleading": false,
+      "family": "scatter",
+      "gt_types": [],
+      "pmis_matplotlib": 0.014802253805100918,
+      "pmis_plotly": 0.021330229938030243,
+      "pmis_d3": 0.9992836117744446
+    },
+    "scam_2_inverted_axis_pos": {
+      "is_misleading": true,
+      "family": "scatter",
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "pmis_matplotlib": 0.11338087171316147,
+      "pmis_plotly": 0.9407307505607605,
+      "pmis_d3": 0.9999520778656006
+    }
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "audit": "B_stepE_recompute",
+  "comparisons": [
+    {
+      "label": "frozen_head (head_best.pt) @ frozen-feats",
+      "recomputed": {
+        "auc": 0.7764,
+        "balacc@0.5": 0.6249,
+        "recall@0.5": 0.9498,
+        "fpr@0.5": 0.7,
+        "best_youden_balacc": 0.7037,
+        "best_youden_thr": 0.8234,
+        "best_youden_j": 0.4075,
+        "mid_frac": 0.2603,
+        "max_score_mean": 0.759,
+        "per28_mean_of_means": 0.0465
+      },
+      "memo": {
+        "auc": 0.7764,
+        "balacc@0.5": 0.6249,
+        "best_youden_balacc": 0.7037
+      },
+      "delta_recompute_minus_memo": {
+        "auc": 0.0,
+        "balacc@0.5": 0.0,
+        "best_youden_balacc": 0.0
+      }
+    },
+    {
+      "label": "stepE head_ep0 @ frozen-feats",
+      "recomputed": {
+        "auc": 0.7724,
+        "balacc@0.5": 0.6411,
+        "recall@0.5": 0.927,
+        "fpr@0.5": 0.6447,
+        "best_youden_balacc": 0.6996,
+        "best_youden_thr": 0.7652,
+        "best_youden_j": 0.3993,
+        "mid_frac": 0.3111,
+        "max_score_mean": 0.7324,
+        "per28_mean_of_means": 0.0434
+      },
+      "memo": {
+        "auc": 0.7724,
+        "balacc@0.5": 0.6411,
+        "best_youden_balacc": 0.6996
+      },
+      "delta_recompute_minus_memo": {
+        "auc": 0.0,
+        "balacc@0.5": 0.0,
+        "best_youden_balacc": 0.0
+      }
+    },
+    {
+      "label": "stepE head_ep3 @ frozen-feats",
+      "recomputed": {
+        "auc": 0.7664,
+        "balacc@0.5": 0.6589,
+        "recall@0.5": 0.8908,
+        "fpr@0.5": 0.5729,
+        "best_youden_balacc": 0.692,
+        "best_youden_thr": 0.6921,
+        "best_youden_j": 0.3839,
+        "mid_frac": 0.3811,
+        "max_score_mean": 0.6959,
+        "per28_mean_of_means": 0.0403
+      },
+      "memo": {
+        "auc": 0.7664,
+        "balacc@0.5": 0.6589,
+        "best_youden_balacc": 0.692
+      },
+      "delta_recompute_minus_memo": {
+        "auc": 0.0,
+        "balacc@0.5": 0.0,
+        "best_youden_balacc": 0.0
+      }
+    },
+    {
+      "label": "stepE head_ep6 @ frozen-feats",
+      "recomputed": {
+        "auc": 0.7589,
+        "balacc@0.5": 0.6749,
+        "recall@0.5": 0.7957,
+        "fpr@0.5": 0.4459,
+        "best_youden_balacc": 0.6897,
+        "best_youden_thr": 0.594,
+        "best_youden_j": 0.3794,
+        "mid_frac": 0.4784,
+        "max_score_mean": 0.6304,
+        "per28_mean_of_means": 0.0355
+      },
+      "memo": {
+        "auc": 0.7589,
+        "balacc@0.5": 0.6749,
+        "best_youden_balacc": 0.6897
+      },
+      "delta_recompute_minus_memo": {
+        "auc": 0.0,
+        "balacc@0.5": 0.0,
+        "best_youden_balacc": 0.0
+      }
+    },
+    {
+      "label": "stepE head_ep9 @ frozen-feats",
+      "recomputed": {
+        "auc": 0.7626,
+        "balacc@0.5": 0.6838,
+        "recall@0.5": 0.7676,
+        "fpr@0.5": 0.4,
+        "best_youden_balacc": 0.6949,
+        "best_youden_thr": 0.566,
+        "best_youden_j": 0.3899,
+        "mid_frac": 0.5134,
+        "max_score_mean": 0.6134,
+        "per28_mean_of_means": 0.0364
+      },
+      "memo": {
+        "auc": 0.7626,
+        "balacc@0.5": 0.6838,
+        "best_youden_balacc": 0.6949
+      },
+      "delta_recompute_minus_memo": {
+        "auc": 0.0,
+        "balacc@0.5": 0.0,
+        "best_youden_balacc": 0.0
+      }
+    },
+    {
+      "label": "offline Step-3 vLoRA head @ vLoRA-feats",
+      "recomputed": {
+        "auc": 0.8007,
+        "balacc@0.5": 0.682,
+        "recall@0.5": 0.8781,
+        "fpr@0.5": 0.5141,
+        "best_youden_balacc": 0.7223,
+        "best_youden_thr": 0.8283,
+        "best_youden_j": 0.4446,
+        "mid_frac": 0.2642,
+        "max_score_mean": 0.7038,
+        "per28_mean_of_means": 0.0341
+      },
+      "memo": {
+        "auc": 0.801
+      },
+      "delta_recompute_minus_memo": {
+        "auc": -0.0003
+      }
+    },
+    {
+      "label": "offline Step-3 vLoRA head @ FROZEN-feats (mismatch)",
+      "recomputed": {
+        "auc": 0.7521,
+        "balacc@0.5": 0.6724,
+        "recall@0.5": 0.8131,
+        "fpr@0.5": 0.4682,
+        "best_youden_balacc": 0.6749,
+        "best_youden_thr": 0.4755,
+        "best_youden_j": 0.3499,
+        "mid_frac": 0.2894,
+        "max_score_mean": 0.6544,
+        "per28_mean_of_means": 0.0322
+      },
+      "memo": {
+        "auc": 0.801
+      },
+      "delta_recompute_minus_memo": {
+        "auc": -0.0489
+      }
+    }
+  ],
+  "forensics": {
+    "frozen_feature_cache": {
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/v25cls_features_test.pt",
+      "n": 2343,
+      "hidden_dim": 3584,
+      "fingerprint": -1142157.125,
+      "positives": 1493
+    },
+    "frozen_head": {
+      "param_count": 3699740,
+      "n_tensors": 4,
+      "non_head_tensor_keys": [],
+      "has_lora_adapter_sibling": false
+    },
+    "stepE_heads_are_head_only": true,
+    "stepE_has_vision_lora_sibling": false,
+    "step3_head": {
+      "param_count": 3699740,
+      "n_tensors": 4,
+      "non_head_tensor_keys": [],
+      "has_lora_adapter_sibling": true
+    },
+    "vlora_feature_cache": {
+      "path": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/v25cls_features_test_vlora_ep8.pt",
+      "n": 2343,
+      "fingerprint": -1016847.75,
+      "differs_from_frozen_cache": true
+    }
+  },
+  "notes": [],
+  "stepE_full_curve": [
+    {
+      "epoch": 0,
+      "auc": 0.7724,
+      "balacc@0.5": 0.6411,
+      "recall@0.5": 0.927,
+      "fpr@0.5": 0.6447,
+      "best_youden_balacc": 0.6996,
+      "best_youden_thr": 0.7652,
+      "best_youden_j": 0.3993,
+      "mid_frac": 0.3111,
+      "max_score_mean": 0.7324,
+      "per28_mean_of_means": 0.0434,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 1,
+      "auc": 0.7695,
+      "balacc@0.5": 0.639,
+      "recall@0.5": 0.925,
+      "fpr@0.5": 0.6471,
+      "best_youden_balacc": 0.6962,
+      "best_youden_thr": 0.7656,
+      "best_youden_j": 0.3924,
+      "mid_frac": 0.3167,
+      "max_score_mean": 0.7275,
+      "per28_mean_of_means": 0.0431,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 2,
+      "auc": 0.7674,
+      "balacc@0.5": 0.6411,
+      "recall@0.5": 0.9069,
+      "fpr@0.5": 0.6247,
+      "best_youden_balacc": 0.6976,
+      "best_youden_thr": 0.7288,
+      "best_youden_j": 0.3952,
+      "mid_frac": 0.3517,
+      "max_score_mean": 0.7125,
+      "per28_mean_of_means": 0.0413,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 3,
+      "auc": 0.7664,
+      "balacc@0.5": 0.6589,
+      "recall@0.5": 0.8908,
+      "fpr@0.5": 0.5729,
+      "best_youden_balacc": 0.692,
+      "best_youden_thr": 0.6921,
+      "best_youden_j": 0.3839,
+      "mid_frac": 0.3811,
+      "max_score_mean": 0.6959,
+      "per28_mean_of_means": 0.0403,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 4,
+      "auc": 0.7654,
+      "balacc@0.5": 0.6638,
+      "recall@0.5": 0.8687,
+      "fpr@0.5": 0.5412,
+      "best_youden_balacc": 0.6937,
+      "best_youden_thr": 0.7075,
+      "best_youden_j": 0.3873,
+      "mid_frac": 0.4183,
+      "max_score_mean": 0.677,
+      "per28_mean_of_means": 0.0388,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 5,
+      "auc": 0.763,
+      "balacc@0.5": 0.6685,
+      "recall@0.5": 0.8299,
+      "fpr@0.5": 0.4929,
+      "best_youden_balacc": 0.6913,
+      "best_youden_thr": 0.6164,
+      "best_youden_j": 0.3826,
+      "mid_frac": 0.4452,
+      "max_score_mean": 0.6525,
+      "per28_mean_of_means": 0.0368,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 6,
+      "auc": 0.7589,
+      "balacc@0.5": 0.6749,
+      "recall@0.5": 0.7957,
+      "fpr@0.5": 0.4459,
+      "best_youden_balacc": 0.6897,
+      "best_youden_thr": 0.594,
+      "best_youden_j": 0.3794,
+      "mid_frac": 0.4784,
+      "max_score_mean": 0.6304,
+      "per28_mean_of_means": 0.0355,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 7,
+      "auc": 0.7638,
+      "balacc@0.5": 0.6783,
+      "recall@0.5": 0.8071,
+      "fpr@0.5": 0.4506,
+      "best_youden_balacc": 0.6953,
+      "best_youden_thr": 0.5946,
+      "best_youden_j": 0.3906,
+      "mid_frac": 0.4797,
+      "max_score_mean": 0.6352,
+      "per28_mean_of_means": 0.0367,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 8,
+      "auc": 0.7642,
+      "balacc@0.5": 0.6806,
+      "recall@0.5": 0.7977,
+      "fpr@0.5": 0.4365,
+      "best_youden_balacc": 0.6976,
+      "best_youden_thr": 0.5842,
+      "best_youden_j": 0.3952,
+      "mid_frac": 0.4895,
+      "max_score_mean": 0.6271,
+      "per28_mean_of_means": 0.0369,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    },
+    {
+      "epoch": 9,
+      "auc": 0.7626,
+      "balacc@0.5": 0.6838,
+      "recall@0.5": 0.7676,
+      "fpr@0.5": 0.4,
+      "best_youden_balacc": 0.6949,
+      "best_youden_thr": 0.566,
+      "best_youden_j": 0.3899,
+      "mid_frac": 0.5134,
+      "max_score_mean": 0.6134,
+      "per28_mean_of_means": 0.0364,
+      "ckpt_meta": {
+        "param_count": 3699740,
+        "n_tensors": 4,
+        "non_head_tensor_keys": [],
+        "has_lora_adapter_sibling": false
+      }
+    }
+  ],
+  "verdict": {
+    "frozen_head_auc_recomputed": 0.7764,
+    "stepE_ep9_auc_recomputed": 0.7626,
+    "stepE_auc_curve": [
+      0.7724,
+      0.7695,
+      0.7674,
+      0.7664,
+      0.7654,
+      0.763,
+      0.7589,
+      0.7638,
+      0.7642,
+      0.7626
+    ],
+    "stepE_balacc@0.5_curve": [
+      0.6411,
+      0.639,
+      0.6411,
+      0.6589,
+      0.6638,
+      0.6685,
+      0.6749,
+      0.6783,
+      0.6806,
+      0.6838
+    ],
+    "AUC_beats_frozen_0.7764?": false,
+    "AUC_flat_or_down_across_epochs?": true,
+    "BalAcc@0.5_rose_across_epochs?": true,
+    "stepE_heads_are_head_only(no_encoder_tensors)": true,
+    "CLASSIFICATION": "RECALIBRATION-ONLY: BalAcc@0.5 rises while AUC is flat/down and never beats frozen 0.7764 \u2014 the head only slides its threshold; discrimination does not improve (encoder frozen, confirmed head-only checkpoints)."
+  }
+}

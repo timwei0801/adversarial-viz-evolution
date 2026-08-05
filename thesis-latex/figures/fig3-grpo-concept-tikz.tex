@@ -1,0 +1,52 @@
+% ===== 圖：GRPO 群組相對優勢估計示意（TikZ，2026-07-06）=====
+% 依 code 事實：group size 8、優勢 = (r_i − 組平均)/組標準差、
+% RAE 角色基線（EMA 0.9）、NGRPO 上界 1.0、免價值網路。
+% 注意：node 文字中 \\ 不可包在 {\scriptsize ...} 群組內（會炸 tikz）。
+\begin{figure}[H]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rounded corners=2pt, draw, align=center, inner sep=4pt, minimum height=12mm},
+  data/.style={box, fill=gray!8},
+  trainR/.style={box, fill=red!12, draw=red!60!black, thick},
+  proc/.style={box, fill=orange!12},
+  chip/.style={rounded corners=1.5pt, draw, align=center, inner sep=2.5pt, fill=red!6, minimum width=9mm, minimum height=5.5mm, font=\scriptsize},
+  rchip/.style={chip, fill=gray!10},
+  arr/.style={-{Latex[length=2.2mm]}, thick},
+  node distance=8mm and 10mm,
+]
+% ---- 輸入與策略 ----
+\node[data]                    (inp) {同一輸入 $x$\\[-1pt]{\scriptsize 資料表＋基礎圖表提示}};
+\node[trainR, right=of inp]    (pol) {Red 策略 $\pi_\theta$\\[-1pt]{\scriptsize VL-3B＋LoRA}};
+\draw[arr] (inp)--(pol);
+% ---- 取樣組（8 個決策 chips，直向） ----
+\node[chip, right=12mm of pol, yshift=13mm] (a1) {$a_1$};
+\node[chip, below=1.6mm of a1]              (a2) {$a_2$};
+\node[below=0.2mm of a2, font=\footnotesize] (adots) {$\vdots$};
+\node[chip, below=4.5mm of a2]              (a8) {$a_8$};
+\node[draw, dashed, rounded corners=3pt, fit=(a1)(a8)(adots), inner sep=2.5mm, label={[font=\scriptsize]above:{同組取樣 $G=8$}}] (grp) {};
+\draw[arr] (pol.east) -- (grp.west);
+% ---- 獎勵 chips ----
+\node[rchip, right=16mm of a1] (r1) {$r_1$};
+\node[rchip, right=16mm of a2] (r2) {$r_2$};
+\node[right=16mm of adots, font=\footnotesize] (rdots) {$\vdots$};
+\node[rchip, right=16mm of a8] (r8) {$r_8$};
+\draw[arr] (a1)--(r1); \draw[arr] (a2)--(r2); \draw[arr] (a8)--(r8);
+\node[draw, dashed, rounded corners=3pt, fit=(r1)(r8)(rdots), inner sep=2.5mm] (rgrp) {};
+\node[anchor=north, font=\scriptsize, align=center] (rlab) at ($(rgrp.south)+(-6mm,-2.5mm)$) {經管線渲染＋Blue 評分\\[-2pt]（3.5.2 節四維獎勵）};
+% ---- 組內統計與優勢 ----
+\node[proc, right=10mm of rgrp]  (sta) {組內統計\\[-1pt]{\scriptsize $\mu=\mathrm{mean}(r)$，$\sigma=\mathrm{std}(r)$}};
+\node[data, right=of sta]        (adv) {相對優勢\\[-1pt]$\hat{A}_i=\dfrac{r_i-\mu}{\sigma}$\\[1pt]{\scriptsize ＋RAE 角色基線（EMA 0.9）}\\[-2pt]{\scriptsize ＋NGRPO 上界 1.0}};
+\node[trainR, right=of adv]      (upd) {策略更新\\[-1pt]{\scriptsize 放大 $\hat{A}_i>0$、抑制 $\hat{A}_i<0$}\\[-2pt]{\scriptsize 僅更新 LoRA 參數}};
+\draw[arr] (rgrp.east)--(sta.west);
+\draw[arr] (sta)--(adv);
+\draw[arr] (adv)--(upd);
+% ---- 免價值網路註記 ----
+\node[below=5mm of sta, font=\scriptsize, align=center, text=green!35!black] (novn)
+  {優勢直接來自組內相對比較\\[-2pt]（對照 PPO：無需另訓價值網路）};
+\draw[-{Latex[length=1.8mm]}, thin, green!35!black, dashed] (novn.north) -- (sta.south);
+\end{tikzpicture}}
+\caption[GRPO 群組相對優勢估計示意]{GRPO 群組相對優勢估計示意（Red 端）：對同一輸入取樣一組 $G=8$ 個攻擊決策，各自經管線渲染與 Blue 評分取得獎勵後，以組內平均與標準差正規化為相對優勢，直接作為策略梯度的權重；優勢來自組內相對比較，無需如 PPO 另訓價值網路}
+\label{fig:grpo-concept}
+\end{figure}

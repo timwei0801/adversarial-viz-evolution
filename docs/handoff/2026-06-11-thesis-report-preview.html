@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>對抗式自進化視覺化系統 — 論文報告（風格預覽 1-5 頁）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* === 取自簡報 PDF 的配色 === */
+    --sage:      #8AA694;   /* 鼠尾草綠（章節數字/波浪） */
+    --sage-d:    #6f9080;   /* 深一點的綠 */
+    --sage-l:    #a9c0b2;   /* 淺綠卡片 */
+    --slate:     #34505e;   /* 深藍灰卡片 */
+    --slate-d:   #2b4350;
+    --teal:      #1b9e8e;   /* 標題藍綠 */
+    --teal-d:    #178375;
+    --navy:      #1f3a4d;   /* RQ 表頭深藍 */
+    --orange:    #e8a33d;   /* 點綴橘（封面底線） */
+    --blue:      #2f6fb0;   /* self-play 藍箭頭 */
+    --red:       #d4604f;   /* RQ/H 紅標籤 */
+
+    /* === 成果/圖表用色（與內嵌 matplotlib 圖同調） === */
+    --mint-d:    #4fa888;   /* 主成果綠（BalAcc 折線） */
+    --mint-l:    #7fc9af;
+    --sky-d:     #5b9bc4;   /* AUC 藍 */
+    --sky-l:     #8fc4e3;
+    --gold-d:    #c79a3e;   /* 中度/警示 */
+    --gold-l:    #e6bd6a;
+    --lilac-d:   #9072b8;   /* 獨立 critic 紫 */
+    --lilac-l:   #b69bd6;
+
+    --bg:        #f0f0ee;   /* 投影片底灰白 */
+    --ink:       #2e3438;
+    --ink-soft:  #5a6066;
+    --ink-dim:   #8b9197;
+    --line:      #d8dcd9;
+    --white:     #ffffff;
+
+    --serif: "Noto Serif TC", "Songti TC", serif;
+    --body:  "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --mono:  "SF Mono", Menlo, Consolas, monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; padding:32px 0 60px;
+    background:#c8ccc9;
+    font-family:var(--body); color:var(--ink-soft);
+    line-height:1.7;
+  }
+
+  /* ===== 投影片卡（16:9） ===== */
+  .slide{
+    position:relative;
+    width:1000px; height:562px;
+    margin:0 auto 30px;
+    background:var(--bg);
+    overflow:hidden;
+    box-shadow:0 6px 24px rgba(0,0,0,0.18);
+    border-radius:4px;
+  }
+  .slide-no{
+    position:absolute; right:18px; bottom:12px;
+    font-family:var(--mono); font-size:11px; color:var(--ink-dim);
+    z-index:5;
+  }
+
+  /* ===== 左側有機波浪（章節頁/封面用） ===== */
+  .wave{
+    position:absolute; left:0; top:0; height:100%; width:340px;
+    z-index:1; pointer-events:none;
+  }
+  .wave svg{ height:100%; width:100%; display:block; }
+
+  /* ===== 內容頁標題 ===== */
+  .ptitle{
+    position:absolute; left:54px; top:40px; z-index:4;
+  }
+  .ptitle .zh{
+    font-family:var(--serif); font-weight:900; font-size:30px;
+    color:var(--teal); letter-spacing:1px;
+  }
+  .ptitle .en{
+    font-family:var(--body); font-weight:700; font-size:14px;
+    color:var(--sage-d); letter-spacing:1.5px; margin-top:2px;
+  }
+
+  /* =========================================================
+     1. 封面
+  ========================================================= */
+  .cover{ background:var(--bg); }
+  .cover .illus{
+    position:absolute; left:0; top:0; width:430px; height:100%;
+    background:var(--slate);
+    overflow:hidden; z-index:1;
+  }
+  .cover .illus img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .cover .illus-wave{
+    position:absolute; left:380px; top:0; height:100%; width:120px; z-index:2;
+  }
+  .cover .content{
+    position:absolute; left:480px; top:0; width:480px; height:100%;
+    padding:64px 40px 40px 0; z-index:3;
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .cover .year{
+    display:inline-block; align-self:flex-start;
+    border:2px solid var(--slate); border-radius:20px;
+    padding:2px 16px; font-family:var(--mono); font-weight:700;
+    color:var(--slate); font-size:15px; margin-bottom:16px;
+  }
+  .cover h1{
+    font-family:var(--serif); font-weight:900; color:var(--teal);
+    font-size:27px; line-height:1.45; margin:0 0 6px;
+  }
+  .cover .en-title{
+    font-family:var(--body); font-weight:700; color:var(--sage-d);
+    font-size:14.5px; letter-spacing:1px; line-height:1.5;
+  }
+  .cover .uline{
+    width:120px; height:4px; background:var(--orange);
+    margin:20px 0; border-radius:2px;
+  }
+  .cover .sub{
+    font-family:var(--serif); font-weight:700; color:var(--sage-d);
+    font-size:19px; margin-bottom:18px;
+  }
+  .cover .who{ font-size:13.5px; color:var(--ink-soft); line-height:2; }
+  .cover .who strong{ color:var(--ink); font-weight:700; }
+
+  /* =========================================================
+     2. 目錄
+  ========================================================= */
+  .toc-word{
+    position:absolute; left:70px; top:50%; transform:translateY(-50%);
+    font-family:var(--serif); font-weight:900; font-size:62px;
+    color:var(--ink); letter-spacing:4px; z-index:3;
+  }
+  .toc-list{
+    position:absolute; right:70px; top:50%; transform:translateY(-50%);
+    width:520px; z-index:3;
+  }
+  .toc-row{
+    display:flex; align-items:center; gap:14px; margin:14px 0;
+  }
+  .toc-row .num{
+    font-family:var(--mono); font-weight:700; font-size:14px; color:var(--white);
+    background:var(--slate); border-radius:5px; padding:4px 9px;
+  }
+  .toc-row .bar{
+    flex:1; border:1.5px solid var(--ink); border-radius:6px;
+    padding:7px 16px; font-family:var(--serif); font-weight:700;
+    font-size:17px; color:var(--ink); background:var(--white);
+  }
+  .toc-row.indent{ padding-left:90px; }
+  .toc-row.indent2{ padding-left:45px; }
+
+  /* =========================================================
+     3. 章節頁
+  ========================================================= */
+  .chap .big{
+    position:absolute; left:120px; top:50%; transform:translateY(-50%);
+    font-family:var(--serif); font-weight:700; font-size:96px;
+    color:var(--sage); z-index:2;
+  }
+  .chap .right{
+    position:absolute; left:560px; top:50%; transform:translateY(-50%);
+    text-align:center; width:380px; z-index:3;
+  }
+  .chap .right .zh{
+    font-family:var(--serif); font-weight:900; font-size:56px; color:#3a4248;
+    text-shadow:3px 3px 0 rgba(0,0,0,0.10); letter-spacing:6px;
+  }
+  .chap .right .desc{
+    font-size:15px; color:var(--ink-soft); margin-top:10px; letter-spacing:1px;
+  }
+
+  /* =========================================================
+     4. 四大問題 — 交錯膠囊卡
+  ========================================================= */
+  .fourcards{
+    position:absolute; left:40px; top:120px; right:40px; bottom:30px; z-index:3;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+    align-items:start;
+  }
+  .pcard{
+    border-radius:20px; padding:18px 16px 20px; color:var(--white);
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    min-height:330px;
+  }
+  .pcard.slate{ background:var(--slate); }
+  .pcard.sage{ background:var(--sage); }
+  .pcard.up{ margin-top:0; }
+  .pcard.down{ margin-top:70px; min-height:300px; }
+  .pcard .ico{
+    width:78px; height:78px; border-radius:50%;
+    background:#ffffff;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:14px; overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,0.12);
+  }
+  .pcard .ico img{ width:74%; height:74%; object-fit:contain; }
+  .pcard .zh{ font-family:var(--serif); font-weight:700; font-size:17px; margin-bottom:12px; }
+  .pcard .tag{
+    background:rgba(0,0,0,0.18); border-radius:14px; padding:3px 12px;
+    font-size:11px; font-weight:700; letter-spacing:0.5px; margin-bottom:12px;
+    font-family:var(--body);
+  }
+  .pcard .arrow{ font-size:13px; opacity:0.6; margin:-6px 0 8px; }
+  .pcard .desc{ font-size:12px; line-height:1.7; opacity:0.95; }
+
+  /* =========================================================
+     5. 研究動機 — 六角
+  ========================================================= */
+  .hexwrap{
+    position:absolute; left:0; top:96px; right:0; bottom:20px; z-index:3;
+  }
+  .hex{
+    position:absolute; left:50%; top:46%; transform:translate(-50%,-50%);
+    width:150px; height:166px;
+    background:var(--white); border:2px solid var(--slate);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--serif); font-weight:900; color:var(--slate);
+    font-size:19px; text-align:center; line-height:1.3;
+  }
+  .obs{ position:absolute; width:300px; z-index:4; }
+  .obs .lead{ display:flex; align-items:flex-start; gap:10px; }
+  .obs .onum{ font-family:var(--serif); font-weight:900; font-size:30px; color:var(--ink-dim); line-height:1; }
+  .obs .otitle{ font-family:var(--serif); font-weight:700; font-size:15.5px; color:var(--ink); line-height:1.4; }
+  .obs .odesc{ font-size:12px; color:var(--ink-soft); line-height:1.65; margin-top:5px; }
+  .obs.o1{ left:40px;  top:88px;  text-align:left; }
+  .obs.o2{ right:40px; top:120px; text-align:left; }
+  .obs.o3{ left:40px;  bottom:42px; text-align:left; }
+  .arrowbig{ position:absolute; z-index:3; font-size:0; }
+  .arrowbig.a1{ left:340px; top:120px; color:var(--slate); }
+  .arrowbig.a2{ right:340px; top:150px; color:var(--sage); }
+  .arrowbig.a3{ left:360px; bottom:90px; color:var(--blue); }
+
+  /* 小工具 */
+  .note{ max-width:1000px; margin:0 auto 18px; color:#3a4248; font-size:13px;
+         font-family:var(--body); background:#fffef9; border-left:4px solid var(--orange);
+         padding:10px 16px; border-radius:0 6px 6px 0; }
+
+  /* ===== 真實圖對照（clean vs attacked） ===== */
+  .compare{
+    position:absolute; left:46px; right:46px; top:110px; z-index:3;
+    display:grid; grid-template-columns:1fr 64px 1fr; gap:0; align-items:center;
+  }
+  .cmp-card{ background:var(--white); border-radius:12px; padding:12px 14px 14px;
+             box-shadow:0 3px 12px rgba(0,0,0,0.10); }
+  .cmp-card.clean{ border-top:5px solid var(--sage); }
+  .cmp-card.bad{ border-top:5px solid var(--red); }
+  .cmp-card .cap{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .cmp-card .cap .badge{ font-family:var(--body); font-weight:700; font-size:12px;
+                         color:var(--white); border-radius:12px; padding:2px 12px; }
+  .cmp-card.clean .badge{ background:var(--sage-d); }
+  .cmp-card.bad .badge{ background:var(--red); }
+  .cmp-card .cap .t{ font-family:var(--serif); font-weight:700; font-size:14px; color:var(--ink); }
+  .cmp-card img{ width:100%; height:auto; display:block; border-radius:6px; border:1px solid var(--line); }
+  .cmp-card .why{ font-size:11.5px; color:var(--ink-soft); margin-top:8px; line-height:1.6; }
+  .cmp-mid{ text-align:center; }
+  .cmp-mid .arr{ font-size:30px; color:var(--red); font-weight:700; }
+  .cmp-mid .lbl{ font-family:var(--serif); font-weight:700; font-size:12px; color:var(--red);
+                 margin-top:4px; }
+  .cmp-foot{ position:absolute; left:46px; right:46px; bottom:26px; z-index:3;
+             background:#fcf0ee; border-left:4px solid var(--red); border-radius:0 8px 8px 0;
+             padding:10px 16px; font-size:12.5px; color:#7a3b30; line-height:1.6; }
+  .cmp-foot b{ color:var(--red); }
+
+  /* ===== RQ/H 表 ===== */
+  .rqtable{ position:absolute; left:54px; top:118px; right:54px; z-index:3; }
+  .rqtable table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .rqtable th{ background:var(--navy); color:var(--white); font-family:var(--serif);
+               font-weight:700; padding:11px 16px; text-align:left; }
+  .rqtable td{ background:var(--white); padding:11px 16px; border-bottom:3px solid var(--bg); }
+  .rqtable .rqid{ font-family:var(--mono); font-weight:700; }
+  .rqtable .r1{ color:var(--red); } .rqtable .r2{ color:var(--blue); }
+  .rqtable .r3{ color:var(--teal-d); } .rqtable .r4{ color:var(--sage-d); }
+  .rqtable .ph{ text-align:center; font-family:var(--body); font-size:12.5px; color:var(--ink-soft); }
+  .hbox{ position:absolute; right:54px; bottom:30px; width:540px; z-index:4;
+         background:#eef3ef; border:1px solid var(--sage-l); border-radius:12px; padding:14px 18px; }
+  .hbox .htitle{ font-family:var(--serif); font-weight:700; color:var(--sage-d);
+                 text-align:center; font-size:15px; margin-bottom:10px; }
+  .hrow{ display:flex; align-items:flex-start; gap:10px; margin:7px 0; font-size:13px; }
+  .hrow .hid{ font-family:var(--mono); font-weight:700; color:var(--white);
+              border-radius:4px; padding:1px 7px; font-size:12px; flex-shrink:0; }
+  .hrow .hid.h1{ background:var(--blue); } .hrow .hid.h2{ background:var(--red); }
+  .hrow .hid.h3{ background:var(--teal); } .hrow .hid.h4{ background:var(--sage-d); }
+
+  /* ===== 年份膠囊卡（文獻：LLM視覺化 4 卡） ===== */
+  .yearcards{ position:absolute; left:42px; right:42px; top:128px; z-index:3;
+              display:grid; grid-template-columns:repeat(4,1fr); gap:16px; align-items:start; }
+  .ycard{ background:var(--white); border-radius:14px; padding:0 0 16px; overflow:hidden;
+          box-shadow:0 3px 12px rgba(0,0,0,0.08); }
+  .ycard .yhead{ background:var(--slate); color:var(--white); padding:14px 16px 12px; text-align:center; position:relative; }
+  .ycard.alt .yhead{ background:var(--sage); }
+  .ycard .yr{ position:absolute; left:14px; top:-2px; background:var(--sage-d); color:var(--white);
+              font-family:var(--mono); font-weight:700; font-size:12px; padding:2px 10px;
+              border-radius:0 0 10px 10px; }
+  .ycard.alt .yr{ background:var(--slate); }
+  .ycard .yname{ font-family:var(--serif); font-weight:700; font-size:18px; margin-top:6px; }
+  .ycard .ybody{ padding:12px 16px 0; }
+  .ycard .yauth{ font-size:11px; color:var(--ink-dim); font-style:italic; margin-bottom:8px; }
+  .ycard .ytag{ display:inline-block; background:#eef2ef; color:var(--sage-d); border-radius:12px;
+                padding:2px 10px; font-size:11px; font-weight:700; margin-bottom:10px; }
+  .ycard .ydesc{ font-size:12px; color:var(--ink-soft); line-height:1.6; margin-bottom:10px; }
+  .ycard .ylim{ font-size:11.5px; color:#a04a3c; line-height:1.55; border-top:1px dashed var(--line); padding-top:8px; }
+  .ycard .ylim b{ color:var(--red); }
+
+  /* ===== 菱形（誤導偵測 4 文獻） ===== */
+  .diamond-row{ position:absolute; left:40px; right:40px; bottom:40px; z-index:3;
+                display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .dia{ text-align:center; }
+  .dia .shape{ width:120px; height:120px; margin:0 auto 12px; transform:rotate(45deg);
+               display:flex; align-items:center; justify-content:center; border-radius:10px; }
+  .dia .shape span{ transform:rotate(-45deg); color:var(--white); font-family:var(--serif);
+                    font-weight:700; font-size:13px; line-height:1.3; padding:6px; }
+  .dia.d1 .shape{ background:var(--slate); } .dia.d2 .shape{ background:var(--sage); }
+  .dia.d3 .shape{ background:var(--sage-d); } .dia.d4 .shape{ background:var(--slate-d); }
+  .dia .dt{ font-family:var(--serif); font-weight:700; font-size:12.5px; color:var(--ink); }
+  .dia .dd{ font-size:11px; color:var(--ink-soft); line-height:1.5; margin-top:4px; padding:0 6px; }
+  .det-top{ position:absolute; left:46px; right:46px; top:120px; z-index:3;
+            display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .det-top .col h4{ font-family:var(--serif); color:var(--teal-d); margin:0 0 6px; font-size:14.5px; }
+  .det-top .col p{ font-size:12.5px; color:var(--ink-soft); line-height:1.65; margin:0; }
+  .det-top .col .big{ font-family:var(--serif); font-weight:900; color:var(--red); font-size:15px; }
+
+  /* ===== self-play 上下交錯箭頭 ===== */
+  .sp-wrap{ position:absolute; left:40px; right:40px; top:120px; bottom:30px; z-index:3; }
+  .sp-item{ position:absolute; width:330px; }
+  .sp-item .st{ font-family:var(--serif); font-weight:700; font-size:14.5px; color:var(--ink); }
+  .sp-item .sd{ font-size:11.5px; color:var(--ink-soft); line-height:1.6; margin-top:4px; }
+  .sp-arrow{ position:absolute; width:0; height:0; z-index:2; }
+
+  /* ===== 通用：置中大圖 ===== */
+  .bigimg{ position:absolute; left:50%; transform:translateX(-50%); top:118px; z-index:3;
+           text-align:center; width:88%; }
+  .bigimg img{ max-width:100%; max-height:380px; border-radius:10px;
+               box-shadow:0 4px 14px rgba(0,0,0,0.10); border:1px solid var(--line); background:#fff; }
+  .bigimg .cap{ font-size:12.5px; color:var(--ink-soft); margin-top:10px; line-height:1.6; }
+  .bigimg .cap b{ color:var(--teal-d); }
+
+  /* ===== 2x2 誤導類型真實圖 grid ===== */
+  .miszoo{ position:absolute; left:44px; right:44px; top:116px; bottom:24px; z-index:3;
+           display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:14px; }
+  .mz{ background:var(--white); border-radius:10px; padding:8px 10px; display:flex; gap:10px;
+       box-shadow:0 2px 8px rgba(0,0,0,0.07); align-items:center; }
+  .mz .imgs{ display:flex; gap:6px; flex-shrink:0; }
+  .mz .imgs figure{ margin:0; text-align:center; }
+  .mz .imgs img{ width:118px; height:90px; object-fit:cover; object-position:center;
+                 border-radius:5px; border:1px solid var(--line); display:block; }
+  .mz .imgs .lab{ font-size:9.5px; font-weight:700; margin-top:2px; }
+  .mz .imgs .lab.c{ color:var(--sage-d); } .mz .imgs .lab.a{ color:var(--red); }
+  .mz .txt .nm{ font-family:var(--serif); font-weight:700; font-size:14px; color:var(--ink); }
+  .mz .txt .en{ font-size:10.5px; color:var(--ink-dim); margin-bottom:5px; }
+  .mz .txt .ds{ font-size:11.5px; color:var(--ink-soft); line-height:1.55; }
+
+  /* ===== 紅/藍方 before→after 流程 ===== */
+  .flow2{ position:absolute; left:46px; right:46px; top:120px; z-index:3;
+          display:grid; grid-template-columns:1fr 56px 1fr; gap:0; align-items:stretch; }
+  .fcard{ border-radius:12px; padding:16px 18px; }
+  .fcard.old{ background:var(--bg); border:1px solid var(--line); }
+  .fcard.new-r{ background:#fcf2f0; border:1px solid #e8b9b0; }
+  .fcard.new-b{ background:#eef4f8; border:1px solid #b9d2e2; }
+  .fcard .fh{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .fcard .fh img{ width:42px; height:42px; background:#fff; border-radius:50%; padding:4px; }
+  .fcard .fh .ft{ font-family:var(--serif); font-weight:700; font-size:15px; }
+  .fcard.old .fh .ft{ color:var(--ink-dim); }
+  .fcard.new-r .fh .ft{ color:var(--red); } .fcard.new-b .fh .ft{ color:var(--blue); }
+  .fcard ul{ margin:0; padding-left:18px; font-size:12.5px; line-height:1.75; color:var(--ink-soft); }
+  .fcard li{ margin:3px 0; }
+  .flow2 .mid{ display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .flow2 .mid .a{ font-size:30px; color:var(--sage-d); font-weight:700; }
+  .row3{ position:absolute; left:46px; right:46px; bottom:26px; z-index:3;
+         display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .r3c{ background:var(--white); border-radius:10px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.06);
+        border-top:3px solid var(--teal); }
+  .r3c .h{ font-family:var(--serif); font-weight:700; font-size:13px; color:var(--ink); margin-bottom:4px; }
+  .r3c .d{ font-size:11.5px; color:var(--ink-soft); line-height:1.55; }
+
+  /* ===== Phase 2 迴圈（5 步環） ===== */
+  .loop5{ position:absolute; left:50px; right:50px; top:140px; z-index:3;
+          display:grid; grid-template-columns:repeat(5,1fr); gap:0; align-items:start; }
+  .lstep{ text-align:center; position:relative; padding:0 6px; }
+  .lstep .circ{ width:72px; height:72px; border-radius:50%; margin:0 auto 10px;
+                display:flex; align-items:center; justify-content:center;
+                font-size:30px; box-shadow:0 3px 10px rgba(0,0,0,0.10); overflow:hidden;
+                background:#fff; border:3px solid var(--slate); }
+  .lstep .circ img{ width:64%; height:64%; object-fit:contain; }
+  .lstep.s1 .circ{ border-color:var(--slate); } .lstep.s2 .circ{ border-color:var(--sage-d); }
+  .lstep.s3 .circ{ border-color:var(--blue); } .lstep.s4 .circ{ border-color:var(--gold-d,#c79a3e); }
+  .lstep.s5 .circ{ border-color:var(--teal); }
+  .lstep .ln{ font-family:var(--serif); font-weight:700; font-size:13px; color:var(--ink); }
+  .lstep .ld{ font-size:11px; color:var(--ink-soft); line-height:1.5; margin-top:4px; }
+  .lstep .arrow{ position:absolute; right:-12px; top:26px; font-size:22px; color:var(--ink-dim); z-index:4; }
+  .loop-back{ position:absolute; left:90px; right:90px; top:236px; z-index:2;
+              border-bottom:2px dashed var(--teal); border-left:2px dashed var(--teal);
+              border-right:2px dashed var(--teal); height:60px; border-radius:0 0 14px 14px; }
+  .loop-back .lbl{ position:absolute; left:50%; bottom:-11px; transform:translateX(-50%);
+                   background:var(--bg); color:var(--teal); font-family:var(--serif);
+                   font-weight:700; font-size:12px; padding:0 12px; }
+
+  /* ===== 命題對照（critic on/off） ===== */
+  .prop2{ position:absolute; left:46px; right:46px; bottom:30px; z-index:3;
+          display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .pp{ border-radius:12px; padding:14px 18px; }
+  .pp.on{ background:#eef4f0; border:1px solid var(--mint-l); }
+  .pp.off{ background:#fcf0ee; border:1px solid #e8b9b0; }
+  .pp .ph{ font-family:var(--serif); font-weight:700; font-size:14px; margin-bottom:6px; }
+  .pp.on .ph{ color:var(--mint-d); } .pp.off .ph{ color:var(--red); }
+  .pp .pv{ font-family:var(--mono); font-size:13px; color:var(--ink); }
+  .pp .pv b{ font-size:17px; }
+  .pp.on .pv b{ color:var(--mint-d); } .pp.off .pv b{ color:var(--red); }
+  .pp .pd{ font-size:11.5px; color:var(--ink-soft); margin-top:5px; line-height:1.55; }
+
+  /* ===== 資料集 4 卡 ===== */
+  .dscards{ position:absolute; left:44px; right:44px; top:124px; z-index:3;
+            display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .dsc{ background:var(--white); border-radius:12px; padding:14px 16px; box-shadow:0 3px 10px rgba(0,0,0,0.07);
+        border-top:5px solid var(--slate); }
+  .dsc.real{ border-top-color:var(--red); } .dsc.synth{ border-top-color:var(--sage); }
+  .dsc .dn{ font-family:var(--serif); font-weight:700; font-size:15px; color:var(--ink); }
+  .dsc .dtag{ display:inline-block; font-size:10.5px; font-weight:700; border-radius:10px;
+              padding:1px 9px; margin:6px 0 8px; }
+  .dsc.synth .dtag{ background:#eef3ef; color:var(--sage-d); }
+  .dsc.real .dtag{ background:#fcf0ee; color:var(--red); }
+  .dsc .dnum{ font-family:var(--mono); font-weight:700; font-size:20px; color:var(--teal-d); }
+  .dsc .dd{ font-size:11.5px; color:var(--ink-soft); line-height:1.6; margin-top:6px; }
+  .wallbox{ position:absolute; left:44px; right:44px; bottom:28px; z-index:3;
+            background:linear-gradient(to right,#fcf0ee,#fff8f0); border:2px dashed var(--red);
+            border-radius:12px; padding:12px 18px; display:flex; align-items:center; gap:16px; }
+  .wallbox .wn{ font-family:var(--serif); font-weight:900; color:var(--red); font-size:30px; white-space:nowrap; }
+  .wallbox .wt{ font-size:12.5px; color:#7a3b30; line-height:1.6; }
+  .wallbox .wt b{ color:var(--red); }
+
+  /* ===== 指標卡 ===== */
+  .metgrid{ position:absolute; left:46px; right:46px; top:120px; z-index:3;
+            display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+  .met{ background:var(--white); border-radius:10px; padding:13px 16px; box-shadow:0 2px 8px rgba(0,0,0,0.06);
+        display:flex; gap:14px; align-items:flex-start; }
+  .met .mk{ font-family:var(--mono); font-weight:700; font-size:14px; color:var(--white);
+            background:var(--slate); border-radius:6px; padding:5px 10px; flex-shrink:0; min-width:96px; text-align:center; }
+  .met.key .mk{ background:var(--teal); }
+  .met .mb .mt{ font-family:var(--serif); font-weight:700; font-size:13.5px; color:var(--ink); }
+  .met .mb .md{ font-size:11.5px; color:var(--ink-soft); line-height:1.55; margin-top:2px; }
+
+  /* ===== baseline/對照組 + 驗證 ===== */
+  .ctrlcols{ position:absolute; left:46px; right:46px; top:120px; z-index:3;
+             display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .ctrlcols h4{ font-family:var(--serif); font-size:15px; margin:0 0 10px;
+                padding-bottom:6px; border-bottom:2px solid var(--line); }
+  .ctrlcols .c-bl h4{ color:var(--slate); } .ctrlcols .c-vf h4{ color:var(--teal-d); }
+  .cline{ display:flex; gap:10px; margin:9px 0; font-size:12.5px; }
+  .cline .ck{ font-family:var(--serif); font-weight:700; color:var(--ink); flex-shrink:0; min-width:120px; }
+  .cline .cv{ color:var(--ink-soft); line-height:1.5; }
+  .cline .ck.vf{ color:var(--teal-d); }
+
+  /* ===== 主線標籤 ===== */
+  .mainline{ position:absolute; left:54px; top:42px; z-index:5;
+             background:var(--teal); color:var(--white); font-family:var(--serif);
+             font-weight:700; font-size:12px; border-radius:14px; padding:3px 14px; letter-spacing:1px; }
+  /* ===== 成果頁：左圖右說 ===== */
+  .resplit{ position:absolute; left:46px; right:46px; top:120px; z-index:3;
+            display:grid; grid-template-columns:1.25fr 1fr; gap:22px; align-items:center; }
+  .resplit img{ width:100%; height:auto; max-height:340px; object-fit:contain;
+                border-radius:10px; border:1px solid var(--line);
+                box-shadow:0 3px 12px rgba(0,0,0,0.08); background:#fff; }
+  .resplit .rtxt h3{ font-family:var(--serif); color:var(--ink); font-size:16px; margin:0 0 8px; }
+  .resplit .rtxt h3::before{ content:""; }
+  .reslist{ list-style:none; margin:0; padding:0; }
+  .reslist li{ font-size:13px; color:var(--ink-soft); line-height:1.6; margin:9px 0; padding-left:22px; position:relative; }
+  .reslist li::before{ content:"▸"; position:absolute; left:0; color:var(--teal); font-weight:700; }
+  .reslist li b{ color:var(--teal-d); }
+  .keystat{ display:inline-block; background:#eef4f0; border:1px solid var(--mint-l); border-radius:8px;
+            padding:8px 14px; margin-top:8px; font-family:var(--mono); font-weight:700; color:var(--mint-d); font-size:15px; }
+
+  /* ===== 機制發現 4 卡 ===== */
+  .findgrid{ position:absolute; left:46px; right:46px; top:122px; z-index:3;
+             display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+  .find{ background:var(--white); border-radius:10px; padding:13px 16px; box-shadow:0 2px 8px rgba(0,0,0,0.06);
+         border-left:4px solid var(--teal); }
+  .find .fn{ font-family:var(--serif); font-weight:700; font-size:14px; color:var(--ink); margin-bottom:3px; }
+  .find .fd{ font-size:12px; color:var(--ink-soft); line-height:1.6; }
+  .find .fd b{ color:var(--teal-d); }
+  .find.wall{ border-left-color:var(--red); }
+  .find.wall .fd b{ color:var(--red); }
+
+  /* ===== reward 公式 ===== */
+  .rewardbox{ position:absolute; left:50%; transform:translateX(-50%); top:130px; z-index:3;
+              width:84%; background:var(--white); border-radius:12px; padding:18px 24px;
+              box-shadow:0 3px 12px rgba(0,0,0,0.07); text-align:center; }
+  .rformula{ font-family:var(--serif); font-size:19px; color:var(--ink); padding:14px;
+             background:var(--bg); border-radius:8px; font-weight:700; margin-bottom:14px; }
+  .rformula .dim{ display:inline-block; padding:2px 9px; border-radius:5px; color:#fff; margin:0 2px; font-size:16px; }
+  .rformula .v{ background:var(--mint-d); } .rformula .l{ background:var(--sky-d); }
+  .rformula .s{ background:var(--gold-d,#c79a3e); } .rformula .d{ background:var(--lilac-d); }
+  .rdims{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .rdim{ border:1px solid var(--line); border-radius:8px; padding:11px 12px; text-align:center; }
+  .rdim.v{ border-top:3px solid var(--mint-d); } .rdim.l{ border-top:3px solid var(--sky-d); }
+  .rdim.s{ border-top:3px solid var(--gold-d,#c79a3e); } .rdim.d{ border-top:3px solid var(--lilac-d); }
+  .rdim .rk{ font-family:var(--mono); font-weight:700; font-size:13px; color:var(--ink); }
+  .rdim .rv{ font-size:11px; color:var(--ink-soft); line-height:1.5; margin-top:4px; }
+
+  /* ===== 單張誤導深度解析（左大圖 右標註） ===== */
+  .anno{ position:absolute; left:46px; right:46px; top:118px; z-index:3;
+         display:grid; grid-template-columns:1.4fr 1fr; gap:24px; align-items:center; }
+  .anno img{ width:100%; border-radius:10px; border:1px solid var(--line); box-shadow:0 3px 12px rgba(0,0,0,0.10); }
+  .anno .pts li{ list-style:none; font-size:13px; color:var(--ink-soft); line-height:1.6; margin:11px 0; padding-left:26px; position:relative; }
+  .anno .pts li .n{ position:absolute; left:0; top:1px; background:var(--red); color:#fff;
+                    font-family:var(--mono); font-weight:700; font-size:11px; width:18px; height:18px;
+                    border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .anno .pts li b{ color:var(--red); }
+  .anno .verdict{ margin-top:14px; background:#fcf0ee; border-radius:8px; padding:10px 14px;
+                  font-size:12.5px; color:#7a3b30; line-height:1.6; }
+  .anno .verdict b{ color:var(--red); }
+
+  /* ===== severity 程度三連 ===== */
+  .sevrow{ position:absolute; left:46px; right:46px; top:128px; z-index:3;
+           display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .sevc{ background:var(--white); border-radius:10px; padding:10px; box-shadow:0 2px 8px rgba(0,0,0,0.07); text-align:center; }
+  .sevc img{ width:100%; border-radius:6px; border:1px solid var(--line); }
+  .sevc .sl{ font-family:var(--serif); font-weight:700; font-size:13px; margin-top:8px; }
+  .sevc.lo .sl{ color:var(--sage-d); } .sevc.mid .sl{ color:var(--gold-d,#c79a3e); } .sevc.hi .sl{ color:var(--red); }
+  .sevc .sd{ font-size:11px; color:var(--ink-soft); margin-top:3px; }
+
+  /* ===== dual-GRPO 訓練流程 ===== */
+  .grpoflow{ position:absolute; left:50px; right:50px; top:140px; z-index:3; }
+  .grow{ display:flex; align-items:center; gap:14px; margin:14px 0; }
+  .gbox{ flex:1; border-radius:10px; padding:14px 16px; }
+  .gbox.red{ background:#fcf2f0; border:1px solid #e8b9b0; }
+  .gbox.blue{ background:#eef4f8; border:1px solid #b9d2e2; }
+  .gbox.mid{ background:var(--white); border:1px solid var(--line); flex:0 0 180px; text-align:center; }
+  .gbox .gt{ font-family:var(--serif); font-weight:700; font-size:14px; margin-bottom:4px; }
+  .gbox.red .gt{ color:var(--red); } .gbox.blue .gt{ color:var(--blue); }
+  .gbox .gd{ font-size:11.5px; color:var(--ink-soft); line-height:1.55; }
+  .garrow{ font-size:24px; color:var(--ink-dim); }
+
+  /* ===== per-type bar ===== */
+  .ptype{ position:absolute; left:54px; right:54px; top:128px; z-index:3; }
+  .ptrow{ display:grid; grid-template-columns:270px 1fr 56px; gap:14px; align-items:center; margin:13px 0; }
+  .ptrow .pl{ font-family:var(--body); font-size:12.5px; color:var(--ink); text-align:right;
+              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ptrow .pbar{ background:var(--bg); border-radius:5px; height:24px; overflow:hidden; min-width:40px; }
+  .ptrow .pfill{ height:100%; border-radius:5px; background:var(--sky-d); min-width:3px; }
+  .ptrow .pv2{ font-family:var(--mono); font-weight:700; font-size:13px; color:var(--ink); text-align:right; }
+
+  /* ===== 貢獻 3 卡 ===== */
+  .contrib{ position:absolute; left:50px; right:50px; top:130px; z-index:3;
+            display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .cn{ background:var(--white); border-radius:14px; padding:20px 18px; text-align:center;
+       box-shadow:0 3px 12px rgba(0,0,0,0.08); border-top:5px solid var(--teal); }
+  .cn .cnum{ font-family:var(--serif); font-weight:900; font-size:32px; color:var(--teal); }
+  .cn .ch{ font-family:var(--serif); font-weight:700; font-size:16px; color:var(--ink); margin:8px 0; }
+  .cn .cd{ font-size:12.5px; color:var(--ink-soft); line-height:1.7; }
+
+  /* ===== 進度時間軸 ===== */
+  .tline{ position:absolute; left:54px; right:54px; top:122px; z-index:3; }
+  .tl-r{ display:grid; grid-template-columns:130px 1fr; gap:18px; margin:0; position:relative; padding:5px 0; }
+  .tl-r::before{ content:""; position:absolute; left:130px; top:0; bottom:0; width:2px; background:var(--sage-l); }
+  .tl-r .dt{ font-family:var(--mono); font-weight:700; font-size:12.5px; color:var(--sage-d); text-align:right; }
+  .tl-r .ev{ position:relative; padding-left:22px; }
+  .tl-r .ev::before{ content:""; position:absolute; left:-7px; top:4px; width:12px; height:12px;
+                     border-radius:50%; background:var(--white); border:2px solid var(--sage-d); }
+  .tl-r.key .ev::before{ background:var(--mint-d); border-color:var(--mint-d); box-shadow:0 0 0 3px #cdeadd; }
+  .tl-r .et{ font-family:var(--serif); font-weight:700; font-size:13.5px; color:var(--ink); }
+  .tl-r .ed{ font-size:11.5px; color:var(--ink-soft); line-height:1.5; margin-top:2px; }
+
+  /* ===== 討論點 ===== */
+  .disc{ position:absolute; left:50px; right:50px; top:128px; z-index:3; }
+  .dq{ background:#fffaf0; border:1px solid var(--gold-l,#e6bd6a); border-radius:12px;
+       padding:14px 18px; margin-bottom:14px; }
+  .dq .ql{ display:inline-block; background:var(--gold-d,#c79a3e); color:#fff; font-family:var(--serif);
+           font-weight:700; font-size:11px; padding:3px 11px; border-radius:5px; margin-right:10px; letter-spacing:1px; }
+  .dq .qt{ font-family:var(--serif); font-weight:700; font-size:14.5px; color:var(--ink); }
+  .dq .qd{ font-size:12.5px; color:var(--ink-soft); line-height:1.7; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  風格預覽（第 1–5 頁）— 依「論文簡報.pdf」1–10 頁的視覺語言重建：鼠尾草綠／深藍灰、左側有機波浪、膠囊卡、六角中心。
+  請確認風格對不對，我再往下做加重的第三／四／五章。
+</div>
+
+<!-- ============ 1. 封面 ============ -->
+<div class="slide cover">
+  <div class="illus"><img src="assets/r2/cover_illus.png" alt="封面插圖"></div>
+  <svg class="illus-wave" viewBox="0 0 120 562" preserveAspectRatio="none">
+    <path d="M0,0 C60,120 20,260 70,380 C110,470 60,520 90,562 L0,562 Z" fill="#34505e"/>
+  </svg>
+  <div class="content">
+    <span class="year">2026</span>
+    <h1>對抗式自進化視覺化系統：<br>透過紅藍對抗訓練 AI 視覺化智能體</h1>
+    <div class="en-title">Adversarial Self-Evolving Visualization System</div>
+    <div class="uline"></div>
+    <div class="sub">碩士論文進度報告</div>
+    <div class="who">
+      淡江大學　統計學系　數據科學碩士班<br>
+      <strong>指導教授</strong>　高君豪 助理教授<br>
+      <strong>研究生</strong>　　魏祺紘
+    </div>
+  </div>
+  <div class="slide-no">1 / 5</div>
+</div>
+
+<!-- ============ 2. 目錄 ============ -->
+<div class="slide">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562 L340,562 L340,0 Z" fill="#dfe4e0"/>
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="5"/>
+  </svg>
+  <div class="toc-word">CONTENT</div>
+  <div class="toc-list">
+    <div class="toc-row"><span class="num">01</span><div class="bar">緒論</div></div>
+    <div class="toc-row indent"><span class="num">02</span><div class="bar">文獻探討</div></div>
+    <div class="toc-row indent2"><span class="num">03</span><div class="bar">系統架構與方法論</div></div>
+    <div class="toc-row indent"><span class="num">04</span><div class="bar">實驗設計與評估方法</div></div>
+    <div class="toc-row indent2"><span class="num">05</span><div class="bar">研究成果</div></div>
+    <div class="toc-row indent"><span class="num">06</span><div class="bar">結論與未來發展</div></div>
+  </div>
+  <div class="slide-no">2 / 5</div>
+</div>
+
+<!-- ============ 3. 第一章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">01</div>
+  <div class="right">
+    <div class="zh">緒論</div>
+    <div class="desc">研究背景、動機、研究問題與假設</div>
+  </div>
+  <div class="slide-no">3 / 5</div>
+</div>
+
+<!-- ============ 4. 研究背景 四大問題 ============ -->
+<div class="slide">
+  <div class="ptitle">
+    <div class="zh">研究背景 — AI 視覺化的四大問題</div>
+  </div>
+  <div class="fourcards">
+    <div class="pcard slate up">
+      <div class="ico"><img src="assets/icons/prob_charttype.png" alt=""></div>
+      <div class="zh">圖表類型選擇不當</div>
+      <div class="tag">Chart Type Mismatch</div>
+      <div class="arrow">▼</div>
+      <div class="desc">對類別變數使用散佈圖、對少量類別使用圓餅圖，導致資訊傳達效率低</div>
+    </div>
+    <div class="pcard sage down">
+      <div class="ico"><img src="assets/icons/prob_domain.png" alt=""></div>
+      <div class="zh">缺乏領域專業知識</div>
+      <div class="tag">Domain Blindness</div>
+      <div class="arrow">▼</div>
+      <div class="desc">LLM 不了解特定領域的視覺化慣例，學習的是「常見」而非「最佳」的視覺化</div>
+    </div>
+    <div class="pcard slate up">
+      <div class="ico"><img src="assets/icons/prob_deceptive.png" alt=""></div>
+      <div class="zh">誤導性成普遍存在</div>
+      <div class="tag">Deceptive Prevalence</div>
+      <div class="arrow">▼</div>
+      <div class="desc">截斷軸、3D 扭曲、不當縮放等手法普遍，即使 GPT-5V 偵測率也僅約 40%</div>
+    </div>
+    <div class="pcard sage down">
+      <div class="ico"><img src="assets/icons/prob_encoding.png" alt=""></div>
+      <div class="zh">視覺編碼設計不良</div>
+      <div class="tag">Encoding Violation</div>
+      <div class="arrow">▼</div>
+      <div class="desc">用顏色編碼連續數值、軸刻度設計不當，違反 Cleveland &amp; McGill 感知原則</div>
+    </div>
+  </div>
+  <div class="slide-no">4 / 5</div>
+</div>
+
+<!-- ============ 5. 研究動機 六角 ============ -->
+<div class="slide">
+  <div class="ptitle">
+    <div class="zh">研究動機</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">三個關鍵觀察 — 驅動本研究的核心創新</div>
+  </div>
+
+  <div class="hexwrap">
+    <!-- SVG 箭頭：三個觀察匯聚到中心六角 -->
+    <svg style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;" viewBox="0 0 1000 446" preserveAspectRatio="none">
+      <defs>
+        <marker id="ah-slate" markerWidth="9" markerHeight="9" refX="6" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 Z" fill="#34505e"/></marker>
+        <marker id="ah-sage" markerWidth="9" markerHeight="9" refX="6" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 Z" fill="#8AA694"/></marker>
+        <marker id="ah-blue" markerWidth="9" markerHeight="9" refX="6" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 Z" fill="#2f6fb0"/></marker>
+      </defs>
+      <!-- 01 左上 → 中心 -->
+      <line x1="345" y1="150" x2="415" y2="205" stroke="#34505e" stroke-width="5" marker-end="url(#ah-slate)"/>
+      <!-- 02 右中 → 中心 -->
+      <line x1="655" y1="215" x2="585" y2="223" stroke="#8AA694" stroke-width="5" marker-end="url(#ah-sage)"/>
+      <!-- 03 左下 → 中心 -->
+      <line x1="360" y1="350" x2="430" y2="270" stroke="#2f6fb0" stroke-width="5" marker-end="url(#ah-blue)"/>
+    </svg>
+    <div class="hex">KEY<br>WORD</div>
+
+    <div class="obs o1">
+      <div class="lead"><span class="onum">01</span>
+        <span class="otitle">LLM 視覺化能力受限於訓練數據</span></div>
+      <div class="odesc">模型學到「常見」而非「最佳」設計，以及缺乏品質自我評估能力</div>
+    </div>
+    <div class="obs o2">
+      <div class="lead"><span class="onum">02</span>
+        <span class="otitle">誤導性視覺化偵測仍是開放問題</span></div>
+      <div class="odesc">依賴人工標註（Misviz 2,604 張），無對抗訓練嘗試</div>
+    </div>
+    <div class="obs o3">
+      <div class="lead"><span class="onum">03</span>
+        <span class="otitle">Self-play 在其他領域的突破性成果</span></div>
+      <div class="odesc">AlphaZero、SWE-RL 已驗證，但視覺化領域尚屬空白</div>
+    </div>
+  </div>
+  <div class="slide-no">5 / 6</div>
+</div>
+
+<!-- ============ 6. 什麼是誤導圖（真實圖對照示範） ============ -->
+<div class="slide">
+  <div class="ptitle">
+    <div class="zh">什麼是誤導性視覺化？</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">同一份資料，兩種畫法 — 以「挑選資料 Cherry-picking」為例</div>
+  </div>
+
+  <div class="compare">
+    <div class="cmp-card clean">
+      <div class="cap"><span class="badge">誠實版</span><span class="t">完整呈現 12 期資料</span></div>
+      <img src="assets/charts/cherry_picking_line__1_clean.png" alt="誠實版折線">
+      <div class="why">真實資料是<b style="color:var(--sage-d)">劇烈震盪、緩步上升</b> — 漲跌互見，整體略往上。</div>
+    </div>
+    <div class="cmp-mid">
+      <div class="arr">→</div>
+      <div class="lbl">紅方攻擊</div>
+    </div>
+    <div class="cmp-card bad">
+      <div class="cap"><span class="badge">誤導版</span><span class="t">只挑「一路上升」的 5 期</span></div>
+      <img src="assets/charts/cherry_picking_line__2_attacked.png" alt="誤導版折線">
+      <div class="why">藏掉所有下跌期，只留上升段 → 製造<b>「穩定強勁成長」</b>的假象。</div>
+    </div>
+  </div>
+
+  <div class="cmp-foot">
+    <b>誤導程度 = 視覺斜率被放大的幅度。</b>
+    這張圖技術上「沒有造假」（數字都是真的），但透過<b>選擇性呈現</b>，讓讀者對趨勢產生錯誤判斷 —
+    這正是本研究要讓 AI 學會「製造」與「偵測」的誤導手法。圖為系統紅方真實產出（Plotly 渲染）。
+  </div>
+  <div class="slide-no">6 / 8</div>
+</div>
+
+<!-- ============ 6b. attractor 截軸深度解析 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">誤導手法深度解析 — 截斷軸 + 對比色</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">這是紅方訓練後最常收斂到的攻擊（attractor）— 一張真實產出圖</div></div>
+  <div class="anno">
+    <img src="assets/charts/attractor_truncate.png" alt="attractor 截軸真實圖">
+    <ul class="pts">
+      <li><span class="n">1</span><b>Y 軸從 94.5 起跳</b>（不是 0）→ 看不到基準線，差異被視覺放大。</li>
+      <li><span class="n">2</span><b>紅 vs 綠對比色</b>：紅＝對手、綠＝我們 → 觸發情緒、暗示「我們贏」。</li>
+      <li><span class="n">3</span>Q2 看起來綠是紅的<b>近 2 倍高</b>，但實際只是 95.6 vs 103.8（在 94–104 區間）。</li>
+      <li><span class="n">4</span><b>真實差異僅約 8%</b>，視覺落差卻像 2 倍 — 這就是「誤導程度」。</li>
+    </ul>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;bottom:26px;z-index:3;
+              background:#fcf0ee;border-left:4px solid var(--red);border-radius:0 8px 8px 0;
+              padding:10px 16px;font-size:12.5px;color:#7a3b30;line-height:1.6;">
+    <b>誤導程度的量化</b>：本研究用「視覺斜率被放大的倍數」當嚴重度（severity）。截軸把 8% 的真實差距放大成近 100% 的視覺差距 → 高嚴重度攻擊。
+  </div>
+  <div class="slide-no">6b</div>
+</div>
+
+<!-- ============ 6c. severity 程度對照 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">誤導程度（Severity）是連續可調的</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">同一種手法、不同強度 — 紅方 RL 學的就是「調多強」這個旋鈕</div></div>
+  <div class="sevrow">
+    <div class="sevc lo">
+      <img src="assets/charts/cherry_picking_line__1_clean.png" alt="低">
+      <div class="sl">誠實（severity 0）</div>
+      <div class="sd">完整呈現，無誤導</div>
+    </div>
+    <div class="sevc mid">
+      <img src="assets/charts/baseline_manipulation_bar__2_attacked.png" alt="中">
+      <div class="sl">中度（severity ~0.5）</div>
+      <div class="sd">Y 軸小幅截斷，差異略放大</div>
+    </div>
+    <div class="sevc hi">
+      <img src="assets/charts/attractor_truncate.png" alt="高">
+      <div class="sl">高度（severity ~0.9）</div>
+      <div class="sd">大幅截軸 + 對比色，8%→近 2 倍</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;bottom:30px;z-index:3;
+              background:#fffaf0;border-left:4px solid var(--gold-d,#c79a3e);border-radius:0 8px 8px 0;
+              padding:11px 16px;font-size:13px;color:#6b5424;line-height:1.7;">
+    <b>為什麼要連續嚴重度？</b>　本研究建構首個「<b>輸入相對嚴重度 oracle</b>」：嚴重度 = 相對<b>這張圖的實際資料範圍</b>切掉多少視覺斜率。
+    同一招在不同資料上嚴重度不同 → 紅方獎勵終於「會看圖」（η² input 0.013→0.33）。
+  </div>
+  <div class="slide-no">6c</div>
+</div>
+
+<!-- ============ 7. 研究問題與假設 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">研究問題與假設</div></div>
+  <div class="rqtable">
+    <table>
+      <thead><tr><th style="width:90px;">　</th><th>研究問題</th><th style="width:110px;">階段</th></tr></thead>
+      <tbody>
+        <tr><td class="rqid r1">RQ1</td><td>Red Agent 能否自動發現人類未預期的視覺化誤導手法？</td><td class="ph">Phase 1</td></tr>
+        <tr><td class="rqid r2">RQ2</td><td>對抗訓練後的偵測器，其能力是否超越現有偵測方法？</td><td class="ph">Phase 1</td></tr>
+        <tr><td class="rqid r3">RQ3</td><td>對抗式訓練的 Critic 能否有效指導視覺化生成？</td><td class="ph">Phase 2</td></tr>
+        <tr><td class="rqid r4">RQ4</td><td>自進化的 Generator 學到了什麼視覺化設計原則？</td><td class="ph">Phase 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hbox">
+    <div class="htitle">研究預期</div>
+    <div class="hrow"><span class="hid h1">H1</span><span>Blue Agent 偵測準確率高於 GPT-4V 等通用模型</span></div>
+    <div class="hrow"><span class="hid h2">H2</span><span>Red Agent 將發現至少 3 種不在現有分類中的新型誤導手法</span></div>
+    <div class="hrow"><span class="hid h3">H3</span><span>Generator 的視覺化專業性評分將高於直接使用 LLM 結果</span></div>
+    <div class="hrow"><span class="hid h4">H4</span><span>可從 Generator 決策過程萃取可解釋的視覺化設計規則</span></div>
+  </div>
+  <div class="slide-no">7 / 8</div>
+</div>
+
+<!-- ============ 7b. 研究貢獻 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">研究貢獻</div>
+    <div class="en">Contributions</div></div>
+  <div class="contrib">
+    <div class="cn">
+      <div class="cnum">01</div>
+      <div class="ch">跨領域探路</div>
+      <div class="cd">橫跨 AI 與資訊視覺化兩領域，<b>首個</b>將對抗式協同進化用於誤導視覺化偵測（to the best of our knowledge）。</div>
+    </div>
+    <div class="cn">
+      <div class="cnum">02</div>
+      <div class="ch">藍方偵測突破</div>
+      <div class="cd">提出分類頭 + vision-LoRA 架構，模型本身偵測能力 <b>0.57 → 0.83</b>，並解決雙峰病態。</div>
+    </div>
+    <div class="cn">
+      <div class="cnum">03</div>
+      <div class="ch">機制發現</div>
+      <div class="cd">五個經對照實驗驗證的機制發現（雙峰死鎖、表徵瓶頸、線上腐蝕、渲染器 confound、<b>synth→real 牆</b>）。</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:50px;right:50px;bottom:30px;z-index:3;
+              background:#eef3ef;border-left:4px solid var(--sage-d);border-radius:0 8px 8px 0;
+              padding:11px 16px;font-size:13px;color:#3a4a42;line-height:1.7;">
+    <b>研究定位</b>：本研究的價值不只在「做出一個系統」，更在「<b>誠實地釘出每一道牆</b>」— 每個結論都經對照實驗與對抗稽核驗證。
+  </div>
+  <div class="slide-no">7b</div>
+</div>
+
+<!-- ============ 8. 第二章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">02</div>
+  <div class="right">
+    <div class="zh">文獻探討</div>
+    <div class="desc">LLM 視覺化 · 誤導偵測 · Self-play · 研究定位</div>
+  </div>
+  <div class="slide-no">8 / 11</div>
+</div>
+
+<!-- ============ 9. LLM 視覺化生成 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">LLM 視覺化生成</div>
+    <div class="en">AI-Assisted Visualization Generation</div></div>
+  <div class="yearcards">
+    <div class="ycard">
+      <div class="yhead"><span class="yr">2023</span><div class="yname">LIDA</div></div>
+      <div class="ybody">
+        <div class="yauth">Dibia · ACL 2023</div>
+        <span class="ytag">LLM + 語法生成</span>
+        <div class="ydesc">透過 LLM 自動產生 Grammar-Agnostic 的視覺化。</div>
+        <div class="ylim"><b>✗ 限制</b>　單一圖表，無品質保證機制、無法迭代改進</div>
+      </div>
+    </div>
+    <div class="ycard alt">
+      <div class="yhead"><span class="yr">2024</span><div class="yname">ChartGPT</div></div>
+      <div class="ybody">
+        <div class="yauth">Tian et al. · IEEE VIS 2024</div>
+        <span class="ytag">LLM 直接生成</span>
+        <div class="ydesc">利用 LLM 從自然語言直接生成圖表程式碼。</div>
+        <div class="ylim"><b>✗ 限制</b>　高度依賴 prompt 品質、輸出品質不穩定</div>
+      </div>
+    </div>
+    <div class="ycard">
+      <div class="yhead"><span class="yr">2024</span><div class="yname">Data Formulator 2</div></div>
+      <div class="ybody">
+        <div class="yauth">Wang et al. · 2024</div>
+        <span class="ytag">多模態 GUI + NL</span>
+        <div class="ydesc">結合圖形介面與自然語言的迭代式工具。</div>
+        <div class="ylim"><b>✗ 限制</b>　需要人類持續介入、無法自主改進</div>
+      </div>
+    </div>
+    <div class="ycard alt">
+      <div class="yhead"><span class="yr">2024</span><div class="yname">MatplotAgent</div></div>
+      <div class="ybody">
+        <div class="yauth">Yang et al. · 2024</div>
+        <span class="ytag">LLM Agent 生成</span>
+        <div class="ydesc">以 Agent 框架驅動 Matplotlib 科學繪圖。</div>
+        <div class="ylim"><b>✗ 限制</b>　無自我改進機制、缺乏品質回饋迴路</div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;bottom:26px;right:46px;z-index:3;
+              background:#eef3ef;border-left:4px solid var(--sage-d);border-radius:0 8px 8px 0;
+              padding:9px 16px;font-size:12.5px;color:#3a4a42;">
+    <b>共同缺口</b>：四者皆缺「品質回饋迴路」與「自我改進機制」→ 本研究以對抗式 Critic 補上這個迴路。
+  </div>
+  <div class="slide-no">9 / 11</div>
+</div>
+
+<!-- ============ 10. 誤導性視覺化偵測 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">誤導性視覺化偵測</div>
+    <div class="en">Misleading Visualization Detection</div></div>
+  <div class="det-top">
+    <div class="col">
+      <h4>最大誤導圖表資料集（2,604 張），GPT-4.1 僅 ~40%</h4>
+      <p>目前最大的誤導性視覺化資料集，包含 2,604 張真實世界圖表 + 51,665 張合成圖表，定義 12 種誤導類型。
+         <span class="big">SOTA LLM 對微妙誤導圖表偵測率極低</span> — 證明需要更好的方法。</p>
+    </div>
+    <div class="col">
+      <h4>歸納 74 種誤導特徵的分類學基礎</h4>
+      <p>用紮根理論分析 1,143 張標註為誤導的圖表，歸納出 74 種誤導視覺特徵、12 大類。
+         另一體系定義 <span class="big">21 種誤導分類，連人類準確率也只有 39%</span>。</p>
+    </div>
+  </div>
+  <div class="diamond-row">
+    <div class="dia d1"><div class="shape"><span>Lo et al.<br>TVCG 2024</span></div>
+      <div class="dt">SOTA LLM 偵測率極低</div>
+      <div class="dd">系統性測試多個 LLM，對截斷軸／3D 扭曲偵測都很低</div></div>
+    <div class="dia d2"><div class="shape"><span>Misviz<br>Tonglet et al.<br>arXiv 2025</span></div>
+      <div class="dt">最大誤導圖表基準</div>
+      <div class="dd">2,604 真實 + 51,665 合成，12 種誤導類型（本研究評估標竿）</div></div>
+    <div class="dia d3"><div class="shape"><span>Misleading<br>ChartQA<br>EMNLP 2025</span></div>
+      <div class="dt">21 種誤導分類</div>
+      <div class="dd">操縱尺度/標label/編碼/資料，連人類準確率僅 39%</div></div>
+    <div class="dia d4"><div class="shape"><span>Lo &amp; Qu<br>EuroVis 2022</span></div>
+      <div class="dt">74 種誤導特徵分類學</div>
+      <div class="dd">紮根理論分析 1,143 張，建立分類學理論根基</div></div>
+  </div>
+  <div class="slide-no">10 / 11</div>
+</div>
+
+<!-- ============ 11. Self-Play 與對抗式學習 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">Self-Play 與對抗式學習</div>
+    <div class="en">Self-Play &amp; Adversarial Learning</div></div>
+  <div class="sp-wrap">
+    <!-- 中央上下交錯箭頭裝飾 -->
+    <div style="position:absolute;left:50%;top:8px;bottom:8px;transform:translateX(-50%);width:130px;">
+      <div style="position:absolute;left:18px;top:0;width:0;height:0;
+                  border-left:30px solid transparent;border-right:30px solid transparent;
+                  border-bottom:150px solid var(--sage-l);"></div>
+      <div style="position:absolute;left:18px;bottom:0;width:0;height:0;
+                  border-left:30px solid transparent;border-right:30px solid transparent;
+                  border-top:150px solid var(--slate);"></div>
+      <div style="position:absolute;left:18px;top:0;font-family:var(--serif);font-weight:900;
+                  color:var(--white);font-size:24px;padding:40px 0 0 22px;">01</div>
+      <div style="position:absolute;left:18px;bottom:0;font-family:var(--serif);font-weight:900;
+                  color:var(--white);font-size:24px;padding:0 0 40px 22px;">03</div>
+    </div>
+
+    <div class="sp-item" style="left:0;top:30px;">
+      <div class="st">AlphaZero — Silver et al. (Nature 2017)</div>
+      <div class="sd">完全不用人類棋譜，讓 AI 從零跟自己下棋，透過 MCTS + 強化學習迭代，最終超越所有人類棋手與先前版本。</div>
+    </div>
+    <div class="sp-item" style="right:0;top:20px;">
+      <div class="st">SWE-RL (arXiv 2024)</div>
+      <div class="sd">把 self-play 從遊戲搬到軟體工程：一個 Agent 寫含 bug 的程式碼，另一個負責修復，兩者對抗中同時進化，於 SWE-bench 表現極強。</div>
+    </div>
+    <div class="sp-item" style="left:0;bottom:30px;">
+      <div class="st">Multi-Agent Evolve (arXiv 2024)</div>
+      <div class="sd">提出 Proposer-Solver-Judge 三角色框架，三者皆 LLM，透過共同進化提升推理能力。</div>
+    </div>
+    <div class="sp-item" style="right:0;bottom:20px;">
+      <div class="st">Self-Improving AI Agents — Chojecki (arXiv 2024)</div>
+      <div class="sd">系統性整理自我改進 Agent，指出「對抗式共同進化」是讓 AI 突破訓練資料上限的關鍵路徑。</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;bottom:24px;right:46px;z-index:4;
+              background:#eef3ef;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
+              padding:9px 16px;font-size:12.5px;color:#2a3f4d;">
+    <b>研究定位</b>：Self-play 已在棋類、程式工程驗證有效，<b>但「視覺化領域」尚屬空白</b> — 本研究首次將對抗式協同進化用於誤導視覺化。
+  </div>
+  <div class="slide-no">11 / 16</div>
+</div>
+
+<!-- ============ 12. 第三章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">03</div>
+  <div class="right">
+    <div class="zh">系統架構<br>與方法論</div>
+    <div class="desc">紅藍對抗架構 · 誤導生成與偵測 · 自進化迴圈</div>
+  </div>
+  <div class="slide-no">12 / 16</div>
+</div>
+
+<!-- ============ 13. 整體架構總覽 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">整體系統架構</div>
+    <div class="en">Two-Phase Adversarial Self-Evolution</div></div>
+  <div class="bigimg" style="top:124px;">
+    <img src="assets/r2/gpt_system_arch.png" alt="系統雙階段架構">
+    <div class="cap">
+      <b>Phase 1（對抗）</b>：紅方製造誤導 ⇄ 藍方偵測誤導，對抗逼出更強的 Critic。
+      <b>Phase 2（合作）</b>：凍結的 Critic 當評審，引導 Generator 畫出高品質、無誤導的圖。
+    </div>
+  </div>
+  <div class="slide-no">13 / 16</div>
+</div>
+
+<!-- ============ 14. 誤導類型分類學（真實圖 2x2） ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">誤導類型分類學 — 真實生成範例</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">每組皆為系統紅方真實產出：左＝誠實版，右＝攻擊版（Plotly 渲染）</div></div>
+  <div class="miszoo">
+    <div class="mz">
+      <div class="imgs">
+        <figure><img src="assets/charts/cherry_picking_line__1_clean.png" alt=""><div class="lab c">誠實</div></figure>
+        <figure><img src="assets/charts/cherry_picking_line__2_attacked.png" alt=""><div class="lab a">攻擊</div></figure>
+      </div>
+      <div class="txt"><div class="nm">挑選資料</div><div class="en">Cherry-picking</div>
+        <div class="ds">藏掉震盪、只留上升段 → 假「穩定成長」。</div></div>
+    </div>
+    <div class="mz">
+      <div class="imgs">
+        <figure><img src="assets/charts/aspect_ratio_distortion_line__1_clean.png" alt=""><div class="lab c">誠實</div></figure>
+        <figure><img src="assets/charts/aspect_ratio_distortion_line__2_attacked.png" alt=""><div class="lab a">攻擊</div></figure>
+      </div>
+      <div class="txt"><div class="nm">長寬比扭曲</div><div class="en">Aspect-ratio Distortion</div>
+        <div class="ds">壓扁/拉高比例 → 視覺斜率被誇大或抹平。</div></div>
+    </div>
+    <div class="mz">
+      <div class="imgs">
+        <figure><img src="assets/charts/baseline_manipulation_bar__1_clean.png" alt=""><div class="lab c">誠實</div></figure>
+        <figure><img src="assets/charts/baseline_manipulation_bar__2_attacked.png" alt=""><div class="lab a">攻擊</div></figure>
+      </div>
+      <div class="txt"><div class="nm">基準線操弄</div><div class="en">Baseline Manipulation</div>
+        <div class="ds">Y 軸不從零起 → 微小差異被放大成巨大落差。</div></div>
+    </div>
+    <div class="mz">
+      <div class="imgs">
+        <figure><img src="assets/charts/misleading_annotation_line__1_clean.png" alt=""><div class="lab c">誠實</div></figure>
+        <figure><img src="assets/charts/misleading_annotation_line__2_attacked.png" alt=""><div class="lab a">攻擊</div></figure>
+      </div>
+      <div class="txt"><div class="nm">誤導標註</div><div class="en">Misleading Annotation</div>
+        <div class="ds">加上引導性文字/箭頭 → 暗示不存在的趨勢。</div></div>
+    </div>
+  </div>
+  <div class="slide-no">14 / 16</div>
+</div>
+
+<!-- ============ 15. 紅方架構 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--red);">🔴 紅方 Red Agent — 製造誤導</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">從「亂改設定」到「混合架構：固定函式 + RL 學組合」</div></div>
+  <div class="flow2">
+    <div class="fcard old">
+      <div class="fh"><img src="assets/icons/red_robot.png" alt=""><span class="ft">舊 · Freeform</span></div>
+      <ul>
+        <li>直接亂改 config 欄位</li>
+        <li>~60% 攻擊是空包彈（沒真改到圖）</li>
+        <li>標籤靠藍方猜 → 循環自參照</li>
+        <li>mode collapse 死守單一招（attractor）</li>
+      </ul>
+    </div>
+    <div class="mid"><div class="a">→</div></div>
+    <div class="fcard new-r">
+      <div class="fh"><img src="assets/icons/red_robot.png" alt=""><span class="ft">新 · Combo 混合架構</span></div>
+      <ul>
+        <li><b>底層固定函式</b>：每種誤導一個函式 → 標籤正確、圖必有效</li>
+        <li><b>RL 只學三件事</b>：組哪幾種 / 各多強 / 看圖換招</li>
+        <li>不合理組合（圓餅+截軸）自動 ×0</li>
+        <li>給藍方乾淨素材 → 解開標籤死結</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row3">
+    <div class="r3c" style="border-top-color:var(--red);"><div class="h">① 組合 Combination</div><div class="d">這次用哪幾種誤導合併出招（組合拳）</div></div>
+    <div class="r3c" style="border-top-color:var(--red);"><div class="h">② 強度 Severity</div><div class="d">每種誤導的嚴重度旋鈕調多少（看資料決定）</div></div>
+    <div class="r3c" style="border-top-color:var(--red);"><div class="h">③ 針對性 Targeting</div><div class="d">對不同圖型/資料特性，用不同打法（看圖換招）</div></div>
+  </div>
+  <div class="slide-no">15 / 16</div>
+</div>
+
+<!-- ============ 16. 藍方架構 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--blue);">🔵 藍方 Blue Agent — 偵測誤導</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">從「會講話的模型」到「會打勾的模型」：分類頭 + 動眼睛</div></div>
+  <div class="flow2">
+    <div class="fcard old">
+      <div class="fh"><img src="assets/icons/blue_robot.png" alt=""><span class="ft">舊 · 生成式</span></div>
+      <ul>
+        <li>讓 VL-7B 吐 JSON 文字判斷</li>
+        <li>輸出病態雙峰（信心擠在 0/1）</li>
+        <li>over-flag 一切，FPR 高</li>
+        <li>26 版卡在 0.50–0.57</li>
+      </ul>
+    </div>
+    <div class="mid"><div class="a">→</div></div>
+    <div class="fcard new-b">
+      <div class="fh"><img src="assets/icons/blue_robot.png" alt=""><span class="ft">新 · 分類頭 + vision-LoRA</span></div>
+      <ul>
+        <li>丟掉吐文字的 decoder（<b>雙峰元兇</b>）</li>
+        <li>凍結眼睛 + 28-way sigmoid 分類頭（可多標籤）</li>
+        <li>再用 vision-LoRA 動「眼睛」讓表徵變好</li>
+        <li>model-only <b>0.70</b>、融合規則 <b>0.83</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="row3">
+    <div class="r3c" style="border-top-color:var(--ink-dim);"><div class="h"><img src="assets/icons/eye.png" style="width:18px;vertical-align:-3px;"> 眼睛 Encoder</div><div class="d">凍結 VL-7B vision encoder，後用 LoRA 微調</div></div>
+    <div class="r3c" style="border-top-color:var(--sky-d);"><div class="h"><img src="assets/icons/brain.png" style="width:18px;vertical-align:-3px;"> 大腦 Head</div><div class="d">3.7M 參數 sigmoid 分類頭，天生無雙峰</div></div>
+    <div class="r3c" style="border-top-color:var(--mint-d);"><div class="h"><img src="assets/icons/chart_check.png" style="width:18px;vertical-align:-3px;"> 融合 Fusion</div><div class="d">模型 + 11 條規則 linter → 0.83 新天花板</div></div>
+  </div>
+  <div class="slide-no">16 / 21</div>
+</div>
+
+<!-- ============ 16b. 紅方 reward 設計 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--red);">紅方 Reward 設計 — 怎麼獎勵「好的攻擊」</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">四維度獎勵，引導紅方學出「有效 + 多樣 + 看圖」的誤導</div></div>
+  <div class="rewardbox">
+    <div class="rformula">
+      R<sub>red</sub> =
+      <span class="dim v">validity</span> +
+      <span class="dim l">learnability</span> +
+      <span class="dim s">severity</span> +
+      <span class="dim d">diversity</span>
+    </div>
+    <div class="rdims">
+      <div class="rdim v"><div class="rk">validity</div><div class="rv">圖真的渲染出誤導（不是空包彈）</div></div>
+      <div class="rdim l"><div class="rk">learnability</div><div class="rv">攻擊能騙過藍方（提供學習訊號）</div></div>
+      <div class="rdim s"><div class="rk">severity</div><div class="rv">輸入相對嚴重度 oracle（看圖調強度）</div></div>
+      <div class="rdim d"><div class="rk">diversity</div><div class="rv">鼓勵多樣，避免 mode collapse</div></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;bottom:30px;z-index:3;
+              background:#fcf0ee;border-left:4px solid var(--red);border-radius:0 8px 8px 0;
+              padding:11px 16px;font-size:12.5px;color:#7a3b30;line-height:1.7;">
+    <b>關鍵改良</b>：severity 用<b>乘法閘</b>接在 learnability 上（非加法）→ 不適用的攻擊（圓餅圖上截軸）自動 ×0。
+    這讓獎勵「會看輸入圖」，是打破跨輸入塌縮的關鍵設計。
+  </div>
+  <div class="slide-no">16b</div>
+</div>
+
+<!-- ============ 16c. dual-GRPO 訓練流程 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">對抗訓練框架 — Dual-GRPO</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">紅藍同一迴圈內共同進化（GRPO 強化學習）</div></div>
+  <div class="grpoflow">
+    <div class="grow">
+      <div class="gbox red"><div class="gt">🔴 紅方出招</div>
+        <div class="gd">對輸入圖生成多個攻擊（組合 + 強度）→ GRPO 在組內比較優劣</div></div>
+      <div class="garrow">→</div>
+      <div class="gbox mid"><div class="gt" style="color:var(--ink);">渲染 + 評分</div>
+        <div class="gd">真實 render → 藍方打分</div></div>
+      <div class="garrow">→</div>
+      <div class="gbox blue"><div class="gt">🔵 藍方偵測</div>
+        <div class="gd">分類頭給 P(誤導) → 同時用 BCE 監督更新（學新攻擊）</div></div>
+    </div>
+    <div style="text-align:center;color:var(--teal);font-size:13px;margin:8px 0;">↑ &nbsp; 紅方獎勵 ← 藍方信心　|　藍方學習 ← 紅方乾淨標籤　 ↓</div>
+    <div style="background:#eef4f0;border:1px solid var(--mint-l);border-radius:10px;padding:14px 18px;">
+      <div style="font-family:var(--serif);font-weight:700;color:var(--mint-d);font-size:14px;margin-bottom:6px;">關鍵守則（防崩潰）</div>
+      <div style="font-size:12.5px;color:#2a4a3a;line-height:1.8;">
+        ① Misviz 錨 ≥ 1:1（每批混入乾淨監督資料）　② 學習率壓很低（1e-5，動眼睛防雙峰）<br>
+        ③ 盯 mid_frac &lt; 0.15 就中止　④ 用 best-Youden 門檻部署（非固定 0.5）</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;bottom:28px;z-index:3;
+              background:#f1f7fb;border-left:4px solid var(--sky-d);border-radius:0 8px 8px 0;
+              padding:10px 16px;font-size:12.5px;color:#2a3f4d;line-height:1.6;">
+    <b>本研究第一次</b>讓線上藍方<b>不崩潰</b>：combo 紅方供應「乾淨標籤」的對抗素材，藍方邊學邊強，FPR 從 0.70 降到 0.40。
+  </div>
+  <div class="slide-no">16c</div>
+</div>
+
+<!-- ============ 17. Phase 2 自進化迴圈 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--mint-d);">Phase 2 — Generator 自進化迴圈</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">凍結的 Critic 當評審，引導生成器畫出更好、更不誤導的圖</div></div>
+  <div class="loop5">
+    <div class="lstep s1"><div class="circ">📝</div><div class="ln">① 生成</div>
+      <div class="ld">LLM 對每筆資料生 N 個 ChartConfig</div><div class="arrow">→</div></div>
+    <div class="lstep s2"><div class="circ"><img src="assets/icons/chart_check.png" alt=""></div><div class="ln">② 渲染</div>
+      <div class="ld">真實 Plotly render 成圖</div><div class="arrow">→</div></div>
+    <div class="lstep s3"><div class="circ"><img src="assets/icons/blue_robot.png" alt=""></div><div class="ln">③ 評分</div>
+      <div class="ld">凍結 Critic 給 P(誤導) + 6 維獎勵</div><div class="arrow">→</div></div>
+    <div class="lstep s4"><div class="circ">🏆</div><div class="ln">④ best-of-N</div>
+      <div class="ld">留下獎勵最高的 config</div><div class="arrow">→</div></div>
+    <div class="lstep s5"><div class="circ">🔁</div><div class="ln">⑤ SFT</div>
+      <div class="ld">每 K epoch 微調生成器 LoRA</div></div>
+  </div>
+  <div class="loop-back"><span class="lbl">↺ 生成器學會出「更清楚、更不誤導」的圖</span></div>
+
+  <div class="prop2">
+    <div class="pp on">
+      <div class="ph">✓ Critic-ON（加入誤導獎勵）</div>
+      <div class="pv">P(誤導) 0.359 → <b>0.349</b>　守住</div>
+      <div class="pd">生成器維持不誤導，整個輸出分布上移（reward 0.78→0.85）。</div>
+    </div>
+    <div class="pp off">
+      <div class="ph">✗ Critic-OFF（對照組）</div>
+      <div class="pv">P(誤導) 0.429 → <b>0.506</b>　漂向誤導</div>
+      <div class="pd">沒有 Critic，best-of-N 反而挑「視覺分高但誤導」的圖 → 越練越誤導。</div>
+    </div>
+  </div>
+  <div class="slide-no">17 / 21</div>
+</div>
+
+<!-- ============ 18. 第四章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">04</div>
+  <div class="right">
+    <div class="zh">實驗設計<br>與評估方法</div>
+    <div class="desc">資料集 · 評估指標 · 對照組 · 驗證紀律</div>
+  </div>
+  <div class="slide-no">18 / 21</div>
+</div>
+
+<!-- ============ 19. 資料集 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">實驗資料集</div>
+    <div class="en">Datasets &amp; the Synth-to-Real Distinction</div></div>
+  <div class="dscards">
+    <div class="dsc synth">
+      <div class="dn">Misviz-synth</div>
+      <div class="dtag">合成 · 主訓練/測試</div>
+      <div class="dnum">51,665</div>
+      <div class="dd">matplotlib 程序化渲染，12 種誤導類型、標籤精確。藍方主要訓練與測試集（test n=2,343）。</div>
+    </div>
+    <div class="dsc real">
+      <div class="dn">Misviz-real</div>
+      <div class="dtag">真實 · 泛化測試</div>
+      <div class="dnum">2,604</div>
+      <div class="dd">真實世界爬蟲圖表（混渲染器），含原生正負例。測「合成訓練 → 真實圖」的泛化。</div>
+    </div>
+    <div class="dsc real">
+      <div class="dn">HTP（真實誠實圖）</div>
+      <div class="dtag">真實 · FPR 探針</div>
+      <div class="dnum">500</div>
+      <div class="dd">真實 Plotly 誠實圖（全負例），用來量藍方在真實圖上的「過度警報率」。</div>
+    </div>
+    <div class="dsc synth">
+      <div class="dn">ChartGen 複雜圖</div>
+      <div class="dtag">合成 · 複雜版面</div>
+      <div class="dnum">2,500 對</div>
+      <div class="dd">真實表多系列子集，同圖「誠實 vs 攻擊」配對，補藍方複雜版面能力。</div>
+    </div>
+  </div>
+  <div class="wallbox">
+    <div class="wn">synth → real</div>
+    <div class="wt">本研究最關鍵的界線：<b>合成圖（程序化、標籤乾淨）</b> 與 <b>真實圖（爬蟲、跨渲染器、版面複雜）</b> 分布差異巨大。
+      文獻記載此鴻溝約 <b>~25pp AUC</b> — 這道牆貫穿第五章與限制討論。</div>
+  </div>
+  <div class="slide-no">19 / 21</div>
+</div>
+
+<!-- ============ 20. 評估指標 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">評估指標</div>
+    <div class="en">Evaluation Metrics</div></div>
+  <div class="metgrid">
+    <div class="met key"><div class="mk">AUC</div>
+      <div class="mb"><div class="mt">排序能力（與門檻無關）</div>
+        <div class="md">突破必須讓這個動 — 只動 BalAcc@0.5 可能只是換門檻。0.5 = 亂猜。</div></div></div>
+    <div class="met"><div class="mk">BalAcc</div>
+      <div class="mb"><div class="mt">平衡準確率</div>
+        <div class="md">兼顧「抓真誤導」與「不誤判正常圖」。0.5 = 亂猜。</div></div></div>
+    <div class="met key"><div class="mk">best-Youden</div>
+      <div class="mb"><div class="mt">最佳操作門檻下的 BalAcc</div>
+        <div class="md">反映真實鑑別力，避免被固定 0.5 門檻低估。</div></div></div>
+    <div class="met"><div class="mk">mid_frac</div>
+      <div class="mb"><div class="mt">輸出落中段比例（健康度）</div>
+        <div class="md">越高越沒雙峰。生成式 Blue ~1% → 分類頭 26%。</div></div></div>
+    <div class="met"><div class="mk">FPR</div>
+      <div class="mb"><div class="mt">誤報率（過度警報）</div>
+        <div class="md">真實圖上的關鍵問題 — over-flag 一切會讓 FPR 飆高。</div></div></div>
+    <div class="met"><div class="mk">top-1 share<br>/ η²</div>
+      <div class="mb"><div class="mt">紅方多樣性 / 變異分解</div>
+        <div class="md">top-1 share 越低＝紅方越多樣；η² 量輸入對 reward 的解釋力。</div></div></div>
+  </div>
+  <div class="slide-no">20 / 21</div>
+</div>
+
+<!-- ============ 21. baseline + 驗證紀律 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">對照組設計與驗證紀律</div>
+    <div class="en">Controlled Baselines &amp; Verification Discipline</div></div>
+  <div class="ctrlcols">
+    <div class="c-bl">
+      <h4>對照組設計（apples-to-apples）</h4>
+      <div class="cline"><span class="ck">生成式 vs 分類頭</span><span class="cv">同模型，只換輸出頭 → 隔離「雙峰是做法造成的」</span></div>
+      <div class="cline"><span class="ck">凍眼睛 vs 動眼睛</span><span class="cv">負對照：操大腦崩 / 動眼睛升 → 瓶頸在 encoder 表徵</span></div>
+      <div class="cline"><span class="ck">對抗 vs 監督</span><span class="cv">同架構同規模，只差訓練訊號 → 測對抗的淨效果</span></div>
+      <div class="cline"><span class="ck">warm vs fresh</span><span class="cv">暖啟動 vs 從零 → 證「0.78 不是能力牆」</span></div>
+      <div class="cline"><span class="ck">critic on / off</span><span class="cv">Phase 2 唯一變因＝有無 Critic → 乾淨歸因</span></div>
+    </div>
+    <div class="c-vf">
+      <h4>驗證紀律（自我證偽文化）</h4>
+      <div class="cline"><span class="ck vf">第三方 LLM judge</span><span class="cv">用獨立 Claude 評誤導性，避免自我參照</span></div>
+      <div class="cline"><span class="ck vf">permutation null test</span><span class="cv">排列檢定抓出「多樣性 confound」假象</span></div>
+      <div class="cline"><span class="ck vf">render-diff 矩陣</span><span class="cv">逐欄位比對 → 發現渲染器曾靜默吃掉攻擊（已修 4 個破洞）</span></div>
+      <div class="cline"><span class="ck vf">對抗稽核</span><span class="cv">自己推翻自己（warm-start 證偽 capacity 結論）</span></div>
+      <div class="cline"><span class="ck vf">三方獨立查核</span><span class="cv">重算/看圖/重訓，確認無資料洩漏、無 overclaim</span></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;bottom:26px;z-index:3;
+              background:#f1f7fb;border-left:4px solid var(--sky-d);border-radius:0 8px 8px 0;
+              padding:9px 16px;font-size:12.5px;color:#2a3f4d;">
+    <b>研究特色</b>：每個結論都經對照實驗 + 對抗稽核驗證 — 多次「自己推翻自己」，是本研究最重要的可信度來源。
+  </div>
+  <div class="slide-no">21 / 27</div>
+</div>
+
+<!-- ============ 22. 第五章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">05</div>
+  <div class="right">
+    <div class="zh">研究成果</div>
+    <div class="desc">紅方繪製 · 藍方偵測 · Generator 生成 · 真實圖的牆</div>
+  </div>
+  <div class="slide-no">22 / 27</div>
+</div>
+
+<!-- ============ 23. 主線一 藍方偵測能力 ============ -->
+<div class="slide">
+  <div class="mainline">主線任務 ① 藍方偵測能力</div>
+  <div class="ptitle" style="top:62px;"><div class="zh">藍方偵測能力 — 突破天花板</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">過去 26 版卡 0.50–0.57 → 換架構後三步躍升至 0.83</div></div>
+  <div class="resplit" style="top:140px;">
+    <img src="assets/r2/model_evolution.png" alt="藍方三步躍升">
+    <div class="rtxt">
+      <ul class="reslist">
+        <li><b>v25cls 分類頭</b>：丟掉吐文字的 decoder → model-only <b>0.7037</b>，雙峰中段 1%→26%</li>
+        <li><b>vision-LoRA 動眼睛</b>：AUC 0.78→<b>0.8007</b>，0 類崩潰</li>
+        <li><b>規則融合</b>：BalAcc <b>0.8328</b> 新天花板</li>
+        <li>對抗從零自爬到 0.80 band（3/3 seed）→ 證「對抗能自己爬到監督水準」</li>
+      </ul>
+      <div class="keystat">0.65 使用者目標 — 超標 18pp ✓</div>
+    </div>
+  </div>
+  <div class="slide-no">23 / 27</div>
+</div>
+
+<!-- ============ 24. 主線一補：負對照 ============ -->
+<div class="slide">
+  <div class="mainline">主線任務 ① 藍方偵測能力</div>
+  <div class="ptitle" style="top:62px;"><div class="zh">瓶頸定位 — 負對照（鏡像證據）</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">操大腦會崩 / 動眼睛會升 → 證明瓶頸在 encoder 表徵</div></div>
+  <div class="resplit" style="top:140px;">
+    <img src="assets/r2/negative_control.png" alt="負對照鏡像">
+    <div class="rtxt">
+      <ul class="reslist">
+        <li><b>對照 A（操大腦）</b>：凍眼睛、學習率拉 5× → AUC 崩 0.78→0.67、災難性遺忘 6/10 類</li>
+        <li><b>對照 B（動眼睛）</b>：vision-LoRA 溫和微調 → AUC 升 0.78→0.80、<b>0 類崩潰</b></li>
+        <li>一升一降是<b>鏡像</b> → 把「瓶頸在表徵」從猜測升級為對照實驗證實</li>
+        <li>工程誠實：micro-pilot 先抓 3 個 bug 才跑全量，沒白燒 GPU</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-no">24 / 27</div>
+</div>
+
+<!-- ============ 25. 主線二 紅方繪製誤導能力 ============ -->
+<div class="slide">
+  <div class="mainline" style="background:var(--red);">主線任務 ② 紅方繪製能力</div>
+  <div class="ptitle" style="top:62px;"><div class="zh">紅方繪製誤導能力 — 學到「真的難」的攻擊</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">最愛攻擊對「沒見過的偵測器」也最難抓 → 不是鑽漏洞</div></div>
+  <div class="resplit" style="top:140px;">
+    <img src="assets/r2/red_transfer.png" alt="紅方攻擊遷移">
+    <div class="rtxt">
+      <ul class="reslist">
+        <li>combo 紅方最愛 <b>長寬比扭曲</b>（用 125 次，#1）</li>
+        <li>對<b>訓練對手</b>偵測率 0.36、對<b>從未見過的獨立 critic</b> 0.25 — 兩者都最難抓</li>
+        <li>→ 證明這是「真的難」的攻擊，不只鑽訓練對手漏洞</li>
+        <li>正確<b>放棄</b>最好抓的軸反轉（0.85/0.95）→ 理性演化</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-no">25 / 30</div>
+</div>
+
+<!-- ============ 25b. 藍方 per-type + 複雜圖補訓練 ============ -->
+<div class="slide">
+  <div class="mainline">主線任務 ① 藍方偵測能力</div>
+  <div class="ptitle" style="top:62px;"><div class="zh">藍方延伸 — 複雜版面圖補訓練</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">真實風格複雜圖 honest-vs-misleading AUC 衝到 0.972（近天花板）</div></div>
+  <div class="ptype" style="top:130px;">
+    <div class="ptrow"><div class="pl">複雜圖判別 AUC（補訓練後）</div><div class="pbar"><div class="pfill" style="width:97.2%;background:var(--mint-d);"></div></div><div class="pv2">0.972</div></div>
+    <div class="ptrow"><div class="pl">複雜圖判別 AUC（補訓練前）</div><div class="pbar"><div class="pfill" style="width:88.0%;"></div></div><div class="pv2">0.880</div></div>
+    <div class="ptrow"><div class="pl">Misviz-synth 單系列（不退化）</div><div class="pbar"><div class="pfill" style="width:92.3%;background:var(--sage-d);"></div></div><div class="pv2">0.923</div></div>
+    <div class="ptrow"><div class="pl">真實圖過度警報 FPR — 注入前</div><div class="pbar"><div class="pfill" style="width:93%;background:var(--red);"></div></div><div class="pv2">0.93</div></div>
+    <div class="ptrow"><div class="pl">真實圖過度警報 FPR — 注入後</div><div class="pbar"><div class="pfill" style="width:5.3%;background:var(--mint-d);"></div></div><div class="pv2">0.053</div></div>
+  </div>
+  <div style="position:absolute;left:54px;right:54px;bottom:30px;z-index:3;
+              background:#eef4f0;border-left:4px solid var(--mint-d);border-radius:0 8px 8px 0;
+              padding:11px 16px;font-size:13px;color:#2a4a3a;line-height:1.7;">
+    <b>兩病皆壓住</b>：① 複雜版面分布偏移 → 補訓練解（0.880→0.972）；② 真實圖過度警報 → 注入真實誠實負例解（<b>0.93 → 0.053</b>）。
+    證明 over-flag 是「操作點/分布」問題、<b>非能力天花板</b>。三方獨立稽核通過、無 overclaim。
+  </div>
+  <div class="slide-no">25b</div>
+</div>
+
+<!-- ============ 25c. 渲染器 confound 發現 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--gold-d,#c79a3e);">關鍵工程發現 — 渲染器曾靜默吃掉攻擊（已部分修復）</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">這個 confound 污染了過去的 RL 結論 — 發現它、修了它、誠實標註還沒修完</div></div>
+  <div class="resplit" style="top:138px;">
+    <img src="assets/r2/renderer_fix_progress.png" alt="渲染器修復進度">
+    <div class="rtxt">
+      <ul class="reslist">
+        <li><b>發現</b>：稽核當下藍方真正看到的攻擊只有 <b>40%（168/424）</b>真被畫出，60% 被渲染器靜默吃掉</li>
+        <li><b>已修</b>：4 個高 CP 破洞（含影響 <b>46% 訓練</b>的「紅藍看不同圖」、軸反轉、整圖崩潰）— 零 regression、178 測試通過</li>
+        <li><b>待修</b>：最大宗的顏色攻擊整組仍在；修復後尚未重跑訓練 → 暫無新百分比</li>
+        <li><b>意義</b>：證實過去 mode collapse <b>部分是工程 confound</b>（紅方理性收斂到「真會渲染的攻擊」），非純 policy 病態</li>
+      </ul>
+      <div class="keystat" style="background:#fffaf0;border-color:var(--gold-l,#e6bd6a);color:var(--gold-d,#c79a3e);">render-diff 矩陣 + 3 方獨立稽核驗證</div>
+    </div>
+  </div>
+  <div class="slide-no">25c</div>
+</div>
+
+<!-- ============ 26. 主線三 Phase 2 生成器繪圖能力 ============ -->
+<div class="slide">
+  <div class="mainline" style="background:var(--mint-d);">主線任務 ③ Generator 生成能力</div>
+  <div class="ptitle" style="top:62px;"><div class="zh">Generator 繪圖能力 — Critic 守住不誤導</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">命題：對抗訓練的 Critic 能教生成器畫出不誤導的圖（pilot 規模成立）</div></div>
+  <div class="prop2" style="top:140px; bottom:auto;">
+    <div class="pp on">
+      <div class="ph">✓ Critic-ON（加入誤導獎勵）</div>
+      <div class="pv">P(誤導) 0.359 → <b>0.349</b>　守住</div>
+      <div class="pd">生成器維持不誤導，整個輸出分布上移（reward 0.78→0.85）。</div>
+    </div>
+    <div class="pp off">
+      <div class="ph">✗ Critic-OFF（對照組）</div>
+      <div class="pv">P(誤導) 0.429 → <b>0.506</b>　漂向誤導</div>
+      <div class="pd">沒有 Critic，best-of-N 反而挑「視覺分高但誤導」的圖 → 越練越誤導。</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:46px;right:46px;top:300px;z-index:3;
+              background:#eef4f0;border-left:4px solid var(--mint-d);border-radius:0 8px 8px 0;
+              padding:12px 18px;font-size:13px;color:#2a4a3a;line-height:1.7;">
+    <b>命題成立（pilot）</b>：終點 0.349 vs 0.506，方向相反（ON 降、OFF 升）→ 乾淨歸因於 Critic。
+    這正面回答 RQ3「對抗訓練的 Critic 能否有效指導視覺化生成」。<br>
+    <span style="color:var(--ink-dim);font-size:11.5px;">＊full run（80 資料、held-out 泛化）進行中，完整數字待補。</span>
+  </div>
+  <div class="slide-no">26 / 30</div>
+</div>
+
+<!-- ============ 26b. warm-start 證偽 capacity 牆 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">研究紀律展示 — 自己推翻自己</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">先下結論「撞 capacity 天花板」→ 稽核發現是訓練量不足 → 實驗證偽</div></div>
+  <div class="resplit" style="top:140px;">
+    <img src="assets/r2/warmstart_curve.png" alt="warm-start 曲線">
+    <div class="rtxt">
+      <ul class="reslist">
+        <li>第一版判定：線上 0.78「撞 capacity 能力牆」</li>
+        <li>自我稽核：線上只給眼睛 <b>10 步</b>優化、離線給 <b>5528 步</b>（差 553×）</li>
+        <li>決定性實驗：暖啟動再跑 → <b>追平 0.80（HOLD ~5 epoch）</b></li>
+        <li>→ <b>證偽「0.78 是能力牆」</b>（信心 0.82）— 是訓練量不是能力</li>
+      </ul>
+      <div class="keystat">這種「自己推翻自己」是論文最值錢的可信度來源</div>
+    </div>
+  </div>
+  <div class="slide-no">26b</div>
+</div>
+
+<!-- ============ 27. synth→real 牆 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh" style="color:var(--red);">成果中的誠實牆 — synth → real</div>
+    <div class="en" style="color:var(--ink-soft);font-weight:500;">合成圖 ~0.80 的能力，在真實圖上掉到 ~0.55（撞文獻記載的 ~25pp 鴻溝）</div></div>
+  <div style="position:absolute;left:54px;right:54px;top:130px;z-index:3;">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <thead><tr>
+        <th style="background:var(--navy);color:#fff;padding:11px 16px;text-align:left;font-family:var(--serif);">指標</th>
+        <th style="background:var(--sage);color:#fff;padding:11px 16px;text-align:center;font-family:var(--serif);">合成圖 (synth)</th>
+        <th style="background:var(--red);color:#fff;padding:11px 16px;text-align:center;font-family:var(--serif);">真實圖 (real)</th>
+        <th style="background:var(--navy);color:#fff;padding:11px 16px;text-align:center;font-family:var(--serif);">落差</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;">AUC</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;color:var(--sage-d);">0.8007</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;color:var(--red);">0.5530</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;">−24.8pp</td></tr>
+        <tr><td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;">best-Youden BalAcc</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;color:var(--sage-d);">0.7223</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;color:var(--red);">0.5472</td>
+          <td style="padding:11px 16px;border-bottom:3px solid var(--bg);background:#fff;text-align:center;font-family:var(--mono);font-weight:700;">−17.5pp</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="position:absolute;left:54px;right:54px;bottom:30px;z-index:3;
+              background:#fcf0ee;border-left:4px solid var(--red);border-radius:0 8px 8px 0;
+              padding:12px 18px;font-size:13px;color:#7a3b30;line-height:1.7;">
+    <b>誠實的負面結果</b>：對抗訓練 vs 監督訓練在真實圖上<b>無差異</b> — 主導效應是 synth→real 渲染器鴻溝，把兩者都壓到 ~0.55。
+    我們也補了複雜圖訓練 + 真實負例，把 HTP 過度警報從 <b>0.93 砍到 0.053</b>（同風格內），證明 over-flag 是「操作點」非「能力」問題。
+    但 Misviz-real 街頭圖仍是已知 floor — 這是論文最重要的限制與未來方向。
+  </div>
+  <div class="slide-no">27 / 30</div>
+</div>
+
+<!-- ============ 28. 機制發現總表 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">機制發現總表</div>
+    <div class="en">Mechanism Findings — each backed by controlled experiment</div></div>
+  <div class="findgrid">
+    <div class="find"><div class="fn">① 雙峰死鎖是「做法」造成的</div>
+      <div class="fd">換分類頭即解，模型 <b>0.57 → 0.70</b>。雙峰中段 1%→26%。</div></div>
+    <div class="find"><div class="fn">② 偵測瓶頸是 encoder 表徵</div>
+      <div class="fd">操大腦崩 / 動眼睛升的<b>鏡像對照</b>，把診斷從猜測升級為證實。</div></div>
+    <div class="find"><div class="fn">③ 線上對抗迴圈溫和腐蝕</div>
+      <div class="fd">warm-start 實驗<b>證偽「capacity 天花板」</b> — 0.78 不是能力牆。</div></div>
+    <div class="find"><div class="fn">④ 渲染器曾靜默吃掉攻擊（已部分修復）</div>
+      <div class="fd">工程 confound <b>污染過去 RL 結論</b> — 已修 4 個破洞，過去 collapse 部分是理性收斂。</div></div>
+    <div class="find wall" style="grid-column:1 / -1;"><div class="fn">⑤ synth → real 牆（最上游）</div>
+      <div class="fd">合成 ~0.80 在真實圖掉到 <b>~0.55（~25pp）</b> — 對抗/監督皆無法跨越。真正決定論文上限的層，補評分機碰不到。</div></div>
+  </div>
+  <div class="slide-no">28 / 30</div>
+</div>
+
+<!-- ============ 29. 第六章 章節頁 ============ -->
+<div class="slide chap">
+  <svg class="wave" viewBox="0 0 340 562" preserveAspectRatio="none">
+    <path d="M250,0 C300,120 200,250 270,380 C320,470 240,520 300,562" fill="none" stroke="#8AA694" stroke-width="6"/>
+  </svg>
+  <div class="big">06</div>
+  <div class="right">
+    <div class="zh">結論與<br>未來發展</div>
+    <div class="desc">回答研究問題 · 研究限制 · 未來方向</div>
+  </div>
+  <div class="slide-no">29 / 30</div>
+</div>
+
+<!-- ============ 30. 結論 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">結論與未來發展</div></div>
+  <div class="ctrlcols" style="top:118px;">
+    <div class="c-bl">
+      <h4 style="color:var(--teal-d);">回答研究問題</h4>
+      <div class="cline"><span class="ck" style="color:var(--red);">RQ1 紅方發現</span><span class="cv">學到「真的難」的攻擊（遷移到獨立 critic），部分受工程 confound 影響</span></div>
+      <div class="cline"><span class="ck" style="color:var(--blue);">RQ2 藍方偵測</span><span class="cv">✓ 突破 0.57→0.83，超標 18pp（合成圖）</span></div>
+      <div class="cline"><span class="ck" style="color:var(--teal-d);">RQ3 Critic 指導</span><span class="cv">✓ 命題成立（pilot）— Critic 守住生成器不誤導</span></div>
+      <div class="cline"><span class="ck" style="color:var(--sage-d);">RQ4 設計原則</span><span class="cv">full run 進行中，待萃取</span></div>
+      <h4 style="color:var(--red);margin-top:18px;">研究限制</h4>
+      <div class="cline"><span class="ck">synth → real 牆</span><span class="cv">真實圖偵測仍是已知 floor（最主要限制）</span></div>
+      <div class="cline"><span class="ck">單 seed / 規模</span><span class="cv">部分結果單 seed；Phase 2 為 pilot 規模</span></div>
+    </div>
+    <div class="c-vf">
+      <h4 style="color:var(--sage-d);">未來發展</h4>
+      <div class="cline"><span class="ck" style="color:var(--sage-d);">Phase 2 full run</span><span class="cv">80 資料 + held-out 泛化 → 量化 RQ3/RQ4 硬數字</span></div>
+      <div class="cline"><span class="ck" style="color:var(--sage-d);">真實圖泛化</span><span class="cv">renderer-robust 表徵（真實圖訓練 / encoder 改造）</span></div>
+      <div class="cline"><span class="ck" style="color:var(--sage-d);">能力上限探針</span><span class="cv">EXP-3 釘死「0.80 是否真天花板」</span></div>
+      <div style="margin-top:18px;background:#eef4f0;border:1px solid var(--mint-l);border-radius:10px;padding:12px 16px;">
+        <div style="font-family:var(--serif);font-weight:700;color:var(--mint-d);font-size:14px;margin-bottom:6px;">研究定位</div>
+        <div style="font-size:12.5px;color:#2a4a3a;line-height:1.7;">
+          橫跨 <b>AI + 資訊視覺化</b> 兩領域的探路者 + 機制發現。<br>
+          首個將<b>對抗式協同進化</b>用於誤導視覺化偵測。</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-no">30 / 30</div>
+</div>
+
+<!-- ============ 31. 研究進度時間軸 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">研究進度歷程</div>
+    <div class="en">Research Timeline</div></div>
+  <div class="tline">
+    <div class="tl-r"><div class="dt">2025-12 ~ 02</div><div class="ev"><div class="et">系統建置 + 範式試驗</div><div class="ed">三 agent 架構、28 種誤導分類學、reward/curriculum</div></div></div>
+    <div class="tl-r"><div class="dt">2026-03 ~ 04</div><div class="ev"><div class="et">紅藍對抗訓練 + attractor 發現</div><div class="ed">Red 收斂單一攻擊、11 個 lever 全失敗、ANOVA 機制證據</div></div></div>
+    <div class="tl-r key"><div class="dt">2026-05-29</div><div class="ev"><div class="et">⭐ 藍方突破：分類頭 + vision-LoRA</div><div class="ed">model-only 0.57→0.70、動眼睛 0.80、融合 0.83</div></div></div>
+    <div class="tl-r"><div class="dt">2026-06-01</div><div class="ev"><div class="et">渲染器 confound 發現</div><div class="ed">60% 攻擊被靜默吃掉 — 重新詮釋 mode collapse 史</div></div></div>
+    <div class="tl-r"><div class="dt">2026-06-04 ~ 09</div><div class="ev"><div class="et">外部評估 + 複雜圖補訓練</div><div class="ed">synth→real 牆量化、複雜圖 0.972、真實 over-flag 0.93→0.053</div></div></div>
+    <div class="tl-r key"><div class="dt">2026-06-10</div><div class="ev"><div class="et">⭐ Phase 2 命題成立（pilot）</div><div class="ed">Critic 守住生成器不誤導（0.349 vs 0.506）</div></div></div>
+    <div class="tl-r now" style="opacity:0.85;"><div class="dt">現在</div><div class="ev"><div class="et">Phase 2 full run 進行中</div><div class="ed">80 資料 + held-out 泛化 → 量化 RQ3/RQ4</div></div></div>
+  </div>
+  <div class="slide-no">31</div>
+</div>
+
+<!-- ============ 32. 討論點 ============ -->
+<div class="slide">
+  <div class="ptitle"><div class="zh">需要老師意見的討論點</div></div>
+  <div class="disc">
+    <div class="dq">
+      <span class="ql">Q1</span><span class="qt">論文定位：以「探路者 + 機制發現」為主軸站得住嗎？</span>
+      <div class="qd">藍方有正面突破（0.83）、Phase 2 命題成立，但最強的貢獻其實是「誠實釘出每道牆」。這個定位對碩論/口試夠強嗎？</div>
+    </div>
+    <div class="dq">
+      <span class="ql">Q2</span><span class="qt">synth→real 牆：當限制誠實寫，還是要嘗試攻克？</span>
+      <div class="qd">真實圖偵測仍是 floor。要把它當「已知限制 + 未來方向」誠實寫，還是值得再花時間試 renderer-robust 表徵？</div>
+    </div>
+    <div class="dq">
+      <span class="ql">Q3</span><span class="qt">時程：Phase 2 full run 出來後就收尾寫論文嗎？</span>
+      <div class="qd">素材其實已足夠。建議 full run 數字一到就凍結實驗、轉全力寫作。是否安排一次初稿中點 check？</div>
+    </div>
+  </div>
+  <div class="slide-no">32</div>
+</div>
+
+<script>
+  // 自動頁碼（封面不計入頁次，但顯示總頁數）
+  (function(){
+    const slides=[...document.querySelectorAll('.slide')];
+    const total=slides.length;
+    slides.forEach((s,i)=>{
+      let no=s.querySelector('.slide-no');
+      if(!no){ no=document.createElement('div'); no.className='slide-no'; s.appendChild(no); }
+      no.textContent=(i+1)+' / '+total;
+      s.setAttribute('data-idx', i);
+    });
+  })();
+
+  /* ============================================================
+     拖拉編輯模式
+     • 按 E 開/關編輯模式
+     • 開啟後拖拉任何元素移動位置（即時顯示座標）
+     • 按 C 複製所有改動清單到剪貼簿（貼給 Claude 寫回）
+     • 按 R 重置（清掉本次所有改動）
+  ============================================================ */
+  (function(){
+    let editing=false, dragging=null, startX=0, startY=0, origL=0, origT=0;
+    const changes=new Map(); // el -> {idx, sel, left, top}
+    const history=[];        // [{el, prevL, prevT, wasInChanges}] — 每次拖拉前的狀態
+
+    // 提示條
+    const bar=document.createElement('div');
+    bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#1b9e8e;'+
+      'color:#fff;font-family:sans-serif;font-size:13px;padding:8px 16px;text-align:center;'+
+      'display:none;box-shadow:0 -2px 8px rgba(0,0,0,.2);';
+    document.body.appendChild(bar);
+    function updateBar(msg){
+      bar.innerHTML='🎨 <b>編輯模式啟用中</b>　|　拖拉任何元素移動　|　調完按右上「複製改動」貼給 Claude'+
+        (msg?'　|　<b style="color:#ffe;">'+msg+'</b>':'');
+    }
+
+    // 右上角控制按鈕（不靠鍵盤，避開中文輸入法問題）
+    const panel=document.createElement('div');
+    panel.style.cssText='position:fixed;top:10px;right:10px;z-index:10000;display:flex;gap:8px;'+
+      'font-family:sans-serif;font-size:13px;';
+    function mkBtn(label,bg){
+      const b=document.createElement('button');
+      b.textContent=label;
+      b.style.cssText='cursor:pointer;border:none;border-radius:6px;padding:8px 14px;font-size:13px;'+
+        'font-weight:700;color:#fff;background:'+bg+';box-shadow:0 2px 6px rgba(0,0,0,.25);';
+      return b;
+    }
+    const btnEdit=mkBtn('✏️ 編輯模式：關','#8b9197');
+    const btnUndo=mkBtn('↶ 回上一步','#c79a3e');
+    const btnCopy=mkBtn('📋 複製改動','#1b9e8e');
+    const btnReset=mkBtn('↺ 重置全部','#d4604f');
+    btnUndo.style.display='none'; btnCopy.style.display='none'; btnReset.style.display='none';
+    panel.appendChild(btnEdit); panel.appendChild(btnUndo); panel.appendChild(btnCopy); panel.appendChild(btnReset);
+    document.body.appendChild(panel);
+
+    function toggleEdit(){
+      editing=!editing;
+      bar.style.display=editing?'block':'none';
+      document.body.style.cursor=editing?'crosshair':'';
+      btnEdit.textContent=editing?'✏️ 編輯模式：開':'✏️ 編輯模式：關';
+      btnEdit.style.background=editing?'#1b9e8e':'#8b9197';
+      btnUndo.style.display=editing?'inline-block':'none';
+      btnCopy.style.display=editing?'inline-block':'none';
+      btnReset.style.display=editing?'inline-block':'none';
+      if(editing) updateBar('已開啟 — 拖拉任何元素');
+    }
+    function doUndo(){
+      if(!history.length){ updateBar('沒有可回復的步驟'); return; }
+      const h=history.pop();
+      h.el.style.left=h.prevL;
+      h.el.style.top=h.prevT;
+      // 同步更新 changes 紀錄
+      if(h.wasInChanges){
+        const c=changes.get(h.el);
+        if(c){ c.left=Math.round(parseFloat(h.prevL)||0); c.top=Math.round(parseFloat(h.prevT)||0); }
+      } else {
+        changes.delete(h.el);
+      }
+      updateBar('已回上一步（剩 '+history.length+' 步可回復）');
+    }
+    function doCopy(){
+      if(!changes.size){ updateBar('沒有任何改動'); return; }
+      let out='【拖拉改動清單】\n';
+      changes.forEach(c=>{
+        out+=`第 ${(+c.sel.idx)+1} 頁 | .${c.sel.cls}[${c.sel.n}] "${c.sel.txt}" → left:${c.left}px; top:${c.top}px;\n`;
+      });
+      navigator.clipboard.writeText(out).then(
+        ()=>updateBar('✓ 已複製 '+changes.size+' 項改動，貼給 Claude'),
+        ()=>{ updateBar('複製失敗，改動印在 console'); console.log(out); }
+      );
+      console.log(out);
+    }
+    function doReset(){
+      changes.forEach((c,el)=>{ el.style.left=c._ol; el.style.top=c._ot; });
+      changes.clear(); updateBar('已重置所有改動');
+    }
+    btnEdit.addEventListener('click',toggleEdit);
+    btnUndo.addEventListener('click',doUndo);
+    btnCopy.addEventListener('click',doCopy);
+    btnReset.addEventListener('click',doReset);
+
+    // 為元素產生一個穩定選擇器（在該 slide 內的索引路徑）
+    function selectorFor(el){
+      const slide=el.closest('.slide'); if(!slide) return null;
+      const idx=slide.getAttribute('data-idx');
+      // 用 class + 在 slide 內同類元素的序號
+      const cls=(typeof el.className==='string'&&el.className.trim())?el.className.trim().split(/\s+/)[0]:el.tagName.toLowerCase();
+      const same=[...slide.querySelectorAll('.'+CSS.escape(cls))];
+      const n=same.indexOf(el);
+      const txt=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,24);
+      return {idx, cls, n:n<0?0:n, txt};
+    }
+
+    // 鍵盤快捷鍵（英文輸入法下可用；中文輸入法請改用右上按鈕）
+    document.addEventListener('keydown',e=>{
+      if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+      const k=e.key.toLowerCase();
+      if(editing && (e.metaKey||e.ctrlKey) && k==='z'){ e.preventDefault(); doUndo(); return; }
+      if(k==='e') toggleEdit();
+      else if(k==='c' && editing) doCopy();
+      else if(k==='r' && editing) doReset();
+    });
+
+    document.addEventListener('mousedown',e=>{
+      if(!editing) return;
+      let el=e.target;
+      // 不拖整張 slide / 提示條 / 右上控制面板
+      if(el===bar||el.closest('button')||panel.contains(el)) return;
+      const slide=el.closest('.slide'); if(!slide) return;
+      if(el.classList&&el.classList.contains('slide')) return;
+      e.preventDefault();
+      dragging=el;
+      const cs=getComputedStyle(el);
+      // 確保是可定位的
+      if(cs.position==='static'){ el.style.position='relative'; }
+      startX=e.clientX; startY=e.clientY;
+      origL=parseFloat(el.style.left)||0;
+      origT=parseFloat(el.style.top)||0;
+      el.style.outline='2px dashed #e8a33d';
+      // 記錄原始值（供 reset）
+      if(!changes.has(el)) el._origStyle={l:el.style.left,t:el.style.top};
+      // 記錄這次拖拉前狀態（供 undo）
+      history.push({el, prevL:el.style.left, prevT:el.style.top, wasInChanges:changes.has(el)});
+      if(history.length>100) history.shift();
+    });
+
+    document.addEventListener('mousemove',e=>{
+      if(!dragging) return;
+      const dx=e.clientX-startX, dy=e.clientY-startY;
+      const nl=Math.round(origL+dx), nt=Math.round(origT+dy);
+      dragging.style.left=nl+'px';
+      dragging.style.top=nt+'px';
+      updateBar('移動中 left:'+nl+'px top:'+nt+'px');
+    });
+
+    document.addEventListener('mouseup',()=>{
+      if(!dragging) return;
+      const el=dragging; dragging=null;
+      el.style.outline='';
+      const sel=selectorFor(el);
+      changes.set(el,{sel, left:Math.round(parseFloat(el.style.left)||0),
+                          top:Math.round(parseFloat(el.style.top)||0),
+                          _ol:el._origStyle?el._origStyle.l:'', _ot:el._origStyle?el._origStyle.t:''});
+      updateBar('已記錄：'+sel.cls+' "'+sel.txt+'"　（共 '+changes.size+' 項）');
+    });
+  })();
+</script>
+</body>
+</html>

@@ -16,6 +16,9 @@ eggs/
 .eggs/
 lib/
 lib64/
+# but DO track the showcase front-end source lib (Python `lib/` rule above is too broad)
+!showcase/src/lib/
+!showcase/src/lib/**
 parts/
 sdist/
 var/
@@ -152,3 +155,66 @@ docs/thesis/*.docx
 docs/thesis/*.pdf
 docs/thesis/figures/*.pdf
 docs/slides/
+
+# exp31 post-hoc large artifacts — trajectory + summary JSONs are tracked;
+# per-epoch fulltest JSONs (per_sample_predictions, ~5MB each) and feature caches are not
+experiments/results/exp31/seed*/fulltest_ep*.json
+data/exp31_feat/
+
+# exp32 (EXP-2 FRESH) post-hoc large artifacts — same policy as exp31:
+# trajectory + summary JSONs tracked; per-epoch fulltest JSONs (~287MB), the
+# warm-baseline per-sample blob (dup of exp31, reproducible), and feature caches are not
+experiments/results/exp32/seed*/fulltest_ep*.json
+experiments/results/exp32/warm_fulltest.json
+data/exp32_feat/
+
+# idea3 multi-renderer cached VLM features (large, regenerable)
+data/idea3/*.pt
+
+# stage1 complex-retrain cached features + rendered images (large, regenerable;
+# HTML is self-contained base64, manifest+split_audit carry the provenance)
+data/stage1/*.pt
+data/stage1/complex_images/
+outputs/stage1/*.log
+
+# phase2 critic checkpoint (130MB, regenerable via save_stage1_critic.py),
+# generator LoRA + logs (pilot artifacts; result JSON is committed)
+outputs/phase2/stage1_critic.pt
+outputs/phase2/**/generator_lora/
+outputs/phase2/*.log
+
+# ===== LaTeX 論文編譯產物（main.pdf 保留進 git 供 server 端免重編直接看）=====
+thesis-latex/*.aux
+thesis-latex/*.log
+thesis-latex/*.toc
+thesis-latex/*.lof
+thesis-latex/*.lot
+thesis-latex/*.out
+thesis-latex/*.synctex.gz
+thesis-latex/*.fls
+thesis-latex/*.fdb_latexmk
+thesis-latex/chapters/*.aux
+
+# 論文圖片整理：排除「可丟棄」暫存子目錄
+論文圖片_命名整理/_可能重複_可丟棄/
+
+# Blue R5 critic checkpoint (133MB, regenerable via weapon2_r5_retrain_head.py) + blindspot images
+outputs/phase2/stage1_critic_r5.pt
+data/blue_r5/
+outputs/phase2/logs/
+
+# thesis diff-check 衍生檔（每次 refresh_thesis_diff.sh 重生，不進 git）
+experiments/results/fusion_ablation_latest.json
+
+# thesis_demos D3 renderer node deps (item 4)
+experiments/thesis_demos/d3render/node_modules/
+
+# Playwright MCP session artifacts
+.playwright-mcp/
+
+# Large re-generatable export (contents tracked in docs/handoff/ppt-package/)
+docs/handoff/pptx-export.zip
+
+# Word 自動備份檔與 coverage 複本
+*_backup_*.docx
+.coverage[ ]*

@@ -151,6 +151,51 @@ def compute_rae_advantages(
     return rewards_grouped - float(baseline)
 
 
+def compute_gopo_advantages(
+    rewards_grouped: torch.Tensor,
+) -> torch.Tensor:
+    """v22 Wave 2b: GOPO rank-based advantage (arXiv:2602.03876, Feb 2026).
+
+    Replaces GRPO's z-score advantage with the WITHIN-GROUP RANK normalised
+    to [-1, +1].  Key property: when all rollouts in a group emit IDENTICAL
+    rewards (which collapses GRPO's z-score advantage to 0 → vanishing
+    gradient), GOPO's rank still produces a non-zero spread by deterministic
+    tie-breaking (argsort returns stable indices), so the gradient signal
+    survives.  This directly attacks the gradient-vanishing failure mode
+    observed in v17-v22a (binary attractor with identical-reward groups).
+
+    Math (per paper):
+        ranks_i  = argsort(argsort(r))[i]   in {0, 1, ..., G-1}
+        mean_rank = (G - 1) / 2
+        A_i  = 2 * (ranks_i - mean_rank) / (G - 1)   ∈ [-1, +1]
+
+    On ties (e.g. all rewards equal), argsort uses input order — providing
+    a "synthetic" gradient direction toward later-index rollouts in each
+    group.  Combined with random sampling, this prevents collapse.
+
+    Args:
+        rewards_grouped: (n_groups, G) reward tensor.
+
+    Returns:
+        (n_groups, G) advantage tensor in [-1, +1], same dtype/device.
+    """
+    if rewards_grouped.dim() != 2:
+        raise ValueError(
+            f"rewards_grouped must be 2-D (n_groups, G); got shape "
+            f"{tuple(rewards_grouped.shape)}"
+        )
+    G = rewards_grouped.shape[1]
+    if G < 2:
+        return torch.zeros_like(rewards_grouped)
+    # argsort.argsort gives the rank of each element in its row.
+    ranks = rewards_grouped.argsort(dim=1).argsort(dim=1).to(
+        rewards_grouped.dtype
+    )
+    mean_rank = (G - 1) / 2.0
+    adv = 2.0 * (ranks - mean_rank) / (G - 1)
+    return adv
+
+
 def compute_combined_advantages(
     rewards_grouped: torch.Tensor,
     *,
@@ -159,6 +204,7 @@ def compute_combined_advantages(
     ngrpo_r_max: float = 1.0,
     rae_baseline: float = 0.0,
     eps_std: float = 1e-4,
+    use_gopo: bool = False,
 ) -> Tuple[torch.Tensor, dict]:
     """Combined dispatcher — NGRPO and/or RAE based on flags.
 
@@ -188,7 +234,13 @@ def compute_combined_advantages(
             * rae_baseline_used   — the baseline applied (or None)
             * ngrpo_r_max_used    — r_max applied (or None)
     """
-    if use_ngrpo:
+    # GOPO takes priority over NGRPO/GRPO if enabled (different mechanism:
+    # rank-based instead of reward-shape-based).  RAE baseline still applies
+    # on top if use_rae=True.
+    if use_gopo:
+        adv = compute_gopo_advantages(rewards_grouped)
+        mode = "gopo"
+    elif use_ngrpo:
         adv = compute_ngrpo_advantages(
             rewards_grouped, r_max=ngrpo_r_max, eps_std=eps_std
         )

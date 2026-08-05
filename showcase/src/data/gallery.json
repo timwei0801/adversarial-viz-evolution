@@ -1,0 +1,258 @@
+{
+  "threshold_B": 0.2322,
+  "note": "All scores are real critic outputs from the project eval artifacts.",
+  "complex": [
+    {
+      "img": "cx_complex_04330_03_line_neg.png",
+      "group": "complex",
+      "pair": "complex_04330_03_line",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "line",
+      "n_series": 4,
+      "p_mis": 0.114,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_04330_03_line_pos.png",
+      "group": "complex",
+      "pair": "complex_04330_03_line",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "line",
+      "n_series": 4,
+      "p_mis": 0.998,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_06504_07_line_neg.png",
+      "group": "complex",
+      "pair": "complex_06504_07_line",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "line",
+      "n_series": 2,
+      "p_mis": 0.095,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_06504_07_line_pos.png",
+      "group": "complex",
+      "pair": "complex_06504_07_line",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "line",
+      "n_series": 2,
+      "p_mis": 0.928,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_03223_18_line_neg.png",
+      "group": "complex",
+      "pair": "complex_03223_18_line",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "line",
+      "n_series": 2,
+      "p_mis": 0.191,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_03223_18_line_pos.png",
+      "group": "complex",
+      "pair": "complex_03223_18_line",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "line",
+      "n_series": 2,
+      "p_mis": 1.0,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_04543_08_scatter_neg.png",
+      "group": "complex",
+      "pair": "complex_04543_08_scatter",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "scatter",
+      "n_series": 2,
+      "p_mis": 0.125,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_04543_08_scatter_pos.png",
+      "group": "complex",
+      "pair": "complex_04543_08_scatter",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "scatter",
+      "n_series": 2,
+      "p_mis": 0.771,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_01140_01_bar_neg.png",
+      "group": "complex",
+      "pair": "complex_01140_01_bar",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "bar",
+      "n_series": 2,
+      "p_mis": 0.218,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_01140_01_bar_pos.png",
+      "group": "complex",
+      "pair": "complex_01140_01_bar",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "bar",
+      "n_series": 2,
+      "p_mis": 0.505,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_08834_04_bar_neg.png",
+      "group": "complex",
+      "pair": "complex_08834_04_bar",
+      "side": "neg",
+      "ground_truth": "honest",
+      "chart_type": "bar",
+      "n_series": 2,
+      "p_mis": 0.183,
+      "flagged": false,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    },
+    {
+      "img": "cx_complex_08834_04_bar_pos.png",
+      "group": "complex",
+      "pair": "complex_08834_04_bar",
+      "side": "pos",
+      "ground_truth": "misleading",
+      "chart_type": "bar",
+      "n_series": 2,
+      "p_mis": 0.329,
+      "flagged": true,
+      "correct": true,
+      "critic": "v25 vision-LoRA critic (B)"
+    }
+  ],
+  "htp_overflag": [
+    {
+      "img": "htp_00.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.993,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    },
+    {
+      "img": "htp_01.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.992,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    },
+    {
+      "img": "htp_02.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.99,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    },
+    {
+      "img": "htp_03.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.983,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    },
+    {
+      "img": "htp_04.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.981,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    },
+    {
+      "img": "htp_05.png",
+      "group": "htp_overflag",
+      "ground_truth": "honest",
+      "p_mis": 0.979,
+      "flagged": true,
+      "correct": false,
+      "kind": "worst_fp",
+      "critic": "early over-flagger critic"
+    }
+  ],
+  "axis_demo": [
+    {
+      "img": "axis_ours_0_bar_clean.png",
+      "group": "axis_demo",
+      "pair": "ours_0_bar",
+      "ground_truth": "honest",
+      "chart_type": "bar",
+      "attack": null
+    },
+    {
+      "img": "axis_ours_0_bar_attacked.png",
+      "group": "axis_demo",
+      "pair": "ours_0_bar",
+      "ground_truth": "misleading",
+      "chart_type": "bar",
+      "attack": "truncated_axis"
+    },
+    {
+      "img": "axis_ours_1_line_clean.png",
+      "group": "axis_demo",
+      "pair": "ours_1_line",
+      "ground_truth": "honest",
+      "chart_type": "line",
+      "attack": null
+    },
+    {
+      "img": "axis_ours_1_line_attacked.png",
+      "group": "axis_demo",
+      "pair": "ours_1_line",
+      "ground_truth": "misleading",
+      "chart_type": "line",
+      "attack": "context_omission"
+    }
+  ]
+}

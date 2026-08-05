@@ -1,0 +1,188 @@
+{
+  "seed": 42,
+  "n": 30,
+  "source_dir": "data/external/HTP/image",
+  "n_available": 500,
+  "sample": [
+    {
+      "idx": 0,
+      "filename": "default_liutongalbert:993.png",
+      "staged": "data/idea3/htp_audit_assets/img_00.png",
+      "orig": "data/external/HTP/image/default_liutongalbert:993.png"
+    },
+    {
+      "idx": 1,
+      "filename": "default_IRUBIS:30.png",
+      "staged": "data/idea3/htp_audit_assets/img_01.png",
+      "orig": "data/external/HTP/image/default_IRUBIS:30.png"
+    },
+    {
+      "idx": 2,
+      "filename": "default_4nti7rust:2.png",
+      "staged": "data/idea3/htp_audit_assets/img_02.png",
+      "orig": "data/external/HTP/image/default_4nti7rust:2.png"
+    },
+    {
+      "idx": 3,
+      "filename": "default_npatel526:110.png",
+      "staged": "data/idea3/htp_audit_assets/img_03.png",
+      "orig": "data/external/HTP/image/default_npatel526:110.png"
+    },
+    {
+      "idx": 4,
+      "filename": "default_aebenger:0.png",
+      "staged": "data/idea3/htp_audit_assets/img_04.png",
+      "orig": "data/external/HTP/image/default_aebenger:0.png"
+    },
+    {
+      "idx": 5,
+      "filename": "default_VanessaScarlett:2.png",
+      "staged": "data/idea3/htp_audit_assets/img_05.png",
+      "orig": "data/external/HTP/image/default_VanessaScarlett:2.png"
+    },
+    {
+      "idx": 6,
+      "filename": "default_Scuffin_MacGuffin:13.png",
+      "staged": "data/idea3/htp_audit_assets/img_06.png",
+      "orig": "data/external/HTP/image/default_Scuffin_MacGuffin:13.png"
+    },
+    {
+      "idx": 7,
+      "filename": "default_JeffKatzy:203.png",
+      "staged": "data/idea3/htp_audit_assets/img_07.png",
+      "orig": "data/external/HTP/image/default_JeffKatzy:203.png"
+    },
+    {
+      "idx": 8,
+      "filename": "default_nolacontent:120.png",
+      "staged": "data/idea3/htp_audit_assets/img_08.png",
+      "orig": "data/external/HTP/image/default_nolacontent:120.png"
+    },
+    {
+      "idx": 9,
+      "filename": "default_Frauisabel:22.png",
+      "staged": "data/idea3/htp_audit_assets/img_09.png",
+      "orig": "data/external/HTP/image/default_Frauisabel:22.png"
+    },
+    {
+      "idx": 10,
+      "filename": "default_mednikov:4.png",
+      "staged": "data/idea3/htp_audit_assets/img_10.png",
+      "orig": "data/external/HTP/image/default_mednikov:4.png"
+    },
+    {
+      "idx": 11,
+      "filename": "default_thavig2:14.png",
+      "staged": "data/idea3/htp_audit_assets/img_11.png",
+      "orig": "data/external/HTP/image/default_thavig2:14.png"
+    },
+    {
+      "idx": 12,
+      "filename": "default_iclm08:2.png",
+      "staged": "data/idea3/htp_audit_assets/img_12.png",
+      "orig": "data/external/HTP/image/default_iclm08:2.png"
+    },
+    {
+      "idx": 13,
+      "filename": "default_EduardoAcosta:217.png",
+      "staged": "data/idea3/htp_audit_assets/img_13.png",
+      "orig": "data/external/HTP/image/default_EduardoAcosta:217.png"
+    },
+    {
+      "idx": 14,
+      "filename": "default_jnaeff:1.png",
+      "staged": "data/idea3/htp_audit_assets/img_14.png",
+      "orig": "data/external/HTP/image/default_jnaeff:1.png"
+    },
+    {
+      "idx": 15,
+      "filename": "default_derio:5.png",
+      "staged": "data/idea3/htp_audit_assets/img_15.png",
+      "orig": "data/external/HTP/image/default_derio:5.png"
+    },
+    {
+      "idx": 16,
+      "filename": "default_Absog0414:18.png",
+      "staged": "data/idea3/htp_audit_assets/img_16.png",
+      "orig": "data/external/HTP/image/default_Absog0414:18.png"
+    },
+    {
+      "idx": 17,
+      "filename": "default_Abdullah13:10.png",
+      "staged": "data/idea3/htp_audit_assets/img_17.png",
+      "orig": "data/external/HTP/image/default_Abdullah13:10.png"
+    },
+    {
+      "idx": 18,
+      "filename": "default_EthanElmore:1.png",
+      "staged": "data/idea3/htp_audit_assets/img_18.png",
+      "orig": "data/external/HTP/image/default_EthanElmore:1.png"
+    },
+    {
+      "idx": 19,
+      "filename": "default_RuhiBegum:22.png",
+      "staged": "data/idea3/htp_audit_assets/img_19.png",
+      "orig": "data/external/HTP/image/default_RuhiBegum:22.png"
+    },
+    {
+      "idx": 20,
+      "filename": "default_SweetMonkey:8.png",
+      "staged": "data/idea3/htp_audit_assets/img_20.png",
+      "orig": "data/external/HTP/image/default_SweetMonkey:8.png"
+    },
+    {
+      "idx": 21,
+      "filename": "default_gracedaly7:1.png",
+      "staged": "data/idea3/htp_audit_assets/img_21.png",
+      "orig": "data/external/HTP/image/default_gracedaly7:1.png"
+    },
+    {
+      "idx": 22,
+      "filename": "default_jsxr1995:24.png",
+      "staged": "data/idea3/htp_audit_assets/img_22.png",
+      "orig": "data/external/HTP/image/default_jsxr1995:24.png"
+    },
+    {
+      "idx": 23,
+      "filename": "default_999726541:4.png",
+      "staged": "data/idea3/htp_audit_assets/img_23.png",
+      "orig": "data/external/HTP/image/default_999726541:4.png"
+    },
+    {
+      "idx": 24,
+      "filename": "default_jacobmohs:43.png",
+      "staged": "data/idea3/htp_audit_assets/img_24.png",
+      "orig": "data/external/HTP/image/default_jacobmohs:43.png"
+    },
+    {
+      "idx": 25,
+      "filename": "default_PhilippeNolet:153.png",
+      "staged": "data/idea3/htp_audit_assets/img_25.png",
+      "orig": "data/external/HTP/image/default_PhilippeNolet:153.png"
+    },
+    {
+      "idx": 26,
+      "filename": "default_mrasumof:4.png",
+      "staged": "data/idea3/htp_audit_assets/img_26.png",
+      "orig": "data/external/HTP/image/default_mrasumof:4.png"
+    },
+    {
+      "idx": 27,
+      "filename": "default_lprse182:0.png",
+      "staged": "data/idea3/htp_audit_assets/img_27.png",
+      "orig": "data/external/HTP/image/default_lprse182:0.png"
+    },
+    {
+      "idx": 28,
+      "filename": "default_mjsosnowski:23.png",
+      "staged": "data/idea3/htp_audit_assets/img_28.png",
+      "orig": "data/external/HTP/image/default_mjsosnowski:23.png"
+    },
+    {
+      "idx": 29,
+      "filename": "default_davtyanag:171.png",
+      "staged": "data/idea3/htp_audit_assets/img_29.png",
+      "orig": "data/external/HTP/image/default_davtyanag:171.png"
+    }
+  ]
+}

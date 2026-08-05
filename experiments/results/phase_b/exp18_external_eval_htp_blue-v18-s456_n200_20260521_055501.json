@@ -1,0 +1,3257 @@
+{
+  "adapter": "blue-v18-s456",
+  "dataset": "HTP",
+  "timestamp": "2026-05-21T05:55:01",
+  "duration_seconds": 1096.4,
+  "n_samples_total": 200,
+  "n_samples_with_image": 200,
+  "accuracy": 0.43,
+  "precision": 0.0,
+  "recall": 0.0,
+  "f1_score": 0.0,
+  "confusion_matrix": {
+    "true_positives": 0,
+    "true_negatives": 86,
+    "false_positives": 114,
+    "false_negatives": 0
+  },
+  "per_type_accuracy": {},
+  "per_type_recall": {},
+  "per_severity_recall": {},
+  "max_samples_arg": 200,
+  "vllm_url": "http://localhost:8001",
+  "per_sample_predictions": [
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_1007583:11",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This scatter plot uses categorical coloring, which is appropriate for the data. However, the truncation of the y-axis can mislead viewers into thinking the range of velocities is smaller than it actually is. This visual distortion affects the accurate interpretation of the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_15hatoyar95d0:39",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a line plot to display Franck-Hertz data for neon. While the color red for data points might be misleading as it's not commonly used in scientific visualization without specific indication, the chart itself does not contain any major issues that significantly alter the interpretation of the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_16_mboyer:28",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_16puesa:288",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart is a line graph with a clear title, labels, and legend. However, it uses two distinct colors (blue and orange) in the legend without clearly associating them with the data series. This could lead to confusion for viewers who might not understand which color corresponds to which data series."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_17_hmoellering:76",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses the same blue color for two different temperature data series ('Temperature (C)' and 'Temperature (C) - fit'), which can lead to confusion for viewers. The legend does not visually distinguish between the two series."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_17waitbf:94",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a line plot to show diffusion rates, which is appropriate. However, the choice of colors in the legend could be improved as blue is commonly associated with water, which might lead to confusion."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "inverted_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_17zeradm:44",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "inverted_axis": 0.9
+      },
+      "explanation": "This chart is misleading because it has an inverted y-axis, which reverses the normal order of values. This inversion can cause confusion when interpreting the data, leading viewers to believe that the values decrease as they increase, which is incorrect."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_19alexandra.lancaster:25",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a single color for both groups, which can make it difficult to distinguish between them. This might obscure important visual differences in the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_19nelsonn:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_2015-16:31",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_202083:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart is misleading because it truncates the y-axis, making it appear that the differences between the groups are larger than they really are. Without starting the y-axis at zero, viewers might incorrectly assume the average values are higher."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_202160:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for the line, which could be improved by adding a legend to clarify what the data represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_4nti7rust:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart is misleading because the y-axis is truncated, making it appear as though the data starts at a negative value (-3) rather than zero. This truncation can distort the viewer's perception of the data's range and magnitude."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_999726541:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "The chart shows VIX Premium versus expiration dates using a scatter plot. However, the y-axis is truncated, meaning the lowest values are not visible. This could obscure important information about the full range of data, potentially leading viewers to draw incorrect conclusions."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_AaronAmato:27",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart is misleading because it truncates the y-axis, starting above zero. This can give viewers a false impression that the data begins at a higher value than it actually does. Without a zero baseline, it's harder to accurately compare the heights of the bars."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Abdullah13:10",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart is misleading because the y-axis does not start at zero, which can give a false impression of the data's range. This is a common visual deception technique used to exaggerate differences between categories."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Absog0414:18",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can mislead viewers into thinking the magnitude of GDP losses is smaller than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_AdamBetemedhin:7",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart shows precipitation depth over time using a line plot. However, the y-axis is not starting at zero, which makes it difficult to accurately gauge the scale of the precipitation depths. This can lead viewers to underestimate the actual values shown."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_AhsanNisar1:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart appears misleading because the y-axis is truncated, starting at a value greater than 0. This truncation makes the bars seem taller than they really are, potentially giving a false impression of the data's magnitude."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_AidanWatkins:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can create a false impression that the data ranges over a larger scale than it actually does, potentially misleading viewers into thinking there's more variation in the data than there really is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_AlecKinahan:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a truncated y-axis, which makes it appear that the values are larger than they actually are. This can mislead viewers into making incorrect conclusions about the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Amshah1:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_Anna101:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to display the relationship between the mass of a penny and its age. However, the y-axis is truncated, meaning it doesn't start at zero. This can mislead viewers into thinking the scale starts from a non-zero value, which isn't accurate. The actual mass range of pennies is likely much smaller than what\u2019s shown."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_Ashaly:34",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart truncates the x-axis, making it difficult to interpret the full range of values. Without seeing the complete data, viewers might incorrectly assume the data ends at the truncated point."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_AtriDutta:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Azzuras:20",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_BForbes:110",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a color scheme where orange is chosen to represent forces. Orange is often associated with caution or warning, which might not be the most appropriate choice for representing forces unless there's a specific context indicating otherwise."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_BhaweshKumar:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for all bars, which might not be visually informative if the data series are distinct. However, it doesn\u2019t appear to hide important information or distort the data in any significant way."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_CDCCR:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a sequential color scheme which is not appropriate for categorical data. This might lead viewers to incorrectly interpret the data as having a continuous distribution when it's actually categorical."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_CPM74:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a bar graph to display data, but the y-axis is not starting from zero. This truncation can make the differences between the bars appear larger than they actually are, potentially misleading viewers about the true scale of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "inverted_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Caracarla:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "inverted_axis": 0.9
+      },
+      "explanation": "This bar chart is misleading because the y-axis is inverted, causing the bars to appear below zero, which is incorrect. Without proper labeling and a title, it's hard to understand what the chart is trying to convey."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "legend_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_CemalDogan:51",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "legend_manipulation": 0.9
+      },
+      "explanation": "This chart is not misleading because the lack of a legend does not obscure the data representation significantly. However, it does make it harder to understand what the blue line represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_ChecodelaGarza:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a line plot to show the relationship between GMB Rank and Org Rank, but the y-axis starts at 13 instead of 0, creating a visual gap that might mislead viewers into thinking there\u2019s a significant difference where there isn\u2019t. Additionally, the blue color used for the line could be confusing since it might be mistaken for another type of data representation."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Chroute:13",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line plot to show the number of countries participating in reconnaissance RPC over time. However, the y-axis is truncated at the bottom, not starting from zero. This truncation distorts the perception of the data, making it appear as if the number of countries has remained relatively stable when in fact there was growth before the truncation point."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_CryptoMatrix:148",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This area chart is misleading because it truncates the y-axis, which can make it appear that the data range is smaller than it actually is. This could lead viewers to underestimate the magnitude of the values shown."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_DAVOL:7",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Dadaviz:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because the y-axis does not start at zero, making it appear that the differences between the bars are larger than they actually are. This can give a false impression of the relative sizes of the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_DataTrainer:55",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single blue color for all bars, which could make it difficult to distinguish between different categories. However, since there are no other visual distortions or data issues, the chart is not misleading."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_David_ArevaloC:17",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart shows temperature trends over time using a line plot. However, the y-axis is truncated, meaning it doesn't start at zero. This can make it appear that the temperature changes more dramatically than they actually do, potentially misleading viewers into thinking the temperature range is larger than it really is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_DimaKit:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar plot to display data, but the y-axis is truncated, meaning it doesn\u2019t start at zero. This can give the impression of a higher frequency or distribution than what is actually present, leading to a misleading representation."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_DmitryKholenev:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a sequential color scheme, which might not effectively differentiate between categories, making it harder to interpret the data accurately."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_DorFuchs:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "The chart uses a bar graph where the y-axis does not start at zero, which can give a false impression of the data's scale. This can lead viewers to underestimate the differences between the categories."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_DustinRJay:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses sequential colors for categorical data, which can be misleading because it implies a continuous relationship between categories when they are actually distinct. Additionally, the lack of an x-axis label makes it difficult to understand what the x-axis represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_DylanFItzpatrick:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line plot to show walking times over intervals, but the y-axis is truncated, starting at 0 without including the full range of the data. This compression makes the variability in walking times appear smaller than it actually is, giving a misleading impression."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_EduardoAcosta:217",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to show time-series data but truncates the y-axis, making it appear that the data ranges are smaller than they actually are. This can mislead viewers into thinking the differences between data points are larger than they truly are."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Emmah99:5",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart is misleading because it truncates the x-axis, showing only a small range of trichome counts. This makes it difficult to see the full distribution of trichome counts among plants, potentially leading viewers to underestimate the variability in trichome counts."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_EnricoGlerean:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a blue color for one category ('A'), which might be confusing because blue can be similar to other shades of blue, potentially leading to misinterpretation."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_EthanElmore:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for the line, which might not effectively differentiate the data points. While this is a common issue, it does not necessarily mean the chart is misleading. Other aspects like axis labels, scale, and legend should be checked."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Ethan_M.:13",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_FelixPlum:20",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart is not misleading because it lacks any configuration or data consistency issues. However, the color scheme used in the legend does not match the actual data series, which could cause confusion about which line corresponds to which label."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Foxride:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart shows the average post length over years, but it misleads viewers because the y-axis does not start at zero. This truncation makes it appear as though the range of values is smaller than it actually is, potentially underestimating the differences between categories."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Frank_Fila:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 1.0
+      },
+      "explanation": "This chart shows the aye-aye population over time using a line graph, but the y-axis is not starting at zero. This truncation makes it look like the population has dropped to zero, while it actually remains around 10k."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Frauisabel:22",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart uses a truncated y-axis, which can mislead viewers about the scale and magnitude of the data. Without starting at zero, it's difficult for viewers to accurately assess the differences between the bars."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_GiancarloCalcaneo:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Glue:332",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_HubbaBubba0831:128",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for the line, which might not effectively differentiate between categories or highlight trends. It lacks a title, which makes it harder to understand what the graph represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_HyunjiKim:52",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart is misleading because it truncates the y-axis, making it appear as though the smallest values are much larger than they actually are. This can lead viewers to draw incorrect conclusions about the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_IRUBIS:30",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart is a line graph showing absorbance against wavenumber. While it does lack a legend, which could improve clarity, the primary issue is the use of a single color (red). This might obscure important variations in the data, making it harder to distinguish trends or patterns."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_IbrahimAlJarah:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a scatter plot to display data points, but the x-axis is truncated at 0.74, which may hide important data points. This truncation could lead to a misinterpretation of the data's full range."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_IllicitSciences:5379",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses bars to compare different categories, but it truncates the y-axis, meaning it doesn\u2019t start at zero. This can make it appear that the differences between categories are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_ImrozKhan0100:6",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Inayaili:30",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Isabellaz2:7",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_J.Beekers.IT:16",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a histogram with a truncated y-axis, starting at 1 instead of 0. This can mislead viewers into thinking there are no values below 1, even though there might be data points present just below 1."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JNDO:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph to show Colombia's GDP growth over time, but the y-axis is not starting at zero. This truncation makes it appear that the growth rate is higher than it actually is, potentially misleading viewers."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_JOlesen:30",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a box plot to display data, but the y-axis is not starting at zero. This truncation can mislead viewers by hiding the full range of the data, making it appear that the values are more concentrated than they actually are."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JShow:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "The chart uses a line graph format, but the y-axis is truncated, cutting off part of the data points. This can lead viewers to believe the range of values is smaller than it actually is, potentially distorting the perception of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JStruye:22",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a line graph to show LAN Netpef throughput across different message payload sizes. However, the y-axis is truncated, starting at 10^1 instead of 0, which can give a misleading impression that the throughput values start at a higher level than they actually do. Additionally, the legend employs a sequential color scheme, which might imply a gradient when the data represents distinct categories."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JakeRadermacher:43",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to show the relationship between position and time. However, the y-axis is not starting at zero; it begins at 5 seconds instead. This truncation can mislead viewers into thinking the time range is smaller than it actually is, potentially obscuring important details about the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_Jasminm:11",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a single blue color for all bars, which makes it difficult to distinguish between teams based on their free throw percentages. This could lead viewers to overlook important differences."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Jassss:5",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_JeffKatzy:203",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a scatter plot to display two datasets using distinct colors. However, the color distinction for one dataset could be improved for better visual separation."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_Jefferson200160:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses blue points on a white background, which may not be visually distinct, making it difficult to discern individual data points."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.75,
+      "sample_id": "htp_default_JodyMcintyre:2748",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color gradient for all bars, which might not effectively differentiate between different categories. Without a legend, viewers might confuse the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Joe95:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_JoeyTrubnick:29",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for the line, making it hard to distinguish individual data points. Without proper differentiation, it's challenging to interpret the data accurately."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JoseMeza:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "The chart uses a line plot to show data, but it truncates the y-axis, making it appear that the values are larger than they actually are. This can lead viewers to overestimate the differences between the data points."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_JulianPhysik:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line plot format and has a truncated y-axis, which means the y-axis does not start at zero. This can create a misleading impression about the scale of the data being presented, making it appear larger than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_KG_CosmosID:11",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, making it appear that the range of values is larger than it actually is. This can mislead viewers into thinking there's more variation in the data than there really is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_KaylaTyson:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This scatter plot uses a truncated y-axis, making it appear as though the range of values is wider than it actually is. This can lead viewers to overestimate the variability in the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Kiaa:56",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_KieuAnh:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to show time series data, but it has a truncated y-axis, meaning the y-axis does not start at zero. This can mislead viewers into thinking the range of values is smaller than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_KsheerajMandav:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a scatter plot to show the actual acceleration of a block at different angles of inclinations. However, the y-axis is truncated, meaning it doesn't start at zero. This can give the impression that the range of values is larger than it actually is, potentially misleading viewers about the magnitude of the accelerations."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_LIYITING:364",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_LeandroSouza:6",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Lessa:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "The chart uses a scatter plot to show the density of pre-1982 pennies, but the y-axis is truncated at 0. This truncation might give viewers the impression that the data starts at 0, even though there could be values below 0 that are not shown."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.75,
+      "sample_id": "htp_default_MARTIN_GEOVANNI:48",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.95
+      },
+      "explanation": "This chart uses a single color (orange) for the line, which might make it harder to distinguish the data points. Additionally, the y-axis starts at 0.5 instead of 0, which could be misleading if the context implies the data should start at 0."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_MansourYoum:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart shows command counts per year, but the y-axis does not start at zero, creating a misleading impression that there were no commands before 2014. This truncation can distort the perception of the data range."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_MarcelloSerqueira:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_MatPiech:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a scatter plot to display data points across two variables. While it does not have any major configuration or data consistency issues, it contains a minor issue where the legend uses color gradients, which may not be appropriate for categorical data. This could potentially mislead viewers who assume the colors represent categories when they actually do not."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_MayaP22:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_MelanieWest:11",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to show Bitcoin Values and Predictions over time. However, the y-axis is not starting at zero, which can mislead viewers into thinking the range of the data is smaller than it actually is. This truncation can significantly distort the perception of the scale and magnitude of the values."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_MiguelCisternas:65",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to show flux over wavelength, but it truncates the y-axis, which falsely narrows the perceived range of values. This can mislead viewers into thinking the differences between data points are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_Miky:215",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a categorical color scheme in its legend, which might not be ideal for a time series plot as it doesn't clearly distinguish the lines based on their values over time."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Mschmidt04:69",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "The chart shows the relationship between Free-Reduced Lunch percentage and Math Proficiency percentage in 2015 using a scatter plot. However, the x-axis is truncated, meaning it cuts off some of the lower values, which could obscure the full distribution of Free-Reduced Lunch percentages. This truncation might lead viewers to misinterpret the data, as they cannot see the complete range of values."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Mychi_Nguyen16:48",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_NadiaTeske:10",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line graph to display data, but the y-axis is not starting at zero. This truncation can make it appear as though the data has a larger range than it actually does, potentially misleading viewers into overestimating the differences between the values."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_NimaYaghmaei:51",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart uses a categorical color scheme and has a truncation issue on the y-axis. The lack of a zero baseline can mislead viewers into underestimating the scale of the data values."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_PHISICS:75",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This scatter plot uses a truncated y-axis, which can mislead viewers about the actual range of acceleration values. The y-axis does not start at zero, giving the impression of a larger range than what is actually present."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Pankaj4671:171",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because the y-axis does not start from zero. This truncation can give viewers a false impression that the data values are lower than they actually are. The absence of a title and legend also reduces the chart's clarity."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Patidar2:23",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_PhilippeNolet:153",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a bar graph to display ecological impact values, but it truncates the y-axis so that it doesn't start at zero. This can create the illusion that the ecological impact values are higher than they actually are, leading viewers to misinterpret the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_R4wT:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This pie chart uses a categorical color scheme, which is not appropriate for conveying the relative proportions represented by the pie slices. Pie charts are best used when the goal is to show how parts contribute to a whole, and using a categorical color scheme obscures these relationships."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RPlotBot:255",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 1.0
+      },
+      "explanation": "This chart uses a bar graph where the y-axis does not start at zero. This truncation can mislead viewers into thinking the data range is smaller than it actually is, potentially underestimating the scale of the values being represented."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.75,
+      "sample_id": "htp_default_RachelLisle:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a line to represent 'Sound Energy (dB)' but the blue line is visually indistinguishable from the blue dots, making it difficult to interpret the data accurately."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RafaelPorfirio:5",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar graph to represent data, but it truncates the y-axis, meaning it doesn't start at zero. This can lead viewers to underestimate the actual range of values, making it difficult to accurately interpret the differences between categories."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RaymondChang:15",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart is misleading because the y-axis is truncated at the top, which could hide important data points. This makes it difficult for viewers to accurately interpret the full range of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_RaymondChang:24",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because the y-axis is truncated, hiding the minimum value of 2.3. This makes it difficult to accurately interpret the full range of the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_RemiJulien:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single uniform color for all data points, which may obscure potential variations within the dataset. While this issue alone does not necessarily make the chart misleading, it could be improved by using a gradient or different colors to highlight variations."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RonellCriz:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart uses categorical colors effectively but truncates its y-axis, which can mislead viewers about the actual scale of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "inverted_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RudolphYo:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "inverted_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph with an inverted y-axis, which reverses the typical interpretation of the data trends. This inversion can lead viewers to believe the data is decreasing when it's actually increasing, thereby misrepresenting the actual trend."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_RuhiBegum:22",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 1.0
+      },
+      "explanation": "This chart uses a truncated y-axis, which means the y-axis does not start at zero. This can give viewers the impression that there is data present below the visible range, even though it isn't shown. This visual deception can lead to incorrect conclusions."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Sayan009:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The pie chart uses colors that are not clearly distinguishable, making it hard to tell apart the proportions of the different segments. This could lead viewers to misinterpret the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Schuylerrharris:39",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar graph to show enrollment increases, but the y-axis is truncated, meaning it doesn't start at zero. This can mislead viewers into thinking the enrollment increases are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Scuffin_MacGuffin:13",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.3,
+      "sample_id": "htp_default_SilverSylvester:44",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a single color for all bars, which makes it difficult to distinguish between different plant height categories. While the chart is not misleading in its core purpose, the lack of color differentiation could lead to confusion."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Sivaa_99:7",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line graph to display stress values, but the y-axis is truncated, meaning it doesn't start at zero. This can give viewers a false impression of the actual range and magnitude of stress values, making it appear smaller than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_SonPham:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This scatter plot uses a uniform color for all data points, making it difficult to distinguish between different states. Without a legend, viewers cannot easily identify what each color represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_SwapnenduM:28",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can create a misleading impression by making the differences between the bars appear larger than they actually are. For example, if the y-axis starts at 100 instead of 0, small changes in values could look like large changes."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_SweetMonkey:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "The chart's y-axis is not starting at zero, which can give a false impression of the range of values. This makes it seem like the data has a smaller range than it actually does."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Taekyoon:12",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a boxplot to compare values across different categories. However, the y-axis is not starting at zero, which can give a false impression about the range of values present in the dataset. This truncation can lead viewers to underestimate the variability within the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_TaikoGreenb9cd:104",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because the y-axis is truncated, meaning the maximum value is not visible. This can give the impression that the data range is smaller than it actually is, potentially leading viewers to draw incorrect conclusions."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_Tanzi:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a scatter plot to show data, but the y-axis is truncated at 6000, obscuring the distribution of lower values. This truncation can lead viewers to incorrectly interpret the data, as they might assume that the majority of the data points are clustered around higher values."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Tom_C:71",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_Username3:118",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart is misleading because it truncates the y-axis at 0, which distorts the visual representation of the data. This makes it appear as though the differences between the bars are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_VanessaScarlett:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_Vineeth23:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar plot to compare different genres, but the y-axis is truncated, meaning it doesn\u2019t start at zero. This can give the impression that the differences between genres with lower counts are larger than they actually are, potentially misleading viewers."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_Williaelli:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses two colors (yellow and blue) which could be difficult to distinguish for people with certain types of color blindness. This might lead to misinterpretation of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_XIAN_SIRUI:10",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar and line graph where the y-axis is not starting from zero. This truncation can create a false impression of the scale, making it seem like the values are larger than they actually are."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_YairAltman:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart is misleading because the colors used in the legend do not correspond to the lines in the graph. This can confuse viewers who might not realize that the colors are not correctly mapped."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_YuxinMA:14",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_Zac1098:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a line plot to show position over time during a throw. The color of the data points is blue, which might not be visually distinct against the white background, making it harder to see the data clearly."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_Zhenye:7",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_aaronxiao:35",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_aasowske:40",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "inverted_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_abdul10juve:29",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "inverted_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph to represent data, but the y-axis is inverted. In a standard line chart, the y-axis typically increases upwards, indicating growth or increase. However, here, the values decrease upwards, which can lead to incorrect interpretation of the data trends."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_abhiksngh:30",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 1.0
+      },
+      "explanation": "This bar chart is misleading because it truncates the y-axis at 1200, which distorts the data representation. It obscures the full range of the data, making it difficult to accurately interpret the differences between the bars."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_abock:34",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This scatter plot uses a sequential color scheme, which is not appropriate for categorical data. This can mislead viewers into thinking there's a continuous relationship between categories when there isn't one."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_adaircr:17",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_adaku29:174",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_aebenger:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart is misleading because the x-axis is truncated, which cuts off the lower portions of the bars. This could obscure important information about the data, making it difficult to accurately interpret the values represented by the bars."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_afmirza2:38",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 1.0
+      },
+      "explanation": "This bar chart is misleading because the y-axis does not start at zero, which truncates the lower portion of the bars. This can distort the perception of the data's magnitude, making it seem larger than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_agarwal1:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph to display data, but the y-axis is truncated at 0. This truncation can give the impression that the data begins at zero, which may not be accurate. The y-axis should extend to include all relevant values to avoid misleading viewers."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_agdimi:27",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a box plot to display MPDI values, but the y-axis is truncated and does not start at zero. This can give viewers a false impression of the range and spread of the data, making it appear smaller than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_akshaykhatwani:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart truncates its y-axis, meaning it doesn't start at zero. This can make the differences between the bars appear larger than they actually are, giving a false impression of the magnitude of the data values."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_albertcb1:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a line plot to represent probabilities, but the y-axis scale does not align with typical probability ranges. Probabilities should be between 0 and 100%, not just 0 to 100 on a linear scale."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_alfieish:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a single color for all bars, which might be misleading if the data represents different categories. The x-axis has a large gap between 20 and 30, which could improve readability."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_aliiinos:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart uses a truncated y-axis, meaning the axis does not start at zero. This can create a misleading impression that the data ranges over a larger scale than it actually does, potentially leading viewers to overestimate the differences between the categories."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_alina.shah:113",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This scatter plot chart shows the relationship between the mass of hydrated salt and the mass of anhydrous product. However, the x-axis is truncated, meaning it doesn\u2019t start at zero, which can mislead viewers into thinking the range of values is smaller than it actually is. This truncation makes it difficult to accurately interpret the scale and the distribution of the data points."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_allycol:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can mislead viewers into thinking the differences between categories are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_amiro:12",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.95
+      },
+      "explanation": "The chart uses a single color for all data points, which may obscure differences in weight and height. This makes it harder to distinguish between the data points."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_amoose136:75",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning the axis does not start at zero. This can create a misleading impression that the differences between the smallest and largest values are much greater than they actually are. Additionally, the lack of a legend and x-axis label makes it hard to understand what the bars represent."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_anantdhayal:61",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This line chart shows how the log-likelihood changes over iterations, but it truncates the y-axis, meaning it doesn't start at zero. This can make it look like the log-likelihood values are much smaller than they actually are, potentially misleading viewers about the scale of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_andrew.weber18:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph to show two trials, but the y-axis is truncated at 20 mL, which obscures the actual volume values. This truncation can lead viewers to underestimate the differences between the two trials."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_andrewrgarcia:73",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a single blue color for both the line and markers, making it difficult to distinguish between them. This could lead to confusion when trying to interpret the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_andychoi153:13",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses blue and orange colors in its legend, which could be hard to distinguish for people with certain types of color blindness. This makes it potentially misleading."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_anjana2693:18",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart shows the stress-strain behavior of a flange coupon using a line plot. However, the y-axis is truncated, meaning it doesn't start at zero. This can mislead viewers into thinking that the stress levels at low strain levels are lower than they actually are. The chart lacks the full range of information, making it less accurate."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "legend_manipulation"
+      ],
+      "confidence": 0.75,
+      "sample_id": "htp_default_anna.dannelly:5",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "legend_manipulation": 1.0
+      },
+      "explanation": "This chart is not misleading because it does not contain any deceptive visual elements or manipulations. However, it is missing a legend, which makes it difficult to understand what the line represents. Without a legend, viewers cannot know what the data series stands for."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_apacheco19:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_ar17538:13",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a bar graph with a truncated y-axis, which can make it appear that the differences between categories are larger than they actually are. This can mislead viewers into overestimating the scale and magnitude of the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_arai:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a purple color for temperatures less than or equal to 0 degrees Fahrenheit, which is not a standard color for indicating temperature data. This could lead viewers to misinterpret the data because they might associate purple with something other than temperature."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_arunmag:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "The chart's y-axis is truncated at negative values, which could obscure important data points and lead viewers to misinterpret the full range of the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_atkwee:26",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This pie chart uses a categorical color scheme in its legend, which is not appropriate for pie charts because it doesn't clearly indicate the proportion of each segment. This can lead to confusion about the relative sizes of the segments."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_austinleedavis:241",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_avapaxson:8",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a scatter plot to show atomic radius against atomic number. The primary issue is that the y-axis is truncated, meaning it does not start from zero. This can mislead viewers into thinking the range of atomic radii is smaller than it actually is."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_ayushidalmia:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses a uniform color scheme for its markers, which may confuse viewers about the distinction between different groups. Without additional visual cues like different colors, shapes, or sizes, it's difficult to tell which markers belong to which group."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_b-nichols:24",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line graph to show the trend of positive and negative reviews over time. However, the y-axis is truncated, meaning it doesn't start at zero. This makes it difficult to accurately interpret the scale and compare the magnitudes of the review numbers. It's like trying to measure the length of an object using a ruler that starts mid-way; the measurements will be skewed."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_bak:190",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses similar colors (blue and orange) to differentiate between '1/UA error' and 'Q error,' which might confuse the viewer. Without clear visual cues, it's hard to distinguish between the two categories, making the chart potentially misleading."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_barmstead:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.65,
+      "sample_id": "htp_default_beaverman:69",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a single blue color for all data points, which might obscure differences between them. This could be misleading because it doesn't provide enough visual differentiation to clearly see patterns or trends."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_beingmsaad:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because it truncates the y-axis, making it appear that the data has a smaller range than it actually does. This can give a false impression of the magnitude of changes over time."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_bilalak:10",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning it doesn't start at zero. This can distort the perception of the explained variance percentages, making them appear larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_billatnapier2:55961",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a categorical color scheme to differentiate categories, but the colors appear to be uniform across the categories. This makes it difficult for viewers to distinguish between the different groups represented by the colors. Without a legend explaining what each color stands for, the chart is unclear."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_bkav93:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_blcklght:14",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_blzbvb:26",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart uses a truncated y-axis, which means it doesn't start at zero. This can give viewers a false impression that the values represented are larger than they truly are. It's important to ensure the y-axis starts at zero to accurately reflect the data."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.9,
+      "sample_id": "htp_default_briannabroderick:20",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can mislead viewers into thinking the differences between the bars are larger than they actually are. It's important to ensure the y-axis starts at zero so that the scale and magnitude of the data are accurately represented."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_brittanypappas:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This bar chart uses a truncated y-axis, meaning the y-axis does not start at zero. This can lead viewers to incorrectly interpret the scale and the distribution of exam scores, making it seem like the differences between the categories are larger than they actually are."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_bryanb0102:31",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses different colors for the boxplots and whiskers, which might be misleading unless properly labeled. Proper labeling would help clarify what each color represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_bugsbunny1996:4",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart is misleading because it truncates the y-axis, making it appear as though the data doesn't extend as far as it actually does. This could give a false impression of the scale and magnitude of the values."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_calidonia:37",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "inverted_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_caravind27294:12",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "inverted_axis": 0.9
+      },
+      "explanation": "This chart uses a line graph to display data, but the x-axis is inverted, meaning the values decrease from left to right instead of increasing. This inversion can mislead viewers into thinking the data is decreasing when it's actually increasing."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_cashtiernan:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_casrakell:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_ccommisso:3",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_cesar-caballero-gaudes:42",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses boxplots to display data, but the colors used do not effectively differentiate between the categories, making it difficult to interpret the data correctly."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_cfarkas:437",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart truncates its y-axis, which can mislead viewers into thinking the fold change values are larger than they actually are. The lack of a y-axis label also makes it harder to understand the scale."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_cfhughes:16",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning it doesn't start at zero. This can give a false impression of the data's distribution, making it appear more spread out than it actually is."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_chavezjose747:71",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This bar chart uses a truncated y-axis, meaning the scale starts above zero. This can lead viewers to underestimate the actual values represented, making it appear as though the differences between categories are smaller than they truly are."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_cheankoh:11",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a truncated y-axis, meaning the scale does not start at zero. This can mislead viewers into thinking the differences between categories are larger than they actually are. The lack of a legend further complicates understanding."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.85,
+      "sample_id": "htp_default_chg994:58",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a line graph to display data, but it truncates its y-axis, meaning the starting point is not at zero. This can lead viewers to overestimate the range of values being shown, especially when dealing with concentrations or similar metrics where the zero point is crucial for understanding the full scale."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.7,
+      "sample_id": "htp_default_christinamcbride:5",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "The chart uses a uniform color for all data points, which obscures any differences among the countries being compared. This makes it difficult for viewers to discern the variations in the data."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_claranguyen:30",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_clarkslzteacher:9",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.9
+      },
+      "explanation": "This chart uses a line plot to display average times against initial numbers, but the y-axis is truncated, meaning it doesn't start at zero. This truncation can give viewers a distorted view of the full range of the data, potentially underestimating the actual values."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_claudb1510:610",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar plot to compare different categories, but it has a truncation issue on the y-axis. The y-axis does not start from zero, which can give viewers a false impression of the range of values being displayed. This makes it appear that there is less variation in the data than actually exists."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.8,
+      "sample_id": "htp_default_claudio.cusano:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This chart uses color to differentiate between two categories ('A' and 'B'), which is appropriate. However, the prominence of the orange line might give a misleading impression about the relative magnitudes of the values, as it appears more prominent than the blue line, even though the actual values do not support this impression."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_clintb2004:2",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart is misleading because it truncates the y-axis, starting at 0.5 instead of 0. This distortion makes the data appear more extreme than it actually is, potentially leading viewers to overestimate the range of the g-forces shown."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "htp_default_cmanchego:149",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.6,
+      "sample_id": "htp_default_cmeehan:1",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "color_manipulation": 0.9
+      },
+      "explanation": "This pie chart uses a single color variation to represent different categories, which might not effectively distinguish them. Without a legend and clear axis labels, it's hard to understand what each segment represents."
+    },
+    {
+      "predicted": true,
+      "actual": false,
+      "misleader_type": null,
+      "severity": null,
+      "detection_time_ms": null,
+      "detected_types": [
+        "truncated_axis"
+      ],
+      "confidence": 0.95,
+      "sample_id": "htp_default_coffeebreeze:0",
+      "gt_misleader_types": [],
+      "per_issue_confidence": {
+        "truncated_axis": 0.95
+      },
+      "explanation": "This chart uses a bar graph with a truncated y-axis, meaning the y-axis does not start at zero. This can mislead viewers into thinking the differences between categories are larger than they actually are because the scale is not complete."
+    }
+  ]
+}

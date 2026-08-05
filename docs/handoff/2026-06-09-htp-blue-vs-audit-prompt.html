@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 藍方判斷 vs AI 判讀（30 張 HTP 四格交叉）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1000px;margin:0 auto}
+ h1{font-size:24px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ .g{color:#5fd39a}.r{color:#f5897e}.y{color:#ffd479}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>Server Prompt — 藍方判斷 vs AI 判讀（30 張 HTP）</h1>
+<div class="sub">把訓練好的藍方 Blue 對這 30 張 HTP 的逐張判斷，跟 audit 的「真相」並排成四格交叉，回答「藍方是不是看到正常圖也喊誤導」</div>
+<div class="meta">branch: feature/v25-oracle-input-relative-severity　·　純評估，不訓練不改權重　·　2026-06-09　·　承接 5190ef1（HTP audit）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個</h2>
+<p>5190ef1 的 audit 是 <b>Claude Code 在判圖</b>（得到每張的「真相」：NORMAL / LOW_QUALITY / BROKEN / MISLEADING）。但<b>還沒有人算「我們訓練的藍方 Blue 對這 30 張各打幾分、判不判誤導」</b>。使用者問：這 30 張丟給藍方，它都認為是誤導嗎？</p>
+<p>把兩者 join 起來 → 四格交叉，能精準拆開 idea3 那個籠統的 FPR 0.77–0.93：</p>
+<table>
+<tr><th></th><th>AI 判「正常」(NORMAL，~23 張)</th><th>AI 判「爛圖/破圖」(LOW_Q+BROKEN，~7 張)</th></tr>
+<tr><td>藍方喊「誤導」</td><td class="r">🔴 真 over-flag（冤枉好圖）</td><td class="g">🟢 其實抓對（爛圖該抓）</td></tr>
+<tr><td>藍方說「正常」</td><td class="g">🟢 判對</td><td class="y">🟡 漏抓（爛圖非誤導，可接受）</td></tr>
+</table>
+<p><b>關鍵產出</b>：藍方在這 30 張的「喊誤導」裡，有多少落在 🔴（真冤枉好圖）、多少落在 🟢（抓到爛圖）。這決定 idea3 的 FPR 0.93 要打多少折。</p>
+</div>
+
+<hr>
+
+<h2>幾乎零新工作量（接口都現成）</h2>
+<table>
+<tr><td>30 張清單</td><td><code>data/idea3/htp_audit_30.json</code> → <code>summary.filenames</code>（含每張 verdict）</td></tr>
+<tr><td>藍方特徵</td><td><code>data/idea3/real_htp_frozen.pt</code>，<code>sample_ids</code> 格式 <code>htp_&lt;stem&gt;</code>（與檔名對得上：<code>default_x:0.png</code> → <code>htp_default_x:0</code>）</td></tr>
+<tr><td>藍方分數</td><td><code>eval_real_transfer.py</code> 的 <code>_scores(head, feats)</code>（sigmoid max-prob），head 用 idea3 A/B（run_ablation 同 recipe + GATE-3 plan/seed 重建）</td></tr>
+<tr><td>門檻</td><td>各 head 在 Misviz-real 的 best-Youden（與 idea3 L3 一致，<b>沿用同門檻才可比</b>）</td></tr>
+</table>
+
+<hr>
+
+<h2>要做的事</h2>
+
+<h3><span class="step">STEP 1</span> 算藍方對這 30 張的逐張分數</h3>
+<ul>
+<li>從 <code>real_htp_frozen.pt</code> 取出這 30 張對應的特徵（用 sample_id ↔ audit filename 對齊；對不上的記下來）。</li>
+<li>用 idea3 A/B head（3 plan × 3 head seed 重建）算每張 max-prob 分數，<b>9 個 head 取平均</b>（與 idea3 一致）。同時報 A-head 與 B-head 各自的分數。</li>
+<li>用各 head 在 Misviz-real 的 best-Youden 門檻 → 每張得 <b>藍方判斷：FLAG（≥門檻，喊誤導）/ PASS（&lt;門檻，正常）</b>。</li>
+</ul>
+
+<h3><span class="step">STEP 2</span> Join + 四格交叉</h3>
+<ul>
+<li>每張 join：<code>{filename, audit_verdict, blue_score_A, blue_score_B, blue_flag}</code>。</li>
+<li>填四格混淆矩陣（行＝藍方 FLAG/PASS，列＝AI NORMAL / [LOW_Q+BROKEN+MISLEADING]）。</li>
+<li>算關鍵數字：
+  <ul>
+  <li><b>藍方 FLAG 率</b>（30 張裡喊幾張誤導）</li>
+  <li><b>真 over-flag 率</b> = FLAG ∩ AI-NORMAL / AI-NORMAL（冤枉好圖的比例）</li>
+  <li><b>合理 flag 率</b> = FLAG ∩ AI-爛圖 / 爛圖（抓到爛圖的比例）</li>
+  </ul></li>
+</ul>
+
+<h3><span class="step">STEP 3</span> 產出</h3>
+<ul>
+<li><code>data/idea3/htp_blue_vs_audit_30.json</code>（30 行 join 表 + 四格矩陣 + 三個率）。</li>
+<li><code>docs/handoff/2026-06-09-htp-blue-vs-audit.html</code> — <b>自包含 HTML</b>：30 張原圖（base64 內嵌）按四格分區，每張標 <b>藍方分數 + 藍方判斷 + AI verdict</b>，🔴 真 over-flag 的那幾張特別標。底部四格矩陣 + 三個率 + 一句結論。</li>
+<li>memo <code>docs/analysis/2026-06-09-htp-blue-vs-audit.md</code>：回答「藍方在這 30 張喊誤導的，多少是冤枉好圖、多少是抓到爛圖」，以及對 idea3 FPR 0.93 的修正（打折成「真 over-flag 率」）。</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<div class="card warn">
+<b>注意</b>
+<ul>
+<li>純評估，<b>不訓練、不改權重、不呼叫 Claude API</b>。藍方分數＝既有 head forward。</li>
+<li>n=30 很小，四格每格可能只有個位數 → 數字當<b>質性方向</b>，不做強統計宣稱，報 raw count 不要只報百分比。</li>
+<li>門檻<b>必須沿用 idea3 L3 的 Misviz-real best-Youden</b>（即便它是借來的、不夠乾淨）——目的是解釋 idea3 那個 0.93 怎麼來的，換門檻就不可比了。可另附一欄「若用 HTP 自身門檻」當補充。</li>
+<li>對不上 sample_id 的張數要 log，不可靜默丟棄。</li>
+</ul>
+</div>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/v25-oracle-input-relative-severity</code> 上做「藍方判斷 vs AI 判讀」四格交叉（純評估，不訓練不改權重不走 API）。承接 5190ef1 的 HTP audit（Claude Code 判了 30 張的 verdict：NORMAL 23 / LOW_QUALITY 6 / BROKEN 1 / MISLEADING 0）。現在要算<b>我們訓練的藍方 Blue 對這同 30 張各打幾分、判不判誤導</b>。(1) 30 張清單在 <code>data/idea3/htp_audit_30.json</code> 的 summary.filenames；藍方特徵在 <code>data/idea3/real_htp_frozen.pt</code>（sample_id=htp_&lt;stem&gt;，對齊 audit filename，對不上的 log）。用 idea3 A/B head（run_ablation 同 recipe + GATE-3 plan/seed 重建，9 head 平均）算每張 max-prob，門檻沿用各 head 在 Misviz-real 的 best-Youden（與 idea3 L3 一致才可比）→ 每張得藍方判斷 FLAG/PASS，同時報 A/B 各自分數。(2) 跟 audit verdict join 成四格混淆矩陣（藍方 FLAG/PASS × AI NORMAL/[爛圖]），算藍方 FLAG 率、真 over-flag 率(FLAG∩NORMAL/NORMAL=冤枉好圖)、合理 flag 率(FLAG∩爛圖/爛圖=抓到爛圖)。(3) 產出 data/idea3/htp_blue_vs_audit_30.json（30 行 join 表+四格+三率）+ docs/handoff/2026-06-09-htp-blue-vs-audit.html（30 張原圖 base64 內嵌按四格分區、每張標藍方分數+藍方判斷+AI verdict、🔴真 over-flag 特別標、底部四格矩陣+結論）+ memo docs/analysis/2026-06-09-htp-blue-vs-audit.md（藍方喊誤導的多少冤枉好圖/多少抓到爛圖，對 idea3 FPR 0.93 的修正）。n=30 小報 raw count 不做強統計，對不上的 log。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

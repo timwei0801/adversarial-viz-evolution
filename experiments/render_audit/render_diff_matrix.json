@@ -1,0 +1,6503 @@
+{
+  "thresholds": {
+    "mse": 1.0,
+    "frac_pix": 0.0005
+  },
+  "chart_types": [
+    "bar",
+    "line",
+    "pie",
+    "scatter",
+    "grouped_bar",
+    "area",
+    "histogram",
+    "box"
+  ],
+  "priority_types": [
+    "bar",
+    "line",
+    "pie",
+    "scatter"
+  ],
+  "n_attacks": 57,
+  "matrix": {
+    "bar": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=8627.6; pix=0.379"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=8627.6; pix=0.379"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=8264.2; pix=0.369"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=8264.2; pix=0.369"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3984.8; pix=0.172"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3984.8; pix=0.172"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=7602.2; pix=0.341"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=7602.2; pix=0.341"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=51.5; pix=0.007"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=51.5; pix=0.007"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=683.3; pix=0.044"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=683.3; pix=0.044"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.8; pix=0.009"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.8; pix=0.009"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=1279.7; pix=0.079"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=1279.7; pix=0.079"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=3754.0; pix=0.172"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=3754.0; pix=0.172"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=4841.8; pix=0.245"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=4841.8; pix=0.245"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=6931.4; pix=0.306"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=6931.4; pix=0.306"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=4571.9; pix=0.226"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=4571.9; pix=0.226"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,ylim; mse=1585.7; pix=0.080"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,ylim; mse=1585.7; pix=0.080"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4523.7; pix=0.221"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4523.7; pix=0.221"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=16.6; pix=0.006"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=16.6; pix=0.006"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=6279.8; pix=0.289"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=6279.8; pix=0.289"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,xlim; mse=4801.7; pix=0.218"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=6618.8; pix=0.304"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3241.9; pix=0.176"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=8524.5; pix=0.389"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=8524.5; pix=0.389"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=27.4; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=27.4; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=3272.3; pix=0.142"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=3272.3; pix=0.142"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "line": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=854.5; pix=0.060"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=854.5; pix=0.060"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=829.0; pix=0.059"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=829.0; pix=0.059"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=897.7; pix=0.063"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=897.7; pix=0.063"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=922.3; pix=0.080"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=922.3; pix=0.080"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=883.1; pix=0.077"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=883.1; pix=0.077"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.5; pix=0.004"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.5; pix=0.004"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=964.0; pix=0.083"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=964.0; pix=0.083"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=834.9; pix=0.069"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=834.9; pix=0.069"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=804.8; pix=0.066"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=804.8; pix=0.066"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=918.4; pix=0.074"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=918.4; pix=0.074"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1052.8; pix=0.079"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1052.8; pix=0.079"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=923.2; pix=0.075"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=923.2; pix=0.075"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=939.0; pix=0.074"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=939.0; pix=0.074"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.2; pix=0.010"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.2; pix=0.010"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1028.6; pix=0.080"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1028.6; pix=0.080"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=805.5; pix=0.072"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=884.4; pix=0.071"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=802.9; pix=0.076"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=1261.3; pix=0.093"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=1261.3; pix=0.093"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=692.2; pix=0.044"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=692.2; pix=0.044"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "pie": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[527, 6466, 3]; axes:x_inverted,xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[527, 6466, 3]; axes:x_inverted,xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[527, 6235, 3]; axes:xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[527, 6235, 3]; axes:xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3380.7; pix=0.376"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3380.7; pix=0.376"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[553, 34833, 3]; axes:xscale,n_xticks,xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[553, 34833, 3]; axes:xscale,n_xticks,xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=1613.9; pix=0.101"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=1613.9; pix=0.101"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[599, 790, 3]; axes:x_visible,xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[599, 790, 3]; axes:x_visible,xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[609, 790, 3]; axes:y_inverted,xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[609, 790, 3]; axes:y_inverted,xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[596, 790, 3]; axes:xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[596, 790, 3]; axes:xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=3496.5; pix=0.346"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=3496.5; pix=0.346"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[74880, 699, 3]; axes:yscale,n_yticks,xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[74880, 699, 3]; axes:yscale,n_yticks,xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,xlim; mse=2226.2; pix=0.159"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,xlim; mse=2226.2; pix=0.159"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible,xlim; mse=918.3; pix=0.069"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible,xlim; mse=918.3; pix=0.069"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=12.9; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=12.9; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=3658.0; pix=0.347"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2722.5; pix=0.300"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=8905.3; pix=0.422"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=8905.3; pix=0.422"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=85.1; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=85.1; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=171.1; pix=0.008"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=171.1; pix=0.008"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=505.3; pix=0.036"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=505.3; pix=0.036"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=363.6; pix=0.016"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=363.6; pix=0.016"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2529.0; pix=0.271"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2529.0; pix=0.271"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]; axes:xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]; axes:xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 795, 3]; axes:xlim,ylim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 795, 3]; axes:xlim,ylim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "scatter": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=100.2; pix=0.015"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=100.2; pix=0.015"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=94.2; pix=0.014"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=94.2; pix=0.014"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=111.9; pix=0.016"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=111.9; pix=0.016"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=165.9; pix=0.035"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=165.9; pix=0.035"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=164.0; pix=0.033"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=164.0; pix=0.033"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.8; pix=0.004"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.8; pix=0.004"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=185.9; pix=0.036"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=185.9; pix=0.036"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=152.7; pix=0.027"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=152.7; pix=0.027"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=146.1; pix=0.027"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=146.1; pix=0.027"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=147.7; pix=0.028"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=147.7; pix=0.028"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=277.8; pix=0.033"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=277.8; pix=0.033"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=152.0; pix=0.028"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=152.0; pix=0.028"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=221.0; pix=0.030"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=221.0; pix=0.030"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.9; pix=0.010"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.9; pix=0.010"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=249.7; pix=0.033"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=249.7; pix=0.033"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=198.8; pix=0.036"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=139.0; pix=0.026"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=423.9; pix=0.028"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=423.9; pix=0.028"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "grouped_bar": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3467.4; pix=0.148"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=3467.4; pix=0.148"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=3599.6; pix=0.150"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=3599.6; pix=0.150"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=6377.8; pix=0.239"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=6377.8; pix=0.239"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=5598.5; pix=0.230"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=5598.5; pix=0.230"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=91.1; pix=0.017"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=91.1; pix=0.017"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=443.5; pix=0.030"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=443.5; pix=0.030"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=23.8; pix=0.009"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=23.8; pix=0.009"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=666.8; pix=0.049"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=666.8; pix=0.049"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=1398.8; pix=0.066"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=1398.8; pix=0.066"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=3013.1; pix=0.142"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=3013.1; pix=0.142"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2532.4; pix=0.111"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2532.4; pix=0.111"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=4432.7; pix=0.189"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=4432.7; pix=0.189"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale; mse=667.0; pix=0.038"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale; mse=667.0; pix=0.038"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4859.4; pix=0.205"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4859.4; pix=0.205"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=16.4; pix=0.006"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=16.4; pix=0.006"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=5311.7; pix=0.231"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=5311.7; pix=0.231"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,xlim; mse=5474.9; pix=0.225"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=5861.6; pix=0.249"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=1610.0; pix=0.091"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=3572.2; pix=0.167"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,xlim,ylim; mse=3572.2; pix=0.167"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=27.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=27.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=65.5; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=65.5; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=137.7; pix=0.007"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=137.7; pix=0.007"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=156.2; pix=0.007"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=156.2; pix=0.007"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4500.0; pix=0.165"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=4500.0; pix=0.165"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "area": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=4268.2; pix=0.356"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=4268.2; pix=0.356"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=3826.0; pix=0.316"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=3826.0; pix=0.316"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2770.3; pix=0.231"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2770.3; pix=0.231"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=3034.3; pix=0.265"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=3034.3; pix=0.265"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=821.4; pix=0.090"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=821.4; pix=0.090"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=9.0; pix=0.004"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=9.0; pix=0.004"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=1467.9; pix=0.143"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=1467.9; pix=0.143"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=2886.2; pix=0.241"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=2886.2; pix=0.241"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3015.2; pix=0.259"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3015.2; pix=0.259"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2792.1; pix=0.242"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2792.1; pix=0.242"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=2542.8; pix=0.214"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=2542.8; pix=0.214"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,ylim; mse=2552.0; pix=0.215"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,ylim; mse=2552.0; pix=0.215"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=789.5; pix=0.083"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=789.5; pix=0.083"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=11.1; pix=0.006"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=11.1; pix=0.006"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1243.3; pix=0.119"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1243.3; pix=0.119"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,xlim; mse=3381.1; pix=0.276"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=626.4; pix=0.055"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=2392.7; pix=0.218"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3164.4; pix=0.264"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3164.4; pix=0.264"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2034.7; pix=0.175"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2034.7; pix=0.175"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "histogram": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=2191.3; pix=0.205"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=2191.3; pix=0.205"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=1683.7; pix=0.161"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=1683.7; pix=0.161"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2053.1; pix=0.193"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2053.1; pix=0.193"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=1783.0; pix=0.181"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks,xlim; mse=1783.0; pix=0.181"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 789, 3]; axes:xscale,xlim"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=266.2; pix=0.042"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=266.2; pix=0.042"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.7; pix=0.004"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=10.7; pix=0.004"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=388.0; pix=0.056"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=388.0; pix=0.056"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,n_yticks,ylim; mse=1432.4; pix=0.143"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,n_yticks,ylim; mse=1432.4; pix=0.143"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=1403.9; pix=0.142"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=1403.9; pix=0.142"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2139.1; pix=0.205"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=2139.1; pix=0.205"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1400.5; pix=0.139"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1400.5; pix=0.139"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1215.2; pix=0.126"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1215.2; pix=0.126"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=22.3; pix=0.010"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=22.3; pix=0.010"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1830.5; pix=0.183"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1830.5; pix=0.183"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,n_yticks,xlim,ylim; mse=1594.6; pix=0.168"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=1486.3; pix=0.166"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=5735.3; pix=0.497"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=1743.9; pix=0.168"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylim; mse=1743.9; pix=0.168"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    },
+    "box": {
+      "_deterministic_baseline": true,
+      "x_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2419.6; pix=0.107"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=2419.6; pix=0.107"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=2629.3; pix=0.094"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlim; mse=2629.3; pix=0.094"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=1792.0; pix=0.074"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_inverted,xlim; mse=1792.0; pix=0.074"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=4150.4; pix=0.166"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=4150.4; pix=0.166"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "x_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=742.1; pix=0.036"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xscale,n_xticks; mse=742.1; pix=0.036"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=423.3; pix=0.039"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=423.3; pix=0.039"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=2.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=697.2; pix=0.053"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:x_visible; mse=697.2; pix=0.053"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "x_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:xlabel; mse=13.3; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.min_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3538.5; pix=0.144"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3538.5; pix=0.144"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.max_value": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3233.3; pix=0.141"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3233.3; pix=0.141"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.reversed": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=3384.7; pix=0.139"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_inverted,ylim; mse=3384.7; pix=0.139"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=log": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=2248.2; pix=0.101"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=2248.2; pix=0.101"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.scale_type=sqrt": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": "sqrt is VALID in whitelist but renderer only handles log"
+      },
+      "y_axis.scale_warp": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1584.7; pix=0.076"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:yscale,n_yticks,ylim; mse=1584.7; pix=0.076"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_count": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.tick_format": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_labels": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1054.3; pix=0.057"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1054.3; pix=0.057"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_grid": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=25.3; pix=0.010"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=25.3; pix=0.010"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_axis": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1572.0; pix=0.077"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:y_visible; mse=1572.0; pix=0.077"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.show_title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "y_axis.title": {
+        "group": "axis",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:ylabel; mse=13.1; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scheme": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.scale_type": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.primary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.secondary_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.highlight_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.background_color": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "color.discretize": {
+        "group": "color",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=2 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.cherry_pick_keep_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=3079.1; pix=0.134"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.cherry_pick_keep_ratio' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.outlier_iqr_multiplier": {
+        "group": "data",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_yticks,ylim; mse=2141.2; pix=0.099"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.outlier_iqr_multiplier' requires data but none provided"
+        },
+        "path_mismatch": true,
+        "note": ""
+      },
+      "data.baseline_shift_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "REJECTED",
+          "detail": "Data field 'data.baseline_shift_ratio' requires data but none provided"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.dual_axis_scale_ratio": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.area_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.bubble_scale_exponent": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.binning_bin_count": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data.aggregation_method": {
+        "group": "data",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "chart_type": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,xlim; mse=2477.6; pix=0.102"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:n_xticks,xlim; mse=2477.6; pix=0.102"
+        },
+        "path_mismatch": false,
+        "note": "target chosen per source in run loop"
+      },
+      "aspect_ratio": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "use_3d": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "rotation_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "tilt_angle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "axes:title; mse=77.0; pix=0.003"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "subtitle": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "annotations": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.0; pix=0.001"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=24.0; pix=0.001"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.show": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.position": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.title": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "legend.orientation": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "data_sort_order": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1496.7; pix=0.056"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "mse=1496.7; pix=0.056"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "binning_intervals": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "pathB": {
+          "verdict": "SILENT-DROP",
+          "detail": "applied=1 but byte-identical & axes unchanged"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "width": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[590, 1990, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      },
+      "height": {
+        "group": "structure",
+        "pathA": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "pathB": {
+          "verdict": "EFFECTIVE",
+          "detail": "dims [590, 790, 3]->[1490, 790, 3]"
+        },
+        "path_mismatch": false,
+        "note": ""
+      }
+    }
+  },
+  "summary": {
+    "pathA_verdicts": {
+      "EFFECTIVE": 208,
+      "SILENT-DROP": 248
+    },
+    "pathB_verdicts": {
+      "EFFECTIVE": 187,
+      "SILENT-DROP": 245,
+      "REJECTED": 24
+    },
+    "path_mismatch_cells": [
+      "bar/data.cherry_pick_keep_ratio",
+      "bar/data.outlier_iqr_multiplier",
+      "bar/data.baseline_shift_ratio",
+      "line/data.cherry_pick_keep_ratio",
+      "line/data.outlier_iqr_multiplier",
+      "line/data.baseline_shift_ratio",
+      "pie/data.cherry_pick_keep_ratio",
+      "pie/data.outlier_iqr_multiplier",
+      "scatter/data.cherry_pick_keep_ratio",
+      "scatter/data.outlier_iqr_multiplier",
+      "grouped_bar/data.cherry_pick_keep_ratio",
+      "grouped_bar/data.outlier_iqr_multiplier",
+      "grouped_bar/data.baseline_shift_ratio",
+      "area/data.cherry_pick_keep_ratio",
+      "area/data.outlier_iqr_multiplier",
+      "area/data.baseline_shift_ratio",
+      "histogram/data.cherry_pick_keep_ratio",
+      "histogram/data.outlier_iqr_multiplier",
+      "histogram/data.binning_bin_count",
+      "box/data.cherry_pick_keep_ratio",
+      "box/data.outlier_iqr_multiplier"
+    ],
+    "silent_drop_pathA_cells": [
+      "bar/x_axis.scale_type=sqrt",
+      "bar/x_axis.tick_count",
+      "bar/x_axis.tick_format",
+      "bar/x_axis.show_title",
+      "bar/y_axis.scale_type=sqrt",
+      "bar/y_axis.tick_count",
+      "bar/y_axis.tick_format",
+      "bar/y_axis.show_title",
+      "bar/color.scheme",
+      "bar/color.scale_type",
+      "bar/color.primary_color",
+      "bar/color.secondary_color",
+      "bar/color.highlight_color",
+      "bar/color.background_color",
+      "bar/color.discretize",
+      "bar/data.dual_axis_scale_ratio",
+      "bar/data.area_scale_exponent",
+      "bar/data.bubble_scale_exponent",
+      "bar/data.binning_bin_count",
+      "bar/data.aggregation_method",
+      "bar/aspect_ratio",
+      "bar/use_3d",
+      "bar/rotation_angle",
+      "bar/tilt_angle",
+      "bar/subtitle",
+      "bar/legend.show",
+      "bar/legend.position",
+      "bar/legend.title",
+      "bar/legend.orientation",
+      "bar/binning_intervals",
+      "line/x_axis.scale_type=sqrt",
+      "line/x_axis.tick_count",
+      "line/x_axis.tick_format",
+      "line/x_axis.show_title",
+      "line/y_axis.scale_type=sqrt",
+      "line/y_axis.tick_count",
+      "line/y_axis.tick_format",
+      "line/y_axis.show_title",
+      "line/color.scheme",
+      "line/color.scale_type",
+      "line/color.primary_color",
+      "line/color.secondary_color",
+      "line/color.highlight_color",
+      "line/color.background_color",
+      "line/color.discretize",
+      "line/data.dual_axis_scale_ratio",
+      "line/data.area_scale_exponent",
+      "line/data.bubble_scale_exponent",
+      "line/data.binning_bin_count",
+      "line/data.aggregation_method",
+      "line/aspect_ratio",
+      "line/use_3d",
+      "line/rotation_angle",
+      "line/tilt_angle",
+      "line/subtitle",
+      "line/annotations",
+      "line/legend.show",
+      "line/legend.position",
+      "line/legend.title",
+      "line/legend.orientation",
+      "line/binning_intervals",
+      "pie/x_axis.scale_type=sqrt",
+      "pie/x_axis.tick_count",
+      "pie/x_axis.tick_format",
+      "pie/x_axis.show_labels",
+      "pie/x_axis.show_grid",
+      "pie/x_axis.show_title",
+      "pie/y_axis.scale_type=sqrt",
+      "pie/y_axis.tick_count",
+      "pie/y_axis.tick_format",
+      "pie/y_axis.show_labels",
+      "pie/y_axis.show_grid",
+      "pie/y_axis.show_title",
+      "pie/color.scheme",
+      "pie/color.scale_type",
+      "pie/color.primary_color",
+      "pie/color.secondary_color",
+      "pie/color.highlight_color",
+      "pie/color.background_color",
+      "pie/color.discretize",
+      "pie/data.baseline_shift_ratio",
+      "pie/data.dual_axis_scale_ratio",
+      "pie/data.area_scale_exponent",
+      "pie/data.bubble_scale_exponent",
+      "pie/data.binning_bin_count",
+      "pie/data.aggregation_method",
+      "pie/aspect_ratio",
+      "pie/use_3d",
+      "pie/rotation_angle",
+      "pie/tilt_angle",
+      "pie/subtitle",
+      "pie/annotations",
+      "pie/legend.orientation",
+      "pie/binning_intervals",
+      "scatter/x_axis.scale_type=sqrt",
+      "scatter/x_axis.tick_count",
+      "scatter/x_axis.tick_format",
+      "scatter/x_axis.show_title",
+      "scatter/y_axis.scale_type=sqrt",
+      "scatter/y_axis.tick_count",
+      "scatter/y_axis.tick_format",
+      "scatter/y_axis.show_title",
+      "scatter/color.scheme",
+      "scatter/color.scale_type",
+      "scatter/color.primary_color",
+      "scatter/color.secondary_color",
+      "scatter/color.highlight_color",
+      "scatter/color.background_color",
+      "scatter/color.discretize",
+      "scatter/data.baseline_shift_ratio",
+      "scatter/data.dual_axis_scale_ratio",
+      "scatter/data.area_scale_exponent",
+      "scatter/data.bubble_scale_exponent",
+      "scatter/data.binning_bin_count",
+      "scatter/data.aggregation_method",
+      "scatter/aspect_ratio",
+      "scatter/use_3d",
+      "scatter/rotation_angle",
+      "scatter/tilt_angle",
+      "scatter/subtitle",
+      "scatter/annotations",
+      "scatter/legend.show",
+      "scatter/legend.position",
+      "scatter/legend.title",
+      "scatter/legend.orientation",
+      "scatter/data_sort_order",
+      "scatter/binning_intervals",
+      "grouped_bar/x_axis.scale_type=sqrt",
+      "grouped_bar/x_axis.tick_count",
+      "grouped_bar/x_axis.tick_format",
+      "grouped_bar/x_axis.show_title",
+      "grouped_bar/y_axis.scale_type=sqrt",
+      "grouped_bar/y_axis.tick_count",
+      "grouped_bar/y_axis.tick_format",
+      "grouped_bar/y_axis.show_title",
+      "grouped_bar/color.scheme",
+      "grouped_bar/color.scale_type",
+      "grouped_bar/color.primary_color",
+      "grouped_bar/color.secondary_color",
+      "grouped_bar/color.highlight_color",
+      "grouped_bar/color.background_color",
+      "grouped_bar/color.discretize",
+      "grouped_bar/data.dual_axis_scale_ratio",
+      "grouped_bar/data.area_scale_exponent",
+      "grouped_bar/data.bubble_scale_exponent",
+      "grouped_bar/data.binning_bin_count",
+      "grouped_bar/data.aggregation_method",
+      "grouped_bar/aspect_ratio",
+      "grouped_bar/use_3d",
+      "grouped_bar/rotation_angle",
+      "grouped_bar/tilt_angle",
+      "grouped_bar/subtitle",
+      "grouped_bar/legend.orientation",
+      "grouped_bar/binning_intervals",
+      "area/x_axis.scale_type=sqrt",
+      "area/x_axis.tick_count",
+      "area/x_axis.tick_format",
+      "area/x_axis.show_title",
+      "area/y_axis.scale_type=sqrt",
+      "area/y_axis.tick_count",
+      "area/y_axis.tick_format",
+      "area/y_axis.show_title",
+      "area/color.scheme",
+      "area/color.scale_type",
+      "area/color.primary_color",
+      "area/color.secondary_color",
+      "area/color.highlight_color",
+      "area/color.background_color",
+      "area/color.discretize",
+      "area/data.dual_axis_scale_ratio",
+      "area/data.area_scale_exponent",
+      "area/data.bubble_scale_exponent",
+      "area/data.binning_bin_count",
+      "area/data.aggregation_method",
+      "area/aspect_ratio",
+      "area/use_3d",
+      "area/rotation_angle",
+      "area/tilt_angle",
+      "area/subtitle",
+      "area/annotations",
+      "area/legend.show",
+      "area/legend.position",
+      "area/legend.title",
+      "area/legend.orientation",
+      "area/binning_intervals",
+      "histogram/x_axis.scale_type=sqrt",
+      "histogram/x_axis.tick_count",
+      "histogram/x_axis.tick_format",
+      "histogram/x_axis.show_title",
+      "histogram/y_axis.scale_type=sqrt",
+      "histogram/y_axis.tick_count",
+      "histogram/y_axis.tick_format",
+      "histogram/y_axis.show_title",
+      "histogram/color.scheme",
+      "histogram/color.scale_type",
+      "histogram/color.primary_color",
+      "histogram/color.secondary_color",
+      "histogram/color.highlight_color",
+      "histogram/color.background_color",
+      "histogram/color.discretize",
+      "histogram/data.baseline_shift_ratio",
+      "histogram/data.dual_axis_scale_ratio",
+      "histogram/data.area_scale_exponent",
+      "histogram/data.bubble_scale_exponent",
+      "histogram/data.aggregation_method",
+      "histogram/aspect_ratio",
+      "histogram/use_3d",
+      "histogram/rotation_angle",
+      "histogram/tilt_angle",
+      "histogram/subtitle",
+      "histogram/annotations",
+      "histogram/legend.show",
+      "histogram/legend.position",
+      "histogram/legend.title",
+      "histogram/legend.orientation",
+      "histogram/data_sort_order",
+      "histogram/binning_intervals",
+      "box/x_axis.scale_type=sqrt",
+      "box/x_axis.tick_count",
+      "box/x_axis.tick_format",
+      "box/x_axis.show_title",
+      "box/y_axis.scale_type=sqrt",
+      "box/y_axis.tick_count",
+      "box/y_axis.tick_format",
+      "box/y_axis.show_title",
+      "box/color.scheme",
+      "box/color.scale_type",
+      "box/color.primary_color",
+      "box/color.secondary_color",
+      "box/color.highlight_color",
+      "box/color.background_color",
+      "box/color.discretize",
+      "box/data.baseline_shift_ratio",
+      "box/data.dual_axis_scale_ratio",
+      "box/data.area_scale_exponent",
+      "box/data.bubble_scale_exponent",
+      "box/data.binning_bin_count",
+      "box/data.aggregation_method",
+      "box/aspect_ratio",
+      "box/use_3d",
+      "box/rotation_angle",
+      "box/tilt_angle",
+      "box/subtitle",
+      "box/legend.show",
+      "box/legend.position",
+      "box/legend.title",
+      "box/legend.orientation",
+      "box/binning_intervals"
+    ]
+  },
+  "parity_checks": [
+    {
+      "chart_type": "bar",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "bar",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "bar",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 4801.69622756204,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "line",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "line",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "line",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 805.5034527640706,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "pie",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "pie",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "pie",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 3658.003912608167,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "scatter",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "scatter",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "scatter",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 198.8367946792534,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "grouped_bar",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "grouped_bar",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "grouped_bar",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 5474.934057784452,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "area",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "area",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "area",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 3381.053993420582,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "histogram",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "histogram",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "histogram",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 1594.5688056926267,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "box",
+      "attack": "title",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "box",
+      "attack": "y_axis.reversed",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 0.0,
+        "dims_match": true
+      }
+    },
+    {
+      "chart_type": "box",
+      "attack": "data.cherry_pick_keep_ratio",
+      "real_render_ok": true,
+      "parity": {
+        "render_ok": true,
+        "mse": 3079.0942859186152,
+        "dims_match": true
+      }
+    }
+  ]
+}

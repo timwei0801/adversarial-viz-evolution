@@ -35,6 +35,7 @@ class TransferTestResult:
     n_samples: int
     n_with_image: int
     per_type_results: Dict[str, DetectionMetrics] = field(default_factory=dict)
+    per_sample_data: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -152,6 +153,26 @@ def evaluate_on_benchmark(
             signal.alarm(0)  # Cancel alarm
             signal.signal(signal.SIGALRM, old_handler)
 
+            detected_type_enums = [issue.issue_type for issue in detection.issues]
+
+            def _safe_float(x: Any) -> Optional[float]:
+                if x is None:
+                    return None
+                try:
+                    v = float(x)
+                except (TypeError, ValueError):
+                    return None
+                return v if v == v else None  # NaN → None
+
+            per_issue_conf = {
+                issue.issue_type.value: _safe_float(issue.confidence)
+                for issue in detection.issues
+            }
+
+            explanation_capped = (
+                detection.explanation[:1000] if detection.explanation else None
+            )
+
             calculator.record_detection(
                 predicted_misleading=detection.is_misleading,
                 actual_misleading=sample.is_misleading,
@@ -159,6 +180,16 @@ def evaluate_on_benchmark(
                     sample.misleader_types[0] if sample.misleader_types else None
                 ),
                 severity=sample.severity,
+                detected_types=detected_type_enums,
+                confidence=_safe_float(detection.confidence),
+                sample_id=sample.sample_id,
+                gt_misleader_types=sample.misleader_types,
+                per_issue_confidence=per_issue_conf,
+                explanation=explanation_capped,
+                # Q3 (2026-05-24) — pass through calibrated probability if present
+                calibrated_confidence=getattr(
+                    detection, "calibrated_confidence", None
+                ),
             )
         except _SampleTimeout:
             signal.alarm(0)
@@ -193,6 +224,7 @@ def evaluate_on_benchmark(
         metrics=metrics,
         n_samples=len(samples),
         n_with_image=n_with_image,
+        per_sample_data=list(calculator.detection_results),
     )
 
 

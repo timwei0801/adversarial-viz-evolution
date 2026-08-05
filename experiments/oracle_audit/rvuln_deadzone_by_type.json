@@ -1,0 +1,154 @@
+{
+  "n_rows": 240,
+  "dead_threshold": 0.01,
+  "per_type": {
+    "area": {
+      "bucket": "cartesian",
+      "n": 23,
+      "n_rvuln_dead": 2,
+      "frac_rvuln_dead": 0.087,
+      "mean_rvuln_all": 0.5676,
+      "mean_rvuln_live": 0.6217,
+      "n_live": 21,
+      "n_learn_eff_positive": 18,
+      "frac_learn_eff_positive": 0.783
+    },
+    "bar": {
+      "bucket": "cartesian",
+      "n": 34,
+      "n_rvuln_dead": 5,
+      "frac_rvuln_dead": 0.147,
+      "mean_rvuln_all": 0.6421,
+      "mean_rvuln_live": 0.7528,
+      "n_live": 29,
+      "n_learn_eff_positive": 25,
+      "frac_learn_eff_positive": 0.735
+    },
+    "box": {
+      "bucket": "noncartesian",
+      "n": 27,
+      "n_rvuln_dead": 26,
+      "frac_rvuln_dead": 0.963,
+      "mean_rvuln_all": 0.037,
+      "mean_rvuln_live": 1.0,
+      "n_live": 1,
+      "n_learn_eff_positive": 0,
+      "frac_learn_eff_positive": 0.0
+    },
+    "grouped_bar": {
+      "bucket": "cartesian",
+      "n": 33,
+      "n_rvuln_dead": 5,
+      "frac_rvuln_dead": 0.152,
+      "mean_rvuln_all": 0.562,
+      "mean_rvuln_live": 0.6623,
+      "n_live": 28,
+      "n_learn_eff_positive": 23,
+      "frac_learn_eff_positive": 0.697
+    },
+    "histogram": {
+      "bucket": "cartesian",
+      "n": 36,
+      "n_rvuln_dead": 1,
+      "frac_rvuln_dead": 0.028,
+      "mean_rvuln_all": 0.5901,
+      "mean_rvuln_live": 0.607,
+      "n_live": 35,
+      "n_learn_eff_positive": 30,
+      "frac_learn_eff_positive": 0.833
+    },
+    "line": {
+      "bucket": "cartesian",
+      "n": 24,
+      "n_rvuln_dead": 6,
+      "frac_rvuln_dead": 0.25,
+      "mean_rvuln_all": 0.3732,
+      "mean_rvuln_live": 0.4977,
+      "n_live": 18,
+      "n_learn_eff_positive": 17,
+      "frac_learn_eff_positive": 0.708
+    },
+    "pie": {
+      "bucket": "noncartesian",
+      "n": 32,
+      "n_rvuln_dead": 16,
+      "frac_rvuln_dead": 0.5,
+      "mean_rvuln_all": 0.3479,
+      "mean_rvuln_live": 0.6958,
+      "n_live": 16,
+      "n_learn_eff_positive": 11,
+      "frac_learn_eff_positive": 0.344
+    },
+    "scatter": {
+      "bucket": "cartesian",
+      "n": 31,
+      "n_rvuln_dead": 10,
+      "frac_rvuln_dead": 0.323,
+      "mean_rvuln_all": 0.5028,
+      "mean_rvuln_live": 0.7422,
+      "n_live": 21,
+      "n_learn_eff_positive": 16,
+      "frac_learn_eff_positive": 0.516
+    }
+  },
+  "bucket": {
+    "cartesian": {
+      "n": 181,
+      "frac_rvuln_dead": 0.16,
+      "mean_rvuln": 0.5482,
+      "frac_learn_eff_positive": 0.713
+    },
+    "noncartesian": {
+      "n": 59,
+      "frac_rvuln_dead": 0.712,
+      "mean_rvuln": 0.2056,
+      "frac_learn_eff_positive": 0.186
+    }
+  },
+  "zero_gradient_attribution_per_type": {
+    "area": {
+      "render": 3,
+      "oracle": 2
+    },
+    "bar": {
+      "both": 2,
+      "oracle": 3,
+      "render": 2,
+      "blue": 2
+    },
+    "box": {
+      "oracle": 26,
+      "render": 1
+    },
+    "grouped_bar": {
+      "blue": 2,
+      "render": 3,
+      "oracle": 5
+    },
+    "histogram": {
+      "blue": 1,
+      "render": 4,
+      "oracle": 1
+    },
+    "line": {
+      "oracle": 6,
+      "render": 1
+    },
+    "pie": {
+      "blue": 2,
+      "render": 3,
+      "oracle": 10,
+      "both": 6
+    },
+    "scatter": {
+      "oracle": 10,
+      "render": 5
+    }
+  },
+  "zero_gradient_attribution_global": {
+    "render": 22,
+    "oracle": 63,
+    "both": 8,
+    "blue": 7
+  }
+}

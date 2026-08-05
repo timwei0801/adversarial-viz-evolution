@@ -1,0 +1,408 @@
+# Experiment 18 PILOT — v17 base + NGRPO Advantage Calibration + SPIRAL RAE
+#                       (10 epochs, seed 42)
+#
+# Base: exp17_diver_diversity.yaml.  v18 PILOT changes:
+#   - phase1_epochs: 30 → 10 (pilot)
+#   - 4 new flags enabling NGRPO + RAE advantage-arithmetic fixes
+#
+# Everything else BIT-IDENTICAL to exp17 (v17 DIVER, v16 Blue 4-component
+# reward, v16 Red anti-empty penalty, curriculum 30/50/20, GRPO group_size=8,
+# Red base VL-3B, Blue base VL-7B).
+#
+# Purpose: validate Phase 1 hypothesis from project_exp17_diver_deep_dive.md.
+# v17 showed Red DIVER multiplied Blue's binary-policy collapse:
+#   - Blue is_misleading rate fell v16 32.5% → v17 15%
+#   - Blue confidence mean decayed ep0-9: 0.306 → ep20-29: 0.128
+#   - Correlations: Red diversification PUSHES Blue conservative
+#
+# Hypothesised root causes:
+#   1. GRPO zero-advantage trap on homogeneous (False, 0.0) Blue groups
+#      → fixed by NGRPO Advantage Calibration (arXiv:2509.18851)
+#   2. Group-mean baseline gets dragged when Red distribution shifts
+#      → fixed by SPIRAL RAE per-role EMA baseline (arXiv:2506.24119,
+#        ICLR 2026)
+#
+# PASS criteria (10-ep pilot vs v17 ep0-9):
+#   - Blue confidence_mean >= 0.20 (v17 ep0-9 = 0.306; pass = no decay)
+#   - Blue is_misleading_rate >= 0.25 (v17 ep0-9 = 0.35)
+#   - Red true_empty_rate <= 0.30 (v17 ep0-9 = 0.4125; no Red regression)
+#
+# FAIL: any criterion missed → escalate to Phase 2 (Rewarding Doubt
+# log-score reward swap, arXiv:2503.02623).
+
+experiment:
+  name: "exp18_postfix_full"
+  description: |
+    v18.1 PILOT — v17 dual-GRPO + DIVER base + NGRPO Advantage
+    Calibration + SPIRAL RAE per-role EMA baseline.  10 epochs
+    seed 42.  Targets v17 Blue binary-policy collapse via
+    advantage-arithmetic fixes (no reward redesign, no Blue prompt
+    change).  See project_exp17_diver_deep_dive.md for analysis.
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0    # EPO disabled in GRPO mode (GRPO has own KL term via beta)
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42]
+  deterministic: true
+
+training:
+  phase1_epochs: 30
+  phase2_epochs: 0    # Phase 2 not in scope for v15
+  phase1_episodes_per_epoch: 60
+  negative_sample_ratio: 0.2
+  batch_size: 32
+
+  checkpoint_frequency: 5
+  eval_frequency: 5
+
+  patience: 30
+  min_delta: 0.001
+
+  # v15: Blue LoRA RE-ENABLED (v14b kept Blue frozen).
+  # Both agents finetune every epoch; min_episodes_for_finetune=1 makes
+  # GRPO-style "always trigger" the default for both sides.
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v5.jsonl"
+
+  snr_aware_filtering_enabled: false
+
+# Red LoRA config — GRPO mode uses this for model loading in worker.
+# Base model VL-3B (same as v14b).
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  use_vision_model: false      # Red outputs text JSON, vision layers frozen
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  learning_rate: 0.00005
+  num_train_epochs: 1
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved-grpo"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+# Blue LoRA: ENABLED in v15 dual_grpo (vs disabled in v14b).
+# Blue is the critic — gets trained on Red's per-completion attacks
+# with Brier+Binary hybrid reward.
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+# v15: fixed-mix curriculum (master spec §2.Q3 + §11).
+# Replaces the v14b dynamic-advancement curriculum which gets stuck at
+# L1 under dual-RL (Red WR suppressed by Blue training).
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: false   # disable adaptive level inference
+  use_dynamic: false               # disable dynamic threshold
+  use_fixed_mix: true              # enable v15 fixed-mix sampling
+  fixed_mix_l1: 0.30
+  fixed_mix_l2: 0.50
+  fixed_mix_l3: 0.20
+  num_levels: 5
+  epochs_per_level: 20
+  # Dynamic-advancement fields kept for backward compat (ignored when
+  # use_fixed_mix=true).
+  use_dynamic_advancement: false
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.05
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds:
+    1: 0.90
+    2: 0.80
+    3: 0.70
+    4: 0.60
+    5: 0.50
+  regression_thresholds:
+    1: 0.0
+    2: 0.50
+    3: 0.45
+    4: 0.40
+    5: 0.35
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+  gapo_frequency_penalty_weight: 0.0
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  curiosity_bonus_coef: 0.0
+
+  # Input-Aware Reward — identical to v14b.
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+  # v12 softban disabled (GRPO has its own anti-attractor signal).
+  v12_attractor_softban_enabled: false
+  v12_attractor_softban_types: []
+  v12_attractor_softban_multiplier: 0.05
+
+  # v15 dual_grpo: top-level switch.
+  training_mode: dual_grpo
+
+  # v14 GRPO hyperparameters retained for backward defaults.
+  grpo_group_size: 8
+  grpo_use_vllm: false
+  grpo_max_completion_length: 512
+  grpo_temperature: 1.0
+  grpo_beta: 0.04
+  grpo_simplified_reward: false
+  grpo_prompts_per_step: 5
+  grpo_use_real_blue: true
+  grpo_blue_server_timeout: 30.0
+
+  # Red GRPO (mirrors v14b; explicit so v15 reads from red_grpo_* fields).
+  red_grpo_group_size: 8
+  red_grpo_temperature: 1.0
+  red_grpo_beta: 0.04
+  red_grpo_use_real_blue: true
+  red_grpo_max_completion_length: 512
+
+  # Blue GRPO (v15 NEW — master spec §2.Q2).
+  blue_grpo_group_size: 8
+  blue_grpo_temperature: 0.7
+  blue_grpo_beta: 0.10
+  blue_grpo_max_completion_length: 512
+  # Legacy v15 alpha/beta — preserved for inspectability but UNUSED by
+  # the v16 Blue worker (which dispatches on the 4-component weights
+  # below).  Do not change.
+  blue_grpo_reward_alpha: 0.6   # Brier weight (legacy)
+  blue_grpo_reward_beta: 0.4    # Binary weight (legacy)
+
+  # ---- v16 Blue 4-component asymmetric + auxiliary reward ----
+  # Master spec §2.2 — weights LOCKED, do NOT tune.
+  #   R_blue = w_cal*(1-Brier) + w_bin*I[correct]
+  #          + w_asym*class_weight*I[correct] + w_aux*main_issues_hit_rate
+  blue_reward_w_cal: 0.30
+  blue_reward_w_bin: 0.30
+  blue_reward_w_asym: 0.25
+  blue_reward_w_aux: 0.15
+  blue_reward_class_weight_misleading: 2.0
+  blue_reward_class_weight_valid: 1.0
+
+  # ---- v16 Red anti-empty penalty (6th reward dim) ----
+  # Master spec §2.4 — empty modifications yield r_mod_count=0, single mod
+  # yields 0.5, two+ mods yield 1.0; weighted at 0.15.  Breaks the v15
+  # 75% empty-mod reward hack.
+  red_mod_count_weight: 0.15
+
+  # ---- v17 DIVER diversity bonus (group-level Jaccard + Blue-conditional gating) ----
+  # Adds a per-completion bonus to Red's reward equal to
+  #   weight * clip(1 - max_pairwise_jaccard, -clip, +clip)
+  # for rollouts in the same GRPO group, AND only when r_learnability >
+  # gate_threshold (Red's attack was actually learnable by Blue, not just
+  # random garbage). Defaults LOCKED per master spec v17 — do NOT tune.
+  red_diver_weight: 0.5
+  red_diver_clip: 1.0
+  red_diver_gate_threshold: 0.5
+
+  # ---- v18.1 NGRPO Advantage Calibration + SPIRAL RAE EMA baseline ----
+  # NGRPO (arXiv:2509.18851, eq 5-6) augments each group with a virtual
+  # r_max sample so homogeneous groups still produce non-zero advantage,
+  # AND ΣA<0 across the group creates a persistent negative bias that
+  # increases policy entropy (encouraging Blue to leave its binary attractor).
+  #
+  # SPIRAL RAE (arXiv:2506.24119 ICLR 2026, Algorithm 1) replaces GRPO's
+  # group-mean baseline with a per-role EMA across batches:
+  #   b_{role} ← α·b_{role} + (1-α)·R_role(batch);  A = R - b_role
+  # When opponent (Red) shifts distribution under DIVER, Blue's baseline
+  # tracks Blue's own reward distribution — not Red's — so Blue does NOT
+  # get dragged.
+  #
+  # ngrpo_r_max=1.0 matches paper (binary correctness scale).  Our v16
+  # Red and Blue rewards have effective ceilings ~1.30, but the workers
+  # apply 1.0 as the virtual-sample value uniformly (Red worker uses 1.0,
+  # Blue worker uses 1.3 internally per blue worker default).
+  #
+  # rae_alpha=0.9 is paper recommendation for online self-play; gives
+  # ~10 batch effective memory window.
+  #
+  # rae_baseline_path: empty string → auto-derived per-worker under
+  # output_dir (Red and Blue write to the SAME file with separate keys).
+  use_ngrpo: true
+  ngrpo_r_max: 1.0
+  use_spiral_rae: true
+  rae_alpha: 0.9
+  rae_baseline_path: ""
+
+# v15 AdapterSwapManager (Phase 0).
+adapter_swap:
+  max_retries: 2
+  shutdown_timeout_sec: 60
+  startup_timeout_sec: 120
+  gpu_release_timeout_sec: 30
+
+llm_backend: "vllm"
+
+# v15 model assignment — sequential GPU layout (master spec §3.3).
+#   GPU 0: BlueServer (VL-7B vLLM) — paused during Step 2-4 of each epoch
+#   GPU 1: Red worker (VL-3B, 14 GB peak) OR Blue worker (VL-7B, 28 GB peak)
+model:
+  red_base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  blue_base_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 20000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: true
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp18_postfix_full"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp18_postfix_full"
+  checkpoint_dir: "checkpoints/exp18_postfix_full"
+  log_dir: "logs/exp18_postfix_full"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+    - red_reward_mean
+    - blue_reward_mean
+    - red_lora_delta
+    - blue_lora_delta
+    - combo_top1_share
+    - adapter_swap_elapsed_sec
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_curriculum_l1_pct
+    - red_curriculum_l2_pct
+    - red_curriculum_l3_pct
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - red_parse_success_rate
+    - blue_brier_mean
+    - combo_entropy
+    - type_entropy
+    - quality_pass_rate
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - adapter_swap_vram_peak_gb
+    - dual_grpo_red_success
+    - dual_grpo_blue_success
+    - dual_grpo_blue_server_healthy
+    - consecutive_dual_grpo_failures

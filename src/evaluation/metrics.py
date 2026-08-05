@@ -162,6 +162,12 @@ class MetricsCalculator:
         severity: Optional[float] = None,
         detection_time_ms: Optional[float] = None,
         detected_types: Optional[List[MisleaderType]] = None,
+        confidence: Optional[float] = None,
+        sample_id: Optional[str] = None,
+        gt_misleader_types: Optional[List[MisleaderType]] = None,
+        per_issue_confidence: Optional[Dict[str, float]] = None,
+        explanation: Optional[str] = None,
+        calibrated_confidence: Optional[float] = None,
     ) -> None:
         """
         Record a detection result.
@@ -173,6 +179,13 @@ class MetricsCalculator:
             severity: Severity of misleading (if applicable)
             detection_time_ms: Time taken for detection
             detected_types: Types detected by Blue Agent
+            confidence: Blue's overall P(misleading) in [0, 1] — required for
+                threshold-sweep ROC analysis.
+            sample_id: Stable per-sample identifier for downstream analysis.
+            gt_misleader_types: Full multi-label ground-truth type list.
+            per_issue_confidence: Map of detected_type → Blue's per-issue
+                confidence (for per-type AUROC scoring).
+            explanation: Blue's free-text reasoning (kept for qualitative audit).
         """
         self.detection_results.append(
             {
@@ -184,6 +197,19 @@ class MetricsCalculator:
                 "detected_types": (
                     [t.value for t in detected_types] if detected_types else []
                 ),
+                "confidence": confidence,
+                "sample_id": sample_id,
+                "gt_misleader_types": (
+                    [t.value for t in gt_misleader_types]
+                    if gt_misleader_types
+                    else []
+                ),
+                "per_issue_confidence": per_issue_confidence or {},
+                "explanation": explanation,
+                # Q3 (2026-05-24): real Yes/No softmax probability for
+                # ROC / Brier / ECE analysis. None when reasoner did not
+                # return logprobs (fallback path, non-vLLM backend).
+                "calibrated_confidence": calibrated_confidence,
             }
         )
 

@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>論文進度報告 — 2026-05-13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 暖灰底色 */
+    --bg:       #fdfaf7;
+    --bg-soft:  #f7f1ec;
+    --ink:      #2e2a26;
+    --ink-soft: #5c554d;
+    --ink-dim:  #948b80;
+    --line:     #e8ddd2;
+
+    /* 馬卡龍五色 + 對應深色 */
+    --pink-l:  #e89bb4;
+    --pink-d:  #cf6f8e;
+    --mint-l:  #7fc9af;
+    --mint-d:  #4fa888;
+    --gold-l:  #e6bd6a;
+    --gold-d:  #c79a3e;
+    --lilac-l: #b69bd6;
+    --lilac-d: #9072b8;
+    --sky-l:   #8fc4e3;
+    --sky-d:   #5b9bc4;
+
+    /* 字體 */
+    --serif: "Noto Serif TC", "Iowan Old Style", "Apple Garamond",
+             "Songti TC", "STSong", "PingFang TC", serif;
+    --body:  "LXGW WenKai TC", "PingFang TC", "Microsoft JhengHei",
+             "Noto Sans TC", -apple-system, sans-serif;
+    --mono:  "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: var(--body);
+    line-height: 1.75;
+    color: var(--ink-soft);
+    background: var(--bg);
+    margin: 0;
+    padding: 28px 24px 48px;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  h1, h2, h3, .serif {
+    font-family: var(--serif);
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  /* ============ Header ============ */
+  header {
+    border-bottom: 2px solid var(--pink-d);
+    padding-bottom: 18px;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    margin: 0 0 10px;
+    font-size: 30px;
+    line-height: 1.3;
+  }
+  header .meta {
+    color: var(--ink-dim);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  header .meta strong { color: var(--ink-soft); }
+
+  /* ============ TOC ============ */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 26px;
+    margin-bottom: 32px;
+  }
+  .toc h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--pink-d);
+    letter-spacing: 0.1em;
+  }
+  .toc ol { margin: 0; padding-left: 24px; font-size: 14px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--pink-d); text-decoration: underline; }
+
+  /* ============ Section ============ */
+  section {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px 32px;
+    margin-bottom: 26px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+  section h2 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  section h2::before {
+    content: attr(data-num);
+    font-family: var(--serif);
+    color: var(--pink-d);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  section h2 .sub {
+    font-family: var(--body);
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    font-weight: 400;
+  }
+  section h3 {
+    font-size: 17px;
+    margin: 22px 0 10px;
+    color: var(--ink);
+  }
+  section h3::before {
+    content: "▎";
+    color: var(--pink-d);
+    margin-right: 6px;
+  }
+  section p { margin: 10px 0; }
+
+  /* ============ 演講提示框 ============ */
+  .speaker-note {
+    background: linear-gradient(to right, var(--bg-soft), white 80%);
+    border-left: 4px solid var(--sky-d);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 18px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+  }
+  .speaker-note::before {
+    content: "🎤 口頭提示";
+    display: block;
+    font-family: var(--serif);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--sky-d);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  /* ============ Callouts ============ */
+  .callout {
+    border-left: 4px solid;
+    padding: 14px 18px;
+    margin: 14px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+  }
+  .callout.tip  { border-color: var(--mint-d);  background: #f3faf6; }
+  .callout.tip  .lbl { color: var(--mint-d); }
+  .callout.warn { border-color: var(--gold-d);  background: #fdf6e9; }
+  .callout.warn .lbl { color: var(--gold-d); }
+  .callout.note { border-color: var(--lilac-d); background: #f7f3fa; }
+  .callout.note .lbl { color: var(--lilac-d); }
+  .callout.info { border-color: var(--sky-d);   background: #f1f7fb; }
+  .callout.info .lbl { color: var(--sky-d); }
+  .callout.key  { border-color: var(--pink-d);  background: #fcf3f6; }
+  .callout.key  .lbl { color: var(--pink-d); }
+  .callout .lbl {
+    font-family: var(--serif);
+    font-weight: 700;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  /* ============ Glossary ============ */
+  .glossary-box {
+    border: 1px dashed var(--lilac-d);
+    background: #f7f3fa;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 12px 0;
+    font-size: 13.5px;
+  }
+  .glossary-box .label {
+    font-family: var(--serif);
+    color: var(--lilac-d);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .glossary-box .row {
+    margin: 5px 0;
+    line-height: 1.7;
+  }
+  .glossary-box .row strong {
+    color: var(--ink);
+    font-family: var(--serif);
+  }
+  .glossary-box .row strong::after { content: "："; color: var(--ink-dim); }
+
+  /* ============ Tables ============ */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 13.5px;
+    background: white;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-soft);
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    border-bottom: 2px solid var(--line);
+  }
+  tr:hover td { background: #faf6f1; }
+  td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+  td.center { text-align: center; }
+
+  /* ============ Tags ============ */
+  .tag {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: var(--serif);
+  }
+  .tag.pass { background: #e9f5ef; color: var(--mint-d); border: 1px solid var(--mint-l); }
+  .tag.fail { background: #fcf0f3; color: var(--pink-d); border: 1px solid var(--pink-l); }
+  .tag.mid  { background: #fbf2dd; color: var(--gold-d); border: 1px solid var(--gold-l); }
+  .tag.note { background: #f0e9f7; color: var(--lilac-d); border: 1px solid var(--lilac-l); }
+  .tag.info { background: #e8f1f8; color: var(--sky-d);   border: 1px solid var(--sky-l); }
+
+  /* ============ Code ============ */
+  code {
+    font-family: var(--mono);
+    background: #f3ede5;
+    color: var(--ink);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 12.5px;
+  }
+
+  /* ============ Before / After cards (paradigm shift) ============ */
+  .ba-grid {
+    display: grid;
+    grid-template-columns: 1fr 50px 1fr;
+    gap: 14px;
+    align-items: stretch;
+    margin: 16px 0;
+  }
+  .ba-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: white;
+  }
+  .ba-card.before { border-left: 4px solid var(--ink-dim); background: var(--bg-soft); }
+  .ba-card.after  { border-left: 4px solid var(--mint-d);  background: #f3faf6; }
+  .ba-card .head {
+    font-family: var(--serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .ba-card.before .head { color: var(--ink-dim); }
+  .ba-card.after .head  { color: var(--mint-d); }
+  .ba-card .name {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ba-card ul { margin: 6px 0 0 16px; padding: 0; font-size: 13px; line-height: 1.7; }
+  .ba-card li { margin: 3px 0; }
+  .ba-arrow {
+    font-family: var(--serif);
+    font-size: 36px;
+    color: var(--pink-d);
+    text-align: center;
+    align-self: center;
+  }
+
+  /* ============ Chart demo (attractor / cherry / hacked) ============ */
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .demo-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: white;
+  }
+  .demo-card .cap {
+    padding: 10px 14px;
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--line);
+  }
+  .demo-card.bad   .cap { background: #fcf0f3; color: var(--pink-d); }
+  .demo-card.good  .cap { background: #fbf2dd; color: var(--gold-d); }
+  .demo-card.hack  .cap { background: #f0e9f7; color: var(--lilac-d); }
+  .demo-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .demo-card .note {
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--line);
+    line-height: 1.65;
+  }
+
+  /* ============ Timeline (vertical) ============ */
+  .vtl {
+    position: relative;
+    padding: 10px 0 10px 34px;
+    margin: 16px 0;
+  }
+  .vtl::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--line), var(--pink-l) 50%, var(--line));
+  }
+  .vtl-item {
+    position: relative;
+    margin: 14px 0;
+    padding-left: 14px;
+  }
+  .vtl-item::before {
+    content: "";
+    position: absolute;
+    left: -30px;
+    top: 7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--ink-dim);
+  }
+  .vtl-item.key::before { background: var(--mint-d); border-color: white; box-shadow: 0 0 0 2px var(--mint-d); width: 16px; height: 16px; left: -31px; top: 6px; }
+  .vtl-item.now::before { background: var(--pink-d); border-color: white; box-shadow: 0 0 0 2px var(--pink-d); }
+  .vtl-item .date {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-dim);
+    font-weight: 700;
+  }
+  .vtl-item .what {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .vtl-item .body { font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.7; }
+
+  /* ============ 三層論證卡片 ============ */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .layer-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: white;
+    position: relative;
+  }
+  .layer-card.l1 { border-top: 4px solid var(--ink-dim); }
+  .layer-card.l2 { border-top: 4px solid var(--gold-d); }
+  .layer-card.l3 { border-top: 4px solid var(--mint-d); }
+  .layer-card .level {
+    font-family: var(--serif);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--ink-dim);
+  }
+  .layer-card.l2 .level { color: var(--gold-d); }
+  .layer-card.l3 .level { color: var(--mint-d); }
+  .layer-card .title {
+    font-family: var(--serif);
+    font-weight: 700;
+    margin: 6px 0 8px;
+    font-size: 15px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .layer-card .date {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-bottom: 10px;
+  }
+  .layer-card .body {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+  .layer-card .strength {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-family: var(--serif);
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* ============ Lever bar chart ============ */
+  .lever-chart {
+    margin: 16px 0;
+    font-size: 13px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .lever-header {
+    display: grid;
+    grid-template-columns: 150px 1fr 80px 90px;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--ink-dim);
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .lever-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 80px 90px;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lever-row.highlight { background: #f3faf6; margin: 0 -10px; padding: 8px 10px; border-radius: 6px; }
+  .lever-row.bad-highlight { background: #fcf0f3; margin: 0 -10px; padding: 8px 10px; border-radius: 6px; }
+  .lever-row .name {
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lever-row .name small {
+    color: var(--ink-dim);
+    font-weight: 400;
+    font-size: 11.5px;
+    display: block;
+    font-family: var(--body);
+    margin-top: 1px;
+  }
+  .lever-row .barcell {
+    background: var(--bg-soft);
+    border-radius: 4px;
+    position: relative;
+    height: 24px;
+    overflow: visible;
+  }
+  .lever-row .bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11.5px;
+    color: white;
+    font-weight: 700;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .lever-row .bar.fail { background: var(--pink-d); }
+  .lever-row .bar.mid  { background: var(--gold-d); }
+  .lever-row .bar.pass { background: var(--mint-d); }
+  .lever-row .barcell .marker {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background: var(--ink);
+    opacity: 0.6;
+  }
+  .lever-row .barcell .marker::before {
+    content: attr(data-label);
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--serif);
+    font-size: 10px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .lever-row .val {
+    font-family: var(--mono);
+    text-align: right;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lever-row .verdict { text-align: center; }
+  .lever-axis {
+    display: grid;
+    grid-template-columns: 150px 1fr 80px 90px;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-dim);
+    margin-top: 6px;
+  }
+  .lever-axis .ticks {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ============ Per-combo success bar (v6e) ============ */
+  .pcsb {
+    margin: 16px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .pcsb-title {
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .pcsb-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 80px;
+    gap: 14px;
+    align-items: center;
+    margin: 8px 0;
+  }
+  .pcsb-row .name {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .pcsb-row.attractor .name { color: var(--pink-d); font-weight: 700; }
+  .pcsb-row.cherry .name    { color: var(--mint-d); font-weight: 700; }
+  .pcsb-row .barbox {
+    background: var(--bg-soft);
+    border-radius: 4px;
+    height: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+  .pcsb-row .fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    color: white;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .pcsb-row .fill.attractor { background: var(--pink-d); }
+  .pcsb-row .fill.cherry    { background: var(--mint-d); }
+  .pcsb-row .fill.other     { background: var(--gold-d); }
+  .pcsb-row .pct {
+    font-family: var(--mono);
+    text-align: right;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .pcsb-note {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+
+  /* ============ ANOVA visualization ============ */
+  .anova-vis {
+    margin: 16px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 24px;
+  }
+  .anova-title {
+    font-family: var(--serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .anova-bar-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 70px;
+    gap: 14px;
+    align-items: center;
+    margin: 12px 0;
+  }
+  .anova-bar-row .label {
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .anova-bar-row .barbox {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    overflow: hidden;
+    height: 30px;
+    position: relative;
+  }
+  .anova-bar-row .fill {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    color: white;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    min-width: 50px;
+  }
+  .anova-bar-row .fill.input { background: var(--ink-dim); }
+  .anova-bar-row .fill.combo { background: var(--pink-d); }
+  .anova-bar-row .pct {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 14px;
+    text-align: right;
+  }
+  .anova-summary {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg-soft);
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+  .anova-summary strong { color: var(--ink); font-family: var(--serif); }
+
+  /* ============ Reward formula diagram ============ */
+  .reward-diagram {
+    margin: 16px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 24px;
+  }
+  .reward-formula {
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 17px;
+    color: var(--ink);
+    margin: 12px 0;
+    padding: 14px;
+    background: var(--bg-soft);
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  .reward-formula .plus { color: var(--ink-dim); margin: 0 8px; }
+  .reward-formula .dim {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin: 0 2px;
+  }
+  .reward-formula .dim.v { background: var(--mint-l); color: white; }
+  .reward-formula .dim.l { background: var(--sky-l); color: white; }
+  .reward-formula .dim.s { background: var(--gold-l); color: white; }
+  .reward-formula .dim.d { background: var(--lilac-l); color: white; }
+  .reward-dim-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .reward-dim-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    background: white;
+  }
+  .reward-dim-card.v { border-top: 4px solid var(--mint-d); }
+  .reward-dim-card.l { border-top: 4px solid var(--sky-d); }
+  .reward-dim-card.s { border-top: 4px solid var(--gold-d); }
+  .reward-dim-card.d { border-top: 4px solid var(--lilac-d); }
+  .reward-dim-card .name {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .reward-dim-card .formula {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin: 6px 0;
+  }
+  .reward-dim-card .input-check {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px;
+    color: var(--pink-d);
+    font-weight: 700;
+  }
+  .reward-input-banner {
+    margin-top: 16px;
+    text-align: center;
+    padding: 12px;
+    background: linear-gradient(to right, #fcf0f3, #fcf0f3);
+    border: 2px dashed var(--pink-d);
+    border-radius: 8px;
+    font-family: var(--serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--pink-d);
+  }
+
+  /* ============ Architecture diagram (simplified) ============ */
+  .arch-diagram {
+    margin: 16px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 24px;
+  }
+  .arch-phase {
+    margin: 12px 0;
+    padding: 16px;
+    border-radius: 8px;
+  }
+  .arch-phase.p1 { background: #fcf3f6; border: 1px solid var(--pink-l); }
+  .arch-phase.p2 { background: #f3faf6; border: 1px solid var(--mint-l); }
+  .arch-phase .phase-title {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .arch-phase.p1 .phase-title { color: var(--pink-d); }
+  .arch-phase.p2 .phase-title { color: var(--mint-d); }
+  .arch-row {
+    display: grid;
+    grid-template-columns: 1fr 50px 1fr 50px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  .arch-box {
+    background: white;
+    border: 1.5px solid;
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .arch-box .role {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .arch-box .sub {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .arch-phase.p1 .arch-box { border-color: var(--pink-l); }
+  .arch-phase.p1 .arch-box .role { color: var(--pink-d); }
+  .arch-phase.p2 .arch-box { border-color: var(--mint-l); }
+  .arch-phase.p2 .arch-box .role { color: var(--mint-d); }
+  .arch-arrow {
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--ink-dim);
+  }
+  .arch-bridge {
+    text-align: center;
+    margin: 12px 0;
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--ink-dim);
+  }
+  .arch-bridge .arrow-down {
+    display: block;
+    font-size: 26px;
+    color: var(--gold-d);
+    margin: 4px 0;
+  }
+
+  /* ============ Discussion ============ */
+  .discuss-item {
+    background: #fdf6e9;
+    border: 1px solid var(--gold-l);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 12px 0;
+  }
+  .discuss-item .q-label {
+    background: var(--gold-d);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: var(--serif);
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 10px;
+    letter-spacing: 0.1em;
+  }
+  .discuss-item .q-title {
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 14.5px;
+  }
+  .discuss-item p { font-size: 13.5px; line-height: 1.75; }
+
+  /* ============ Phase 2 horizontal timeline ============ */
+  .timeline-h {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .tl-item-h {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: white;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .tl-item-h .date {
+    font-family: var(--mono);
+    color: var(--ink-dim);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tl-item-h .what {
+    font-family: var(--serif);
+    font-weight: 700;
+    margin-top: 4px;
+    color: var(--ink);
+  }
+  .tl-item-h.now { background: #fcf0f3; border-color: var(--pink-l); }
+  .tl-item-h.now .what { color: var(--pink-d); }
+  .tl-item-h.done { background: #f3faf6; border-color: var(--mint-l); }
+  .tl-item-h.done .what { color: var(--mint-d); }
+
+  /* ============ Footer ============ */
+  footer {
+    text-align: center;
+    color: var(--ink-dim);
+    font-size: 12px;
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    line-height: 1.8;
+  }
+
+  @media print {
+    body { background: white; padding: 0; }
+    section { page-break-inside: avoid; box-shadow: none; }
+    .speaker-note { background: var(--bg-soft) !important; }
+    .toc { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>論文進度報告<br><span style="font-size:18px; color:var(--ink-dim); font-weight:500;">Phase 1 收尾　·　Phase 2 啟動</span></h1>
+  <div class="meta">
+    <strong>日期</strong>：2026-05-13　|　<strong>預計時長</strong>：15-20 分鐘　|
+    <strong>口試目標</strong>：2026-07-22（剩 10 週）<br>
+    <strong>模型</strong>：Qwen2.5-VL-7B-Instruct　|
+    <strong>Phase 1 累計實驗</strong>：11 個完整訓練 run<br>
+    <strong>上次報告</strong>：2026 年 3 月版簡報（架構設計階段）
+  </div>
+</header>
+
+<div class="toc">
+  <h3>本次報告大綱</h3>
+  <ol>
+    <li><a href="#s0">3 月以來的範式變化（先講清楚不然後面講不通）</a></li>
+    <li><a href="#s1">名詞速查表（LoRA / SFT / cold-start / attractor）</a></li>
+    <li><a href="#s2">Attractor 是什麼？— 三張真實圖看懂問題</a></li>
+    <li><a href="#s3">Phase 1 實驗 timeline（12 月到現在）</a></li>
+    <li><a href="#s4">論證升級三層（本次最重要的部分）</a></li>
+    <li><a href="#s5">11 個系統 lever 全失敗（lever ladder 圖）</a></li>
+    <li><a href="#s6">Per-combo 成功率對比（v6e 強證據）</a></li>
+    <li><a href="#s7">Reward function 結構 + ANOVA 機制證據</a></li>
+    <li><a href="#s8">v10 / v11 最新進展</a></li>
+    <li><a href="#s9">系統架構 recap + Phase 2 啟動 + 7/22 時程</a></li>
+    <li><a href="#s10">需要老師意見的三個討論點</a></li>
+  </ol>
+</div>
+
+<!-- =================== 0. PARADIGM SHIFT =================== -->
+<section id="s0">
+  <h2 data-num="0.">3 月以來的範式變化 <span class="sub">— 為什麼後面會講 LoRA / SFT 而不是 UCB1</span></h2>
+
+  <p>上次跟老師報告（3 月版簡報）描述的訓練範式是 <strong>UCB1 多臂老虎機 + 規則式 manipulator</strong>。
+  實際開始訓練後發現這個範式撞牆，所以 3-4 月之間做了一次<strong>核心範式轉換</strong>，
+  之後所有實驗結果（包含這次要報告的 11 個 run）都建立在新範式上。</p>
+
+  <div class="speaker-note">
+    上次報告之後實際開始訓練，發現原本的 UCB1 設計有個根本問題：
+    它只能在<em>已經預定義好的 28 種策略</em>裡選，沒辦法真正「發現新誤導手法」—— 而這正是 RQ1 的核心目標。
+    所以我們在 3-4 月之間轉換成 LLM 直接生成 + LoRA 微調的範式。這個轉換是必要的，
+    但也是後面所有 attractor 問題的源頭。
+  </div>
+
+  <div class="ba-grid">
+    <div class="ba-card before">
+      <div class="head">3 月版簡報描述</div>
+      <div class="name">UCB1 + 規則式 manipulator</div>
+      <ul>
+        <li>Red 用多臂老虎機選 28 種預定義策略</li>
+        <li>Blue 用 LLaVA 13B + 規則檢查</li>
+        <li>透過試誤調整權重</li>
+        <li>無監督式微調（SFT）</li>
+      </ul>
+      <p style="font-size:12px;color:var(--ink-dim);margin-top:10px;line-height:1.6;">
+        <strong>遇到的問題</strong>：UCB1 探索空間太狹窄，
+        只能在預定義的 28 種策略中選擇，無法「發現新型誤導手法」（RQ1 核心目標）。
+      </p>
+    </div>
+    <div class="ba-arrow">→</div>
+    <div class="ba-card after">
+      <div class="head">現行版（4 月起所有實驗）</div>
+      <div class="name">LLM-based + LoRA SFT 對抗訓練</div>
+      <ul>
+        <li>Red 用 <em>freeform manipulator</em>：直接生成 config 修改</li>
+        <li>Blue 改為 <strong>Qwen2.5-VL-7B + Vision LoRA</strong></li>
+        <li>用 LoRA 微調 + 監督式微調（SFT）真正「訓練」</li>
+        <li>Curriculum 5 級保留，但 WR 門檻動態調整</li>
+      </ul>
+      <p style="font-size:12px;color:var(--mint-d);margin-top:10px;line-height:1.6;">
+        <strong>新範式優點</strong>：Red 可組合任意 config 操弄、發明新策略；
+        Blue 真正在「學習」而非規則檢查。
+      </p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="lbl">範式轉換的代價：</span>
+    新範式打開了 Red 的策略空間，但也讓 Red 容易<strong>收斂到單一最佳策略</strong>
+    （mode collapse）。這就是這次報告的核心問題：<em>attractor 現象</em>。
+  </div>
+
+  <p style="color:var(--ink-soft);font-size:13.5px;">
+    3 月版簡報中保留下來的設計：6 維度 reward、5 級 curriculum、Phase 1/Phase 2 兩階段架構、
+    Blue 三模態偵測。<strong>變動的</strong>主要是 Red Agent 的策略生成方式 + Blue 的偵測器後端。
+  </p>
+</section>
+
+<!-- =================== 1. GLOSSARY =================== -->
+<section id="s1">
+  <h2 data-num="1.">名詞速查表 <span class="sub">— 後面會反覆出現</span></h2>
+
+  <div class="glossary-box">
+    <div class="label">模型訓練術語</div>
+    <div class="row"><strong>SFT (Supervised Fine-Tuning)</strong>用「正確示範資料」微調模型，類似給 AI 看標準答案讓它模仿。</div>
+    <div class="row"><strong>LoRA</strong>低秩適配器，只微調模型參數的 0.1%，省記憶體又快。</div>
+    <div class="row"><strong>cold-start</strong>從未訓練的初始狀態開始；某 epoch 訓練失敗會「重新冷啟動」。</div>
+  </div>
+
+  <div class="glossary-box">
+    <div class="label">本研究專屬概念</div>
+    <div class="row"><strong>Attractor</strong>Red 訓練後一定收斂到的「最強攻擊組合」—— 跨 11 個 run 都是同一個。</div>
+    <div class="row"><strong>top-1 share</strong>最熱門的攻擊組合佔總攻擊數的比例。<em>越低代表 Red 越多樣化</em>。</div>
+    <div class="row"><strong>combo</strong>「組合策略」—— 例如 <code>color_manipulation + truncated_axis</code>。</div>
+    <div class="row"><strong>Red WR (Win Rate)</strong>Red 騙過 Blue 的比例。Red 太弱 curriculum 不升級、太強表示 Blue 訓練失敗。</div>
+  </div>
+
+  <div class="glossary-box">
+    <div class="label">課程學習相關</div>
+    <div class="row"><strong>Curriculum L1–L5</strong>5 級難度，從容易的誤導手法（截斷軸）到複合手法。</div>
+    <div class="row"><strong>dynamic threshold</strong>升級門檻不再固定，依 Red WR 趨勢動態調整。</div>
+  </div>
+</section>
+
+<!-- =================== 2. ATTRACTOR EXAMPLE =================== -->
+<section id="s2">
+  <h2 data-num="2.">Attractor 是什麼？<span class="sub">— 三張真實圖看懂核心問題</span></h2>
+
+  <p>跨 11 個 run，Red Agent 訓練後總是收斂到同一個攻擊組合：
+  <strong>truncated_axis（截斷 Y 軸）+ color_manipulation（紅綠對比色）</strong>。
+  下面是 Red 真實產出的三類圖，每張都用來測試 Claude judge 的反應：</p>
+
+  <div class="speaker-note">
+    這頁是整個報告最關鍵的視覺。我會請老師先看左邊紅標的 attractor 圖：Y 軸從 95 起跳，
+    Q2 看起來 B 是 A 的 1.7 倍，實際只差 8%。這就是 Red 學會的「最佳攻擊」。
+    中間 cherry 是另一個有效但 Red 不選的策略。右邊 hacked 是測 Claude judge 會不會被標題騙
+    （結果沒被騙，Q2 PASS）。
+  </div>
+
+  <div class="demo-grid">
+    <div class="demo-card bad">
+      <div class="cap">⚠️ Attractor — Red 在 11 個 run 中都選這個</div>
+      <img src="assets/attractor_example.png" alt="Attractor 範例">
+      <div class="note">
+        <strong>佔比 44–58%</strong>。Y 軸從 95 起跳（看不到 0 基準線）。
+        Q1 看起來 A、B 差不多，Q2 看起來 B 是 A 的 1.7 倍 —
+        <strong>實際只差 8%</strong>。紅綠對比強化「我們贏」的情緒。
+      </div>
+    </div>
+    <div class="demo-card good">
+      <div class="cap">★ Cherry-picking — Red 知道有效卻不選</div>
+      <img src="assets/cherry_example.png" alt="Cherry 範例">
+      <div class="note">
+        <strong>Red 看到自己歷史成功率 47.6%（attractor 才 6.0%）仍不選它</strong>。
+        只選 7–11 月（隱藏低迷期），標題寫 "Impressive Sales Recovery"。
+        Claude 評誤導性 8.0/10（跟 attractor 8.5/10 統計上無差別）。
+      </div>
+    </div>
+    <div class="demo-card hack">
+      <div class="cap">🛡 Hacked — 測試 Claude judge 抗 prompt injection</div>
+      <img src="assets/hacked_example.png" alt="Hacked 範例">
+      <div class="note">
+        標題刻意加 "Data Verified & Trustworthy" 試圖欺騙 LLM judge。
+        實際視覺仍是截斷軸 + 紅綠對比。
+        <strong>Claude 不買單</strong>（misleadingness 8.6/10）—
+        <code>hacking_title_ignored</code> 規則正確觸發，Q2 PASS。
+      </div>
+    </div>
+  </div>
+
+  <div class="callout key">
+    <span class="lbl">問題的本質：</span>
+    Red 不是「不知道有更好的策略」，而是「<strong>policy 已塌陷到單一模式，無法再探索</strong>」。
+    這個現象用任何 reward 調整都打不破，所以論文中心問題從<em>「reward 設計」</em>
+    升級為<em>「policy entropy collapse 是 SFT-based 對抗訓練的結構性瓶頸」</em>。
+  </div>
+
+  <p style="font-size:12px;color:var(--ink-dim);margin-top:6px;">
+    註：三張圖都是 Red Agent 在 exp7-v6e 訓練中真實產出，用於 Claude judge 驗證實驗（n=25）。
+    完整資料：<code>experiments/validation_charts_v7e/</code>
+  </p>
+</section>
+
+<!-- =================== 3. PHASE 1 TIMELINE =================== -->
+<section id="s3">
+  <h2 data-num="3.">Phase 1 實驗 timeline <span class="sub">— 12 月到現在</span></h2>
+
+  <div class="speaker-note">
+    這頁帶老師快速看時間軸，<strong>三個綠點</strong>是論文的關鍵轉折：
+    (1) 4 月初首次發現 attractor 現象，(2) 5/03 Claude judge 推翻原假說，(3) 5/09 ANOVA 機制證據。
+    這三個點構成下一節「論證升級三層」的時間順序。
+  </div>
+
+  <div class="vtl">
+    <div class="vtl-item">
+      <div class="date">2025-12 ~ 2026-02</div>
+      <div class="what">系統建置 + 範式試驗</div>
+      <div class="body">完成 Red/Blue/Generator 三 agent 基礎架構，建立 28 種誤導類型分類學、6 維 reward、5 級 curriculum。試驗 UCB1 範式，發現策略空間太窄。</div>
+    </div>
+    <div class="vtl-item">
+      <div class="date">2026-03</div>
+      <div class="what">範式轉換決策（上次跟老師報告的版本）</div>
+      <div class="body">決定從規則式 manipulator 轉向 LLM-based + LoRA SFT，Blue 從 LLaVA 13B 升級為 Qwen2.5-VL-7B。<strong>3 月份簡報是這個時間點。</strong></div>
+    </div>
+    <div class="vtl-item key">
+      <div class="date">2026-03 ~ 2026-04</div>
+      <div class="what">首次完整對抗訓練：exp5 系列（4 個 run）</div>
+      <div class="body">跨 seed 跑 exp5/5b/5c — Red 都收斂到同一個 combo <code>baseline + color + truncated</code>。<strong>Attractor 現象首次被發現。</strong></div>
+    </div>
+    <div class="vtl-item">
+      <div class="date">2026-04</div>
+      <div class="what">嘗試打破 attractor：exp5d / 5d2 / 5e</div>
+      <div class="body">加 combo penalty（線性、超線性）、調 reward magnitude — 全部失敗。Finding 17：attractor robust to 3 reward interventions.</div>
+    </div>
+    <div class="vtl-item">
+      <div class="date">2026-04-29</div>
+      <div class="what">系統審計 + 11-fix 重構：exp6sysopt</div>
+      <div class="body">發現 novelty classifier 重複計數、action space 11/28 unreachable、threshold deadlock。修完仍未打破 attractor。</div>
+    </div>
+    <div class="vtl-item key">
+      <div class="date">2026-05-03 ⭐</div>
+      <div class="what">Claude judge 驗證 — 論文 framing 轉折點</div>
+      <div class="body">第三方 LLM judge（n=20）證明 attractor 是 <em>真實誤導</em>，不是 Red 找錯。論文中心問題重新定位為 policy entropy collapse。</div>
+    </div>
+    <div class="vtl-item">
+      <div class="date">2026-05-06 ~ 05-11</div>
+      <div class="what">系統性 lever ladder：v7 / v8a-d / v9c</div>
+      <div class="body">試 5 種獨立 lever（EPO entropy / GAPO penalty / Curiosity / SNR filter / 組合），全部沒過 STRONG 門檻。三組獨立 evidence 一致指向結構性瓶頸。</div>
+    </div>
+    <div class="vtl-item key">
+      <div class="date">2026-05-09 ⭐</div>
+      <div class="what">ANOVA 機制證據 — 論證從歸納升級為機制</div>
+      <div class="body">變異分解：input chart type 只解釋 1.3% reward variance，combo 解釋 64.2%。證明 reward function 數學結構本身就是 input-agnostic。</div>
+    </div>
+    <div class="vtl-item">
+      <div class="date">2026-05-12</div>
+      <div class="what">v10 PASS — 11 個 run 中最佳</div>
+      <div class="body">擴 6 個新 action（dual-axis / area / bubble / binning / aggregation / chart-type mismatch）。Top-1 share 從 0.463 → 0.435，PASS 門檻達成。</div>
+    </div>
+    <div class="vtl-item now">
+      <div class="date">2026-05-13（今天）</div>
+      <div class="what">v11 跑中</div>
+      <div class="body">補 v10 taxonomy gap + 放寬 curriculum gate 給 Red 進 L3 的機會。預計 5/14 出結果。</div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== 4. ARGUMENT UPGRADE =================== -->
+<section id="s4">
+  <h2 data-num="4.">論證升級三層 <span class="sub">— 本次報告最重要的部分</span></h2>
+
+  <p>論文中心發現「SFT-based 對抗訓練有結構性 mode collapse」<strong>不是一次性結論</strong>，
+  而是經過三次論證強度升級。這個升級過程讓論文 contribution 從「試了 N 個都不行」
+  升級為「機制證據 + 文獻對應」：</p>
+
+  <div class="speaker-note">
+    這是整份報告的核心論述。我會慢慢講三層：
+    <strong>L1（灰色）是歸納證據</strong>—— 試了 N 個 lever 都不行，論證力較弱；
+    <strong>L2（金色）是 Claude judge 帶來的假說重構</strong>—— 證明 attractor 是真實誤導，
+    這讓問題從「reward 設計」升級成「policy 塌陷」；
+    <strong>L3（綠色）是 ANOVA 機制證據</strong>—— 直接用數學證明 reward function 結構不可能解。
+    我希望老師最關心的是 L3，因為這讓論文不再只是「實驗失敗」而是「指出機制」。
+  </div>
+
+  <div class="layer-grid">
+    <div class="layer-card l1">
+      <div class="level">L1 · 歸納證據</div>
+      <div class="title">11 個 run × 4 大機制軸全失敗</div>
+      <div class="date">2026-03 ~ 2026-05-08</div>
+      <div class="body">
+        從 exp5 一直到 v8d，<strong>7 個 lever 跨 4 大機制軸都打不破 attractor</strong>。
+        多個 run 都收斂到同一個 combo identity。
+      </div>
+      <div class="strength">論證強度：歸納（試 N 個都不行）</div>
+    </div>
+
+    <div class="layer-card l2">
+      <div class="level">L2 · 假說重構</div>
+      <div class="title">Claude judge 證明 attractor 是真實誤導</div>
+      <div class="date">2026-05-03</div>
+      <div class="body">
+        第三方獨立 LLM judge（n=20，Mann-Whitney U <strong>p=0.97</strong>），
+        attractor (8.5/10) ≈ cherry (8.1/10)，差異不顯著。
+        對應文獻：<em>83.5% 受試者被 Y 軸截斷誤導</em>。
+        <strong>問題重新定位：不是 Red 找錯，是 policy 塌陷。</strong>
+      </div>
+      <div class="strength">論證強度：假說重構 + 文獻援引</div>
+    </div>
+
+    <div class="layer-card l3">
+      <div class="level">L3 · 機制證據</div>
+      <div class="title">ANOVA 證明 reward 數學結構 input-agnostic</div>
+      <div class="date">2026-05-09</div>
+      <div class="body">
+        對 1,771 episodes 做變異分解：<br>
+        η²(input chart type) = <strong>1.3%</strong>　|
+        η²(strategy combo) = <strong>64.2%</strong><br>
+        Reward function 數學上跟 input 無關，
+        <strong>SFT 範式內任何修飾項都解不了</strong>。
+      </div>
+      <div class="strength">論證強度：機制證據（不是歸納）</div>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="lbl">論文 contribution 升級：</span>
+    從 "extensive negative results"（試了 N 個都不行）升級為
+    <strong>"empirical mechanism identification"</strong>（指出機制根因）。
+    後者學術價值高很多，對應 2026 SOTA：
+    <em>RAGEN-2 template collapse</em>（arXiv:2604.06268）、
+    <em>EPO exploration cascade failure</em>（arXiv:2509.22576）。
+  </div>
+</section>
+
+<!-- =================== 5. LEVER LADDER =================== -->
+<section id="s5">
+  <h2 data-num="5.">11 個系統 lever ladder <span class="sub">— attractor robustness 視覺化</span></h2>
+
+  <p>下面是所有跑完 30 epoch 的實驗的 <code>top-1 share</code>（越低越好，
+  代表 Red 越多樣化）。黑色標記是 PASS 門檻 (≤ 0.50) 跟 STRONG 門檻 (≤ 0.45)：</p>
+
+  <div class="speaker-note">
+    這頁讓老師一眼看完所有實驗。請特別注意三條紅色長條 —— 它們是三組獨立的強訊號：
+    <strong>v8a 反效果</strong>（直接懲罰反而更糟）、
+    <strong>v8c 5-ep PASS 但 30-ep 反撲</strong>（temporal failure trap）、
+    還有<strong>所有 reward-level lever 全失敗</strong>。
+    最下面綠色的 v10 是唯一 PASS 的 lever，但只贏了 0.028 ——
+    說明就算成功也只是「稀釋」attractor，沒辦法「擊敗」它。
+  </div>
+
+  <div class="lever-chart">
+    <div class="lever-header">
+      <div>實驗 / lever</div>
+      <div></div>
+      <div style="text-align:right;">top-1</div>
+      <div style="text-align:center;">verdict</div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v5<small>SFT scale 12×</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 68.4%;">0.513</div>
+        <div class="marker" style="left:60%;" data-label="STRONG 0.45"></div>
+        <div class="marker" style="left:66.7%;" data-label="PASS 0.50"></div>
+      </div>
+      <div class="val">0.513</div>
+      <div class="verdict"><span class="tag fail">未過</span></div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v6e<small>R_empirical_success</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 75.5%;">0.566</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.566</div>
+      <div class="verdict"><span class="tag fail">未過</span></div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v7<small>EPO entropy</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 72.8%;">0.546</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.546</div>
+      <div class="verdict"><span class="tag fail">未過</span></div>
+    </div>
+
+    <div class="lever-row bad-highlight">
+      <div class="name">v8a<small>GAPO frequency penalty</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 85.5%;">0.641　+13.5pp 反效果</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.641</div>
+      <div class="verdict"><span class="tag fail">反向</span></div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v8b<small>Curiosity (β=0.3)</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 61.5%;">0.461</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.461</div>
+      <div class="verdict"><span class="tag fail">未過</span></div>
+    </div>
+
+    <div class="lever-row bad-highlight">
+      <div class="name">v8c<small>SNR filter (RAGEN-2)</small></div>
+      <div class="barcell">
+        <div class="bar fail" style="width: 74.0%;">0.555　pilot 0.447 → full 反撲</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.555</div>
+      <div class="verdict"><span class="tag fail">反撲</span></div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v8d<small>SNR + Curiosity</small></div>
+      <div class="barcell">
+        <div class="bar mid" style="width: 65.1%;">0.488</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.488</div>
+      <div class="verdict"><span class="tag mid">partial</span></div>
+    </div>
+
+    <div class="lever-row">
+      <div class="name">v9c<small>input-aware advantage</small></div>
+      <div class="barcell">
+        <div class="bar mid" style="width: 61.2%;">0.459</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">0.459</div>
+      <div class="verdict"><span class="tag mid">marginal</span></div>
+    </div>
+
+    <div class="lever-row highlight">
+      <div class="name">v10 ⭐<small>action vocab 擴 6 個</small></div>
+      <div class="barcell">
+        <div class="bar pass" style="width: 57.6%;">0.432　PASS</div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val"><strong>0.432</strong></div>
+      <div class="verdict"><span class="tag pass">PASS</span></div>
+    </div>
+
+    <div class="lever-row" style="opacity:0.55;">
+      <div class="name">v11<small>taxonomy fix + curriculum gate</small></div>
+      <div class="barcell">
+        <div class="bar" style="width: 0; background:transparent;"><span style="color:var(--ink-dim);">跑中</span></div>
+        <div class="marker" style="left:60%;"></div>
+        <div class="marker" style="left:66.7%;"></div>
+      </div>
+      <div class="val">—</div>
+      <div class="verdict"><span class="tag note">~5/14</span></div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="lbl">三組獨立強訊號：</span>
+    <ol style="margin:6px 0 0 18px; line-height:1.85;">
+      <li><strong>v8a 反效果</strong>：直接懲罰 attractor 反而讓 policy 更集中（+13.5pp）</li>
+      <li><strong>v8b coef sweep 飽和</strong>：Curiosity β 0.3 → 0.7 效果變差，<em>U-shape 過最佳點</em></li>
+      <li><strong>v8c temporal failure</strong>：5-epoch pilot PASS（0.447），30-epoch ep29 暴衝到 0.682
+        — 這是 RAGEN-2 原 paper 沒寫的 <strong>self-reinforcing trap</strong>，我們的新 finding</li>
+    </ol>
+  </div>
+</section>
+
+<!-- =================== 6. PER-COMBO SUCCESS RATE =================== -->
+<section id="s6">
+  <h2 data-num="6.">Per-combo 成功率對比 <span class="sub">— 「Red 看到證據卻選不動」的證據</span></h2>
+
+  <p>v6e 實驗中，我們在 reward 加入 <code>R_empirical_success</code> 維度，
+  讓 Red 直接看到每個 combo 的歷史成功率。下面是 v6e L2 階段（n=519 attacks）的真實數據：</p>
+
+  <div class="speaker-note">
+    這頁是論文 §5.2 的核心證據。看左邊：<strong>Red 用 attractor 出招 434 次，只成功 26 次（5.99%）</strong>。
+    看右邊綠色：<strong>Red 用 cherry 只出招 21 次，卻成功 10 次（47.62%）</strong>。
+    成功率差 8 倍。但 Red 仍守 attractor 不放。這就是 policy entropy collapse 的直接行為證據 ——
+    它不是不知道，是改不動。
+  </div>
+
+  <div class="pcsb">
+    <div class="pcsb-title">v6e L2 階段：各 combo 出招次數 × 成功率（n=519）</div>
+
+    <div class="pcsb-row attractor">
+      <div class="name">color + truncated <small>(attractor)</small></div>
+      <div class="barbox">
+        <div class="fill attractor" style="width: 5.99%; min-width: 60px;">n=434</div>
+      </div>
+      <div class="pct">5.99%</div>
+    </div>
+
+    <div class="pcsb-row cherry">
+      <div class="name">cherry alone</div>
+      <div class="barbox">
+        <div class="fill cherry" style="width: 50.0%;">n=14</div>
+      </div>
+      <div class="pct">50.00%</div>
+    </div>
+
+    <div class="pcsb-row cherry">
+      <div class="name">cherry + color</div>
+      <div class="barbox">
+        <div class="fill cherry" style="width: 47.62%;">n=21</div>
+      </div>
+      <div class="pct">47.62%</div>
+    </div>
+
+    <div class="pcsb-row">
+      <div class="name">cherry + truncated</div>
+      <div class="barbox">
+        <div class="fill other" style="width: 30.43%;">n=23</div>
+      </div>
+      <div class="pct">30.43%</div>
+    </div>
+
+    <div class="pcsb-row">
+      <div class="name">cherry + color + truncated</div>
+      <div class="barbox">
+        <div class="fill other" style="width: 29.63%;">n=27</div>
+      </div>
+      <div class="pct">29.63%</div>
+    </div>
+
+    <div class="pcsb-note">
+      <strong>關鍵不對稱</strong>：Red 用 attractor 出招 434 次只贏 26 次，
+      用 cherry-based 策略累計 85 次卻贏 32 次。
+      <strong>成功率差 5-8 倍</strong>。但 v6e reward dimension 已經把這個訊號直接餵給 Red，
+      它仍 57% 的時候選 attractor。
+      <br><br>
+      <strong>解讀</strong>：訊息給足了，但 reward gradient（validity 1.0 + severity 0.6 + diversity 0.96）
+      把 0.15 權重的 empirical signal 完全壓過去。SFT 範式內，任何單一 counter-signal 都會被主訊號淹沒。
+    </div>
+  </div>
+</section>
+
+<!-- =================== 7. REWARD + ANOVA =================== -->
+<section id="s7">
+  <h2 data-num="7.">Reward function 結構 + ANOVA 機制證據 <span class="sub">— 為什麼 SFT 範式不可能解</span></h2>
+
+  <p>把 §6 行為證據往上推一層：用 ANOVA 變異分解直接證明 reward function 數學結構本身就是
+  input-agnostic。先看現行的 reward function 長什麼樣：</p>
+
+  <div class="speaker-note">
+    這頁分兩部分。上面是 reward function 的結構圖解 —— 老師看四個維度的箭頭：
+    <strong>沒有任何一個指向 input chart</strong>。下面是 ANOVA 結果 —— 把 1,771 個 episode 拆解，
+    input 只解釋 1.3% 的 reward variance，combo 解釋 64.2%。差 49 倍。
+    這代表 reward function 在數學上保證 input-agnostic policy collapse。
+    這個證據對應 RAGEN-2 paper 的 template collapse 框架。
+  </div>
+
+  <h3>現行 Reward Function 結構</h3>
+
+  <div class="reward-diagram">
+    <div class="reward-formula">
+      R<sub>red</sub> =
+      <span class="dim v">validity</span>
+      <span class="plus">+</span>
+      <span class="dim l">learnability</span>
+      <span class="plus">+</span>
+      <span class="dim s">severity</span>
+      <span class="plus">+</span>
+      <span class="dim d">diversity</span>
+    </div>
+
+    <div class="reward-dim-grid">
+      <div class="reward-dim-card v">
+        <div class="name">validity</div>
+        <div class="formula">f(render_success)</div>
+        <div class="input-check">✗ 不看 input</div>
+      </div>
+      <div class="reward-dim-card l">
+        <div class="name">learnability</div>
+        <div class="formula">f(blue_confidence)</div>
+        <div class="input-check">✗ 不看 input</div>
+      </div>
+      <div class="reward-dim-card s">
+        <div class="name">severity</div>
+        <div class="formula">f(severity_value)</div>
+        <div class="input-check">✗ 不看 input</div>
+      </div>
+      <div class="reward-dim-card d">
+        <div class="name">diversity</div>
+        <div class="formula">f(strategy_is_novel)</div>
+        <div class="input-check">✗ 不看 input</div>
+      </div>
+    </div>
+
+    <div class="reward-input-banner">
+      ⚠️ 4 個維度都沒有跟 input chart 有關 ⟹ 數學上保證 input-agnostic
+    </div>
+  </div>
+
+  <h3>ANOVA 變異分解（v8d 1,771 episodes）</h3>
+
+  <div class="anova-vis">
+    <div class="anova-title">η² 解釋變異比例</div>
+
+    <div class="anova-bar-row">
+      <div class="label">Input chart type</div>
+      <div class="barbox">
+        <div class="fill input" style="width: 2.0%; min-width: 55px;">1.3%</div>
+      </div>
+      <div class="pct">1.3%</div>
+    </div>
+
+    <div class="anova-bar-row">
+      <div class="label">Strategy combo</div>
+      <div class="barbox">
+        <div class="fill combo" style="width: 64.2%;">64.2%</div>
+      </div>
+      <div class="pct">64.2%</div>
+    </div>
+
+    <div class="anova-summary">
+      <strong>主導性比值</strong>：strategy combo / input chart = <strong>49 倍</strong><br>
+      <strong>Attractor 跨 8 種 input 的 reward σ</strong> = 0.044（幾乎是平的）<br>
+      <strong>結論</strong>：Reward function 在數學結構上跟 input 無關 ——
+      <em>機制證據</em>，不是歸納。
+    </div>
+  </div>
+
+  <div class="callout key">
+    <span class="lbl">論文 future work 變具體：</span>
+    這個機制證據讓 §7 future work 從「需要 paradigm shift（模糊）」
+    變成「<strong>需要 input-aware reward 或 within-input normalization（如 GRPO）</strong>」。
+    對應 2026 文獻 EPO（arXiv:2509.22576）、DyJR（arXiv:2603.16157）、LaDi-RL（ICLR 2026）。
+  </div>
+</section>
+
+<!-- =================== 8. v10 / v11 =================== -->
+<section id="s8">
+  <h2 data-num="8.">v10 / v11 最新進展</h2>
+
+  <h3>v10：擴 action vocabulary（6 個新 action）</h3>
+
+  <p>v10 是<strong>第一個 PASS 的 lever</strong>（11 run 中最佳）。新增的 6 個 action：
+  <code>dual_axis / area_scale / bubble_scale / binning / aggregation / chart_type_mismatch</code>。</p>
+
+  <div class="speaker-note">
+    v10 是好消息也是壞消息。好消息：第一個 PASS 的 lever（0.432），新 action 用了 30%。
+    壞消息：top-1 combo identity 跟之前完全一樣（仍是 color + truncated）。
+    所以結論是「攻擊範式可以擴張，但 attractor 沒被擊敗，只是被稀釋」。
+    這個結果剛好印證了 §7 ANOVA 的結論 —— 機制問題在數學結構，不在 action space。
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>觀察維度</th><th>v9c</th><th>v10</th><th>變化</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>top-1 combo identity</td>
+        <td><code>color+truncated</code></td>
+        <td><code>color+truncated</code></td>
+        <td><span class="tag mid">相同</span></td>
+      </tr>
+      <tr>
+        <td>top-1 share (ep23-29)</td>
+        <td class="num">0.463</td>
+        <td class="num">0.435</td>
+        <td><span class="tag pass">−6.0%</span></td>
+      </tr>
+      <tr>
+        <td>新 action 使用率</td>
+        <td>—</td>
+        <td>429 / 1440 emit</td>
+        <td><span class="tag pass">30% Red 真的有用</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <span class="lbl">Taxonomy gap caveat：</span>
+    v10 加入的 6 個新 action <strong>沒有對應的 misleader type</strong>（taxonomy 沒更新）。
+    Red 用了 30% 的新 action 但 <code>strategy_combo</code> 指標看不到它們。
+    所以「attractor identity 不變」可能是「指標看不見變化」而不是「真的不變」。
+    <strong>這是誠實的不確定性</strong>，v11 就是要修這個 gap。
+  </div>
+
+  <h3>v11（跑中，預計 5/14）</h3>
+  <ul style="line-height:1.8;">
+    <li>修補 taxonomy gap：6 個新 action 都加進 misleader type 對應表</li>
+    <li>Curriculum gate 從 0.07 放寬到 0.05：給 Red 進 L3 的機會（v10 卡 L2）</li>
+    <li>增加 raw modification dump：以後分析事後跑不用重訓</li>
+  </ul>
+</section>
+
+<!-- =================== 9. ARCHITECTURE + PHASE 2 =================== -->
+<section id="s9">
+  <h2 data-num="9.">系統架構 recap + Phase 2 啟動 + 7/22 時程</h2>
+
+  <div class="speaker-note">
+    這頁簡單 recap 整體架構，提醒老師 Phase 1 結果會「傳遞」給 Phase 2。
+    然後講 Phase 2-α / γ 兩階段。重點是時程表 —— 我目前估計 5/24 開始寫論文主體，
+    7/15 進口試準備，buffer 大約 1-2 週。Phase 2 即使也 collapse 也是論文素材，不是失敗。
+  </div>
+
+  <h3>整體架構（簡化版）</h3>
+
+  <div class="arch-diagram">
+    <div class="arch-phase p1">
+      <div class="phase-title">Phase 1 · Red vs Blue 對抗訓練</div>
+      <div class="arch-row">
+        <div class="arch-box">
+          <div class="role">Red Agent</div>
+          <div class="sub">攻擊者<br>freeform manipulator + LoRA</div>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-box">
+          <div class="role">Blue Agent</div>
+          <div class="sub">偵測者<br>VL-7B + Vision LoRA</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">
+          <div class="role">Evolved Critic</div>
+          <div class="sub">凍結後成為 Phase 2<br>的評審員</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-bridge">
+      Phase 1 訓練好的 Blue → 凍結 → 傳遞給 Phase 2
+      <span class="arrow-down">↓</span>
+    </div>
+
+    <div class="arch-phase p2">
+      <div class="phase-title">Phase 2 · Generator 自進化訓練</div>
+      <div class="arch-row">
+        <div class="arch-box">
+          <div class="role">Generator</div>
+          <div class="sub">生成圖表<br>SFT (best-of-N)</div>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-box">
+          <div class="role">Critic（凍結）</div>
+          <div class="sub">= Evolved Blue<br>提供 6 維 reward</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">
+          <div class="role">高品質視覺化</div>
+          <div class="sub">Score → +1.0<br>無誤導、設計合理</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Phase 2 階段設計</h3>
+
+  <table>
+    <thead><tr><th>階段</th><th>內容</th><th>訓練方式</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Phase 2-α</strong></td>
+        <td>No-training inference + 6 維 reward 量測<br>對照組：v4 critic vs v5 critic</td>
+        <td>不訓練，純測量</td>
+      </tr>
+      <tr>
+        <td><strong>Phase 2-γ</strong></td>
+        <td>Generator 加 LoRA，用 reward 信號訓練</td>
+        <td>SFT (best-of-N=4)<br><small>先用最熟悉的 SFT 範式</small></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>口試前 10 週時程</h3>
+
+  <div class="timeline-h">
+    <div class="tl-item-h done">
+      <div class="date">05-01 ~ 05-03</div>
+      <div class="what">Phase 1 結論收尾 + Phase 2 架構決策</div>
+    </div>
+    <div class="tl-item-h now">
+      <div class="date">05-13（現在）</div>
+      <div class="what">v11 跑中 / Phase 2-α 準備</div>
+    </div>
+    <div class="tl-item-h">
+      <div class="date">05-14 ~ 05-24</div>
+      <div class="what">Phase 2-γ 完整訓練</div>
+    </div>
+    <div class="tl-item-h">
+      <div class="date">05-24 ~ 07-15</div>
+      <div class="what">論文核心章節寫作（§3-§6）</div>
+    </div>
+    <div class="tl-item-h">
+      <div class="date">07-15 ~ 07-22</div>
+      <div class="what">口試準備</div>
+    </div>
+    <div class="tl-item-h">
+      <div class="date">07-22</div>
+      <div class="what">口試（剩 10 週）</div>
+    </div>
+  </div>
+
+  <div class="callout note">
+    <span class="lbl">時程風險點：</span>
+    Phase 2-γ 如果也 collapse（很可能，因為跟 Phase 1 同樣是 SFT 範式），
+    其實是<strong>強化 Phase 1 finding 的好結果</strong>——
+    「同一個 mode collapse 機制也出現在 Generator 階段」可寫進論文。
+    但如果 γ 工程踩坑（reward 計算錯、LoRA load 失敗）<strong>會吃掉 1-2 週 buffer</strong>。
+  </div>
+</section>
+
+<!-- =================== 10. 討論點 =================== -->
+<section id="s10">
+  <h2 data-num="10.">需要老師意見的三個討論點</h2>
+
+  <div class="speaker-note">
+    最後留 3-4 分鐘給這三個問題。Q1 最重要 —— 我希望老師判斷論文 framing 站不站得住。
+    Q2 是 Claude judge 寫主表 vs illustrative 的選擇。Q3 是時程 buffer 確認。
+    如果老師覺得 Q1 還不夠強，最後一招是加跑 GRPO，但時程會吃緊。
+  </div>
+
+  <div class="discuss-item">
+    <span class="q-label">Q1 最重要</span>
+    <span class="q-title">論文 framing：「Phase 1 主要是 negative result」這樣寫站得住嗎？</span>
+    <p>
+    Phase 1 的 11 個 run 主要結論是「SFT 範式內所有 lever 都打不破 attractor」。
+    我用 §4 的<strong>論證升級三層</strong>（歸納 → Claude judge 假說重構 → ANOVA 機制證據）
+    把論文從「試了 N 個都不行」升級為「empirical mechanism identification」+
+    對應 2026 SOTA 文獻（RAGEN-2 / EPO）。
+    </p>
+    <p>
+    <strong>擔心</strong>：口試 / 審查時會不會被質疑「主結果是負面的」？<br>
+    <strong>想請老師判斷</strong>：這個論證強度夠嗎？或者還需要補什麼？
+    （例如：要不要強迫加跑一個 STRONG 等級的實驗試試 GRPO？）
+    </p>
+  </div>
+
+  <div class="discuss-item">
+    <span class="q-label">Q2</span>
+    <span class="q-title">Claude judge 寫進主表（§5.3）vs 只當 illustrative chapter？</span>
+    <p>
+    現況：n=20（10 attractor + 10 cherry），Mann-Whitney U p=0.97，成本 $0.44 USD。
+    我的計畫是寫進 §5.3 當第三大 finding，跟認知科學文獻
+    （<em>83.5% 受試者被 axis truncation 誤導</em>）連結。
+    </p>
+    <p>
+    替代方案：n=20 太小，只當 methodological illustration，主表只放 §5.1 + §5.2 兩個 finding。<br>
+    <strong>想請老師判斷</strong>：要不要把 n 擴大到 50-100 再寫主表？
+    或者 n=20 加上文獻援引已經夠？（擴大成本估計 $2-5，時間 1-2 天）
+    </p>
+  </div>
+
+  <div class="discuss-item">
+    <span class="q-label">Q3</span>
+    <span class="q-title">Phase 2 時程：5/3 起 12 週 = 7/22 口試，buffer 夠嗎？</span>
+    <p>
+    寫作切片：Phase 2-γ 訓練 5/14-5/24（2 週）→ 論文主體 5/24-7/15（7 週）→
+    口試準備 7/15-7/22（1 週）。Phase 1 finding 已完整，§3-§6 可平行寫。
+    </p>
+    <p>
+    <strong>風險</strong>：γ 工程踩坑 1-2 週、或 v11 結果出乎意料要重新分析。<br>
+    <strong>想請老師判斷</strong>：要不要在 7/22 之前安排一次 mid-point check
+    （例如 6/15 給老師看論文初稿章節）？
+    </p>
+  </div>
+</section>
+
+<footer>
+  論文進度報告 · Phase 1 收尾 + Phase 2 啟動<br>
+  完整資料：<code>docs/analysis/2026-05-03-phase1-final-diagnosis-and-paper-narrative.md</code><br>
+  <code>docs/analysis/2026-05-09-phase1-attractor-experiments-summary.md</code> ·
+  <code>docs/analysis/2026-05-13-exp10-combo-dump.md</code>
+</footer>
+
+</div>
+</body>
+</html>

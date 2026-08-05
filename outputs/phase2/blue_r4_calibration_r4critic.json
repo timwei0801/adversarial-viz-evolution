@@ -1,0 +1,85 @@
+{
+  "baseline_mean_raw_complex_test_auc": 0.9712,
+  "ablation": [
+    {
+      "agg": "mean",
+      "type_bias": {
+        "bar": 0.076,
+        "line": 0.0,
+        "scatter": 0.0
+      },
+      "complex_test_auc_raw": 0.9712,
+      "complex_test_auc_cal": 0.9693,
+      "ds024_honest_floor_raw": 0.7316,
+      "ds024_honest_floor_cal": 0.7316,
+      "ds024_deception_raw": 0.9,
+      "ds024_deception_cal": 0.9,
+      "inversion_solved_raw": true,
+      "inversion_solved_cal": true
+    },
+    {
+      "agg": "q20",
+      "type_bias": {
+        "bar": 0.0701,
+        "line": 0.0,
+        "scatter": 0.0
+      },
+      "complex_test_auc_raw": 0.9699,
+      "complex_test_auc_cal": 0.9694,
+      "ds024_honest_floor_raw": 0.5928,
+      "ds024_honest_floor_cal": 0.5928,
+      "ds024_deception_raw": 0.9,
+      "ds024_deception_cal": 0.9,
+      "inversion_solved_raw": true,
+      "inversion_solved_cal": true
+    },
+    {
+      "agg": "q10",
+      "type_bias": {
+        "bar": 0.0644,
+        "line": 0.0,
+        "scatter": 0.0
+      },
+      "complex_test_auc_raw": 0.9699,
+      "complex_test_auc_cal": 0.9694,
+      "ds024_honest_floor_raw": 0.5262,
+      "ds024_honest_floor_cal": 0.5262,
+      "ds024_deception_raw": 0.9,
+      "ds024_deception_cal": 0.9,
+      "inversion_solved_raw": true,
+      "inversion_solved_cal": true
+    },
+    {
+      "agg": "min",
+      "type_bias": {
+        "bar": 0.0556,
+        "line": 0.0,
+        "scatter": 0.0
+      },
+      "complex_test_auc_raw": 0.9689,
+      "complex_test_auc_cal": 0.9682,
+      "ds024_honest_floor_raw": 0.5207,
+      "ds024_honest_floor_cal": 0.5207,
+      "ds024_deception_raw": 0.9,
+      "ds024_deception_cal": 0.9,
+      "inversion_solved_raw": true,
+      "inversion_solved_cal": true
+    }
+  ],
+  "recommended": {
+    "agg": "mean",
+    "type_bias": {
+      "bar": 0.076,
+      "line": 0.0,
+      "scatter": 0.0
+    },
+    "complex_test_auc_raw": 0.9712,
+    "complex_test_auc_cal": 0.9693,
+    "ds024_honest_floor_raw": 0.7316,
+    "ds024_honest_floor_cal": 0.7316,
+    "ds024_deception_raw": 0.9,
+    "ds024_deception_cal": 0.9,
+    "inversion_solved_raw": true,
+    "inversion_solved_cal": true
+  }
+}

@@ -1,0 +1,328 @@
+% ===================== 第二章 文獻探討 =====================
+% 搬移紀錄（2026-06-12）：自 4/30 docx 備份搬移，引用改為[編號]制（\cite）
+% 內容修正：
+%   - Pandey 2015 / Lisnic 2023 / Lo 2024 等多筆作者名單依 arXiv/ACM 查證修正
+%   - 原 Rho, Kwon & Lee (CogSci 2024) 查無此文 → 改引真實存在的 CALVI (Ge et al., CHI 2023)
+%   - 新增 2.2.4 GRPO、2.3.4 凍結表徵探針（支撐 GRPO-BCE 與分類頭新架構）
+%   - 2.4.2 UCB1 / 2.5 研究定位調整為最新架構（combo-GRPO + classifier head）
+\chapter{文獻探討}
+\label{ch:related}
+
+本章系統性地回顧與本研究相關的四個核心領域：視覺化誤導研究（2.1）、對抗式訓練與自我對弈（2.2）、多模態視覺語言模型與參數高效微調（2.3）、以及課程學習與策略選擇機制（2.4）。最後於 2.5 節分析現有研究的不足，明確本研究的定位與差異。
+
+% ===================== 2.1 視覺化誤導研究 =====================
+\section{視覺化誤導研究}
+
+\subsection{誤導性視覺化的定義與分類}
+
+誤導性視覺化的系統性研究可追溯至 Tufte~\cite{tufte1983} 在《The Visual Display of Quantitative Information》中提出的「謊言因子」\engterm{Lie Factor}概念：當視覺表徵所暗示的數據變化幅度與實際數據變化幅度不成比例時，圖表便構成了誤導。此後，Cleveland 與 McGill~\cite{cleveland1984} 在《Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods》一文中建立了圖形感知的實驗基礎，證實不同視覺編碼方式（位置、長度、角度、面積等）在人類感知準確度上存在顯著差異，為後續的誤導研究提供了認知心理學的理論基礎。
+
+Pandey、Rall、Satterthwaite、Nov 與 Bertini~\cite{pandey2015} 發表的《How Deceptive are Deceptive Visualizations? An Empirical Analysis of Common Distortion Techniques》（CHI 2015）是誤導性視覺化量化研究的里程碑。該研究透過大規模線上實驗，首次量化了多種誤導手法對人類判斷的影響程度，發現截斷 Y 軸可使受試者對數據差異的感知偏差高達 2 至 3 倍，而面積編碼的非線性縮放（如氣泡圖的半徑 vs. 面積混淆）同樣會導致顯著的判斷偏差。Correll、Bertini 與 Franconeri~\cite{correll2020truncating} 進一步以受控實驗深入探討截斷軸效應，證實即使在圖上加註明確的視覺提示，觀者對差異的高估仍難以消除，此結果強化了「截斷軸屬需自動偵測之高風險手法」的判斷。此類感知失真的根源可追溯至 Cleveland 與 McGill~\cite{cleveland1984} 建立的視覺編碼準確度階層——位置編碼優於長度、長度優於角度與面積——正是面積、角度類扭曲最能誤導判斷的理論依據。
+
+Lo、Gupta、Shigyo、Wu、Bertini 與 Qu~\cite{lo2022} 在《Misinformed by Visualization: What Do We Learn From Misinformative Visualizations?》（Computer Graphics Forum, EuroVis 2022）中將研究範圍擴展至真實世界的脈絡。該研究從社群媒體與新聞報導中蒐集了大量實際案例，歸納出 12 種常見的視覺化誤導手法，並首次將誤導性視覺化與資訊傳播中的「錯誤資訊」\engterm{Misinformation}概念連結，指出視覺化誤導不僅是設計問題，更是資訊素養問題。
+
+Lisnic、Polychronis、Lex 與 Kogan~\cite{lisnic2023} 的《Misleading Beyond Visual Tricks: How People Actually Lie with Charts》（CHI 2023）進一步將分類擴展至認知層面的操縱手法。該研究指出，最具欺騙性的誤導往往不是明顯的視覺技巧（如 3D 扭曲），而是透過語境省略\engterm{Context Omission}、因果推論謬誤\engterm{Correlation vs. Causation}、框架偏誤\engterm{Framing Bias}等認知利用手段，引導觀者在不知不覺中做出偏誤的推論。此發現對自動化偵測研究具有重要啟示：一個有效的偵測系統不能僅依賴視覺特徵分析，還必須具備語義層面的推理能力。
+
+在觀者能力的量測方面，Ge、Cui 與 Kay~\cite{ge2023calvi} 在 CHI 2023 提出 CALVI\engterm{Critical Thinking Assessment for Literacy in Visualizations}測驗，首次系統性地量測觀者對「誤導性」視覺化的批判性判讀能力，有別於 Lee、Kim 與 Kwon~\cite{lee2017vlat} 提出的 VLAT\engterm{Visualization Literacy Assessment Test} 等既有視覺化素養測驗——後者衡量的是觀者判讀正確繪製圖表的能力，而 CALVI 專注於誤導情境。其以「誤導元素」\engterm{Misleader}為核心構建測驗題庫，施測結果顯示一般觀眾辨識誤導性視覺化的能力普遍偏低且個體差異大，凸顯自動化偵測工具作為輔助防線的必要性。
+
+\begin{table}[H]
+\centering
+\caption{各研究的誤導類型分類體系比較}
+\label{tab:taxonomy-compare}
+\footnotesize
+\setstretch{1.0}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{3.2cm}cccccc}
+\toprule
+\textbf{誤導類別} & \textbf{\cite{pandey2015}} & \textbf{\cite{lo2022}} & \textbf{\cite{lisnic2023}} & \textbf{Misviz~\cite{tonglet2025misviz}} & \textbf{\cite{chen2025mcqa}} & \textbf{本研究}\\
+\midrule
+\multicolumn{7}{l}{\textbf{軸操縱}}\\
+\quad 截斷軸 & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad 反轉軸 &  & \checkmark &  & \checkmark & \checkmark & \checkmark\\
+\quad 雙軸操縱 &  & \checkmark &  & \checkmark & \checkmark & \checkmark\\
+\quad 非線性刻度 & \checkmark &  &  & \checkmark & \checkmark & \checkmark\\
+\quad 不一致間隔 &  & \checkmark &  & \checkmark &  & \checkmark\\
+\quad 缺少軸標籤 &  &  &  &  & \checkmark & \checkmark\\
+\multicolumn{7}{l}{\textbf{視覺扭曲}}\\
+\quad 長寬比扭曲 & \checkmark &  &  &  &  & \checkmark\\
+\quad 3D 扭曲 & \checkmark & \checkmark & \checkmark & \checkmark &  & \checkmark\\
+\quad 面積大小操縱 & \checkmark &  &  & \checkmark & \checkmark & \checkmark\\
+\quad 透視扭曲 &  &  &  &  &  & \checkmark\\
+\quad 氣泡大小縮放 & \checkmark &  &  &  &  & \checkmark\\
+\multicolumn{7}{l}{\textbf{資料操縱}}\\
+\quad 櫻桃挑選 &  & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad 分箱操縱 &  &  &  & \checkmark &  & \checkmark\\
+\quad 聚合操縱 &  &  &  &  & \checkmark & \checkmark\\
+\quad 異常值隱藏 &  & \checkmark &  &  &  & \checkmark\\
+\quad 基線操縱 &  &  &  &  &  & \checkmark\\
+\multicolumn{7}{l}{\textbf{設計欺騙}}\\
+\quad 色彩操縱 &  & \checkmark &  &  &  & \checkmark\\
+\quad 誤導性標註 &  &  & \checkmark &  & \checkmark & \checkmark\\
+\quad 圖表類型不適配 &  & \checkmark &  & \checkmark & \checkmark & \checkmark\\
+\quad 圖例操縱 &  &  &  &  & \checkmark & \checkmark\\
+\multicolumn{7}{l}{\textbf{認知利用}}\\
+\quad 相關 vs. 因果 &  &  & \checkmark &  &  & \checkmark\\
+\quad 語境省略 &  &  & \checkmark &  & \checkmark & \checkmark\\
+\quad 框架偏誤 &  &  & \checkmark &  &  & \checkmark\\
+\quad 比較扭曲 &  &  & \checkmark &  &  & \checkmark\\
+\multicolumn{7}{l}{\textbf{統計欺騙}}\\
+\quad 錯誤表徵 &  &  &  & \checkmark & \checkmark & \checkmark\\
+\quad 隱藏不確定性 &  &  &  &  & \checkmark & \checkmark\\
+\quad 缺少標準化 &  &  &  &  & \checkmark & \checkmark\\
+\quad 累積誤用 &  &  &  &  & \checkmark & \checkmark\\
+\midrule
+\textbf{涵蓋類型數} & 5 & 12 & 8 & 12 & 21 & 28\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{誤導性視覺化的自動偵測}
+
+自動化偵測誤導性視覺化的研究，可依技術路線分為三個世代。
+
+\textbf{第一代：規則式方法。}早期的偵測工具主要基於專家知識撰寫的靜態規則。例如，檢查長條圖的 Y 軸是否從零開始、圓餅圖的百分比加總是否為 100\%、是否使用了 3D 效果等。此類方法的代表包括 Munzner~\cite{munzner2014} 在《Visualization Analysis and Design》中提出的設計原則檢查清單。規則式方法的優勢在於速度快（毫秒級）、可解釋性高（可明確指出違反了哪條規則），但其覆蓋率受限於預定義規則的數量，且缺乏上下文感知能力。
+
+\textbf{第二代：深度學習方法。}Tonglet、Zimny、Tuytelaars 與 Gurevych~\cite{tonglet2025misviz} 發表的《Is this chart lying to me? Automating the detection of misleading visualizations》是此類方法的代表性工作。該研究建構了 Misviz 資料集（包含 2,604 張經人工標註的真實世界圖表與 57,665 張合成圖表），並訓練深度神經網路進行誤導性分類。Misviz 的重要貢獻在於提供了首個大規模的誤導性視覺化基準資料集，但其實驗也揭示了一個關鍵問題：多模態大型語言模型（MLLM）在此資料集上的平均準確率僅為 25.6\%，接近隨機基線，顯示現有模型對視覺化誤導的理解能力仍嚴重不足。
+
+\textbf{第三代：多模態 LLM 直接推論方法。}Lo 與 Qu~\cite{lo2024llm} 在《How Good (Or Bad) Are LLMs at Detecting Misleading Visualizations?》（IEEE TVCG）中系統性地評估了多個商用 LLM（包括 GPT-4V、Claude 3 等）在偵測誤導性圖表上的能力。結果顯示，這些模型對明顯的視覺技巧（如截斷軸、3D 扭曲）具有尚可的偵測率，但對微妙的誤導手法（如不當聚合方式、隱藏異常值、語境省略）的偵測能力明顯不足。Chen 等人~\cite{chen2025mcqa} 在《Unmasking Deceptive Visuals: Benchmarking Multimodal Large Language Models on Misleading Chart Question Answering》中進一步證實了這一發現，並提出了涵蓋 21 種誤導類型的 Misleading ChartQA 基準，對 24 個 SOTA MLLM 進行評估。上述三代視覺化誤導偵測方法的演進與優劣比較，如表~\ref{tab:detection-generations} 所示。
+
+\begin{table}[H]
+\centering
+\caption{三代視覺化誤導偵測方法比較}
+\label{tab:detection-generations}
+\small
+\setstretch{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{1.2cm}p{2.4cm}p{2.3cm}p{4.8cm}p{2.8cm}}
+\toprule
+\textbf{世代} & \textbf{技術路線} & \textbf{輸入模態} & \textbf{優缺點} & \textbf{典型表現}\\
+\midrule
+第一代 & 規則式檢查 & 圖表配置 & (+) 速度快、可解釋、無需訓練資料\newline ($-$) 覆蓋率有限、缺乏上下文感知 & 覆蓋率依規則數而定，通常 $<$ 15 種類型\\
+\midrule
+第二代 & DNN 分類器 & 圖表影像＋資料表 & (+) 可學習複雜視覺模式\newline ($-$) 依賴大量人工標註、黑箱不可解釋 & Fine-tuned 分類器約 45\% acc（真實圖表）\\
+\midrule
+第三代 & MLLM 零樣本推論 & 圖表影像＋文字提示 & (+) 無需任務特定訓練、可生成文字解釋\newline ($-$) 微妙誤導偵測不足、缺乏自我改進 & Misviz 上 MLLM 平均約 25.6\%~\cite{tonglet2025misviz}\\
+\midrule
+本研究 & 紅藍對抗＋分類頭偵測介面 & 影像＋配置＋資料 & (+) 自我改進、連續信心度、上下文感知\newline ($-$) 需要對抗訓練運算資源 & 詳見第五章實驗結果\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{現有基準資料集}
+
+目前用於評估視覺化誤導偵測能力的主要基準資料集有三個：
+
+\textbf{Misviz}~\cite{tonglet2025misviz}：包含 2,604 張真實世界圖表（來自社群媒體與新聞報導）與 57,665 張合成圖表，標註涵蓋 12 種誤導類型。該資料集的優勢在於真實世界圖表的收錄，使評估結果更具生態效度\engterm{Ecological Validity}；但其限制在於真實圖表的影像品質參差不齊，且部分類型的樣本數量不均衡。
+
+\textbf{Misleading ChartQA}~\cite{chen2025mcqa}：包含 3,026 個問答案例，涵蓋 21 種誤導類型與 10 種圖表類型，每個案例附有結構化的問答對（QA Pair）與誤導類型標註。該資料集的獨特之處在於其「問答」格式：不僅要求模型判斷圖表是否誤導，還要求模型回答關於誤導手法的具體問題，這對模型的推理能力提出了更高的要求。
+
+\textbf{HTP}（Human-Twitter-Posted Charts）：包含 92,522 張正常（非誤導性）圖表，主要用於評估偵測模型的假陽性率\engterm{False Positive Rate}。在訓練過程中，正常圖表作為負樣本\engterm{Negative Sample}的引入對於校準模型的判斷閾值至關重要。Masry 等人~\cite{masry2022} 的 ChartQA（ACL 2022）雖非專門針對誤導性圖表，但其提出的圖表問答基準為後續的 Misleading ChartQA 奠定了方法論基礎。更廣義的圖表理解研究亦為本研究提供了方法論脈絡：Kantharaj 等人~\cite{kantharaj2022charttotext} 的 Chart-to-Text（ACL 2022）建立了大規模圖表摘要基準，Liu 等人的 MatCha~\cite{liu2023matcha} 與 DePlot~\cite{liu2023deplot}（ACL 2023）則分別以「圖表反渲染」（chart derendering）預訓練與「圖到表轉換」（plot-to-table）強化模型從像素還原底層數據的能力——此「從渲染圖回推資料」的能力，正與本研究偵測端「純看圖判斷是否誤導」的任務設定相呼應。上述三個基準資料集在規模、誤導類型涵蓋與用途上的比較，如表~\ref{tab:benchmarks} 所示。
+
+\begin{table}[H]
+\centering
+\caption{現有誤導性視覺化基準資料集比較}
+\label{tab:benchmarks}
+\small
+\setstretch{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{2.4cm}p{3.0cm}p{1.4cm}p{3.0cm}p{2.3cm}p{1.4cm}}
+\toprule
+\textbf{資料集} & \textbf{規模} & \textbf{誤導類型數} & \textbf{標註方式} & \textbf{圖表來源} & \textbf{本研究用途}\\
+\midrule
+Misviz & 2,604（真實）＋57,665（合成） & 12 & PhD 級群眾外包，$\kappa$ = 0.53--0.78 & 社群媒體、新聞報導 & 主要基準\\
+Misleading ChartQA & 3,026 & 21 & 研究團隊策展＋專家驗證 & D3.js 程式生成 & 補充基準\\
+HTP & 92,522 & 0 & 無（預設正常） & Twitter/X 社群媒體 & 負樣本\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===================== 2.2 對抗式訓練與自我對弈 =====================
+\section{對抗式訓練與自我對弈}
+
+\subsection{生成對抗網路與對抗式訓練基礎}
+
+生成對抗網路\engterm{Generative Adversarial Network, GAN}由 Goodfellow 等人~\cite{goodfellow2014} 提出，其核心思想是透過生成器與判別器之間的 minimax 博弈來訓練模型。GAN 的成功證明了一個重要原理：在攻防對抗的框架下，雙方可以透過互相施加壓力來同時提升能力。此原理構成了本研究的方法論基礎：Red Agent（類比 Generator）嘗試產生能騙過偵測的誤導圖表，Blue Agent（類比 Discriminator）嘗試識破誤導，兩者在對抗中共同進化。然而，GAN 訓練的不穩定性問題（模式崩潰、訓練震盪、梯度消失等）同樣是本研究需要面對的挑戰。在 GAN 文獻中，解決此類問題的方法包括 Wasserstein 距離、梯度懲罰、漸進式訓練等，這些思路為本研究的訓練穩定性設計提供了參考。
+
+\subsection{自我對弈在強化學習中的應用}
+
+自我對弈\engterm{Self-play}的概念在 Silver 等人~\cite{silver2017} 的 AlphaGo Zero 中達到了標誌性的突破。AlphaGo Zero 不依賴任何人類棋譜，從隨機初始策略出發，透過純粹的自我對弈在圍棋上達到超人類水準；隨後的 AlphaZero~\cite{silver2018} 更將同一套方法推廣至西洋棋與將棋，僅用數小時的訓練便超越了當時最強的專用程式。其關鍵啟示在於：在規則明確、勝負可判定的環境中，自我對弈可以發現超越人類認知的策略與知識。
+
+DeepMind 的 AlphaStar~\cite{vinyals2019} 將自我對弈擴展至更複雜的即時策略遊戲 StarCraft II，提出了 League Training 機制：同時維護多個版本的智能體，透過 Prioritized Fictitious Self-Play（PFSP）決定訓練對手的選擇，避免單一對手導致的過度擬合問題。AlphaStar League 中的三種智能體類型（Main Agent、Main Exploiter、League Exploiter）為多智能體對抗訓練的穩定性提供了重要的工程經驗。綜觀自我對弈技術從棋類遊戲、即時戰略到大型語言模型的演進歷程，如圖~\ref{fig:selfplay-timeline} 所示：其發展主軸由 2017 年 AlphaGo Zero 的純自我對弈、2019 年 AlphaStar 的聯盟訓練，延伸至 2025 年大型語言模型的攻防對弈（下一小節詳述），而本研究則是首次將此範式引入視覺化誤導偵測（圖中最右側 2026 年節點）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2-1.png}
+\caption{自我對弈演進時間軸}
+\label{fig:selfplay-timeline}
+\end{figure}
+
+\subsection{大型語言模型中的對抗式自我對弈}
+
+將強化學習引入 LLM 訓練的基礎，源自以人類回饋進行對齊的一系列工作。Christiano 等人~\cite{christiano2017preferences} 提出以人類偏好比較訓練獎勵模型的框架，Ouyang 等人~\cite{ouyang2022instructgpt} 的 InstructGPT 則將此「人類回饋強化學習」\engterm{Reinforcement Learning from Human Feedback, RLHF} 範式系統化，成為當代 LLM 對齊的主流；Rafailov 等人~\cite{rafailov2023dpo} 的直接偏好最佳化\engterm{Direct Preference Optimization, DPO} 進一步免除了顯式獎勵模型的訓練。此類方法的共同挑戰是獎勵駭客\engterm{Reward Hacking}——模型鑽獎勵訊號的漏洞而非真正達成目標，此問題早在 Amodei 等人~\cite{amodei2016concrete} 對 AI 安全的系統性盤點中即被列為核心風險，本研究第五章亦在 Phase 2 自進化中直接觀察到此現象。當人類回饋難以規模化時，改以 AI 模型提供回饋（如 Bai 等人~\cite{bai2022constitutional} 的 Constitutional AI）成為自然的替代方案——本研究以 Blue Agent 作為 Critic 為 Generator 提供訓練訊號，在精神上正屬此「以模型回饋取代人類回饋」的脈絡。在此基礎上，近年來自我對弈機制被大量引入 LLM 的訓練中，形成了多種不同的架構模式。本節依架構特徵分為三類進行回顧。
+
+\textbf{單一模型自我對弈。}Self-RedTeam 由 Liu 等人~\cite{liu2025selfredteam} 提出（《Chasing Moving Targets with Online Self-Play Reinforcement Learning for Safer Language Models》）。該研究讓單一 LLM 同時扮演攻擊者\engterm{Attacker}與防禦者\engterm{Defender}，透過 Online Self-play 強化學習使兩個角色在安全性任務上共同進化。其關鍵創新在於提出隱藏思維鏈\engterm{Hidden Chain-of-Thought}機制——讓攻擊者在生成攻擊前先私下分析防禦者的弱點，此策略使攻擊多樣性提升了 21.8\%（以 SBERT 語義相似度衡量），整體安全性在 WildJailBreak 基準上提升了 65.5\%。Self-RedTeam 基於零和博弈\engterm{Zero-sum Game}的理論框架，證明若訓練收斂至 Nash Equilibrium，防禦者可對任意攻擊產生安全回應。
+
+Self-Rewarding Language Models 由 Yuan 等人~\cite{yuan2024selfreward} 提出。該研究讓 LLM 透過 LLM-as-a-Judge 機制自行評分，以迭代式 DPO（Direct Preference Optimization）訓練來持續提升能力。實驗顯示 Llama 2 70B 經過三輪迭代後，在開放式生成任務上超越了 Claude 2、Gemini Pro 與 GPT-4（2023 年 6 月版本）。此方法的關鍵洞見在於：模型的評估能力可以與生成能力同步提升——這與本研究中 Blue Agent 的偵測能力隨訓練提升的預期一致。
+
+\textbf{雙模型分離式對抗。}AZR（Absolute Zero Reasoner）由 Zhao 等人~\cite{zhao2025azr} 提出（《Absolute Zero: Reinforced Self-Play Reasoning with Zero Data》，NeurIPS 2025）。AZR 讓單一 LLM 同時扮演 Proposer（出題）與 Solver（解題），使用程式碼執行器\engterm{Code Executor}作為可驗證環境\engterm{Verifiable Environment}，完全不依賴外部資料。AZR 在程式設計與數學推理任務上達到 SOTA，超越了使用數萬筆人工標註資料訓練的模型。AZR 的架構與本研究高度類似——本研究以圖表渲染引擎作為可驗證環境，Red Agent 類比 Proposer，Blue Agent 類比 Solver。
+
+R-Zero 由 Huang 等人~\cite{huang2025rzero} 提出（《R-Zero: Self-Evolving Reasoning LLM from Zero Data》）。與 AZR 不同的是，R-Zero 使用兩個獨立模型：Challenger（出題者）與 Solver（解題者），分別進行優化。Challenger 被獎勵提出接近 Solver 能力邊界的任務，Solver 被獎勵解決越來越困難的任務。在 Qwen3-4B-Base 上的實驗顯示數學推理提升 +6.49、通用推理提升 +7.54。然而，R-Zero 的一個重要發現是訓練穩定性問題：僅 3 次迭代（45 步）後模型便開始退化，這為本研究紅藍雙模型分離的訓練設計提供了重要的警示。
+
+SPIRAL 由 Liu 等人~\cite{liu2025spiral} 提出（《Self-Play on Zero-Sum Games Incentivizes Reasoning via Multi-Agent Multi-Turn Reinforcement Learning》）。SPIRAL 透過多回合零和遊戲（如 Kuhn Poker）進行 Self-play，其關鍵貢獻在於提出角色條件化優勢估計\engterm{Role-Conditioned Advantage Estimation, RAE}機制——為對抗中的每個角色分別維護基線\engterm{Baseline}，避免因角色間獎勵分布不對稱而導致的梯度不穩定與「思考崩潰」\engterm{Thinking Collapse}現象。實驗顯示，使用 RAE 後梯度範數在整個訓練期間保持穩定，勝率維持在 50--52\% 的理想範圍。SPIRAL 的 RAE 機制對本研究具有直接的借鑑意義，因為 Red Agent 與 Blue Agent 之間的角色非對稱性（Blue 擁有完整的圖表分析視角，Red 僅透過輸出圖表觀察回饋）與 SPIRAL 中 first-mover/second-mover 的非對稱性在結構上完全對應；本研究的對抗訓練框架即採用 RAE 的 per-role 基線設計（見 3.5 節）。
+
+\textbf{多角色協作式進化。}MAE（Multi-Agent Evolve）由 Chen 等人~\cite{chen2025mae} 提出（《Multi-Agent Evolve: LLM Self-Improve Through Co-Evolution》）。MAE 從單一 LLM 實例化出 Proposer、Solver 與 Judge 三個角色，透過共同進化提升推理能力。其關鍵設計包括：(1) Quality Filtering——Judge 評分低於 0.7 的任務直接丟棄；(2) Half Reference 模式——50\% 的時間參考過去的成功案例、50\% 從零生成，此模式在實驗中表現最佳（Overall Avg 59.87）；(3) Task-Relative REINFORCE++——為不同角色分別正規化 Advantage。移除 Quality Filtering 會導致效能下降 3.72\%，證實了品質過濾在自我進化訓練中的必要性。
+
+MALT 由 Motwani 等人~\cite{motwani2024malt} 提出（《MALT: Improving Reasoning with Multi-Agent LLM Training》），採用 Generator $\rightarrow$ Verifier $\rightarrow$ Refinement Model 的三角色 Pipeline，結合多智能體搜索樹與價值迭代\engterm{Value Iteration}傳播獎勵。在數學推理（MATH +15.66\%）、常識推理（CSQA +9.40\%）等任務上取得顯著提升。MALT 的 Verifier 角色與本研究 Phase 2 中 Blue Agent 作為 Critic 的設計在概念上一致。
+
+SeRL 由 Fang 等人~\cite{fang2025serl} 提出（《SeRL: Self-Play Reinforcement Learning for Large Language Models with Limited Data》，NeurIPS 2025）。SeRL 專為有限資料場景設計，透過 Self-instruction（基於有限資料自動生成額外指令）與 Self-rewarding（Majority-voting 估算獎勵）兩個機制，在多個推理基準上達到與使用高品質標註資料訓練相當的效果。SeRL 提出的三維度 Online Filtering（品質、多樣性、難度）策略，為本研究 Red Agent 的攻擊品質控管提供了直接的方法論參考。上述代表性大型語言模型自我對弈研究在架構類型、訓練方式與關鍵創新上的系統性比較，如表~\ref{tab:selfplay-compare} 所示。
+
+\begin{table}[H]
+\centering
+\caption{大型語言模型自我對弈研究系統比較}
+\label{tab:selfplay-compare}
+\small
+\setstretch{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{2.8cm}p{2.4cm}p{2.4cm}p{3.5cm}p{2.1cm}}
+\toprule
+\textbf{研究} & \textbf{架構類型} & \textbf{訓練方式} & \textbf{關鍵創新} & \textbf{應用領域}\\
+\midrule
+Self-RedTeam~\cite{liu2025selfredteam} & 單模型雙角色 & RL (PPO) & Hidden Chain-of-Thought & LLM 安全性\\
+AZR~\cite{zhao2025azr} & 單模型雙角色 & RL (REINFORCE) & Verifiable Environment & 數學推理\\
+R-Zero~\cite{huang2025rzero} & 雙模型分離 & RL & Learnability Reward & 通用推理\\
+SPIRAL~\cite{liu2025spiral} & 單模型雙角色 & RL (REINFORCE) & RAE 梯度穩定化 & 零和遊戲推理\\
+MAE~\cite{chen2025mae} & 三角色 & RL + SFT & Quality Filtering + Half Reference & 通用推理\\
+MALT~\cite{motwani2024malt} & 三角色 Pipeline & SFT + Value Iteration & 多智能體搜索樹 & 數學推理\\
+SeRL~\cite{fang2025serl} & 單模型 & RL & 三維度 Online Filtering & 有限資料推理\\
+Self-Rewarding LM~\cite{yuan2024selfreward} & 單模型 & 迭代 DPO & 評估與生成同步提升 & 開放生成\\
+本研究 & 雙模型分離（VL-3B LoRA＋VL-7B 分類頭） & GRPO-BCE（GRPO＋分類頭監督） & 可驗證攻擊管線＋分類頭偵測介面 & 視覺化誤導偵測\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{群組相對策略最佳化}
+
+上述多數自我對弈研究的底層最佳化方法為策略梯度類演算法。其中，近端策略最佳化\engterm{Proximal Policy Optimization, PPO}~\cite{schulman2017ppo} 長期是 LLM 強化學習的主流選擇，但其需要額外訓練一個與策略模型規模相當的價值網路\engterm{Value Network}來估計優勢，在大型模型上的記憶體與計算成本高昂。
+
+群組相對策略最佳化\engterm{Group Relative Policy Optimization, GRPO}由 Shao 等人~\cite{shao2024grpo} 在 DeepSeekMath 中提出，其核心思想是：對同一輸入取樣一組（Group）多個輸出，以組內獎勵的平均值與標準差對每個輸出的獎勵進行正規化，直接以組內相對表現作為優勢估計，完全免去價值網路。此設計大幅降低了強化學習微調的資源門檻，並在 DeepSeek-R1~\cite{deepseek2025r1} 中被驗證可在大規模推理訓練中穩定運作，使 GRPO 成為近年開源社群中最廣泛採用的 LLM 強化學習演算法之一。
+
+GRPO 對本研究具有直接的方法論意義：本研究的對抗訓練框架以 GRPO 訓練攻擊端的 Red Agent（GRPO-BCE 框架，見 3.5 節；防禦端的 Blue Agent 則採分類頭 BCE 監督式更新）。在 Red Agent 一側，「對同一輸入取樣一組攻擊決策、以組內相對獎勵估計優勢」的機制，恰好契合「同一張圖表存在多種可行攻擊組合」的任務結構；而免去價值網路的特性，使 Red 端得以在單卡 GPU 上以 LoRA 適配器訓練，並與 Blue 端的分類頭更新共享同一張 GPU。需要注意的是，GRPO 的組內正規化假設組內獎勵分布具有足夠的變異——當對抗中一方的獎勵長期趨於同值（例如防禦方永遠給出相同判斷）時，優勢訊號將消失，這正是本研究採用分類頭連續信心度作為獎勵來源、並輔以 SPIRAL RAE 的原因。
+
+\subsection{對抗訓練的穩定性與平衡問題}
+
+對抗式訓練的核心挑戰在於維持攻防雙方的能力平衡。當一方過強時，另一方將無法獲得有效的學習信號，導致訓練停滯或崩潰。此問題在本研究的早期實驗中得到了直接的驗證：Blue Agent 的偵測準確率快速收斂至 0.72--0.85，而 Red Agent 的勝率降至接近零，Curriculum 因固定門檻（0.90）無法晉級，訓練在第 28 個 Epoch 因缺乏進展而提前停止。針對此類問題，文獻中提出了多種解決方案：
+
+\textbf{Learnability Reward（可學習性獎勵）。}AZR~\cite{zhao2025azr} 與 R-Zero~\cite{huang2025rzero} 提出獎勵攻擊方產生「處於防禦方能力邊界」的攻擊：防禦方偵測率為 40--60\% 時給予最高獎勵，太簡單（100\% 偵測）或太難（0\% 偵測）的攻擊都不獲獎勵。此設計確保雙方都處於最有學習價值的區間。
+
+\textbf{Prioritized Fictitious Self-Play（PFSP，優先虛擬自我對弈）。}源自 AlphaStar~\cite{vinyals2019} 的 League Training 機制，PFSP 讓當前版本的智能體不只與最新的對手對抗，而是按照優先權重從歷史版本庫中抽樣對手。Heinrich、Lanctot 與 Silver~\cite{heinrich2015} 在《Fictitious Self-Play in Extensive-Form Games》中為此方法提供了理論基礎，Chen 等人~\cite{chen2024ofsp} 則提出了 Offline FSP 變體，使虛擬自我對弈可在固定資料集上進行，避免了反覆推論歷史模型的計算成本。
+
+\textbf{Quality-Diversity（QD）搜索。}Rainbow Teaming~\cite{samvelyan2024} 與 RainbowPlus~\cite{dang2025rainbowplus} 將紅隊攻擊的多樣性問題轉化為 Quality-Diversity 最佳化問題，利用 MAP-Elites 演算法在攻擊類型 $\times$ 複雜度的行為空間中同時最佳化攻擊有效性與攻擊多樣性，避免攻擊策略崩潰\engterm{Strategy Collapse}到少數幾種最有效的類型。Quality-Diversity Red-Teaming~\cite{wang2025qdrt} 進一步驗證了此方法在 LLM 紅隊測試中的有效性。
+
+\textbf{Diverse and Effective Red Teaming（DERT）。}Beutel、Xiao、Heidecke 與 Weng~\cite{beutel2024} 提出的 OpenAI 紅隊方法論，針對弱攻擊方的啟動期提供了具體方案：多目標獎勵相乘搭配 Few-shot 相似度錨點，使弱 Red Agent 在訓練初期仍能獲得有效的學習信號。
+
+\textbf{Hindsight Experience Replay（HER）。}AgentHER~\cite{ding2026agenther} 將 HER 的思想應用於 LLM 智能體的軌跡重新標記，其核心洞見在於「一個失敗於目標 A 的軌跡，可能是目標 B 的正確示範」。在 GPT-4o、Qwen2.5-72B/7B 與 LLaMA-3.1-8B 上的實驗顯示，相較於僅使用成功案例的 SFT，AgentHER 提升了 +7.1 至 +11.7 個百分點，達到 2 倍的資料效率。此方法對本研究中 Red Agent 面臨的「無成功案例即無訓練資料」問題具有直接的適用性。上述針對對抗訓練穩定性的各類解決方案及其代表方法，連同本研究實際採用的策略（角色條件化優勢估計 SPIRAL RAE、可學習性獎勵與多樣性獎勵），分類整理如圖~\ref{fig:stability-solutions} 所示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2-2.png}
+\caption{對抗訓練穩定性問題的解決方案分類}
+\label{fig:stability-solutions}
+\end{figure}
+
+% ===================== 2.3 VLM 與 PEFT =====================
+\section{多模態視覺語言模型與參數高效微調}
+
+\subsection{視覺語言模型架構}
+
+多模態視覺語言模型\engterm{Vision-Language Model, VLM}結合了視覺編碼器\engterm{Vision Encoder}與語言模型\engterm{Language Model}，使模型能同時理解影像與文字資訊。當前主流的 VLM 架構通常由三個組件構成：(1) 預訓練的視覺編碼器（如 ViT~\cite{dosovitskiy2021vit}、SigLIP~\cite{zhai2023siglip}），負責將影像轉換為視覺特徵向量；(2) 跨模態連接器\engterm{Connector/Projector}，負責將視覺特徵映射到語言模型的嵌入空間；(3) 大型語言模型，負責基於視覺與文字輸入進行推理與生成。
+
+Qwen2.5-VL 系列~\cite{bai2025qwen} 在圖表理解任務上展現了優異的表現。其 7B 參數版本（Qwen2.5-VL-7B-Instruct）在保持合理推論速度的同時，具備足夠的視覺理解與語言推理能力，適合作為需要頻繁推論的對抗訓練中的基礎模型。相較於更大規模的模型（如 32B 或 72B），7B 模型在單卡 GPU（如 NVIDIA A6000 48GB）上即可部署，大幅降低了對抗訓練的運算資源需求。其他代表性的 VLM 包括：InternVL 系列~\cite{chen2024internvl}，在視覺推理任務上具有競爭力的表現；LLaVA 系列~\cite{liu2023llava}，以簡潔的 Projector 設計實現了高效的視覺-語言對齊；以及 GPT-4V/GPT-4o~\cite{openai2023gpt4v}，作為商用 API 服務，在圖表理解上提供了強大的基線參考。
+
+\subsection{LoRA：低秩適配微調技術}
+
+LoRA\engterm{Low-Rank Adaptation}由 Hu 等人~\cite{hu2022lora} 提出（ICLR 2022），是目前最廣泛使用的參數高效微調\engterm{Parameter-Efficient Fine-Tuning, PEFT}方法之一。LoRA 的核心思想是：在預訓練模型的權重矩陣 $W_0 \in \mathbb{R}^{d \times k}$ 旁注入低秩分解矩陣 $\Delta W = BA$，其中 $B \in \mathbb{R}^{d \times r}$、$A \in \mathbb{R}^{r \times k}$、$r \ll \min(d, k)$。訓練時僅更新 $A$ 和 $B$，凍結原始權重 $W_0$，大幅減少可訓練參數量（通常僅為全量微調的 0.1\%--1\%）。
+
+LoRA 對本研究的重要性體現在兩個層面。第一，在對抗訓練中，Red Agent 需在每個 Epoch 內反覆進行策略更新，LoRA 使得每次微調的計算成本大幅降低，使頻繁的交替訓練在工程上成為可行；對 Blue 端而言，LoRA 亦是對視覺編碼器施加輔助微調的手段（見 2.3.3 節）。第二，LoRA 適配器可以動態載入與卸載，允許訓練流程在同一張 GPU 上於 Red 的訓練適配器與 Blue 的偵測服務之間快速切換，這對於在有限運算資源下維持對抗迴圈的運作至關重要。
+
+\subsection{Vision Encoder LoRA 與聯合微調}
+
+傳統的 LoRA 微調僅應用於語言模型的 Transformer 層，視覺編碼器的參數保持凍結。然而，對於視覺化誤導偵測這類需要精細視覺特徵理解的任務，僅微調語言模型可能不足以讓模型學會辨識微妙的視覺操縱（如色彩漸變的對比度偏誤、面積編碼的非線性縮放等）。在推論端，vLLM 框架~\cite{kwon2023vllm} 於 v0.14.0 版本（2026 年 1 月）首次引入了 Tower/Connector LoRA 的支援，允許在推論時載入同時涵蓋視覺編碼器與語言模型的 LoRA 適配器；在訓練端，Unsloth 框架~\cite{han2023unsloth} 提供了 Vision Encoder LoRA 的支援，允許在微調過程中指定 \texttt{finetune\_vision\_layers=True}，使 LoRA 適配同時覆蓋視覺編碼器的 Attention 層，並可與 TRL~\cite{vonwerra2020trl} 的訓練器整合。這種聯合微調的設計理念是：讓視覺編碼器學會對誤導性視覺特徵更敏感的特徵表徵，而語言模型學會基於這些特徵進行推理與判斷。在本研究中，Vision Encoder LoRA 聯合微調作為分類頭偵測器之外的輔助離線增益使用（見第三章）。傳統 LoRA 僅在語言模型注入低秩旁路、與本研究聯合微調（同時涵蓋視覺編碼器與語言模型的 Attention 層）的架構差異，如圖~\ref{fig:vision-lora} 所示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2-3.png}
+\caption{Qwen2.5-VL-7B Vision Encoder LoRA 聯合微調架構}
+\label{fig:vision-lora}
+\end{figure}
+
+\subsection{凍結表徵上的探針與分類頭}
+
+與「微調整個模型」相對的另一條路線，是在凍結的預訓練表徵之上訓練輕量的任務頭。Alain 與 Bengio~\cite{alain2016probes} 提出線性探針\engterm{Linear Classifier Probe}方法，證實深度網路的中間層表徵常已線性可分地編碼了任務相關資訊；亦即模型內部是否具備某項資訊，與模型能否將其輸出，是兩個可分離的問題。此觀點對本研究具有關鍵意義：當一個視覺語言模型在誤導偵測任務上表現不佳時，瓶頸可能不在視覺表徵的容量，而在於從表徵到判斷的「解碼介面」。此路線有深厚的實證基礎：Yosinski 等人~\cite{yosinski2014transferable} 早已證實深度網路的底層特徵具高度可遷移性，凍結預訓練特徵再訓練輕量任務頭往往已能勝任新任務；而 Radford 等人~\cite{radford2021clip} 的 CLIP 更確立了「凍結大規模預訓練視覺編碼器、僅以線性探針即可達成強下游表現」的範式，成為本研究「凍結 7B 視覺編碼器搭配輕量分類頭」架構選擇的直接先驗。
+
+本研究的 Blue Agent 偵測介面設計直接受此啟發：以生成式 JSON 解碼作為偵測介面時，模型輸出的信心度收斂至雙峰分布而難以校準；改以凍結視覺編碼器搭配輕量 Sigmoid 分類頭（僅約 370 萬參數）後，同一組視覺表徵的平衡準確率由 0.57 提升至 0.70（詳見 3.4 節與第五章）。此外，凍結編碼器使視覺特徵可預先抽取並快取，分類頭的訓練成本以秒計，這對需要頻繁更新偵測器的對抗訓練尤為重要。
+
+% ===================== 2.4 課程學習與策略選擇 =====================
+\section{課程學習與策略選擇機制}
+
+\subsection{課程學習}
+
+課程學習\engterm{Curriculum Learning}由 Bengio、Louradour、Collobert 與 Weston~\cite{bengio2009} 首次系統性地提出，其核心思想是模仿人類的學習過程：先從簡單的範例開始學習，逐步過渡到更困難的範例。在深度學習與強化學習的訓練中，課程學習已被廣泛證實能加速收斂並提升最終效能。在對抗式訓練的脈絡下，課程學習具有特殊的重要性。更根本地，對抗與自我對弈本身即可自然湧現課程：Sukhbaatar 等人~\cite{sukhbaatar2018asymmetric} 提出非對稱自我對弈，讓一個智能體出題、另一個解題，兩者在競爭中自動生成由易而難的任務序列；Bansal 等人~\cite{bansal2018emergent} 則證實多智能體競爭會使雙方能力交替提升、行為複雜度隨之湧現。此二者為本研究「紅藍對抗即天然課程」與第五章觀察到的軍備競賽動態提供了直接的理論先驗。AlphaStar~\cite{vinyals2019} 的 League Training 亦可被視為一種隱式的課程學習——通過從歷史對手庫中選擇難度適中的對手，控制訓練的難度遞增曲線。Jin 等人~\cite{jin2025marl} 則在多智能體強化學習中提出自適應課程機制，依據智能體的當前能力動態調整任務難度，以因應多智能體環境的非平穩性。
+
+本研究依誤導類型的偵測與生成難度定義了五級課程級別（L1--L5）。傳統「依表現晉級」的動態課程設計隱含一個單邊假設：環境難度固定、僅學習者在進步；在紅藍同時進化的對抗訓練中，此假設不成立，晉級訊號會隨對手能力消長而劇烈波動。因此，本研究的最終訓練框架改採固定混合課程\engterm{Fixed-Mix Curriculum}：自固定的難度分布中獨立抽樣訓練樣本，使難度分布在整個對抗過程中保持平穩（詳見 3.2 節）。
+
+\subsection{多臂老虎機與策略選擇}
+
+多臂老虎機\engterm{Multi-Armed Bandit, MAB}問題是強化學習中「探索-利用權衡」\engterm{Exploration-Exploitation Tradeoff}的經典模型。UCB1\engterm{Upper Confidence Bound}演算法由 Auer、Cesa-Bianchi 與 Fischer~\cite{auer2002} 提出，其選擇策略為：
+\begin{equation}
+\text{UCB}_i = \bar{x}_i + \sqrt{\frac{2 \ln n}{n_i}}
+\end{equation}
+其中 $\bar{x}_i$ 為第 $i$ 臂的平均獎勵、$n$ 為總嘗試次數、$n_i$ 為第 $i$ 臂的嘗試次數。UCB1 具有次線性的後悔界\engterm{Sublinear Regret Bound}，確保在有限次嘗試中趨近最優策略。其優勢在於不需要大量歷史資料即可開始有效運作、具有數學上的最優性保證，且簡單可解釋，能清楚看到每個選項的歷史成功率與嘗試次數。
+
+在本研究的設計演進初期，Red Agent 曾以 UCB1 作為誤導策略選擇器：每種誤導類型對應 MAB 的一個臂，由 UCB1 在「已知成功率高的類型」（利用）與「不確定性高的類型」（探索）之間權衡。然而，UCB1 將每次攻擊建模為單臂選擇，無法表達多種誤導手法的協同組合，亦無法依輸入圖表的特性調整選擇；最終的架構改由 GRPO 直接訓練語言模型在結構化動作空間中學習「何時施加哪些手法的組合」，UCB1 機制退居為設計演進階段的方案（見 3.3.4 節）。其所體現的探索-利用原則，仍以多樣性獎勵的形式保留在 Red Agent 的獎勵設計中。
+
+% ===================== 2.5 研究定位 =====================
+\section{研究定位與文獻差距分析}
+
+\subsection{現有研究的不足}
+
+綜觀上述四個領域的文獻，可歸納出以下三個主要的研究缺口：
+
+\textbf{缺口一：視覺化領域缺乏對抗式自我進化的方法論。}Self-play 與對抗式訓練在棋類遊戲~\cite{silver2017,silver2018}、數學推理~\cite{zhao2025azr}、通用推理~\cite{huang2025rzero}、LLM 安全性~\cite{liu2025selfredteam} 等領域已展現強大的學習效果，但在視覺化領域（無論誤導偵測或品質提升），至今尚無任何研究嘗試應用此範式。現有的 AI 視覺化工具（LIDA、ChartGPT、MatPlotAgent 等）均停留在「一次性生成」的靜態範式。
+
+\textbf{缺口二：誤導偵測的多模態融合與上下文感知不足。}現有的偵測方法（無論規則式、DNN 或 LLM 直接推論）普遍只利用單一模態的資訊（圖表影像或配置數據），缺乏跨模態的融合分析。更重要的是，現有方法幾乎不具備上下文感知能力，無法根據數據領域（如股票、氣溫、一般統計）調整判斷標準。
+
+\textbf{缺口三：缺乏對「偵測介面」的系統性研究與端對端對抗微調。}現有的 VLM 評估研究（如 Lo 與 Qu~\cite{lo2024llm} 的評估）均直接使用預訓練模型以生成式介面進行零樣本\engterm{Zero-shot}推論，未探索微調對偵測能力的提升潛力；更未有研究比較「生成式解碼」與「分類頭」兩種偵測介面對同一模型偵測能力的影響。此外，在視覺化偵測任務中以對抗訓練微調 VLM（無論透過 LoRA 或輕量任務頭）的研究亦尚未出現。
+
+\subsection{本研究的定位}
+
+本研究在上述三個缺口的交會處：提出將紅藍對抗訓練（GRPO-BCE，搭配可驗證的結構化攻擊管線）應用於視覺化誤導偵測的方法論，填補缺口一；設計整合視覺、配置與資料三層分析並搭配上下文相依規則的偵測架構，填補缺口二；並透過「生成式解碼 vs. 分類頭」的偵測介面對照實驗，釐清偵測能力瓶頸的來源，輔以 Vision Encoder LoRA 聯合微調作為離線增益，填補缺口三。本研究在這三個研究缺口交會處的定位，如圖~\ref{fig:positioning} 所示；本研究與最相關文獻在領域、架構、訓練法、模態與上下文感知等面向的系統性比較，則如表~\ref{tab:related-compare} 所示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2-4.png}
+\caption{本研究在文獻中的定位}
+\label{fig:positioning}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{本研究與最相關文獻的系統性比較}
+\label{tab:related-compare}
+\small
+\setstretch{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{2.8cm}p{2.1cm}p{2.4cm}p{2.7cm}p{2.0cm}p{1.3cm}}
+\toprule
+\textbf{研究} & \textbf{領域} & \textbf{架構} & \textbf{訓練法} & \textbf{模態} & \textbf{上下文感知}\\
+\midrule
+Self-RedTeam~\cite{liu2025selfredteam} & LLM 安全 & 單模型雙角色 & RL (PPO) & 文字 & 否\\
+AZR~\cite{zhao2025azr} & 數學推理 & 單模型雙角色 & RL (REINFORCE) & 文字 & 否\\
+R-Zero~\cite{huang2025rzero} & 通用推理 & 雙模型分離 & RL & 文字 & 否\\
+SPIRAL~\cite{liu2025spiral} & 零和遊戲推理 & 單模型雙角色 & RL (REINFORCE) & 文字 & 否\\
+MAE~\cite{chen2025mae} & 通用推理 & 三角色 & RL + SFT & 文字 & 否\\
+Misviz~\cite{tonglet2025misviz} & 視覺化偵測 & 單模型 & 監督學習 & 影像＋文字 & 否\\
+Lo 與 Qu~\cite{lo2024llm} & 視覺化偵測 & 零樣本推論 & 無微調 & 影像＋文字 & 否\\
+本研究 & 視覺化偵測 & 雙模型分離 & GRPO-BCE（GRPO＋分類頭監督） & 影像＋配置＋資料 & 是\\
+\bottomrule
+\end{tabular}
+\end{table}

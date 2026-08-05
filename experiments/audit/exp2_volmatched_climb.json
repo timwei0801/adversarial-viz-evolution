@@ -1,0 +1,261 @@
+{
+  "audit": "exp2_volmatched_climb",
+  "design": "fresh delta-0 online vision-LoRA, anchor 1024 + minibatch 8 => ~129 opt-steps/epoch x 20 ep (vs exp28's 1 step/epoch x 10). One transient NVML-failed epoch (ep9) excluded.",
+  "references": {
+    "fresh_delta0 (=exp28 frozen-live)": {
+      "auc": 0.7742,
+      "bestY": 0.7051
+    },
+    "exp28 peak (10 steps)": {
+      "auc": 0.7814,
+      "bestY": 0.7058
+    },
+    "exp28 drift endpoint": {
+      "auc": 0.7156,
+      "bestY": 0.6672
+    },
+    "offline ceiling (5528 steps)": {
+      "auc": 0.8007,
+      "bestY": 0.7223
+    }
+  },
+  "fulltest_climb_n2343": {
+    "ep0": {
+      "epoch": 0,
+      "cum_opt_steps": 129,
+      "auc": 0.7464,
+      "bestY": 0.6828,
+      "balacc_at_0.5": 0.6287,
+      "fpr_at_0.5": 0.6965
+    },
+    "ep5": {
+      "epoch": 5,
+      "cum_opt_steps": 774,
+      "auc": 0.7882,
+      "bestY": 0.7062,
+      "balacc_at_0.5": 0.6212,
+      "fpr_at_0.5": 0.72
+    },
+    "ep11": {
+      "epoch": 11,
+      "cum_opt_steps": 1419,
+      "auc": 0.79,
+      "bestY": 0.7124,
+      "balacc_at_0.5": 0.634,
+      "fpr_at_0.5": 0.6859
+    },
+    "ep15": {
+      "epoch": 15,
+      "cum_opt_steps": 1935,
+      "auc": 0.7587,
+      "bestY": 0.6852,
+      "balacc_at_0.5": 0.5917,
+      "fpr_at_0.5": 0.7824
+    },
+    "ep19": {
+      "epoch": 19,
+      "cum_opt_steps": 2451,
+      "auc": 0.7968,
+      "bestY": 0.7188,
+      "balacc_at_0.5": 0.6513,
+      "fpr_at_0.5": 0.6224
+    }
+  },
+  "subset_trajectory_n256": [
+    {
+      "epoch": 0,
+      "auc": 0.7094,
+      "bestJ": 0.6768,
+      "mid_frac": 0.25,
+      "fpr": 0.733,
+      "trained": true,
+      "lora_gn": 0.7
+    },
+    {
+      "epoch": 1,
+      "auc": 0.7256,
+      "bestJ": 0.6647,
+      "mid_frac": 0.344,
+      "fpr": 0.622,
+      "trained": true,
+      "lora_gn": 0.7
+    },
+    {
+      "epoch": 2,
+      "auc": 0.7155,
+      "bestJ": 0.6649,
+      "mid_frac": 0.293,
+      "fpr": 0.722,
+      "trained": true,
+      "lora_gn": 8.49
+    },
+    {
+      "epoch": 3,
+      "auc": 0.709,
+      "bestJ": 0.6554,
+      "mid_frac": 0.297,
+      "fpr": 0.733,
+      "trained": true,
+      "lora_gn": 2.4
+    },
+    {
+      "epoch": 4,
+      "auc": 0.7349,
+      "bestJ": 0.6745,
+      "mid_frac": 0.258,
+      "fpr": 0.789,
+      "trained": true,
+      "lora_gn": 4.74
+    },
+    {
+      "epoch": 5,
+      "auc": 0.7627,
+      "bestJ": 0.6896,
+      "mid_frac": 0.27,
+      "fpr": 0.711,
+      "trained": true,
+      "lora_gn": 66.34
+    },
+    {
+      "epoch": 6,
+      "auc": 0.7288,
+      "bestJ": 0.6594,
+      "mid_frac": 0.289,
+      "fpr": 0.7,
+      "trained": true,
+      "lora_gn": 1.95
+    },
+    {
+      "epoch": 7,
+      "auc": 0.7189,
+      "bestJ": 0.6816,
+      "mid_frac": 0.332,
+      "fpr": 0.689,
+      "trained": true,
+      "lora_gn": 8.12
+    },
+    {
+      "epoch": 8,
+      "auc": 0.7317,
+      "bestJ": 0.6841,
+      "mid_frac": 0.238,
+      "fpr": 0.722,
+      "trained": true,
+      "lora_gn": 1.33
+    },
+    {
+      "epoch": 9,
+      "auc": 0.7541,
+      "bestJ": 0.675,
+      "mid_frac": 0.25,
+      "fpr": 0.711,
+      "trained": false,
+      "lora_gn": null
+    },
+    {
+      "epoch": 10,
+      "auc": 0.7355,
+      "bestJ": 0.6824,
+      "mid_frac": 0.266,
+      "fpr": 0.767,
+      "trained": true,
+      "lora_gn": 0.97
+    },
+    {
+      "epoch": 11,
+      "auc": 0.7665,
+      "bestJ": 0.6989,
+      "mid_frac": 0.273,
+      "fpr": 0.689,
+      "trained": true,
+      "lora_gn": 1.38
+    },
+    {
+      "epoch": 12,
+      "auc": 0.7448,
+      "bestJ": 0.6885,
+      "mid_frac": 0.234,
+      "fpr": 0.778,
+      "trained": true,
+      "lora_gn": 1.19
+    },
+    {
+      "epoch": 13,
+      "auc": 0.7542,
+      "bestJ": 0.7165,
+      "mid_frac": 0.297,
+      "fpr": 0.622,
+      "trained": true,
+      "lora_gn": 1.66
+    },
+    {
+      "epoch": 14,
+      "auc": 0.7515,
+      "bestJ": 0.6885,
+      "mid_frac": 0.203,
+      "fpr": 0.822,
+      "trained": true,
+      "lora_gn": 1.95
+    },
+    {
+      "epoch": 15,
+      "auc": 0.7307,
+      "bestJ": 0.6773,
+      "mid_frac": 0.234,
+      "fpr": 0.789,
+      "trained": true,
+      "lora_gn": 1.32
+    },
+    {
+      "epoch": 16,
+      "auc": 0.7434,
+      "bestJ": 0.6793,
+      "mid_frac": 0.199,
+      "fpr": 0.778,
+      "trained": true,
+      "lora_gn": 2.02
+    },
+    {
+      "epoch": 17,
+      "auc": 0.7173,
+      "bestJ": 0.6674,
+      "mid_frac": 0.301,
+      "fpr": 0.711,
+      "trained": true,
+      "lora_gn": 1.23
+    },
+    {
+      "epoch": 18,
+      "auc": 0.7573,
+      "bestJ": 0.7088,
+      "mid_frac": 0.32,
+      "fpr": 0.633,
+      "trained": true,
+      "lora_gn": 1.42
+    },
+    {
+      "epoch": 19,
+      "auc": 0.7693,
+      "bestJ": 0.7335,
+      "mid_frac": 0.324,
+      "fpr": 0.656,
+      "trained": true,
+      "lora_gn": 3.76
+    }
+  ],
+  "verdict": {
+    "call": "DATA-BOTTLENECK",
+    "best_checkpoint": {
+      "epoch": 19,
+      "cum_opt_steps": 2451,
+      "auc": 0.7968,
+      "bestY": 0.7188
+    },
+    "best_vs_exp28_peak_bestY": 0.013,
+    "best_vs_offline_bestY": -0.0035,
+    "best_vs_offline_auc": -0.0039,
+    "climbed_past_exp28_peak": true,
+    "reached_offline_band": true,
+    "summary": "Fresh delta-0 online, given ~2451 opt-steps by its best epoch (vs exp28's 10), CLIMBS full-test to AUC 0.7968 / bestY 0.7188 \u2014 ABOVE exp28's 10-step peak (bestY 0.7058) and approaching the offline ceiling (bestY 0.7223). The climb is SLOWER and NOISIER than offline (lora_gn unstable 0.7-66.3 vs offline's stable ~2.5-3.3), but volume DOES unlock the climb -> exp28's 0.78 stall was a VOLUME bottleneck (10 steps), not capacity or an online-regime wall."
+  }
+}

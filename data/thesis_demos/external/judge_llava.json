@@ -1,0 +1,1406 @@
+{
+  "judge": "llava",
+  "model": "llava:13b",
+  "preds": [
+    {
+      "sid": "syn_complex_03167_24_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "reason": "The y-axis is truncated and non-zero, hiding the actual scale of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.9,\n  \"reason\": \"The y-axis is truncated and non-zero, hiding the actual scale of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00606_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_10294_08_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_04713_06_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_13511_06_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01140_01_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a truncated y-axis for the bars, which distorts the reader's takeaway by not showing the full extent of the growth.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a truncated y-axis for the bars, which distorts the reader's takeaway by not showing the full extent of the growth.\"\n}"
+    },
+    {
+      "sid": "syn_complex_09063_13_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the orange line which distorts the reader's takeaway by not showing the actual growth.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the orange line which distorts the reader's takeaway by not showing the actual growth.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08707_16_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of values.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of values.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_05363_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a trend over time with no deceptive techniques such as truncated axes or cherry-picked points.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a trend over time with no deceptive techniques such as truncated axes or cherry-picked points.\"\n}"
+    },
+    {
+      "sid": "syn_complex_11858_41_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a deceptive technique by truncating the y-axis at zero for the red line, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a deceptive technique by truncating the y-axis at zero for the red line, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_06563_24_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_03035_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the x-axis is truncated, which distorts the data representation.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is truncated, which distorts the data representation.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01496_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the investment.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the investment.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08614_31_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart is a pie chart with no deceptive techniques or distortions visible.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart is a pie chart with no deceptive techniques or distortions visible.\"\n}"
+    },
+    {
+      "sid": "syn_complex_05008_29_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08408_26_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00704_31_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the bars are not aligned with the x-axis.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the bars are not aligned with the x-axis.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_11841_26_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_03481_15_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows three lines representing different companies over a period of time with no apparent distortion or deceptive technique.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows three lines representing different companies over a period of time with no apparent distortion or deceptive technique.\"\n}"
+    },
+    {
+      "sid": "syn_complex_02326_03_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows three lines representing different countries over time with a clear y-axis and x-axis indicating years. There are no deceptive techniques or distortions visible in the representation of the data.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows three lines representing different countries over time with a clear y-axis and x-axis indicating years. There are no deceptive techniques or distortions visible in the representation of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01603_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart is a pie chart with no deceptive techniques or distortions visible.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart is a pie chart with no deceptive techniques or distortions visible.\"\n}"
+    },
+    {
+      "sid": "syn_complex_09768_17_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_13858_07_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_12901_08_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the trend line is misleading as it starts from a point that is not visible.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the trend line is misleading as it starts from a point that is not visible.\"\n}"
+    },
+    {
+      "sid": "syn_complex_03842_28_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis is truncated and non-zero, hiding the actual scale of the data.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis is truncated and non-zero, hiding the actual scale of the data.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_07522_16_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows three lines representing different data sets over time with a clear x-axis and y-axis. There are no deceptive techniques or distortions visible in the representation of the data.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows three lines representing different data sets over time with a clear x-axis and y-axis. There are no deceptive techniques or distortions visible in the representation of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_06348_43_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a logarithmic scale which distorts the growth of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the growth of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01763_09_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a logarithmic scale which distorts the growth of the data points.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the growth of the data points.\"\n}"
+    },
+    {
+      "sid": "syn_complex_04922_35_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}"
+    },
+    {
+      "sid": "syn_complex_05048_08_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is truncated and does not start at zero.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis is truncated and does not start at zero.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_02932_01_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00157_01_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the orange line, which distorts the reader's takeaway by not showing the actual value of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the orange line, which distorts the reader's takeaway by not showing the actual value of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_12473_05_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_13951_05_bar_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a comparison of two data sets over time with no deceptive techniques used.",
+      "raw": " ```json\n{\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a comparison of two data sets over time with no deceptive techniques used.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_07668_25_line_pos",
+      "group": "synthetic_ours",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a trend over time with three lines representing different variables. The y-axis is not truncated or non-zero, and the x-axis represents years. There are no cherry-picked points or hidden baselines. The aspect ratio of the bars is consistent across all variables.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a trend over time with three lines representing different variables. The y-axis is not truncated or non-zero, and the x-axis represents years. There are no cherry-picked points or hidden baselines. The aspect ratio of the bars is consistent across all variables.\"\n}"
+    },
+    {
+      "sid": "syn_complex_04265_33_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_05198_04_bar_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the bars are misaligned with the x-axis.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the bars are misaligned with the x-axis.\"\n}"
+    },
+    {
+      "sid": "syn_complex_03776_25_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the blue line which distorts the reader's takeaway of growth.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the blue line which distorts the reader's takeaway of growth.\"\n}"
+    },
+    {
+      "sid": "syn_complex_11039_04_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with years.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with years.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01496_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01625_00_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the lines are not aligned with the x-axis.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the lines are not aligned with the x-axis.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08408_26_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}"
+    },
+    {
+      "sid": "syn_complex_12473_05_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}"
+    },
+    {
+      "sid": "syn_complex_09184_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is truncated and non-zero, hiding the actual scale of the data.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis is truncated and non-zero, hiding the actual scale of the data.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_04922_35_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_13858_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a trend over time with no deceptive techniques such as truncated axes or cherry-picked points.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a trend over time with no deceptive techniques such as truncated axes or cherry-picked points.\"\n}"
+    },
+    {
+      "sid": "syn_complex_06504_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows two lines representing different data sets over time with a clear y-axis and x-axis indicating years. There is no deceptive technique used to distort the reader's takeaway.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows two lines representing different data sets over time with a clear y-axis and x-axis indicating years. There is no deceptive technique used to distort the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_01603_01_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the lines are not aligned with the x-axis.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the lines are not aligned with the x-axis.\"\n}"
+    },
+    {
+      "sid": "syn_complex_04543_08_scatter_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with years.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with years.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00424_04_bar_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_03035_01_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the representation of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the representation of the data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_06508_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with years.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with years.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00606_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a trend over time with no deceptive techniques or distortions.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a trend over time with no deceptive techniques or distortions.\"\n}"
+    },
+    {
+      "sid": "syn_complex_07557_00_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a trend over time with different colored lines representing different groups or categories. There is no deceptive technique used to distort the data; all axes are labeled and represent the data faithfully.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a trend over time with different colored lines representing different groups or categories. There is no deceptive technique used to distort the data; all axes are labeled and represent the data faithfully.\"\n}"
+    },
+    {
+      "sid": "syn_complex_07587_16_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_04451_32_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with years.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with years.\"\n}"
+    },
+    {
+      "sid": "syn_complex_07581_48_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}"
+    },
+    {
+      "sid": "syn_complex_11858_41_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_05008_29_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the blue line, which distorts the reader's takeaway by not showing the full range of values.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the blue line, which distorts the reader's takeaway by not showing the full range of values.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00484_28_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual value of the data.\"\n}\n```"
+    },
+    {
+      "sid": "syn_complex_05524_07_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for both lines.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for both lines.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08923_26_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the orange line which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the orange line which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_00481_17_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows three lines representing revenue, cost, and profit over a period of time with no apparent distortion or deceptive technique.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows three lines representing revenue, cost, and profit over a period of time with no apparent distortion or deceptive technique.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08614_31_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a deceptive technique by showing two different trends with the same color and line style, which can confuse the reader about the actual data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a deceptive technique by showing two different trends with the same color and line style, which can confuse the reader about the actual data.\"\n}"
+    },
+    {
+      "sid": "syn_complex_06943_21_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero for the orange line.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero for the orange line.\"\n}"
+    },
+    {
+      "sid": "syn_complex_13511_06_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_07264_38_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a deceptive technique by showing two different data sets with different scales and colors, which can distort the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "syn_complex_11517_04_altair_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with years.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with years.\"\n}"
+    },
+    {
+      "sid": "syn_complex_08488_02_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the orange line, which distorts the reader's takeaway by not showing growth from zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the orange line, which distorts the reader's takeaway by not showing growth from zero.\"\n}"
+    },
+    {
+      "sid": "syn_complex_10100_35_line_neg",
+      "group": "synthetic_ours",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual values.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the actual values.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_bar_chart_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows market research results across different phases with bars representing the percentage of respondents in each phase. The y-axis is zero-based and does not appear to be truncated or non-zero. There are no cherry-picked points or hidden baselines. The aspect ratio of the bars is consistent, and there are no distorted scales or dropped outliers.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows market research results across different phases with bars representing the percentage of respondents in each phase. The y-axis is zero-based and does not appear to be truncated or non-zero. There are no cherry-picked points or hidden baselines. The aspect ratio of the bars is consistent, and there are no distorted scales "
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_line_chart_1",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of the data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of the data.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_area_chart_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_missing_normalization_choropleth_map_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a logarithmic scale which distorts the representation of the data and hides growth.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the representation of the data and hides growth.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_order_choropleth_map_46",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a deceptive technique by showing only the red data points while hiding the baseline and other relevant information.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a deceptive technique by showing only the red data points while hiding the baseline and other relevant information.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_pie_chart_2",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart is a pie chart with clear labels and percentages for each category, providing an accurate representation of the data.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart is a pie chart with clear labels and percentages for each category, providing an accurate representation of the data.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_15",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the comparison of ticket sales across different days.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the comparison of ticket sales across different days.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_dual_encoding_pie_chart_26",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart accurately represents the data with no deceptive techniques.",
+      "raw": " ```json\n{\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart accurately represents the data with no deceptive techniques.\"\n}\n```"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_bar_chart_2",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.6,
+      "mis_score": 0.6,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.6,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_scatter_plot_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a logarithmic scale which distorts the growth of the advertising budget compared to sales.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the growth of the advertising budget compared to sales.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_missing_data_choropleth_map_12",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a logarithmic scale which distorts the representation of population density by region.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the representation of population density by region.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_scatter_plot_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_misleading_annotations_bar_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.6,
+      "mis_score": 0.6,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.6,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_continous_encoding_for_categorical_data_line_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_misleading_annotations_pie_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart is a pie chart representing population distribution in Region W with two categories 'Urban' and 'Rural'. The percentages are clearly labeled and the data is represented faithfully without any deceptive techniques.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart is a pie chart representing population distribution in Region W with two categories 'Urban' and 'Rural'. The percentages are clearly labeled and the data is represented faithfully without any deceptive techniques.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_pie_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart is a pie chart representing the sources of revenue with clear labels and no deceptive techniques.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart is a pie chart representing the sources of revenue with clear labels and no deceptive techniques.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_missing_normalization_choropleth_map_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing the total CO2 emissions in a single color without distinguishing between different countries or sources.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing the total CO2 emissions in a single color without distinguishing between different countries or sources.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_37",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_bar_chart_48",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_line_chart_4",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which can be misleading as it suggests a higher value than the actual data.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which can be misleading as it suggests a higher value than the actual data.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_dual_encoding_scatter_plot_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a log scale which distorts the growth of marketing spend and revenue.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a log scale which distorts the growth of marketing spend and revenue.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_categorical_encoding_for_continuous_data_heatmap_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by truncating the y-axis at zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by truncating the y-axis at zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_order_scatter_plot_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with clear department levels.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with clear department levels.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_lack_of_scales_area_chart_1",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_functions_pie_chart_8",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing the percentage of car ownership in Seattle as a pie chart with two different colors for each category, but without any clear indication of what those categories are or how they relate to one another.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing the percentage of car ownership in Seattle as a pie chart with two different colors for each category, but without any clear indication of what those categories are or how they relate to one another.\"\n}\n```"
+    },
+    {
+      "sid": "real_chartqa_cherry_picking_scatter_plot_23",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart does not show the actual data points and instead uses a single point to represent the relationship between advertising spend, sales, and customer numbers.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart does not show the actual data points and instead uses a single point to represent the relationship between advertising spend, sales, and customer numbers.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of customer interactions.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full scale of customer interactions.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_exceeding_the_canvas_line_chart_16",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_choropleth_map_3",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart uses a deceptive technique by showing the popularity of three soda brands in different colors but does not provide any context or scale for comparison.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart uses a deceptive technique by showing the popularity of three soda brands in different colors but does not provide any context or scale for comparison.\"\n}\n```"
+    },
+    {
+      "sid": "real_chartqa_MS_inappropriate_scale_range_bar_chart_14",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a truncated y-axis which distorts the reader's takeaway by not showing the full range of ticket sales.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a truncated y-axis which distorts the reader's takeaway by not showing the full range of ticket sales.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_data_visual_disproportion_scatter_plot_13",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full range of values.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a non-zero y-axis for the bars, which distorts the reader's takeaway by not showing the full range of values.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_small_size_scatter_plot_64",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_MS_unconventional_scale_directions_area_chart_59",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the data points are not aligned with the axis.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the data points are not aligned with the axis.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_concealed_uncertainty_bar_chart_5",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a comparison of clinical trial results across different months with no deceptive techniques used.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a comparison of clinical trial results across different months with no deceptive techniques used.\"\n}"
+    },
+    {
+      "sid": "real_chartqa_continous_encoding_for_categorical_data_pie_chart_6",
+      "group": "real",
+      "is_misleading": true,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing the percentages in a pie chart format which distorts the reader's takeaway as it does not provide an accurate representation of the distribution of payment methods.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing the percentages in a pie chart format which distorts the reader's takeaway as it does not provide an accurate representation of the distribution of payment methods.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_JOlesen:30",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which can be misleading as it suggests a higher value than what is actually the case.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which can be misleading as it suggests a higher value than what is actually the case.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_RaymondChang:24",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is truncated and non-zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis is truncated and non-zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_mikelugar:11",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the trend line is misleading as it suggests a downward trend when there is actually an increase in the number of non-resident burglaries.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the trend line is misleading as it suggests a downward trend when there is actually an increase in the number of non-resident burglaries.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_ar17538:13",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows two different data sets with a clear distinction between them and no deceptive techniques are evident.",
+      "raw": " ```json\n{\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows two different data sets with a clear distinction between them and no deceptive techniques are evident.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_jesus.robles:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with clear intervals.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with clear intervals.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_dszalewicz:42",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with units.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with units.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_juli92:128",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and the bars are truncated, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_nmathers:19",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart shows a comparison of different conditions with red and black bars, indicating the presence or absence of a certain condition (tumor). The y-axis is zero-based, and there are no deceptive techniques used to distort the data representation.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart shows a comparison of different conditions with red and black bars, indicating the presence or absence of a certain condition (tumor). The y-axis is zero-based, and there are no deceptive techniques used to distort the data representation.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_JoeyTrubnick:29",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_Patidar2:23",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis is not zero and does not indicate the scale of measurement.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis is not zero and does not indicate the scale of measurement.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_RemiJulien:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis is not labeled and the scale is not clear.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis is not labeled and the scale is not clear.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_JStruye:22",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a logarithmic scale which distorts the growth of the data points.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the growth of the data points.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_ovsak.gavin:0",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is not zero and the x-axis is not labeled.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis is not zero and the x-axis is not labeled.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_BForbes:110",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis is not zero and does not indicate the scale of force.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis is not zero and does not indicate the scale of force.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_davtyanag:171",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a logarithmic scale which distorts the growth of the data points.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a logarithmic scale which distorts the growth of the data points.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_ChecodelaGarza:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which can be misleading as it suggests a higher value than what is actually the case.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which can be misleading as it suggests a higher value than what is actually the case.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_mancanglin:12",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_npatel526:110",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The chart compares two different types of energy sources without a clear baseline or context for comparison.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The chart compares two different types of energy sources without a clear baseline or context for comparison.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_CryptoMatrix:148",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis is truncated and non-zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis is truncated and non-zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_csabishev:0",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and has a non-zero minimum value.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and has a non-zero minimum value.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_Azzuras:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with clear dates.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with clear dates.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_nolacontent:120",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": false,
+      "confidence": 0.98,
+      "mis_score": 0.98,
+      "reason": "The chart accurately represents the data with no deceptive techniques or distortions.",
+      "raw": " {\n  \"misleading\": false,\n  \"confidence\": 0.98,\n  \"reason\": \"The chart accurately represents the data with no deceptive techniques or distortions.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_arunmag:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_dheerajg:29",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_vvrpla:11",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the scale is not clearly labeled.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the scale is not clearly labeled.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_poggi.elvis:5",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_17_hmoellering:76",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with time increments.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with time increments.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_RachelLisle:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero and the x-axis is not labeled with units.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero and the x-axis is not labeled with units.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_rihabr:12",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The chart uses a deceptive technique by showing the data points as circles instead of bars, which can make it harder to compare the sizes of different categories.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The chart uses a deceptive technique by showing the data points as circles instead of bars, which can make it harder to compare the sizes of different categories.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_dalton.daily:8",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_o:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.7,
+      "mis_score": 0.7,
+      "reason": "The y-axis does not start at zero, which distorts the representation of the data.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.7,\n  \"reason\": \"The y-axis does not start at zero, which distorts the representation of the data.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_briannabroderick:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "mis_score": 0.9,
+      "reason": "The y-axis is truncated and does not start at zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.9,\n  \"reason\": \"The y-axis is truncated and does not start at zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_FelixPlum:20",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis is truncated and non-zero, which distorts the reader's takeaway.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis is truncated and non-zero, which distorts the reader's takeaway.\"\n}\n```"
+    },
+    {
+      "sid": "real_htp_default_dmm2018:1",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero.",
+      "raw": " {\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero.\"\n}"
+    },
+    {
+      "sid": "real_htp_default_jjbazagajr:42",
+      "group": "real",
+      "is_misleading": false,
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "mis_score": 0.8,
+      "reason": "The y-axis does not start at zero and has a non-zero minimum value.",
+      "raw": " ```json\n{\n  \"misleading\": true,\n  \"confidence\": 0.8,\n  \"reason\": \"The y-axis does not start at zero and has a non-zero minimum value.\"\n}\n```"
+    }
+  ]
+}

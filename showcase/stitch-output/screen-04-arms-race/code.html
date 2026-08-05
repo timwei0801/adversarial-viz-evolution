@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Adversarial Evolution — Red–Blue Arms Race</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary": "#505f76",
+                        "outline-variant": "#c6c6cd",
+                        "on-error-container": "#93000a",
+                        "surface-container-low": "#f2f4f6",
+                        "on-primary-container": "#7c839b",
+                        "on-error": "#ffffff",
+                        "on-surface": "#191c1e",
+                        "surface-dim": "#d8dadc",
+                        "tertiary-container": "#271901",
+                        "error": "#ba1a1a",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "tertiary-fixed-dim": "#dec29a",
+                        "surface": "#f7f9fb",
+                        "on-secondary-fixed": "#0b1c30",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "inverse-surface": "#2d3133",
+                        "primary-fixed-dim": "#bec6e0",
+                        "surface-variant": "#e0e3e5",
+                        "secondary-fixed": "#d3e4fe",
+                        "background": "#f7f9fb",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-tertiary-container": "#98805d",
+                        "inverse-primary": "#bec6e0",
+                        "on-tertiary-fixed-variant": "#574425",
+                        "tertiary": "#000000",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "primary-container": "#131b2e",
+                        "on-primary-fixed": "#131b2e",
+                        "surface-container": "#eceef0",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface-bright": "#f7f9fb",
+                        "primary": "#000000",
+                        "primary-fixed": "#dae2fd",
+                        "on-primary": "#ffffff",
+                        "surface-tint": "#565e74",
+                        "secondary-container": "#d0e1fb",
+                        "outline": "#76777d",
+                        "on-tertiary-fixed": "#271901",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#54647a",
+                        "tertiary-fixed": "#fcdeb5",
+                        "on-surface-variant": "#45464d",
+                        "on-background": "#191c1e",
+                        "error-container": "#ffdad6",
+                        "research-teal": "#0d9488"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "24px",
+                        "baseline": "4px",
+                        "card-padding": "24px",
+                        "container-padding": "32px",
+                        "section-gap": "48px"
+                    },
+                    "fontFamily": {
+                        "display": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "data-lg": ["JetBrains Mono"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "data-sm": ["JetBrains Mono"],
+                        "kicker": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "data-lg": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "data-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                        "kicker": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .paper-shadow {
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+        }
+        .vs-divider {
+            position: relative;
+        }
+        .vs-divider::after {
+            content: "VS";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #f1f5f9;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 700;
+            border: 1px solid #e2e8f0;
+            border-radius: 2px;
+        }
+        .hatch-pattern {
+            background-image: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #ffffff 10px, #ffffff 20px);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #000;
+            cursor: pointer;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1px #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-sm min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface border-b border-outline-variant h-20 fixed top-0 left-0 right-0 z-50">
+<div class="flex justify-between items-center w-full px-container-padding max-w-[1440px] mx-auto h-full">
+<div class="font-display text-display text-primary uppercase tracking-tighter">
+                Adversarial Evolution
+            </div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Overview</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Critic Bench</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1" href="#">Arms Race</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Breakthroughs</a>
+<a class="text-secondary font-body-sm hover:text-primary transition-colors duration-200" href="#">Conclusion</a>
+</nav>
+<div class="flex items-center gap-4">
+<span class="text-secondary font-body-sm cursor-pointer hover:text-primary transition-colors">中 / EN</span>
+<span class="material-symbols-outlined text-secondary cursor-pointer hover:text-primary transition-colors">account_balance</span>
+<span class="material-symbols-outlined text-secondary cursor-pointer hover:text-primary transition-colors">settings</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="pt-32 pb-24 px-container-padding max-w-[1440px] mx-auto">
+<!-- Section Header -->
+<section class="mb-section-gap">
+<div class="flex flex-col gap-4">
+<div class="inline-flex items-center self-start">
+<span class="bg-teal-600/10 text-teal-700 px-3 py-1 rounded-full font-kicker text-kicker uppercase tracking-widest border border-teal-600/20">
+                        方法 · Phase 1 (Method · Phase 1)
+                    </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg flex items-baseline gap-3">
+                    紅藍軍備競賽 <span class="text-secondary font-normal text-body-lg font-body-lg">(Red–Blue arms race)</span>
+</h1>
+<p class="text-body-lg font-body-lg text-secondary max-w-3xl border-l-4 border-teal-600 pl-6 py-2 bg-surface-container-low/50">
+                    Red 不斷生出新攻擊、Blue 不斷學會偵測 —— 共演化的目的不是讓 Red 贏，是讓 Blue 在變化的攻擊下長出泛化偵測力。<br/>
+<span class="opacity-70">(Red keeps inventing attacks, Blue keeps learning to catch them — co-evolution exists to grow a generalizing detector, not to let Red win.)</span>
+</p>
+</div>
+</section>
+<!-- Epoch Replayer Panel -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-section-gap">
+<div class="lg:col-span-8 bg-surface-container-lowest border border-outline-variant p-card-padding paper-shadow flex flex-col gap-6">
+<div class="flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md">訓練軌跡 (Training Trajectory)</h3>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-red-500"></span>
+<span class="text-body-sm font-body-sm text-secondary">Red (Attack)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-blue-500"></span>
+<span class="text-body-sm font-body-sm text-secondary">Blue (Detect)</span>
+</div>
+</div>
+</div>
+<!-- Main Chart Visualization Area -->
+<div class="relative w-full h-[320px] bg-slate-50 border border-slate-100 rounded overflow-hidden flex items-center justify-center">
+<!-- Dynamic Grid Lines -->
+<div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#64748b 1px, transparent 1px); background-size: 20px 20px;"></div>
+<!-- Simulated Line Chart -->
+<svg class="w-full h-full p-4 overflow-visible" viewbox="0 0 800 300">
+<!-- Red Line (Attacks descending) -->
+<path class="drop-shadow-sm" d="M 0,50 L 100,60 L 200,45 L 300,80 L 400,120 L 500,180 L 600,210 L 700,230 L 800,240" fill="none" stroke="#ef4444" stroke-dasharray="0" stroke-width="3"></path>
+<!-- Blue Line (Detection ascending) -->
+<path class="drop-shadow-sm" d="M 0,280 L 100,270 L 200,250 L 300,200 L 400,150 L 500,100 L 600,60 L 700,45 L 800,40" fill="none" stroke="#3b82f6" stroke-dasharray="0" stroke-width="3"></path>
+<!-- Marker for Epoch 18 -->
+<line stroke="#000" stroke-dasharray="4 4" stroke-width="1" x1="480" x2="480" y1="0" y2="300"></line>
+<circle cx="480" cy="170" fill="#ef4444" r="4"></circle>
+<circle cx="480" cy="110" fill="#3b82f6" r="4"></circle>
+<!-- Tooltip Placeholder -->
+<g transform="translate(490, 120)">
+<rect fill="#1e293b" height="40" rx="2" width="100"></rect>
+<text class="font-data-sm text-[10px]" fill="#fff" x="10" y="25">Epoch 18: Active</text>
+</g>
+</svg>
+</div>
+<!-- Slider Control -->
+<div class="flex flex-col gap-2">
+<div class="flex justify-between font-data-sm text-data-sm text-secondary">
+<span>Epoch 0</span>
+<span class="font-bold text-primary">當前回合: 18</span>
+<span>Epoch 29</span>
+</div>
+<input class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-black" max="29" min="0" type="range" value="18"/>
+<div class="flex justify-between px-1">
+<span class="text-[10px] text-slate-400">Baseline</span>
+<span class="text-[10px] text-slate-400">Phase Transition</span>
+<span class="text-[10px] text-slate-400">Convergence</span>
+</div>
+</div>
+</div>
+<!-- Stats & Context Area -->
+<div class="lg:col-span-4 flex flex-col gap-gutter">
+<!-- Stat Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 paper-shadow relative">
+<div class="flex justify-between items-start mb-2">
+<span class="text-data-sm font-data-sm text-secondary uppercase tracking-widest">解析成功率 (Parse Rate)</span>
+<span class="material-symbols-outlined text-green-600 text-sm">trending_up</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-data-lg text-data-lg">0.13</span>
+<span class="text-secondary">→</span>
+<span class="font-data-lg text-data-lg text-teal-600">0.90</span>
+</div>
+</div>
+<!-- Stat Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 paper-shadow">
+<div class="flex justify-between items-start mb-2">
+<span class="text-data-sm font-data-sm text-secondary uppercase tracking-widest">Top-1 攻擊識別 (Top-1 Detect)</span>
+<span class="material-symbols-outlined text-blue-600 text-sm">security</span>
+</div>
+<div class="font-data-lg text-data-lg">0.408</div>
+<div class="mt-2 w-full bg-slate-100 h-1 rounded-full overflow-hidden">
+<div class="bg-blue-500 h-full w-[40.8%]"></div>
+</div>
+</div>
+<!-- Current Attack Card -->
+<div class="bg-surface-container-lowest border border-outline-variant p-6 paper-shadow h-full flex flex-col">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-red-500">warning</span>
+<span class="text-headline-md font-headline-md">當前攻擊特徵</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-6">
+<code class="bg-slate-100 text-slate-800 px-2 py-1 text-[11px] font-data-sm rounded border border-slate-200">truncated_axis</code>
+<code class="bg-slate-100 text-slate-800 px-2 py-1 text-[11px] font-data-sm rounded border border-slate-200">context_omission</code>
+<code class="bg-red-50 text-red-800 px-2 py-1 text-[11px] font-data-sm rounded border border-red-100">high_deception</code>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between items-end mb-1">
+<span class="text-[10px] font-bold text-secondary uppercase">對抗強度 (Severity)</span>
+<span class="text-[10px] font-bold text-red-600">HIGH</span>
+</div>
+<div class="grid grid-cols-5 gap-1">
+<div class="h-2 bg-red-500"></div>
+<div class="h-2 bg-red-500"></div>
+<div class="h-2 bg-red-500"></div>
+<div class="h-2 bg-red-500"></div>
+<div class="h-2 bg-slate-200"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Mechanisms Row -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-section-gap">
+<!-- Card 1 -->
+<div class="bg-white border border-outline-variant p-card-padding paper-shadow flex flex-col gap-3 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-2 opacity-5">
+<span class="material-symbols-outlined text-6xl">psychology</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-teal-600/10 flex items-center justify-center text-teal-700 mb-2">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<h4 class="font-headline-md text-headline-md">可學性獎勵 (Learnability Reward)</h4>
+<p class="text-secondary leading-relaxed">
+                    攻擊者若成功欺騙偵測者，可獲得分數；但若攻擊過於隱晦導致無法被人類解讀（低可學性），則會被扣分，維持資訊基礎。
+                </p>
+<div class="text-[10px] font-data-sm text-teal-600 mt-2 uppercase font-bold tracking-tighter group-hover:translate-x-1 transition-transform">
+                    → Optimization: KL-Constraint
+                </div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white border border-outline-variant p-card-padding paper-shadow flex flex-col gap-3 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-2 opacity-5">
+<span class="material-symbols-outlined text-6xl">shuffle</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-teal-600/10 flex items-center justify-center text-teal-700 mb-2">
+<span class="material-symbols-outlined text-[18px]">diversity_2</span>
+</div>
+<h4 class="font-headline-md text-headline-md">多樣性壓力 (Diversity Pressure)</h4>
+<p class="text-secondary leading-relaxed">
+                    強制 Red Agent 探索非重複的誤導策略。如果連續三輪使用相似的截斷坐標軸，獎勵將指數級衰減。
+                </p>
+<div class="text-[10px] font-data-sm text-teal-600 mt-2 uppercase font-bold tracking-tighter group-hover:translate-x-1 transition-transform">
+                    → Logic: Entropy Regularization
+                </div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white border border-outline-variant p-card-padding paper-shadow flex flex-col gap-3 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-2 opacity-5">
+<span class="material-symbols-outlined text-6xl">trending_up</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-teal-600/10 flex items-center justify-center text-teal-700 mb-2">
+<span class="material-symbols-outlined text-[18px]">school</span>
+</div>
+<h4 class="font-headline-md text-headline-md">漸進式課程 (Curriculum)</h4>
+<p class="text-secondary leading-relaxed">
+                    從簡單的統計標籤誤導開始，逐步解鎖複雜的語境缺失（Context Omission）與邏輯自洽型誤導。
+                </p>
+<div class="text-[10px] font-data-sm text-teal-600 mt-2 uppercase font-bold tracking-tighter group-hover:translate-x-1 transition-transform">
+                    → Flow: Dynamic Prompt Injection
+                </div>
+</div>
+</section>
+<!-- Source Note -->
+<div class="flex items-center gap-3 text-secondary italic border-t border-slate-200 pt-4">
+<span class="material-symbols-outlined text-sm">info</span>
+<p>資料來源：v15 雙 GRPO 共演化 (Red + Blue 同時更新)。(Source: v15 dual-GRPO co-evolution, Red and Blue updated jointly.)</p>
+</div>
+</main>
+<!-- Key Takeaway Footer Bar -->
+<aside class="fixed bottom-0 left-0 right-0 bg-primary-container text-on-primary-container z-40 py-4 px-container-padding">
+<div class="max-w-[1440px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+<div class="flex items-center gap-4">
+<div class="bg-teal-500 w-1 h-10 rounded-full"></div>
+<p class="font-headline-md text-headline-md text-white">
+                    軍備競賽把 Blue 推向泛化：每一輪 Red 換新招，Blue 就被迫學得更廣。
+                </p>
+</div>
+<p class="text-body-sm opacity-60 max-w-sm text-right hidden lg:block">
+                (The arms race pushes Blue toward generalization — every new Red trick forces a broader Blue.)
+            </p>
+</div>
+</aside>
+<!-- Standard Footer -->
+<footer class="bg-primary text-on-primary w-full py-spacing-gutter px-container-padding mt-12 pb-32">
+<div class="max-w-[1440px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-display text-body-lg text-on-primary">Adversarial Evolution</span>
+<span class="opacity-80 text-[12px]">© 2024 Adversarial Self-Evolving Visualization Thesis</span>
+</div>
+<div class="flex gap-8">
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity" href="#">Source Data</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity" href="#">Methodology</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity" href="#">Ethics Statement</a>
+<a class="text-on-primary opacity-80 hover:opacity-100 transition-opacity" href="#">Contact</a>
+</div>
+</div>
+</footer>
+<script>
+        // Simple micro-interaction for the slider
+        const slider = document.querySelector('input[type="range"]');
+        const currentEpoch = document.querySelector('.font-bold.text-primary');
+        
+        slider.addEventListener('input', (e) => {
+            currentEpoch.textContent = `當前回合: ${e.target.value}`;
+            // In a real app, this would trigger re-rendering of the SVG chart/data
+        });
+
+        // Interactive highlight for cards
+        document.querySelectorAll('.paper-shadow').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-2px)';
+                card.style.transition = 'transform 0.2s ease-out';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0)';
+            });
+        });
+    </script>
+</body></html>

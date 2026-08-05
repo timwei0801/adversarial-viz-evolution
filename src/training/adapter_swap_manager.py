@@ -246,6 +246,26 @@ class AdapterSwapManager:
         """Adapter path of the currently-running BlueServer, or None if none."""
         return self._current_adapter_path
 
+    def get_current_server_url(self) -> Optional[str]:
+        """Base URL of the currently-running BlueServer, or None if no server.
+
+        Needed by the dual-GRPO loop so the Red worker can POST /critique
+        to the active Blue (or head) backend. Returns ``None`` when no
+        server is up; caller is expected to fall back to the keyword
+        heuristic in that case (consistent with the worker's behaviour
+        when ``blue_server_url`` is absent from its params).
+        """
+        server = self._current_server
+        if server is None:
+            return None
+        try:
+            return str(server.url)
+        except AttributeError:
+            logger.error(
+                "[AdapterSwap] server object missing .url property"
+            )
+            return None
+
     def health_check(self) -> bool:
         """Return True if the current BlueServer responds to GET /health.
 

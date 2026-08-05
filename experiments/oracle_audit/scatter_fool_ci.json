@@ -1,0 +1,107 @@
+{
+  "scatter_fool": {
+    "n_head": 26,
+    "n_total": 31,
+    "fool_A_conf_lt_thr": {
+      "k": 12,
+      "n": 26,
+      "p": 0.4615,
+      "ci95": [
+        0.2876,
+        0.6454
+      ]
+    },
+    "fool_B_eff_ge_0.5": {
+      "k": 2,
+      "n": 26,
+      "p": 0.0769,
+      "ci95": [
+        0.0214,
+        0.2414
+      ]
+    }
+  },
+  "r_learn_eff_spread_by_type": {
+    "area": {
+      "n": 20,
+      "mean": 0.1504,
+      "std": 0.2017,
+      "var": 0.04068,
+      "max": 0.8827,
+      "frac_pos": 0.9,
+      "frac_ge_0.5": 0.05
+    },
+    "bar": {
+      "n": 32,
+      "mean": 0.3088,
+      "std": 0.3433,
+      "var": 0.11787,
+      "max": 0.9799,
+      "frac_pos": 0.781,
+      "frac_ge_0.5": 0.312
+    },
+    "box": {
+      "n": 26,
+      "mean": 0.0,
+      "std": 0.0,
+      "var": 0.0,
+      "max": 0.0,
+      "frac_pos": 0.0,
+      "frac_ge_0.5": 0.0
+    },
+    "grouped_bar": {
+      "n": 30,
+      "mean": 0.2563,
+      "std": 0.361,
+      "var": 0.1303,
+      "max": 0.9939,
+      "frac_pos": 0.767,
+      "frac_ge_0.5": 0.233
+    },
+    "histogram": {
+      "n": 32,
+      "mean": 0.0943,
+      "std": 0.15,
+      "var": 0.0225,
+      "max": 0.7415,
+      "frac_pos": 0.938,
+      "frac_ge_0.5": 0.031
+    },
+    "line": {
+      "n": 23,
+      "mean": 0.1871,
+      "std": 0.2164,
+      "var": 0.04685,
+      "max": 0.6651,
+      "frac_pos": 0.739,
+      "frac_ge_0.5": 0.13
+    },
+    "pie": {
+      "n": 28,
+      "mean": 0.011,
+      "std": 0.0192,
+      "var": 0.00037,
+      "max": 0.0689,
+      "frac_pos": 0.393,
+      "frac_ge_0.5": 0.0
+    },
+    "scatter": {
+      "n": 26,
+      "mean": 0.1297,
+      "std": 0.1914,
+      "var": 0.03663,
+      "max": 0.6875,
+      "frac_pos": 0.615,
+      "frac_ge_0.5": 0.077
+    }
+  },
+  "live_arms": [
+    "area",
+    "bar",
+    "grouped_bar",
+    "histogram",
+    "line",
+    "scatter"
+  ],
+  "scatter_offline_verdict": "SUPPORTED-offline: scatter reaches high r_learn_eff (max=0.6875) and has Blue-misses; NOT a flat dead arm"
+}

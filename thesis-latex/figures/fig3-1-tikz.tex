@@ -1,0 +1,86 @@
+% ===================== 圖 3-1 系統整體架構（TikZ 精確版）=====================
+% 用法：在 06-ch3-method.tex 用 \input{figures/fig3-1-tikz} 取代 includegraphics
+% 需要 sty 載入 tikz 套件（見 tku-thesis.sty）
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rounded corners=2pt, draw, align=center, inner sep=4pt, minimum height=7mm},
+  modtitle/.style={box, fill=#1, text=white, font=\bfseries\small, minimum width=32mm},
+  sub/.style={box, fill=#1, font=\scriptsize, minimum width=26mm, minimum height=5mm},
+  phase/.style={rounded corners=4pt, draw, dashed, inner sep=6pt},
+  infra/.style={box, fill=gray!12, font=\scriptsize, minimum width=22mm, minimum height=8mm},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  redarr/.style={arr, red!70},
+  bluearr/.style={arr, blue!60},
+]
+
+% ---------- Phase 1 容器標題 ----------
+\node[box, fill=cyan!40, text=white, font=\bfseries] (p1label) at (0,0) {Phase 1：紅藍對抗訓練};
+
+% ---------- 資料來源 / 課程排程器 ----------
+\node[box, fill=gray!8, below left=8mm and -10mm of p1label] (data) {\textbf{資料來源}\\[-1pt]{\scriptsize Dataset + Base Chart}};
+\node[box, fill=violet!12, below right=8mm and -10mm of p1label] (curr) {\textbf{課程排程器}\\[-1pt]{\scriptsize 5 級自適應 Curriculum}};
+
+% ---------- Red Agent ----------
+\node[modtitle=red!75, below=10mm of data] (redt) {Red Agent（攻擊方）};
+\node[sub=red!8, below=2mm of redt.south, anchor=north, xshift=-14mm] (r1) {攻擊面分析（8 弱點）};
+\node[sub=red!8, right=2mm of r1] (r2) {UCB1 Bandit 選擇};
+\node[sub=red!8, below=1.5mm of r1] (r3) {策略組合＋Freeform};
+\node[sub=red!8, right=2mm of r3] (r4) {Manipulator 執行};
+\node[sub=red!15, below=1.5mm of r3, xshift=14mm] (r5) {輸出：MisleadingChart 配置};
+
+% ---------- Blue Agent ----------
+\node[modtitle=blue!70, below=10mm of curr] (bluet) {Blue Agent（防禦方）};
+\node[sub=blue!8, below=2mm of bluet.south, anchor=north, xshift=-14mm] (b1) {視覺分析（黑盒）};
+\node[sub=blue!8, right=2mm of b1] (b2) {配置分析（灰盒）};
+\node[sub=blue!8, below=1.5mm of b1] (b3) {資料一致性（白盒）};
+\node[sub=blue!8, right=2mm of b3] (b4) {未知模式偵測};
+\node[sub=blue!15, below=1.5mm of b3, xshift=14mm] (b5) {分類頭融合 + LLM 推理};
+
+% ---------- 渲染引擎 ----------
+\node[box, fill=orange!20, below=10mm of $(r5)!0.5!(b5)$] (render) {\textbf{渲染引擎}\\[-1pt]{\scriptsize ChartConfig $\rightarrow$ PNG Image}};
+
+% ---------- 獎勵與學習更新 ----------
+\node[box, fill=yellow!18, minimum width=110mm, below=8mm of render] (reward) {\textbf{獎勵計算與學習更新}\quad{\scriptsize 獎勵計算 ｜ Episode 收集 ｜ 品質過濾 ｜ LoRA 微調 ｜ Ref Pool}};
+
+% ---------- Phase 1 虛線框 ----------
+\begin{scope}[on background layer]
+\node[phase, fit=(p1label)(data)(curr)(redt)(r5)(bluet)(b5)(render)(reward), draw=cyan!50] (p1box) {};
+\end{scope}
+
+% ---------- 連線 ----------
+\draw[arr] (data) -- (redt);
+\draw[arr] (curr) -- (bluet);
+\draw[redarr] (r5) -- (render) node[midway,left,font=\scriptsize]{誤導配置};
+\draw[bluearr] (render) -- (b5) node[midway,right,font=\scriptsize]{影像+配置+資料};
+\draw[arr] (render) -- (reward);
+
+% ---------- Phase 2 ----------
+\node[box, fill=green!50!black, text=white, font=\bfseries, below=6mm of p1box.south, anchor=north] (p2label) {Phase 2：自進化生成};
+\node[box, fill=blue!10, below left=8mm and 5mm of p2label] (critic) {\textbf{Evolved Critic}\\[-1pt]{\scriptsize Phase 1 訓練產出的 Blue Agent}};
+\node[box, fill=green!12, right=14mm of critic] (gen) {\textbf{Generator Agent}\\[-1pt]{\scriptsize 資料分析$\rightarrow$圖表推圖$\rightarrow$生成}};
+\node[box, fill=green!55!black, text=white, right=10mm of gen] (hq) {\textbf{高品質視覺化}\\[-1pt]{\scriptsize 無誤導、專業、可解釋}};
+\draw[arr] (gen) -- node[above,font=\scriptsize]{候選} (critic);
+\draw[arr] (critic) -- node[below,font=\scriptsize]{評分回饋修正} (gen);
+\draw[arr] (gen) -- (hq);
+\begin{scope}[on background layer]
+\node[phase, fit=(p2label)(critic)(gen)(hq), draw=green!50] {};
+\end{scope}
+
+% ---------- 基礎設施層 ----------
+\node[infra, below=14mm of critic.south, anchor=north, xshift=20mm] (i1) {Qwen2.5-VL-7B\\{\tiny 基礎多模態模型}};
+\node[infra, right=3mm of i1] (i2) {Head Server\\{\tiny 分類頭推論}};
+\node[infra, right=3mm of i2] (i3) {LoRA 適配器\\{\tiny Red / Blue 各自進化}};
+\node[infra, right=3mm of i3] (i4) {Unsloth 微調\\{\tiny Vision LoRA}};
+\node[infra, right=3mm of i4] (i5) {Matplotlib\\{\tiny 渲染引擎}};
+\begin{scope}[on background layer]
+\node[phase, draw=gray!40, dashed=false, draw, fit=(i1)(i5), label={[font=\scriptsize\bfseries]above:基礎設施層}] {};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\caption{對抗式自進化視覺化系統整體架構}
+\label{fig:system-overview}
+\end{figure}

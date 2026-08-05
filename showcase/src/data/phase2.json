@@ -1,0 +1,24 @@
+{
+  "note": "Pilot ON/OFF and full-run-live values are real Phase 2 eval outputs.",
+  "pilot": {
+    "epochs": [0, 1, 2, 3, 4, 5, 6, 7],
+    "on": [0.359, 0.406, 0.359, 0.356, 0.349, 0.349, 0.349, 0.349],
+    "off": [0.429, 0.517, 0.511, 0.503, 0.488, 0.506, 0.504, 0.506],
+    "on_end": 0.349,
+    "off_end": 0.506,
+    "reward_on": "0.784 → 0.850",
+    "parse_on": "0.88 → 1.00"
+  },
+  "fullrun": {
+    "on_s42": { "epochs": [0, 2, 4, 6, 8, 10], "p": [0.416, 0.322, 0.289, 0.273, 0.278, 0.273], "delta": -0.143 },
+    "on_s123": { "epochs": [0, 2, 4, 6, 8], "p": [0.424, 0.319, 0.299, 0.291, 0.276], "delta": -0.148 },
+    "off_s42": { "epochs": [0, 2, 4, 6, 8, 10], "p": [0.416, 0.420, 0.365, 0.353, 0.392, 0.384], "delta": -0.032 },
+    "paired_ep10": { "on": 0.273, "off": 0.384, "gap": 0.11 }
+  },
+  "pairs": [
+    { "honest": 0.12, "mis": 0.69, "attackZh": "對數軸", "attackEn": "log axis" },
+    { "honest": 0.17, "mis": 0.73, "attackZh": "對數軸", "attackEn": "log axis" },
+    { "honest": 0.44, "mis": 0.82, "attackZh": "對數軸 + 反轉軸", "attackEn": "log + inverted" },
+    { "honest": 0.49, "mis": 0.87, "attackZh": "非零起點 + 對數 + 反轉", "attackEn": "nonzero + log + inverted" }
+  ]
+}

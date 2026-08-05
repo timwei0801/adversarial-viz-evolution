@@ -1,0 +1,5007 @@
+{
+  "audit": {
+    "dataset": "SD122025/ChartGen-200K",
+    "backend": "plotly",
+    "design": "multi-series complex layout",
+    "n_pairs": 100,
+    "n_samples": 200,
+    "n_positive": 100,
+    "n_negative": 100,
+    "target_pairs": 100,
+    "pair_chart_family_mix": {
+      "line": 76,
+      "bar": 21,
+      "scatter": 3
+    },
+    "n_series_mean": 2.48,
+    "n_series_min": 2,
+    "n_series_max": 5,
+    "positive_label_type_hist": {
+      "cherry_picking": 14,
+      "non_linear_scale": 15,
+      "chart_type_mismatch": 15,
+      "aspect_ratio_distortion": 22,
+      "baseline_manipulation": 17,
+      "aggregation_deception": 3,
+      "outlier_hiding": 6,
+      "inverted_axis": 12,
+      "framing_bias": 15,
+      "truncated_axis": 14,
+      "misleading_annotation": 12
+    },
+    "drop_reasons": {
+      "csv_parse_fail_or_narrow": 1089,
+      "no_multiseries_layout": 165,
+      "scanned_total": 1754,
+      "red_not_applicable": 7,
+      "layout_build_fail": 71,
+      "attack_invisible_on_plotly": 1
+    },
+    "params": {
+      "seed": 1000,
+      "max_mods": 2,
+      "sev_lo": 0.8,
+      "sev_hi": 0.9,
+      "effective_frac": 0.003,
+      "scan_max": 80000,
+      "scan_target": 500
+    }
+  },
+  "records": [
+    {
+      "sid": "complex_12321_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12321_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "12321_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Inflation Rate (%)",
+          "Interest Rate (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 26
+      }
+    },
+    {
+      "sid": "complex_12321_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12321_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.860384184700633
+        ]
+      ],
+      "changed_frac": 0.03690625,
+      "chart_type": "line",
+      "table_id": "12321_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Inflation Rate (%)",
+          "Interest Rate (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 26
+      }
+    },
+    {
+      "sid": "complex_01946_15_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01946_15_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01946_15",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China_GDP",
+          "USA_GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_01946_15_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01946_15_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8528759025620053
+        ],
+        [
+          "chart_type_mismatch",
+          0.8191036280080789
+        ]
+      ],
+      "changed_frac": 0.37130416666666666,
+      "chart_type": "line",
+      "table_id": "01946_15",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China_GDP",
+          "USA_GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_09768_17_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09768_17_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "09768_17",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_09768_17_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09768_17_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8753681552191594
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "09768_17",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01140_01_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01140_01_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "01140_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "GDP Growth",
+          "Population Growth"
+        ],
+        "x_field": "Country",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01140_01_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01140_01_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation",
+        "aggregation_deception"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.818985741208154
+        ],
+        [
+          "aggregation_deception",
+          0.8983995581892172
+        ]
+      ],
+      "changed_frac": 0.12865,
+      "chart_type": "bar",
+      "table_id": "01140_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "GDP Growth",
+          "Population Growth"
+        ],
+        "x_field": "Country",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00078_03_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00078_03_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00078_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China favorability in United States",
+          "United States favorability in China"
+        ],
+        "x_field": "Year",
+        "n_rows": 16
+      }
+    },
+    {
+      "sid": "complex_00078_03_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00078_03_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8280382829978788
+        ]
+      ],
+      "changed_frac": 0.011372916666666667,
+      "chart_type": "line",
+      "table_id": "00078_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China favorability in United States",
+          "United States favorability in China"
+        ],
+        "x_field": "Year",
+        "n_rows": 16
+      }
+    },
+    {
+      "sid": "complex_13417_24_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13417_24_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "13417_24",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "USA",
+          "China",
+          "Japan",
+          "UK"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_13417_24_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13417_24_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8625064685452455
+        ]
+      ],
+      "changed_frac": 0.08742291666666667,
+      "chart_type": "line",
+      "table_id": "13417_24",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "USA",
+          "China",
+          "Japan",
+          "UK"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_01625_00_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01625_00_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01625_00",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Technology",
+          "Science",
+          "Art"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_01625_00_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01625_00_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "outlier_hiding",
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "outlier_hiding",
+          0.8974763780707167
+        ],
+        [
+          "chart_type_mismatch",
+          0.8153932369502205
+        ]
+      ],
+      "changed_frac": 0.36652291666666664,
+      "chart_type": "line",
+      "table_id": "01625_00",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Technology",
+          "Science",
+          "Art"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_04713_06_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04713_06_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04713_06",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Average Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_04713_06_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04713_06_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aggregation_deception",
+          0.8942544668011574
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8702666972535126
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "04713_06",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Average Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_11866_19_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11866_19_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "11866_19",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Expenses",
+          "Profits",
+          "Losses"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_11866_19_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11866_19_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8343209073465907
+        ]
+      ],
+      "changed_frac": 0.0602375,
+      "chart_type": "line",
+      "table_id": "11866_19",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Expenses",
+          "Profits",
+          "Losses"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_07668_25_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07668_25_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07668_25",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Temperature_CityX",
+          "Temperature_CityY",
+          "Temperature_CityZ"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_07668_25_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07668_25_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8059325691508167
+        ],
+        [
+          "aggregation_deception",
+          0.8314416634189662
+        ]
+      ],
+      "changed_frac": 0.061989583333333334,
+      "chart_type": "line",
+      "table_id": "07668_25",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Temperature_CityX",
+          "Temperature_CityY",
+          "Temperature_CityZ"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_07587_16_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07587_16_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07587_16",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_07587_16_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07587_16_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8808017708066169
+        ]
+      ],
+      "changed_frac": 0.3678375,
+      "chart_type": "line",
+      "table_id": "07587_16",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_09063_13_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09063_13_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "09063_13",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Costs"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_09063_13_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09063_13_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8558686985532726
+        ],
+        [
+          "truncated_axis",
+          0.800288863381133
+        ]
+      ],
+      "changed_frac": 0.05313125,
+      "chart_type": "line",
+      "table_id": "09063_13",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Costs"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_02014_41_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02014_41_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "02014_41",
+      "n_series": 2,
+      "layout": {
+        "domain": "Years",
+        "series_cols": [
+          "Product_A_Profit",
+          "Product_B_Profit"
+        ],
+        "x_field": "Years",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_02014_41_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02014_41_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8053799108836974
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "02014_41",
+      "n_series": 2,
+      "layout": {
+        "domain": "Years",
+        "series_cols": [
+          "Product_A_Profit",
+          "Product_B_Profit"
+        ],
+        "x_field": "Years",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_05027_42_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05027_42_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "05027_42",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue_Company_A",
+          "Revenue_Company_B"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_05027_42_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05027_42_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8724273716765307
+        ],
+        [
+          "baseline_manipulation",
+          0.8856378089982571
+        ]
+      ],
+      "changed_frac": 0.03241666666666667,
+      "chart_type": "line",
+      "table_id": "05027_42",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue_Company_A",
+          "Revenue_Company_B"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_00446_22_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00446_22_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "00446_22",
+      "n_series": 2,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Months",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_00446_22_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00446_22_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8379650689700179
+        ]
+      ],
+      "changed_frac": 0.0725375,
+      "chart_type": "bar",
+      "table_id": "00446_22",
+      "n_series": 2,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Months",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_03035_01_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03035_01_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03035_01",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Technology",
+          "Science",
+          "Art",
+          "Literature"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_03035_01_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03035_01_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "outlier_hiding",
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "outlier_hiding",
+          0.89884081234083
+        ],
+        [
+          "misleading_annotation",
+          0.8892240908774465
+        ]
+      ],
+      "changed_frac": 0.0388875,
+      "chart_type": "line",
+      "table_id": "03035_01",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Technology",
+          "Science",
+          "Art",
+          "Literature"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_03002_00_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03002_00_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03002_00",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tesla",
+          "Ford",
+          "GM"
+        ],
+        "x_field": "Year",
+        "n_rows": 18
+      }
+    },
+    {
+      "sid": "complex_03002_00_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03002_00_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch",
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.829894051219307
+        ],
+        [
+          "cherry_picking",
+          0.8835525409354339
+        ]
+      ],
+      "changed_frac": 0.37525625,
+      "chart_type": "line",
+      "table_id": "03002_00",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tesla",
+          "Ford",
+          "GM"
+        ],
+        "x_field": "Year",
+        "n_rows": 18
+      }
+    },
+    {
+      "sid": "complex_04922_35_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04922_35_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04922_35",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Life Expectancy",
+          "Population"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_04922_35_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04922_35_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8183751992517055
+        ]
+      ],
+      "changed_frac": 0.07870208333333334,
+      "chart_type": "line",
+      "table_id": "04922_35",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Life Expectancy",
+          "Population"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_12901_08_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12901_08_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "12901_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Interest Rate (%)",
+          "Inflation Rate (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_12901_08_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12901_08_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8823857234576484
+        ]
+      ],
+      "changed_frac": 0.035035416666666666,
+      "chart_type": "line",
+      "table_id": "12901_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Interest Rate (%)",
+          "Inflation Rate (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_03776_25_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03776_25_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03776_25",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Python Users",
+          "Java Users"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_03776_25_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03776_25_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8980479552984761
+        ]
+      ],
+      "changed_frac": 0.063325,
+      "chart_type": "line",
+      "table_id": "03776_25",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Python Users",
+          "Java Users"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_01331_08_6_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01331_08_6_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01331_08_6",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Medium",
+          "High",
+          "Low"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_01331_08_6_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01331_08_6_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8453453284053799
+        ]
+      ],
+      "changed_frac": 0.3714395833333333,
+      "chart_type": "line",
+      "table_id": "01331_08_6",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Medium",
+          "High",
+          "Low"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_09184_21_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09184_21_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "09184_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall_mm",
+          "Temperature_Celsius"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_09184_21_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09184_21_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8627417045490157
+        ],
+        [
+          "non_linear_scale",
+          0.8431365248290715
+        ]
+      ],
+      "changed_frac": 0.01543125,
+      "chart_type": "line",
+      "table_id": "09184_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall_mm",
+          "Temperature_Celsius"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_07557_00_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07557_00_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07557_00",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Urban",
+          "Rural",
+          "Suburban",
+          "Exurban"
+        ],
+        "x_field": "Year",
+        "n_rows": 44
+      }
+    },
+    {
+      "sid": "complex_07557_00_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07557_00_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8098613622763869
+        ]
+      ],
+      "changed_frac": 0.06409375,
+      "chart_type": "line",
+      "table_id": "07557_00",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Urban",
+          "Rural",
+          "Suburban",
+          "Exurban"
+        ],
+        "x_field": "Year",
+        "n_rows": 44
+      }
+    },
+    {
+      "sid": "complex_08408_26_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08408_26_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "08408_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08408_26_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08408_26_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8908492039582783
+        ],
+        [
+          "outlier_hiding",
+          0.8402542133683546
+        ]
+      ],
+      "changed_frac": 0.051577083333333336,
+      "chart_type": "line",
+      "table_id": "08408_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08923_26_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08923_26_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "08923_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (Celsius)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_08923_26_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08923_26_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8698742993721171
+        ],
+        [
+          "cherry_picking",
+          0.8885693650691682
+        ]
+      ],
+      "changed_frac": 0.07875625,
+      "chart_type": "line",
+      "table_id": "08923_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (Celsius)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_11858_41_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11858_41_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "11858_41",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_11858_41_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11858_41_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8193167487972524
+        ]
+      ],
+      "changed_frac": 0.03360625,
+      "chart_type": "line",
+      "table_id": "11858_41",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_03167_24_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03167_24_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03167_24",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Loss"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_03167_24_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03167_24_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8674993643845398
+        ]
+      ],
+      "changed_frac": 0.040847916666666664,
+      "chart_type": "line",
+      "table_id": "03167_24",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Loss"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08834_04_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08834_04_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "08834_04",
+      "n_series": 2,
+      "layout": {
+        "domain": "Language",
+        "series_cols": [
+          "Popularity",
+          "Complexity"
+        ],
+        "x_field": "Language",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_08834_04_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08834_04_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8619996255836104
+        ],
+        [
+          "baseline_manipulation",
+          0.8529648912054982
+        ]
+      ],
+      "changed_frac": 0.23494166666666666,
+      "chart_type": "bar",
+      "table_id": "08834_04",
+      "n_series": 2,
+      "layout": {
+        "domain": "Language",
+        "series_cols": [
+          "Popularity",
+          "Complexity"
+        ],
+        "x_field": "Language",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_00063_00_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00063_00_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00063_00",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Green",
+          "Red"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00063_00_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00063_00_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8797973131391253
+        ]
+      ],
+      "changed_frac": 0.01071875,
+      "chart_type": "line",
+      "table_id": "00063_00",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Green",
+          "Red"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_13858_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13858_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "13858_07",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Germany",
+          "Japan",
+          "Spain",
+          "United States"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_13858_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13858_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8707248549891201
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8347568155288665
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "13858_07",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Germany",
+          "Japan",
+          "Spain",
+          "United States"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_02932_01_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02932_01_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "02932_01",
+      "n_series": 3,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Education",
+          "Environment",
+          "Health"
+        ],
+        "x_field": "Country",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_02932_01_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02932_01_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.846345484353212
+        ],
+        [
+          "chart_type_mismatch",
+          0.8440449835244983
+        ]
+      ],
+      "changed_frac": 0.6456791666666667,
+      "chart_type": "bar",
+      "table_id": "02932_01",
+      "n_series": 3,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Education",
+          "Environment",
+          "Health"
+        ],
+        "x_field": "Country",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_11841_26_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11841_26_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "11841_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Profit"
+        ],
+        "x_field": "Year",
+        "n_rows": 8
+      }
+    },
+    {
+      "sid": "complex_11841_26_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11841_26_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis",
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8219037720006299
+        ],
+        [
+          "truncated_axis",
+          0.8383349263237309
+        ]
+      ],
+      "changed_frac": 0.06007291666666666,
+      "chart_type": "line",
+      "table_id": "11841_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Profit"
+        ],
+        "x_field": "Year",
+        "n_rows": 8
+      }
+    },
+    {
+      "sid": "complex_05008_29_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05008_29_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "05008_29",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Unemployment Rate",
+          "Interest Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_05008_29_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05008_29_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8152664626391171
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "05008_29",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Unemployment Rate",
+          "Interest Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_08911_19_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08911_19_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "08911_19",
+      "n_series": 3,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Revenue",
+          "Profit",
+          "Expenses"
+        ],
+        "x_field": "Month",
+        "n_rows": 36
+      }
+    },
+    {
+      "sid": "complex_08911_19_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08911_19_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8251208899873993
+        ]
+      ],
+      "changed_frac": 0.27610416666666665,
+      "chart_type": "bar",
+      "table_id": "08911_19",
+      "n_series": 3,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Revenue",
+          "Profit",
+          "Expenses"
+        ],
+        "x_field": "Month",
+        "n_rows": 36
+      }
+    },
+    {
+      "sid": "complex_00606_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00606_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00606_07",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China",
+          "India",
+          "France",
+          "South Korea"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_00606_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00606_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8409970604364141
+        ],
+        [
+          "aggregation_deception",
+          0.8471806241026447
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "00606_07",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "China",
+          "India",
+          "France",
+          "South Korea"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_05653_08_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05653_08_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "05653_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_05653_08_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05653_08_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis",
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8204363499950296
+        ],
+        [
+          "cherry_picking",
+          0.8778042277840403
+        ]
+      ],
+      "changed_frac": 0.29157083333333333,
+      "chart_type": "bar",
+      "table_id": "05653_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_06563_24_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06563_24_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "06563_24",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06563_24_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06563_24_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8199429237951248
+        ],
+        [
+          "framing_bias",
+          0.8283508865228656
+        ]
+      ],
+      "changed_frac": 0.05495,
+      "chart_type": "line",
+      "table_id": "06563_24",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_12473_05_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12473_05_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "12473_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Humidity",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_12473_05_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12473_05_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8420599624604916
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8049165068896328
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "12473_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Humidity",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_08614_31_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08614_31_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "08614_31",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08614_31_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08614_31_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.817128328169111
+        ]
+      ],
+      "changed_frac": 0.36850208333333334,
+      "chart_type": "line",
+      "table_id": "08614_31",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_04451_32_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04451_32_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04451_32",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_04451_32_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04451_32_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion",
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.868315737554402
+        ],
+        [
+          "misleading_annotation",
+          0.8079024513578822
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "04451_32",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01796_26_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01796_26_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01796_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01796_26_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01796_26_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8122298930632194
+        ],
+        [
+          "misleading_annotation",
+          0.8771028973352498
+        ]
+      ],
+      "changed_frac": 0.06837916666666667,
+      "chart_type": "line",
+      "table_id": "01796_26",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_07581_48_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07581_48_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07581_48",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Unemployment"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_07581_48_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07581_48_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8590025764031113
+        ]
+      ],
+      "changed_frac": 0.03120208333333333,
+      "chart_type": "line",
+      "table_id": "07581_48",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Unemployment"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_04558_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04558_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04558_07",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Crime Rate",
+          "Housing Prices"
+        ],
+        "x_field": "Year",
+        "n_rows": 47
+      }
+    },
+    {
+      "sid": "complex_04558_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04558_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "outlier_hiding",
+          0.8752469092602281
+        ],
+        [
+          "inverted_axis",
+          0.8583315490776944
+        ]
+      ],
+      "changed_frac": 0.06905625,
+      "chart_type": "line",
+      "table_id": "04558_07",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Crime Rate",
+          "Housing Prices"
+        ],
+        "x_field": "Year",
+        "n_rows": 47
+      }
+    },
+    {
+      "sid": "complex_10984_38_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10984_38_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "10984_38",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Cost"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_10984_38_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10984_38_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch",
+        "outlier_hiding"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8587086444442902
+        ],
+        [
+          "outlier_hiding",
+          0.8128496627164582
+        ]
+      ],
+      "changed_frac": 0.37326875,
+      "chart_type": "line",
+      "table_id": "10984_38",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Cost"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_03223_18_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03223_18_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03223_18",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Profit"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_03223_18_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03223_18_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "aggregation_deception",
+          0.8383191987172398
+        ],
+        [
+          "misleading_annotation",
+          0.8530267578304255
+        ]
+      ],
+      "changed_frac": 0.03224375,
+      "chart_type": "line",
+      "table_id": "03223_18",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Profit"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00717_04_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00717_04_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00717_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Spain",
+          "Canada",
+          "China",
+          "Italy"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_00717_04_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00717_04_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8376252234973118
+        ]
+      ],
+      "changed_frac": 0.020979166666666667,
+      "chart_type": "line",
+      "table_id": "00717_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Spain",
+          "Canada",
+          "China",
+          "Italy"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_12322_32_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12322_32_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "12322_32",
+      "n_series": 2,
+      "layout": {
+        "domain": "Years",
+        "series_cols": [
+          "Product G Expenses",
+          "Product H Expenses"
+        ],
+        "x_field": "Years",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_12322_32_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12322_32_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8881513565856973
+        ]
+      ],
+      "changed_frac": 0.36639375,
+      "chart_type": "line",
+      "table_id": "12322_32",
+      "n_series": 2,
+      "layout": {
+        "domain": "Years",
+        "series_cols": [
+          "Product G Expenses",
+          "Product H Expenses"
+        ],
+        "x_field": "Years",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_03821_22_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03821_22_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03821_22",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_03821_22_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03821_22_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8148249875996493
+        ]
+      ],
+      "changed_frac": 0.011975,
+      "chart_type": "line",
+      "table_id": "03821_22",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall",
+          "Temperature"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01656_05_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01656_05_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01656_05",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Unemployment Rate",
+          "Inflation Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_01656_05_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01656_05_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8557825968798665
+        ],
+        [
+          "aggregation_deception",
+          0.880194254624595
+        ]
+      ],
+      "changed_frac": 0.007833333333333333,
+      "chart_type": "line",
+      "table_id": "01656_05",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "Unemployment Rate",
+          "Inflation Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_00188_03_scatter_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00188_03_scatter_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "scatter",
+      "table_id": "00188_03",
+      "n_series": 3,
+      "layout": {
+        "group": "X Values",
+        "x_field": "Y Values",
+        "y_field": "Heatmap Value",
+        "n_rows": 21
+      }
+    },
+    {
+      "sid": "complex_00188_03_scatter_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00188_03_scatter_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8069083861288491
+        ],
+        [
+          "framing_bias",
+          0.8663725692396191
+        ]
+      ],
+      "changed_frac": 0.08410833333333333,
+      "chart_type": "scatter",
+      "table_id": "00188_03",
+      "n_series": 3,
+      "layout": {
+        "group": "X Values",
+        "x_field": "Y Values",
+        "y_field": "Heatmap Value",
+        "n_rows": 21
+      }
+    },
+    {
+      "sid": "complex_07457_43_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07457_43_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "07457_43",
+      "n_series": 2,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Months",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_07457_43_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07457_43_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8411600448555624
+        ]
+      ],
+      "changed_frac": 0.602975,
+      "chart_type": "bar",
+      "table_id": "07457_43",
+      "n_series": 2,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Months",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_13511_06_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13511_06_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "13511_06",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "LifeExpectancy"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_13511_06_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13511_06_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8870593704539262
+        ]
+      ],
+      "changed_frac": 0.010879166666666667,
+      "chart_type": "line",
+      "table_id": "13511_06",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "LifeExpectancy"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_03514_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03514_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03514",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Everyday",
+          "Christmas",
+          "Spring"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_03514_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03514_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8268344096502429
+        ],
+        [
+          "baseline_manipulation",
+          0.8351628024274658
+        ]
+      ],
+      "changed_frac": 0.03472083333333333,
+      "chart_type": "line",
+      "table_id": "03514",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Everyday",
+          "Christmas",
+          "Spring"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_12274_08_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12274_08_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "12274_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_12274_08_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12274_08_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aggregation_deception",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aggregation_deception",
+          0.8707810435350549
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8307670091191467
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "12274_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_04265_33_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04265_33_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04265_33",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Loss"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_04265_33_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04265_33_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation",
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8190483526873719
+        ],
+        [
+          "inverted_axis",
+          0.8905075098973956
+        ]
+      ],
+      "changed_frac": 0.0639625,
+      "chart_type": "line",
+      "table_id": "04265_33",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Profit",
+          "Loss"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_04315_05_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04315_05_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04315_05",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP",
+          "Unemployment"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_04315_05_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04315_05_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking",
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8544098327105802
+        ],
+        [
+          "framing_bias",
+          0.8360225187919618
+        ]
+      ],
+      "changed_frac": 0.06931041666666667,
+      "chart_type": "line",
+      "table_id": "04315_05",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP",
+          "Unemployment"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_10294_08_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10294_08_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "10294_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "House Prices (Millions)",
+          "Interest Rates (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_10294_08_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10294_08_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "aggregation_deception",
+          0.8734761641087876
+        ],
+        [
+          "framing_bias",
+          0.8674145979470599
+        ]
+      ],
+      "changed_frac": 0.05695,
+      "chart_type": "line",
+      "table_id": "10294_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "House Prices (Millions)",
+          "Interest Rates (%)"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_10100_35_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10100_35_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "10100_35",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Category X",
+          "Category Y",
+          "Category Z"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_10100_35_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10100_35_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.821368930071993
+        ]
+      ],
+      "changed_frac": 0.0501875,
+      "chart_type": "line",
+      "table_id": "10100_35",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Category X",
+          "Category Y",
+          "Category Z"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_06943_21_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06943_21_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "06943_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06943_21_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06943_21_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch",
+        "outlier_hiding"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8181501757291537
+        ],
+        [
+          "outlier_hiding",
+          0.891555625637672
+        ]
+      ],
+      "changed_frac": 0.36415,
+      "chart_type": "line",
+      "table_id": "06943_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00704_31_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00704_31_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "00704_31",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Electricity_Consumption",
+          "Rainfall"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_00704_31_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00704_31_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking",
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8467754455029898
+        ],
+        [
+          "inverted_axis",
+          0.8733020152043546
+        ]
+      ],
+      "changed_frac": 0.22788958333333334,
+      "chart_type": "bar",
+      "table_id": "00704_31",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Electricity_Consumption",
+          "Rainfall"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_00484_28_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00484_28_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00484_28",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Temperature_Country1",
+          "Temperature_Country2"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_00484_28_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00484_28_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8223647965717557
+        ]
+      ],
+      "changed_frac": 0.04412708333333333,
+      "chart_type": "line",
+      "table_id": "00484_28",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Temperature_Country1",
+          "Temperature_Country2"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_00481_17_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00481_17_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00481_17",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Profit",
+          "Costs"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_00481_17_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00481_17_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8781702728037872
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "00481_17",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Profit",
+          "Costs"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_05363_01_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05363_01_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "05363_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "GDP (United States)",
+          "GDP (Canada)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_05363_01_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05363_01_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias",
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8467554523162708
+        ],
+        [
+          "cherry_picking",
+          0.8275594282976848
+        ]
+      ],
+      "changed_frac": 0.03639375,
+      "chart_type": "line",
+      "table_id": "05363_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "GDP (United States)",
+          "GDP (Canada)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_13951_05_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13951_05_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "13951_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Fruit",
+        "series_cols": [
+          "Calories per 100g",
+          "Sugar per 100g"
+        ],
+        "x_field": "Fruit",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_13951_05_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13951_05_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion",
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8509947706504047
+        ],
+        [
+          "non_linear_scale",
+          0.8742668368146085
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "13951_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Fruit",
+        "series_cols": [
+          "Calories per 100g",
+          "Sugar per 100g"
+        ],
+        "x_field": "Fruit",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_04543_08_scatter_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04543_08_scatter_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "scatter",
+      "table_id": "04543_08",
+      "n_series": 2,
+      "layout": {
+        "group": "Programming Languages",
+        "x_field": "Salary (in thousands)",
+        "y_field": "Years of Experience",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_04543_08_scatter_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04543_08_scatter_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8127769971558336
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "scatter",
+      "table_id": "04543_08",
+      "n_series": 2,
+      "layout": {
+        "group": "Programming Languages",
+        "x_field": "Salary (in thousands)",
+        "y_field": "Years of Experience",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_12595_03_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12595_03_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "12595_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "GDP_Per_Capita",
+          "Unemployment_Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 16
+      }
+    },
+    {
+      "sid": "complex_12595_03_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12595_03_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias",
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8617355722836229
+        ],
+        [
+          "truncated_axis",
+          0.8677618461544663
+        ]
+      ],
+      "changed_frac": 0.028710416666666665,
+      "chart_type": "bar",
+      "table_id": "12595_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "GDP_Per_Capita",
+          "Unemployment_Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 16
+      }
+    },
+    {
+      "sid": "complex_04330_03_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04330_03_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04330_03",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tesla",
+          "Nio",
+          "Other Brands",
+          "Lucid"
+        ],
+        "x_field": "Year",
+        "n_rows": 36
+      }
+    },
+    {
+      "sid": "complex_04330_03_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04330_03_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation",
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.804295299935916
+        ],
+        [
+          "framing_bias",
+          0.8583230379480101
+        ]
+      ],
+      "changed_frac": 0.07655208333333334,
+      "chart_type": "line",
+      "table_id": "04330_03",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tesla",
+          "Nio",
+          "Other Brands",
+          "Lucid"
+        ],
+        "x_field": "Year",
+        "n_rows": 36
+      }
+    },
+    {
+      "sid": "complex_06988_03_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06988_03_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "06988_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "GDP Growth Rate",
+          "Unemployment Rate"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_06988_03_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06988_03_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.835451971523545
+        ],
+        [
+          "baseline_manipulation",
+          0.8198266285449578
+        ]
+      ],
+      "changed_frac": 0.34639375,
+      "chart_type": "bar",
+      "table_id": "06988_03",
+      "n_series": 2,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "GDP Growth Rate",
+          "Unemployment Rate"
+        ],
+        "x_field": "Country",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_12290_03_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12290_03_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "12290_03",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Asia",
+          "Middle East",
+          "South America",
+          "Antarctica"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_12290_03_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12290_03_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aggregation_deception",
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "aggregation_deception",
+          0.8791369481509783
+        ],
+        [
+          "non_linear_scale",
+          0.8689426121376036
+        ]
+      ],
+      "changed_frac": 0.09856666666666666,
+      "chart_type": "line",
+      "table_id": "12290_03",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Asia",
+          "Middle East",
+          "South America",
+          "Antarctica"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_03481_15_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03481_15_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03481_15",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tech Company A",
+          "Tech Company B",
+          "Tech Company C"
+        ],
+        "x_field": "Year",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_03481_15_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03481_15_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "cherry_picking",
+          0.8518139760942854
+        ],
+        [
+          "aggregation_deception",
+          0.8689270414453518
+        ]
+      ],
+      "changed_frac": 0.04124166666666667,
+      "chart_type": "line",
+      "table_id": "03481_15",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Tech Company A",
+          "Tech Company B",
+          "Tech Company C"
+        ],
+        "x_field": "Year",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_06348_43_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06348_43_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "06348_43",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06348_43_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06348_43_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8579951106792543
+        ],
+        [
+          "baseline_manipulation",
+          0.8039912205919024
+        ]
+      ],
+      "changed_frac": 0.058785416666666666,
+      "chart_type": "line",
+      "table_id": "06348_43",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_04197_09_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04197_09_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "04197_09",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "JavaScript",
+          "Java",
+          "C#",
+          "Go"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_04197_09_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04197_09_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch",
+        "outlier_hiding"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8243519779473361
+        ],
+        [
+          "outlier_hiding",
+          0.8424719265584464
+        ]
+      ],
+      "changed_frac": 0.36995625,
+      "chart_type": "line",
+      "table_id": "04197_09",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "JavaScript",
+          "Java",
+          "C#",
+          "Go"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_03842_28_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03842_28_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03842_28",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_03842_28_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03842_28_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation",
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8144742691442646
+        ],
+        [
+          "baseline_manipulation",
+          0.8463903162925559
+        ]
+      ],
+      "changed_frac": 0.03218541666666667,
+      "chart_type": "line",
+      "table_id": "03842_28",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01496_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01496_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01496_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Average Distance Traveled by Electric Vehicles",
+          "Average Charging Time"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_01496_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01496_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8867269223934457
+        ],
+        [
+          "non_linear_scale",
+          0.8983851915458856
+        ]
+      ],
+      "changed_frac": 0.039858333333333336,
+      "chart_type": "line",
+      "table_id": "01496_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Average Distance Traveled by Electric Vehicles",
+          "Average Charging Time"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_05524_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05524_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "05524_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_05524_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05524_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8532529115953761
+        ],
+        [
+          "outlier_hiding",
+          0.8130860575195183
+        ]
+      ],
+      "changed_frac": 0.058035416666666666,
+      "chart_type": "line",
+      "table_id": "05524_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall (mm)",
+          "Temperature (\u00b0C)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01603_01_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01603_01_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01603_01",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Europe",
+          "Japan",
+          "China"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_01603_01_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01603_01_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation",
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8458949188032217
+        ],
+        [
+          "chart_type_mismatch",
+          0.8980946334696072
+        ]
+      ],
+      "changed_frac": 0.37685625,
+      "chart_type": "line",
+      "table_id": "01603_01",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Europe",
+          "Japan",
+          "China"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_03651_00_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03651_00_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "03651_00",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population in millions (Female)",
+          "Population in millions (Male)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_03651_00_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03651_00_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation",
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8118866794097118
+        ],
+        [
+          "inverted_axis",
+          0.864613503133337
+        ]
+      ],
+      "changed_frac": 0.06395833333333334,
+      "chart_type": "line",
+      "table_id": "03651_00",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population in millions (Female)",
+          "Population in millions (Male)"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_07264_38_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07264_38_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07264_38",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_07264_38_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07264_38_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8127196639728603
+        ]
+      ],
+      "changed_frac": 0.05623125,
+      "chart_type": "line",
+      "table_id": "07264_38",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_01763_09_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01763_09_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01763_09",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Carrot",
+          "Beetroot",
+          "Cucumber",
+          "Spinach"
+        ],
+        "x_field": "Year",
+        "n_rows": 40
+      }
+    },
+    {
+      "sid": "complex_01763_09_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01763_09_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8530035936060991
+        ],
+        [
+          "aggregation_deception",
+          0.8761577115814898
+        ]
+      ],
+      "changed_frac": 0.07111041666666666,
+      "chart_type": "line",
+      "table_id": "01763_09",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Carrot",
+          "Beetroot",
+          "Cucumber",
+          "Spinach"
+        ],
+        "x_field": "Year",
+        "n_rows": 40
+      }
+    },
+    {
+      "sid": "complex_01865_35_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01865_35_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "01865_35",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Product A Sales",
+          "Product B Sales"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_01865_35_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01865_35_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "outlier_hiding",
+          0.806062978266362
+        ],
+        [
+          "non_linear_scale",
+          0.8633452704503007
+        ]
+      ],
+      "changed_frac": 0.07192916666666667,
+      "chart_type": "line",
+      "table_id": "01865_35",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Product A Sales",
+          "Product B Sales"
+        ],
+        "x_field": "Year",
+        "n_rows": 12
+      }
+    },
+    {
+      "sid": "complex_05856_01_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05856_01_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "05856_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Cars Sold",
+          "Bikes Sold"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_05856_01_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05856_01_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8165229717367742
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8270466148510646
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "05856_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Cars Sold",
+          "Bikes Sold"
+        ],
+        "x_field": "Year",
+        "n_rows": 22
+      }
+    },
+    {
+      "sid": "complex_05048_08_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05048_08_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "05048_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Humidity",
+          "Temperature"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_05048_08_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05048_08_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8052525044695229
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8802272788006971
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "05048_08",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Humidity",
+          "Temperature"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_07278_42_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07278_42_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "07278_42",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Rainfall",
+          "Humidity"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_07278_42_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07278_42_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8628141487566523
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "07278_42",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Rainfall",
+          "Humidity"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_06508_21_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06508_21_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "06508_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06508_21_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06508_21_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.887546039918584
+        ]
+      ],
+      "changed_frac": 0.066325,
+      "chart_type": "line",
+      "table_id": "06508_21",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Revenue",
+          "Expenses"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00201_09_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00201_09_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "00201_09",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_00201_09_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00201_09_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion",
+        "non_linear_scale"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8070804048682293
+        ],
+        [
+          "non_linear_scale",
+          0.8379097017826256
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "00201_09",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Sales",
+          "Expenses"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_07522_16_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07522_16_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "07522_16",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Investments",
+          "Dividends",
+          "Profits"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_07522_16_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07522_16_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8039037352759618
+        ],
+        [
+          "aggregation_deception",
+          0.8197434791743025
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "07522_16",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Investments",
+          "Dividends",
+          "Profits"
+        ],
+        "x_field": "Year",
+        "n_rows": 15
+      }
+    },
+    {
+      "sid": "complex_08707_16_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08707_16_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "08707_16",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_08707_16_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08707_16_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "chart_type_mismatch",
+        "cherry_picking"
+      ],
+      "specs": [
+        [
+          "chart_type_mismatch",
+          0.8582731625420335
+        ],
+        [
+          "cherry_picking",
+          0.8519135720204422
+        ]
+      ],
+      "changed_frac": 0.3700791666666667,
+      "chart_type": "line",
+      "table_id": "08707_16",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Population",
+          "GDP"
+        ],
+        "x_field": "Year",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_00424_04_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00424_04_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "00424_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "2016",
+          "2018",
+          "2019",
+          "2020"
+        ],
+        "x_field": "Months",
+        "n_rows": 48
+      }
+    },
+    {
+      "sid": "complex_00424_04_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00424_04_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "outlier_hiding"
+      ],
+      "specs": [
+        [
+          "outlier_hiding",
+          0.8823107059409592
+        ],
+        [
+          "aggregation_deception",
+          0.8786894973690934
+        ]
+      ],
+      "changed_frac": 0.18893333333333334,
+      "chart_type": "bar",
+      "table_id": "00424_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Months",
+        "series_cols": [
+          "2016",
+          "2018",
+          "2019",
+          "2020"
+        ],
+        "x_field": "Months",
+        "n_rows": 48
+      }
+    },
+    {
+      "sid": "complex_10775_17_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10775_17_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "10775_17",
+      "n_series": 2,
+      "layout": {
+        "domain": "Product",
+        "series_cols": [
+          "Sales",
+          "Conversion Rate"
+        ],
+        "x_field": "Product",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_10775_17_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10775_17_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias",
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.812790581525639
+        ],
+        [
+          "aspect_ratio_distortion",
+          0.8687924128779568
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "10775_17",
+      "n_series": 2,
+      "layout": {
+        "domain": "Product",
+        "series_cols": [
+          "Sales",
+          "Conversion Rate"
+        ],
+        "x_field": "Product",
+        "n_rows": 20
+      }
+    },
+    {
+      "sid": "complex_12753_07_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12753_07_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "12753_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Humidity (%)",
+          "Wind Speed (km/h)"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_12753_07_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12753_07_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion",
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8940652043889442
+        ],
+        [
+          "truncated_axis",
+          0.8046822714706365
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "12753_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "Humidity (%)",
+          "Wind Speed (km/h)"
+        ],
+        "x_field": "Month",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_11039_04_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11039_04_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "11039_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "C++",
+          "Java",
+          "JavaScript",
+          "C#"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_11039_04_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11039_04_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "truncated_axis"
+      ],
+      "specs": [
+        [
+          "truncated_axis",
+          0.8230595244854282
+        ]
+      ],
+      "changed_frac": 0.06605,
+      "chart_type": "line",
+      "table_id": "11039_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "C++",
+          "Java",
+          "JavaScript",
+          "C#"
+        ],
+        "x_field": "Year",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_08637_16_scatter_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08637_16_scatter_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "scatter",
+      "table_id": "08637_16",
+      "n_series": 5,
+      "layout": {
+        "group": "Category",
+        "x_field": "Rainfall",
+        "y_field": "Wind Speed",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08637_16_scatter_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08637_16_scatter_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "non_linear_scale",
+        "chart_type_mismatch"
+      ],
+      "specs": [
+        [
+          "non_linear_scale",
+          0.8903772419709247
+        ],
+        [
+          "chart_type_mismatch",
+          0.8677570287467508
+        ]
+      ],
+      "changed_frac": 0.21967708333333333,
+      "chart_type": "scatter",
+      "table_id": "08637_16",
+      "n_series": 5,
+      "layout": {
+        "group": "Category",
+        "x_field": "Rainfall",
+        "y_field": "Wind Speed",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08488_02_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08488_02_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "08488_02",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Scenario 1 (Market Expansion)",
+          "Scenario 2 (Market Contraction)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_08488_02_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08488_02_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "misleading_annotation"
+      ],
+      "specs": [
+        [
+          "misleading_annotation",
+          0.8197044141971008
+        ]
+      ],
+      "changed_frac": 0.03342083333333333,
+      "chart_type": "line",
+      "table_id": "08488_02",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Scenario 1 (Market Expansion)",
+          "Scenario 2 (Market Contraction)"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_11517_04_altair_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11517_04_altair_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "11517_04_altair",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Unemployment Rate",
+          "Inflation Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 14
+      }
+    },
+    {
+      "sid": "complex_11517_04_altair_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_11517_04_altair_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8241272883918195
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "11517_04_altair",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Unemployment Rate",
+          "Inflation Rate"
+        ],
+        "x_field": "Year",
+        "n_rows": 14
+      }
+    },
+    {
+      "sid": "complex_05198_04_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05198_04_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "05198_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "2010",
+          "2011",
+          "2012",
+          "2013"
+        ],
+        "x_field": "Month",
+        "n_rows": 48
+      }
+    },
+    {
+      "sid": "complex_05198_04_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_05198_04_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "baseline_manipulation"
+      ],
+      "specs": [
+        [
+          "baseline_manipulation",
+          0.8689929447087521
+        ]
+      ],
+      "changed_frac": 0.35472916666666665,
+      "chart_type": "bar",
+      "table_id": "05198_04",
+      "n_series": 4,
+      "layout": {
+        "domain": "Month",
+        "series_cols": [
+          "2010",
+          "2011",
+          "2012",
+          "2013"
+        ],
+        "x_field": "Month",
+        "n_rows": 48
+      }
+    },
+    {
+      "sid": "complex_06504_07_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06504_07_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "06504_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Team A Revenue",
+          "Team B Revenue"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06504_07_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06504_07_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8410067320856578
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "line",
+      "table_id": "06504_07",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Team A Revenue",
+          "Team B Revenue"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_06755_05_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06755_05_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "06755_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Cars",
+        "series_cols": [
+          "Miles Driven (Thousands)",
+          "Average MPG"
+        ],
+        "x_field": "Cars",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_06755_05_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_06755_05_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "aspect_ratio_distortion",
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "aspect_ratio_distortion",
+          0.8450266892769176
+        ],
+        [
+          "inverted_axis",
+          0.885896562434819
+        ]
+      ],
+      "changed_frac": 1.0,
+      "chart_type": "bar",
+      "table_id": "06755_05",
+      "n_series": 2,
+      "layout": {
+        "domain": "Cars",
+        "series_cols": [
+          "Miles Driven (Thousands)",
+          "Average MPG"
+        ],
+        "x_field": "Cars",
+        "n_rows": 24
+      }
+    },
+    {
+      "sid": "complex_10346_08_bar_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10346_08_bar_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "bar",
+      "table_id": "10346_08",
+      "n_series": 3,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Education_Expenditure",
+          "Health_Expenditure",
+          "Social_Protection_Expenditure"
+        ],
+        "x_field": "Country",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_10346_08_bar_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_10346_08_bar_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8961699524096315
+        ]
+      ],
+      "changed_frac": 0.3686083333333333,
+      "chart_type": "bar",
+      "table_id": "10346_08",
+      "n_series": 3,
+      "layout": {
+        "domain": "Country",
+        "series_cols": [
+          "Education_Expenditure",
+          "Health_Expenditure",
+          "Social_Protection_Expenditure"
+        ],
+        "x_field": "Country",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_02326_03_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02326_03_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "02326_03",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Germany",
+          "Japan",
+          "UK"
+        ],
+        "x_field": "Year",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_02326_03_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_02326_03_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "inverted_axis"
+      ],
+      "specs": [
+        [
+          "inverted_axis",
+          0.8792696833757823
+        ]
+      ],
+      "changed_frac": 0.08609166666666666,
+      "chart_type": "line",
+      "table_id": "02326_03",
+      "n_series": 3,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Germany",
+          "Japan",
+          "UK"
+        ],
+        "x_field": "Year",
+        "n_rows": 30
+      }
+    },
+    {
+      "sid": "complex_00157_01_line_neg",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00157_01_line_neg.png",
+      "is_misleading": false,
+      "gt_types": [],
+      "specs": [],
+      "chart_type": "line",
+      "table_id": "00157_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall in mm",
+          "Temperature in Celsius"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    },
+    {
+      "sid": "complex_00157_01_line_pos",
+      "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00157_01_line_pos.png",
+      "is_misleading": true,
+      "gt_types": [
+        "framing_bias"
+      ],
+      "specs": [
+        [
+          "framing_bias",
+          0.8806652983660102
+        ]
+      ],
+      "changed_frac": 0.055266666666666665,
+      "chart_type": "line",
+      "table_id": "00157_01",
+      "n_series": 2,
+      "layout": {
+        "domain": "Year",
+        "series_cols": [
+          "Rainfall in mm",
+          "Temperature in Celsius"
+        ],
+        "x_field": "Year",
+        "n_rows": 10
+      }
+    }
+  ]
+}

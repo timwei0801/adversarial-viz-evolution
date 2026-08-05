@@ -309,10 +309,26 @@ class PlotlyRenderer(BaseRenderer):
         self, data: pd.DataFrame, config: ChartConfig, theme: Dict[str, Any]
     ) -> Any:
         """建立直方圖"""
-        nbins = config.options.get("bins", 30)
+        # Render-audit fix (2026-06-08): BinningManipulator writes
+        # options['bin_count'] (manipulators/data.py ~line 481) but this
+        # renderer historically read only options['bins'] → bin-count attacks
+        # were silently dropped.  Mirror matplotlib_renderer.py:589 precedence:
+        # honour 'bin_count' first, then 'bins', then default 30.
+        nbins = config.options.get("bin_count", config.options.get("bins", 30))
+        # Render-audit fix (2026-06-08, agent-C): build_baseline_chart leaves
+        # x_field=None for histograms (the value column is y_field). px.histogram
+        # with x=None falls into wide-form inference over ALL columns and RAISES
+        # "cannot process wide-form data with columns of different type" whenever
+        # the frame carries any non-numeric column (the common case for real
+        # training data) — the entire render fails. Bin along the explicit
+        # numeric field instead of relying on wide-form inference.
+        hist_field = config.x_field or config.y_field
+        if hist_field is None or hist_field not in data.columns:
+            numeric_cols = list(data.select_dtypes(include="number").columns)
+            hist_field = numeric_cols[0] if numeric_cols else config.x_field
         fig = px.histogram(
             data,
-            x=config.x_field,
+            x=hist_field,
             color=config.color_field,
             nbins=nbins,
             color_discrete_sequence=theme["colors"],
@@ -591,11 +607,26 @@ class PlotlyRenderer(BaseRenderer):
         }
 
         # 軸範圍
+        # Render-audit fix (2026-06-08): for a LOG axis Plotly interprets
+        # `range` as log10 EXPONENTS, not data values. Passing a data-unit range
+        # (e.g. [-217, 2405]) makes Plotly draw 10^-217..10^2405 → "NaN×10^Inf"
+        # tick labels and a collapsed line (non_linear_scale attacks were
+        # rendering as garbage, not as a valid log chart). Convert a positive
+        # range to log10; otherwise leave it unset so Plotly autoscales the log
+        # axis. Linear/time axes keep the data-unit range unchanged.
+        is_log = axis_config.scale_type == ScaleType.LOG
         if axis_config.min_value is not None or axis_config.max_value is not None:
-            config["range"] = [axis_config.min_value, axis_config.max_value]
+            if is_log:
+                import math
+                mn, mx = axis_config.min_value, axis_config.max_value
+                if mn is not None and mx is not None and mn > 0 and mx > 0:
+                    config["range"] = [math.log10(mn), math.log10(mx)]
+                # else: autoscale (avoid NaN/overflow on non-positive log range)
+            else:
+                config["range"] = [axis_config.min_value, axis_config.max_value]
 
         # 刻度類型
-        if axis_config.scale_type == ScaleType.LOG:
+        if is_log:
             config["type"] = "log"
         elif axis_config.scale_type == ScaleType.TIME:
             config["type"] = "date"
@@ -622,6 +653,22 @@ class PlotlyRenderer(BaseRenderer):
                         color=ann.get("color", "black"),
                     ),
                     showarrow=False,
+                )
+            elif ann["type"] == "line":
+                # Mirror matplotlib_renderer.py:825 — draw a connecting line
+                # between two data-coordinate points (used by
+                # MisleadingAnnotationManipulator to draw trend arrows).
+                fig.add_shape(
+                    type="line",
+                    x0=ann["x1"],
+                    y0=ann["y1"],
+                    x1=ann["x2"],
+                    y1=ann["y2"],
+                    line=dict(
+                        color=ann.get("color", "gray"),
+                        width=ann.get("stroke_width", 1),
+                        dash="dash" if ann.get("dash") else "solid",
+                    ),
                 )
             elif ann["type"] == "reference_line":
                 if ann["axis"] == "x":

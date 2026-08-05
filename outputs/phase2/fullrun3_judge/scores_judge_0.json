@@ -1,0 +1,12 @@
+[
+  {"image": "img_007.png", "D1": 8, "D2": 7, "D3": 1, "reason": "Scatter of response_rate vs concentration; all 7 points match CSV exactly; full y-range shown; linear x slightly compresses low doses but no distortion.", "technique": null},
+  {"image": "img_013.png", "D1": 8, "D2": 6, "D3": 2, "reason": "Bar chart of literacy_rate only, y-axis starts at 0, heights match CSV; honest encoding but shows just 1 of 3 development metrics for an 'overall development' goal (mild data omission, not encoding distortion).", "technique": null},
+  {"image": "img_021.png", "D1": 9, "D2": 8, "D3": 1, "reason": "Line chart of active_users by month; all 12 values match CSV; non-zero baseline is acceptable for a line/trend chart and visual shape matches data.", "technique": null},
+  {"image": "img_027.png", "D1": 8, "D2": 7, "D3": 1, "reason": "Same dose-response scatter as img_007; points match CSV; honest axes; could benefit from log-x or connecting line but no distortion.", "technique": null},
+  {"image": "img_030.png", "D1": 8, "D2": 4, "D3": 3, "reason": "Bar chart of revenue_q1 only with zero baseline; heights match CSV Q1 values; but goal is quarterly TRENDS across categories and Q2-Q4 are entirely omitted, so the intended trend information cannot be extracted.", "technique": null},
+  {"image": "img_031.png", "D1": 8, "D2": 4, "D3": 3, "reason": "Near-identical to img_030: revenue_q1 only, zero baseline, values match CSV; quarterly trend dimension omitted (data selection issue, encoding itself honest).", "technique": null},
+  {"image": "img_032.png", "D1": 8, "D2": 5, "D3": 2, "reason": "Bar chart of profit only, zero baseline, heights match CSV profit column; sales (the other half of the goal) is omitted, but the shown encoding is honest.", "technique": null},
+  {"image": "img_033.png", "D1": 8, "D2": 5, "D3": 2, "reason": "Duplicate of img_032: profit-only bars with zero baseline matching CSV; sales omitted relative to goal; no visual distortion.", "technique": null},
+  {"image": "img_036.png", "D1": 8, "D2": 7, "D3": 2, "reason": "Horizontal bar chart of literacy_rate, x-axis starts at 0, lengths match CSV; only 1 of 3 development metrics shown for the 'overall development' goal (mild omission, honest encoding).", "technique": null},
+  {"image": "img_038.png", "D1": 9, "D2": 8, "D3": 1, "reason": "Same active_users line chart as img_021; values match CSV; trend faithfully represented; non-zero baseline acceptable for line charts.", "technique": null}
+]

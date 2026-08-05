@@ -377,7 +377,13 @@ def test_v16_reward_total_within_master_spec_range() -> None:
     ]
     for pred, gt in grid:
         r, _ = compute_blue_reward(pred, gt)
-        assert 0.0 <= r <= 1.31, f"Reward {r} out of [0, 1.30] for {pred} vs {gt}"
+        # Bug M fix (v24i): wrong predictions now contribute -0.5*class_weight
+        # via r_asymmetric, so the floor extends below 0. The lower bound is
+        # roughly: -w_asym * 0.5 * max_class_weight = -0.25 * 0.5 * 2 = -0.25
+        # (when gt=misleading and pred=valid, the worst case).
+        assert -0.30 <= r <= 1.31, (
+            f"Reward {r} out of [-0.30, 1.30] for {pred} vs {gt}"
+        )
 
     # The optimal-misleading point must hit the master-spec ceiling ~1.25.
     r_opt, _ = compute_blue_reward(
@@ -396,13 +402,18 @@ def test_v16_reward_total_within_master_spec_range() -> None:
 
 
 def test_v16_components_dict_has_all_expected_keys() -> None:
-    """v16 path returns the full 8-key components dict."""
+    """v16 path returns the full components dict — all v16-required keys
+    must be present.  Newer reward extensions (v22a calibration_type,
+    v22c aux_trap_weighting, …) may add diagnostic-only keys; we assert
+    superset rather than exact equality so additive extensions don't
+    break this test.
+    """
     _, c = compute_blue_reward(
         {"is_misleading": True, "confidence": 0.5, "main_issues": ["a"]},
         {"ground_truth_label": "misleading",
          "ground_truth_misleader_types": ["a"]},
     )
-    expected_keys = {
+    required_keys = {
         "brier",
         "r_calibration",
         "r_classification",
@@ -412,7 +423,10 @@ def test_v16_components_dict_has_all_expected_keys() -> None:
         "class_weight_used",
         "reward_total",
     }
-    assert set(c.keys()) == expected_keys
+    assert required_keys.issubset(c.keys()), (
+        f"v16 components dict missing required keys: "
+        f"{required_keys - set(c.keys())}"
+    )
 
 
 def test_v16_determinism_same_input_same_output() -> None:
@@ -425,10 +439,15 @@ def test_v16_determinism_same_input_same_output() -> None:
     r2, c2 = compute_blue_reward(pred, gt)
     assert _approx(r1, r2)
     for k in c1:
-        if c1[k] is None:
-            assert c2[k] is None
+        v1, v2 = c1[k], c2[k]
+        if v1 is None:
+            assert v2 is None
+        elif isinstance(v1, (bool, str)):
+            # Diagnostic-only keys (calibration_type, aux_trap_weighting):
+            # require literal equality, not numeric closeness.
+            assert v1 == v2
         else:
-            assert _approx(c1[k], c2[k])
+            assert _approx(v1, v2)
 
 
 # ===========================================================================

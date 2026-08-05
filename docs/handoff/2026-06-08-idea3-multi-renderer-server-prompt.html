@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>想法3 執行 Prompt — 多渲染器紅方(Plotly)衝 synth→real gap,多 agent 防錯版</title>
+<style>
+  :root{--bg:#0f1117;--card:#1a1d27;--card2:#232734;--ink:#e6e9ef;--muted:#9aa3b2;
+    --accent:#6ea8fe;--green:#3fb950;--yellow:#d29922;--red:#f85149;--line:#2d3340;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:24px;border-bottom:2px solid var(--accent);padding-bottom:12px;}
+  h2{font-size:19px;margin-top:34px;color:var(--accent);border-left:4px solid var(--accent);padding-left:12px;}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:8px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0;}
+  .tldr{background:linear-gradient(135deg,#1a2740,#1a1d27);border-left:4px solid var(--accent);}
+  pre{background:#11141c;border-radius:8px;padding:16px;overflow-x:auto;font-size:12px;color:#b8c2d0;
+    font-family:"SF Mono",Menlo,monospace;white-space:pre;}
+  code{background:#11141c;padding:2px 6px;border-radius:4px;font-size:13px;color:#ffa657;font-family:"SF Mono",Menlo,monospace;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:var(--card2);}
+  .warn{background:#2a210c;border-left:4px solid var(--yellow);border-radius:8px;padding:14px 18px;margin:16px 0;}
+  ul{padding-left:22px;}li{margin:5px 0;}
+  .small{font-size:13px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>想法3 — 多渲染器紅方(Plotly),衝 synth→real gap</h1>
+<div class="meta">日期:2026-06-08 ｜ 分支:feature/v25-oracle-input-relative-severity ｜ 模式:多 agent 開發+自查+階段 GATE ｜ 先小規模→全量 ｜ 先 1 seed</div>
+
+<div class="card tldr">
+<h3 style="margin-top:0">這個實驗在問什麼(一句話)</h3>
+讓紅方除了 matplotlib 圖，也能用【先設定再畫】的方式產 <b>Plotly</b> 圖(保證標籤正確、保證渲染有效),
+讓藍方訓練分布涵蓋真實圖的 renderer，量化「renderer-shift 佔 synth→real gap 多少」。<br>
+<b>誠實預登記目標 = 量化 renderer-shift 貢獻,不是攻破 L4 真實圖。</b>能縮小 gap(+4-10pp)就是貢獻。
+</div>
+
+<h2>給 Server 的完整指令(整段複製)</h2>
+<div class="card">
+<pre>你是這個對抗式視覺化專案的 Tech Lead。在分支 feature/v25-oracle-input-relative-severity 上，
+用【多 agent 分工開發 + 互相對抗審查】的方式完成「想法3 = 多渲染器紅方(Plotly)」。
+鐵律:① 先小規模驗證每一步、② 出錯要自行發現並修正(每階段派 adversarial 審查 agent)、
+③ 每階段有 GATE，沒過不准進下一階段、④ 先 1 seed，全部過了才考慮全量/多 seed。
+
+═══════════════════════════════════════════
+為什麼做這個(背景，避免做錯方向)
+═══════════════════════════════════════════
+- 藍方在 matplotlib 合成圖卡 0.80(in-dist 天花板)；在真實圖(ChartQA=D3 / HTP=Plotly)只 0.46-0.48。
+- W1 實驗證明 renderer match 能 +4.4pp → 真實圖差，部分原因是「訓練全 matplotlib，真實圖是 D3/Plotly」(cross-renderer)。
+- 想法3 = 讓紅方也產 Plotly 圖 → 藍方訓練分布涵蓋 Plotly renderer → 縮小 synth→real 的 renderer-shift 成分。
+- 已有基礎設施:src/rendering/plotly_renderer.py(717行)、altair_renderer.py、factory.py(create_renderer(backend=))，
+  combo 是 config-first(manipulator 改 ChartConfig 不改 axes)→ 換 renderer 不必重寫攻擊。
+
+═══════════════════════════════════════════
+⚠️ 動手前必修的前置(否則複製坑到第二個 renderer)
+═══════════════════════════════════════════
+PRE-0【先量基準，零訓練】:重跑 experiments/render_audit/render_diff_matrix.py，
+   量「matplotlib 端【修復後】真實 effective-attack 率」——這個數字修復後從沒重新量過(只有修復前的 ~40%)。
+   產出修復後的 EFFECTIVE/SILENT-DROP 矩陣 + 數字。這是想法3 的基準線。
+
+═══════════════════════════════════════════
+多 agent 分工建議(Tech Lead 協調，每個產出都要被另一 agent 對抗審查)
+═══════════════════════════════════════════
+- agent-A(渲染接線):把 combo_pipeline / render 路徑接上 backend 參數(目前寫死 matplotlib)，
+  讓同一個 ChartConfig 能用 backend='plotly' 渲染。plotly 用 kaleido 匯出 PNG(plotly_renderer.py:701)。
+- agent-B(誤導欄位接全):把 plotly_renderer 的誤導欄位接全(目前只部分接)——
+  truncated_axis / inverted_axis / aspect_ratio / dual_axis / binning / color.* 等，每個都要在 plotly 上真畫出誤導。
+- agent-C(對抗審查):每個 (renderer × manipulator) 用 Step C 工具(experiments/red_combo/manipulator_validation_matrix.py)
+  跑 render-diff 驗證——確認 (a) 攻擊真畫出來(changed_frac > 0.003)(b) 標籤正確(套了什麼=標籤=什麼)(c) 沒 no-op 空包彈。
+  agent-C 要【獨立重驗 agent-A/B 的產出】，找 bug 並回報，不是背書。
+- agent-D(整合+環境):確認 server 裝 Chrome/Chromium(kaleido v1 前提)、HF_HUB_OFFLINE=1、相依套件。
+
+每個 agent 產出後，Tech Lead 派另一個 agent 對抗審查(找 bug)，bug 修完才算該階段完成。
+
+═══════════════════════════════════════════
+階段化執行(每階段 GATE，先小規模再全量)
+═══════════════════════════════════════════
+STEP 1【小規模，零訓練】Plotly 攻擊管線 + 標籤驗證
+  - 只先做 Plotly(跳過 D3，D3 要 JS runtime 太重)。
+  - 接 backend 參數 + 接全 plotly 誤導欄位。
+  - 用 Step C render-diff 矩陣驗證:每個 (Plotly × manipulator) 真畫出誤導 + 標籤正確。
+  - GATE 1:≥12 種 manipulator 在 Plotly 上 EFFECTIVE + 標籤 100% 正確(對齊 matplotlib 端 12 usable)。
+    沒過 → agent-C 找出哪些 silent-drop / 標籤錯，agent-B 修，重驗。不准帶病進 STEP 2。
+
+STEP 2【小規模 pilot，1 seed，少 epoch】產 Plotly 訓練集 + 接訓練
+  - 用 combo 紅方(固定函式保證標籤)產一小批 Plotly 攻擊圖 + 乾淨 Plotly 正常圖(負樣本)。
+  - 跑一個【短 pilot】(5 epoch, 1 seed):藍方訓練分布 = matplotlib + Plotly 混合(或純 Plotly ablation)。
+  - GATE 2(smoke):parse rate 100%、render 成功率正常、藍方不崩(mid_frac ≥0.15)、wiring assert 過
+    (callsite 真的餵到 Plotly 圖，不是漏改變回 matplotlib)。沒過 → 修 wiring，重跑 smoke。
+
+STEP 3【小規模 ablation，1 seed】go/no-go gate — 這是決定值不值得全量的關鍵
+  - 訓兩個藍方:(A) matplotlib-only (B) matplotlib + Plotly 混合。各 1 seed。
+  - 在【合成 Plotly 自測集】上比 A vs B 的 BalAcc。
+  - GATE 3(go/no-go):B(有 Plotly 訓練) 在 Plotly 測集上明顯 > A(matplotlib-only)
+    → 證明 renderer match 有效、值得全量。
+    若 B ≈ A → 誠實記錄「Plotly 訓練對 Plotly 測集無增益」，停手寫負面結果(也是乾淨結果)。
+
+STEP 4【全量，僅在 GATE 3 過後】
+  - 全量訓練 + 補多 seed。
+  - 若有 Misviz-real(Plotly 部分)的標籤/sidecar，測真實圖看 gap 縮小多少。
+  - 做 renderer-shift vs distribution-shift 消融(量化各佔 synth→real gap 多少)。
+
+═══════════════════════════════════════════
+GATE / 判定
+═══════════════════════════════════════════
+- 🟢 PASS:Plotly 訓練讓藍方在 Plotly 測集 / 真實圖上 BalAcc 提升(縮小 renderer-shift gap)。
+- 🟡 PARTIAL:縮小一部分 gap 但不到實用(≥0.65)——仍是論文貢獻(首次量化 renderer-shift 在誤導偵測的貢獻)。
+- 🔴 NULL:Plotly 訓練無增益——乾淨負面結果(renderer match 在此任務不是主因)。
+
+═══════════════════════════════════════════
+誠實邊界(必寫進 memo)
+═══════════════════════════════════════════
+- 預登記目標 = 量化 renderer-shift 貢獻，不是攻破 L4 真實圖。
+- 會撞的更深的牆(不解):① 真實圖沒有誤導 ground-truth 標籤(最深死結)② 程序化生成的 Plotly ≠ 真實世界 Plotly 分布
+  ③ 真天花板已三角驗證在 Blue capacity + distribution-shift，renderer 只是較小一道牆。
+- 所以最好結果 = 縮小 gap(+4-10pp)，大概率仍不到實用。措辭限定在「縮小 renderer-shift 成分」，不得宣稱「解決真實圖偵測」。
+
+═══════════════════════════════════════════
+要盯的坑
+═══════════════════════════════════════════
+- combo_pipeline 目前沒有 backend 參數(寫死 matplotlib)——接線時務必 assert callsite 真的傳 backend='plotly'。
+  (本專案 backend 有連兩次漏改 wiring 前科，見 memory feedback_backend_agent_callsite_sync。)
+- 每個新 renderer manipulator 都要 Step C render-diff 驗(byte 變化 + 標籤正確)，不准假設「matplotlib 能畫 plotly 就能畫」。
+- HF_HUB_OFFLINE=1 + 確認 kaleido/Chromium 裝好(plotly→PNG 前提)。
+- 先 1 seed 把 STEP 1-3 全過，再考慮全量/多 seed。
+
+═══════════════════════════════════════════
+輸出
+═══════════════════════════════════════════
+- PRE-0:修復後 render-audit 矩陣 + effective 率數字。
+- 各 STEP 的驗證 JSON + 多 agent 審查紀錄(誰找到什麼 bug、怎麼修)。
+- memo: docs/analysis/2026-06-XX-idea3-multi-renderer-plotly.md，含:PRE-0 基準、STEP 1-4 各 GATE 結果、
+  go/no-go ablation、renderer-shift 量化、誠實邊界、判定 PASS/PARTIAL/NULL。
+- 完成回報:每階段 GATE 過不過 + STEP 3 go/no-go 結論 + 最終 gap 縮小數字(若到 STEP 4)。</pre>
+</div>
+
+<div class="warn">
+<b>這份 prompt 的設計重點</b>:① 多 agent 分工(渲染接線/欄位接全/對抗審查/環境),每個產出被另一 agent 獨立找 bug
+② 階段化 GATE,STEP 3 的 go/no-go ablation 是「值不值得全量」的決勝點 ③ 先 1 seed 小規模,過了才全量
+④ 誠實預登記「量化 renderer-shift 貢獻,不是攻破真實圖」——避免賭一個大概率撞牆的目標。
+</div>
+
+<p class="small">路徑均在對的分支核對:plotly_renderer.py(717行,kaleido 匯出)、factory.create_renderer(backend=)、
+render_audit/render_diff_matrix.py、red_combo/manipulator_validation_matrix.py 皆存在。combo_pipeline 目前無 backend 參數(最關鍵要接的線)。</p>
+
+</div>
+</body>
+</html>

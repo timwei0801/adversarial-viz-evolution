@@ -1,0 +1,5 @@
+{
+  "success": false,
+  "error": "No CUDA devices visible in subprocess",
+  "traceback": "Traceback (most recent call last):\n  File \"/Users/weiqihong/Projects/\u78a9\u58eb\u73ed/\u8ad6\u6587/adversarial-viz-evolution/src/training/lora_subprocess_worker.py\", line 40, in main\n    raise RuntimeError(\"No CUDA devices visible in subprocess\")\nRuntimeError: No CUDA devices visible in subprocess\n"
+}

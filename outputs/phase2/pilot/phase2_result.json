@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "args": {
+      "n_datasets": 8,
+      "best_of_n": 4,
+      "epochs": 6,
+      "sft_every": 2,
+      "sft_steps": 8,
+      "lr": 0.0001,
+      "temperature": 0.9,
+      "out": "outputs/phase2/pilot",
+      "save_lora": true
+    },
+    "n_datasets": 8,
+    "n_heads_critic": 9,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_best_reward": 0.8515551432222128,
+      "mean_best_pmis": 0.3448161892592907,
+      "mean_reward_allcand": 0.8014281969889998,
+      "parse_rate": 0.875,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": null
+    },
+    "last_epoch": {
+      "epoch": 5,
+      "mean_best_reward": 0.8581957557424903,
+      "mean_best_pmis": 0.32268081419169903,
+      "mean_reward_allcand": 0.8581957557424903,
+      "parse_rate": 1.0,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": 4.405520411143726e-06
+    },
+    "delta_best_reward": 0.006640612520277478,
+    "delta_best_pmis": -0.022135375067591667,
+    "self_evolution": true
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "mean_best_reward": 0.8515551432222128,
+      "mean_best_pmis": 0.3448161892592907,
+      "mean_reward_allcand": 0.8014281969889998,
+      "parse_rate": 0.875,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": null
+    },
+    {
+      "epoch": 1,
+      "mean_best_reward": 0.8509810124710202,
+      "mean_best_pmis": 0.3467299584299326,
+      "mean_reward_allcand": 0.8029913617949933,
+      "parse_rate": 0.96875,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": 0.019961167797191592
+    },
+    {
+      "epoch": 2,
+      "mean_best_reward": 0.8581957557424903,
+      "mean_best_pmis": 0.32268081419169903,
+      "mean_reward_allcand": 0.8511859431583435,
+      "parse_rate": 1.0,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": null
+    },
+    {
+      "epoch": 3,
+      "mean_best_reward": 0.8581957557424903,
+      "mean_best_pmis": 0.32268081419169903,
+      "mean_reward_allcand": 0.8505030148848891,
+      "parse_rate": 1.0,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": 0.004741241674508956
+    },
+    {
+      "epoch": 4,
+      "mean_best_reward": 0.8581957557424903,
+      "mean_best_pmis": 0.32268081419169903,
+      "mean_reward_allcand": 0.8581957557424903,
+      "parse_rate": 1.0,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": null
+    },
+    {
+      "epoch": 5,
+      "mean_best_reward": 0.8581957557424903,
+      "mean_best_pmis": 0.32268081419169903,
+      "mean_reward_allcand": 0.8581957557424903,
+      "parse_rate": 1.0,
+      "render_rate": 1.0,
+      "n_solved": 8,
+      "sft_loss": 4.405520411143726e-06
+    }
+  ]
+}

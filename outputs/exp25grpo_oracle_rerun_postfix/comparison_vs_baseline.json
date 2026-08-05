@@ -1,0 +1,53 @@
+{
+  "baseline": "exp25grpo_oracle_step4_full (pre-3fix, 30ep, 240 rollouts)",
+  "postfix": "exp25grpo_oracle_rerun_postfix (post-3fix, 30ep, 240 rollouts)",
+  "oracle_coverage_WORKED": {
+    "dead_zone": [
+      0.296,
+      0.154
+    ],
+    "dead_zone_cartesian": [
+      0.16,
+      0.028
+    ],
+    "dead_zone_noncartesian": [
+      0.712,
+      0.542
+    ],
+    "mean_rvuln": [
+      0.464,
+      0.589
+    ],
+    "eta2_rvuln_by_charttype": [
+      0.202,
+      0.325
+    ]
+  },
+  "collapse_PERSISTED": {
+    "empty_combo_rate": [
+      0.121,
+      0.229
+    ],
+    "combo_entropy": [
+      4.542,
+      3.937
+    ],
+    "top1_share": [
+      0.121,
+      0.229
+    ],
+    "distinct_combos": [
+      141,
+      113
+    ],
+    "mean_r_learnability": [
+      0.309,
+      0.193
+    ],
+    "mean_blue_conf": [
+      0.588,
+      0.624
+    ]
+  },
+  "verdict": "PERSIST"
+}

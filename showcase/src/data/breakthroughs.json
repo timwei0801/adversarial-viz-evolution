@@ -1,0 +1,40 @@
+{
+  "note": "Misviz external BalAcc staircase — real eval values.",
+  "stairs": [
+    { "label": "RL 天花板", "value": 0.46, "color": "#9aa0aa" },
+    { "label": "雙格式 SFT", "value": 0.5731, "color": "#d97706" },
+    { "label": "Linter 融合", "value": 0.812, "color": "#d97706" },
+    { "label": "Vision-LoRA", "value": 0.8328, "color": "#d97706" }
+  ],
+  "target": 0.65,
+  "cards": [
+    {
+      "n": "①",
+      "titleZh": "雙格式 SFT", "titleEn": "Dual-format SFT", "metric": "0.5731",
+      "causeZh": "訓練與評估用不同 prompt schema → SFT 學的格式評估時接不上 → 崩成沉默吸子。",
+      "fixZh": "每筆標註資料同時以兩種管線格式各發一份訓練。",
+      "resultZh": "BalAcc 0.5731；TPR 0.44 / FPR 0.29；Youden J 首次明確為正 (+0.146)。"
+    },
+    {
+      "n": "②",
+      "titleZh": "11 規則 Linter 融合", "titleEn": "Linter fusion", "metric": "0.8120",
+      "causeZh": "可程式化驗證的誤導（截斷軸、反轉軸、雙軸尺度、log 軸誤用）不需要學。",
+      "fixZh": "規則抓得到的交給 11 條 linter，抓不到的交給學習式 critic，再校準融合。",
+      "resultZh": "融合 0.8120 / J +0.624；11 規則中 10 條 precision = 100%。"
+    },
+    {
+      "n": "③",
+      "titleZh": "解凍視覺塔 Vision-LoRA", "titleEn": "Vision-LoRA", "metric": "0.8328",
+      "causeZh": "視覺編碼器凍結 → 分類頭隔著看不清楚的表徵（凍結天花板 AUC 0.776）。",
+      "fixZh": "LoRA 微調視覺塔 + warm-start 分類頭。",
+      "resultZh": "模型單獨 best-Youden 0.7037→0.7223、AUC 0.776→0.801；融合後 0.8328 / J +0.666。"
+    },
+    {
+      "n": "④",
+      "titleZh": "Stage 1：複雜版面 + 負例注入", "titleEn": "Stage 1", "metric": "AUC 0.971",
+      "causeZh": "類別失衡（只看過攻擊圖）＋ 複雜版面。",
+      "fixZh": "成對複雜版面誠實/誤導資料重訓 + 真實誠實圖當負例注入。",
+      "resultZh": "複雜版面 AUC 0.971；真實圖誤報率 0.587 → 0.053。"
+    }
+  ]
+}

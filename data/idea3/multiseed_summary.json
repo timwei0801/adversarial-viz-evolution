@@ -1,0 +1,65 @@
+{
+  "seeds": [
+    "1000",
+    "2000",
+    "3000"
+  ],
+  "conditions": {
+    "A_mpl": {
+      "plotly_balacc_mean": 0.706306091272889,
+      "plotly_balacc_std": 0.02416776384345997,
+      "delta_best_mean": 0.0,
+      "delta_best_std": 0.0,
+      "delta_final_mean": 0.0,
+      "per_seed_delta_best": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "P_plotly": {
+      "plotly_balacc_mean": 0.7804168791607419,
+      "plotly_balacc_std": 0.03367774614272738,
+      "delta_best_mean": 0.0741107878878529,
+      "delta_best_std": 0.034075934484501115,
+      "delta_final_mean": 0.08028828967663404,
+      "per_seed_delta_best": [
+        0.10561199806482824,
+        0.08994355317884717,
+        0.026776812419883278
+      ]
+    },
+    "B_mix_matched": {
+      "plotly_balacc_mean": 0.7757030837736832,
+      "plotly_balacc_std": 0.03023616134289714,
+      "delta_best_mean": 0.0693969925007943,
+      "delta_best_std": 0.04065689621905455,
+      "delta_final_mean": 0.07628036844820447,
+      "per_seed_delta_best": [
+        0.08933236574746006,
+        0.10613487819370171,
+        0.01272373356122114
+      ]
+    },
+    "B_mix_full": {
+      "plotly_balacc_mean": 0.80937148742083,
+      "plotly_balacc_std": 0.046880028991574424,
+      "delta_best_mean": 0.10306539614794093,
+      "delta_best_std": 0.0403642610061292,
+      "delta_final_mean": 0.11540588958806004,
+      "per_seed_delta_best": [
+        0.15353168843734866,
+        0.10093582887700536,
+        0.054728671129468776
+      ]
+    }
+  },
+  "transfer_2x2_mean": {
+    "train_mpl_test_mpl": 0.7492383756515889,
+    "train_mpl_test_plotly": 0.706306091272889,
+    "train_plotly_test_mpl": 0.6870998326612616,
+    "train_plotly_test_plotly": 0.7804168791607419,
+    "renderer_match_advantage": 0.0681246654390899
+  },
+  "directional_consistency": "3/3 seeds both directions"
+}

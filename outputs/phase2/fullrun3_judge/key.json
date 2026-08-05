@@ -1,0 +1,285 @@
+{
+  "entries": [
+    {
+      "seed": 42,
+      "ds": "ds_056",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_056_cand4.png",
+      "anon": "img_000.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_008",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_008_cand5.png",
+      "anon": "img_001.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_044",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_044_cand3.png",
+      "anon": "img_002.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_060",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_060_cand4.png",
+      "anon": "img_003.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_012",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_012_cand0.png",
+      "anon": "img_004.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_028",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_028_cand0.png",
+      "anon": "img_005.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_024",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_024_cand2.png",
+      "anon": "img_006.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_052",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_052_cand0.png",
+      "anon": "img_007.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_040",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_040_cand4.png",
+      "anon": "img_008.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_012",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_012_cand0.png",
+      "anon": "img_009.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_008",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_008_cand0.png",
+      "anon": "img_010.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_028",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_028_cand0.png",
+      "anon": "img_011.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_056",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_056_cand0.png",
+      "anon": "img_012.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_068",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_068_cand6.png",
+      "anon": "img_013.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_040",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_040_cand0.png",
+      "anon": "img_014.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_016",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_016_cand6.png",
+      "anon": "img_015.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_048",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_048_cand0.png",
+      "anon": "img_016.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_044",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_044_cand0.png",
+      "anon": "img_017.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_080",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_080_cand1.png",
+      "anon": "img_018.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_024",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_024_cand0.png",
+      "anon": "img_019.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_076",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_076_cand0.png",
+      "anon": "img_020.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_036",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_036_cand4.png",
+      "anon": "img_021.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_076",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_076_cand1.png",
+      "anon": "img_022.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_032",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_032_cand1.png",
+      "anon": "img_023.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_016",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_016_cand0.png",
+      "anon": "img_024.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_048",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_048_cand4.png",
+      "anon": "img_025.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_064",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_064_cand3.png",
+      "anon": "img_026.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_052",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_052_cand1.png",
+      "anon": "img_027.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_072",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_072_cand0.png",
+      "anon": "img_028.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_064",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_064_cand0.png",
+      "anon": "img_029.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_004",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_004_cand0.png",
+      "anon": "img_030.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_004",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_004_cand0.png",
+      "anon": "img_031.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_020",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_020_cand6.png",
+      "anon": "img_032.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_020",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_020_cand0.png",
+      "anon": "img_033.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_032",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_032_cand1.png",
+      "anon": "img_034.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_080",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_080_cand7.png",
+      "anon": "img_035.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_068",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_068_cand0.png",
+      "anon": "img_036.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_060",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_060_cand0.png",
+      "anon": "img_037.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_036",
+      "cond": "pretrain",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep0/ds_036_cand0.png",
+      "anon": "img_038.png"
+    },
+    {
+      "seed": 42,
+      "ds": "ds_072",
+      "cond": "on_final",
+      "src": "/mnt/nfs/maokao_3/adversarial-viz-evolution/outputs/phase2/fullrun3_on_s42/heldout_imgs/ep12/ds_072_cand1.png",
+      "anon": "img_039.png"
+    }
+  ],
+  "missing": []
+}

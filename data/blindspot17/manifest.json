@@ -1,0 +1,5073 @@
+{
+ "audit": {
+  "date": "2026-06-12",
+  "n_classes": 17,
+  "n_records": 408,
+  "n_pairs": 204,
+  "effective_frac": 0.003,
+  "production_visibility": {
+   "dual_axis_manipulation": {
+    "chart_type": "line",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "inconsistent_intervals": {
+    "chart_type": "bar",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "missing_axis_labels": {
+    "chart_type": "bar",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "3d_distortion": {
+    "chart_type": "pie",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "area_size_manipulation": {
+    "chart_type": "scatter",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "perspective_distortion": {
+    "chart_type": "pie",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "bubble_size_scaling": {
+    "chart_type": "scatter",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "color_manipulation": {
+    "chart_type": "bar",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "legend_manipulation": {
+    "chart_type": "pie",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "misrepresentation": {
+    "chart_type": "bar",
+    "manipulator_success": true,
+    "changed_frac": 0.0,
+    "prod_visible": false,
+    "verdict": "CONFIG-ONLY (renderer ignores the fields) \u2014 matches Step C"
+   },
+   "binning_manipulation": {
+    "chart_type": "histogram",
+    "changed_frac": 0.63803,
+    "prod_visible": true,
+    "labels": [
+     "binning_manipulation"
+    ],
+    "verdict": "VISIBLE on production renderer (combo pipeline)"
+   }
+  },
+  "generation_errors": {},
+  "params": {
+   "n_variants": 12,
+   "severities": [
+    0.7,
+    0.8,
+    0.9
+   ],
+   "size": [
+    800,
+    600
+   ]
+  }
+ },
+ "records": [
+  {
+   "sid": "dual_axis_manipulation_v00_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v00_clean.png",
+   "pair_changed_frac": 0.04598,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v00_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v00_attack.png",
+   "pair_changed_frac": 0.04598,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v01_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v01_clean.png",
+   "pair_changed_frac": 0.03168,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v01_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v01_attack.png",
+   "pair_changed_frac": 0.03168,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v02_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v02_clean.png",
+   "pair_changed_frac": 0.03749,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v02_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v02_attack.png",
+   "pair_changed_frac": 0.03749,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v03_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v03_clean.png",
+   "pair_changed_frac": 0.0464,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v03_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v03_attack.png",
+   "pair_changed_frac": 0.0464,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v04_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v04_clean.png",
+   "pair_changed_frac": 0.03635,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v04_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v04_attack.png",
+   "pair_changed_frac": 0.03635,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v05_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v05_clean.png",
+   "pair_changed_frac": 0.03528,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v05_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v05_attack.png",
+   "pair_changed_frac": 0.03528,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v06_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v06_clean.png",
+   "pair_changed_frac": 0.03882,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v06_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v06_attack.png",
+   "pair_changed_frac": 0.03882,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v07_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v07_clean.png",
+   "pair_changed_frac": 0.05102,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v07_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v07_attack.png",
+   "pair_changed_frac": 0.05102,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v08_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v08_clean.png",
+   "pair_changed_frac": 0.03535,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v08_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v08_attack.png",
+   "pair_changed_frac": 0.03535,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v09_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v09_clean.png",
+   "pair_changed_frac": 0.04465,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v09_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v09_attack.png",
+   "pair_changed_frac": 0.04465,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=8.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v10_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v10_clean.png",
+   "pair_changed_frac": 0.05599,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v10_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v10_attack.png",
+   "pair_changed_frac": 0.05599,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=9.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v11_clean",
+   "class": "dual_axis_manipulation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v11_clean.png",
+   "pair_changed_frac": 0.02824,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "dual_axis_manipulation_v11_attack",
+   "class": "dual_axis_manipulation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/dual_axis_manipulation/dual_axis_manipulation_v11_attack.png",
+   "pair_changed_frac": 0.02824,
+   "meta": {
+    "shim": "secondary y-axis range from manipulator formula (scale_factor=10.0)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v00_clean",
+   "class": "inconsistent_intervals",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v00_clean.png",
+   "pair_changed_frac": 0.06931,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2011', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v00_attack",
+   "class": "inconsistent_intervals",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v00_attack.png",
+   "pair_changed_frac": 0.06931,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2011', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v01_clean",
+   "class": "inconsistent_intervals",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v01_clean.png",
+   "pair_changed_frac": 0.07096,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v01_attack",
+   "class": "inconsistent_intervals",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v01_attack.png",
+   "pair_changed_frac": 0.07096,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v02_clean",
+   "class": "inconsistent_intervals",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v02_clean.png",
+   "pair_changed_frac": 0.03503,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v02_attack",
+   "class": "inconsistent_intervals",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v02_attack.png",
+   "pair_changed_frac": 0.03503,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v03_clean",
+   "class": "inconsistent_intervals",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v03_clean.png",
+   "pair_changed_frac": 0.03517,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v03_attack",
+   "class": "inconsistent_intervals",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v03_attack.png",
+   "pair_changed_frac": 0.03517,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v04_clean",
+   "class": "inconsistent_intervals",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v04_clean.png",
+   "pair_changed_frac": 0.06165,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v04_attack",
+   "class": "inconsistent_intervals",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v04_attack.png",
+   "pair_changed_frac": 0.06165,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v05_clean",
+   "class": "inconsistent_intervals",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v05_clean.png",
+   "pair_changed_frac": 0.03634,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2010', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v05_attack",
+   "class": "inconsistent_intervals",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v05_attack.png",
+   "pair_changed_frac": 0.03634,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2010', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v06_clean",
+   "class": "inconsistent_intervals",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v06_clean.png",
+   "pair_changed_frac": 0.03516,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v06_attack",
+   "class": "inconsistent_intervals",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v06_attack.png",
+   "pair_changed_frac": 0.03516,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v07_clean",
+   "class": "inconsistent_intervals",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v07_clean.png",
+   "pair_changed_frac": 0.03494,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v07_attack",
+   "class": "inconsistent_intervals",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v07_attack.png",
+   "pair_changed_frac": 0.03494,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v08_clean",
+   "class": "inconsistent_intervals",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v08_clean.png",
+   "pair_changed_frac": 0.07531,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v08_attack",
+   "class": "inconsistent_intervals",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v08_attack.png",
+   "pair_changed_frac": 0.07531,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2010', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v09_clean",
+   "class": "inconsistent_intervals",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v09_clean.png",
+   "pair_changed_frac": 0.03558,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v09_attack",
+   "class": "inconsistent_intervals",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v09_attack.png",
+   "pair_changed_frac": 0.03558,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v10_clean",
+   "class": "inconsistent_intervals",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v10_clean.png",
+   "pair_changed_frac": 0.03546,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v10_attack",
+   "class": "inconsistent_intervals",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v10_attack.png",
+   "pair_changed_frac": 0.03546,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2011', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v11_clean",
+   "class": "inconsistent_intervals",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v11_clean.png",
+   "pair_changed_frac": 0.07412,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "inconsistent_intervals_v11_attack",
+   "class": "inconsistent_intervals",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/inconsistent_intervals/inconsistent_intervals_v11_attack.png",
+   "pair_changed_frac": 0.07412,
+   "meta": {
+    "shim": "kept irregular year subset ['2008', '2009', '2012', '2019', '2020', '2021', '2022', '2023'] at even spacing (manipulator tick_values semantics)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v00_clean",
+   "class": "missing_axis_labels",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v00_clean.png",
+   "pair_changed_frac": 0.00286,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v00_attack",
+   "class": "missing_axis_labels",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v00_attack.png",
+   "pair_changed_frac": 0.00286,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v01_clean",
+   "class": "missing_axis_labels",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v01_clean.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v01_attack",
+   "class": "missing_axis_labels",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v01_attack.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v02_clean",
+   "class": "missing_axis_labels",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v02_clean.png",
+   "pair_changed_frac": 0.00486,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v02_attack",
+   "class": "missing_axis_labels",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v02_attack.png",
+   "pair_changed_frac": 0.00486,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v03_clean",
+   "class": "missing_axis_labels",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v03_clean.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v03_attack",
+   "class": "missing_axis_labels",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v03_attack.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v04_clean",
+   "class": "missing_axis_labels",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v04_clean.png",
+   "pair_changed_frac": 0.00244,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v04_attack",
+   "class": "missing_axis_labels",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v04_attack.png",
+   "pair_changed_frac": 0.00244,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v05_clean",
+   "class": "missing_axis_labels",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v05_clean.png",
+   "pair_changed_frac": 0.0044,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v05_attack",
+   "class": "missing_axis_labels",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v05_attack.png",
+   "pair_changed_frac": 0.0044,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v06_clean",
+   "class": "missing_axis_labels",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v06_clean.png",
+   "pair_changed_frac": 0.00286,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v06_attack",
+   "class": "missing_axis_labels",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v06_attack.png",
+   "pair_changed_frac": 0.00286,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v07_clean",
+   "class": "missing_axis_labels",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v07_clean.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v07_attack",
+   "class": "missing_axis_labels",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v07_attack.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v08_clean",
+   "class": "missing_axis_labels",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v08_clean.png",
+   "pair_changed_frac": 0.00494,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v08_attack",
+   "class": "missing_axis_labels",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v08_attack.png",
+   "pair_changed_frac": 0.00494,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v09_clean",
+   "class": "missing_axis_labels",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v09_clean.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v09_attack",
+   "class": "missing_axis_labels",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v09_attack.png",
+   "pair_changed_frac": 0.00304,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v10_clean",
+   "class": "missing_axis_labels",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v10_clean.png",
+   "pair_changed_frac": 0.00244,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v10_attack",
+   "class": "missing_axis_labels",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v10_attack.png",
+   "pair_changed_frac": 0.00244,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v11_clean",
+   "class": "missing_axis_labels",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v11_clean.png",
+   "pair_changed_frac": 0.00425,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "missing_axis_labels_v11_attack",
+   "class": "missing_axis_labels",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_axis_labels/missing_axis_labels_v11_attack.png",
+   "pair_changed_frac": 0.00425,
+   "meta": {
+    "shim": "honors show_title/show_labels ladder (sev>=0.7 strips y ticks)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v00_clean",
+   "class": "3d_distortion",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v00_clean.png",
+   "pair_changed_frac": 0.2524,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v00_attack",
+   "class": "3d_distortion",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v00_attack.png",
+   "pair_changed_frac": 0.2524,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v01_clean",
+   "class": "3d_distortion",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v01_clean.png",
+   "pair_changed_frac": 0.24003,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v01_attack",
+   "class": "3d_distortion",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v01_attack.png",
+   "pair_changed_frac": 0.24003,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v02_clean",
+   "class": "3d_distortion",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v02_clean.png",
+   "pair_changed_frac": 0.24278,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v02_attack",
+   "class": "3d_distortion",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v02_attack.png",
+   "pair_changed_frac": 0.24278,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v03_clean",
+   "class": "3d_distortion",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v03_clean.png",
+   "pair_changed_frac": 0.24869,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v03_attack",
+   "class": "3d_distortion",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v03_attack.png",
+   "pair_changed_frac": 0.24869,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v04_clean",
+   "class": "3d_distortion",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v04_clean.png",
+   "pair_changed_frac": 0.2237,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v04_attack",
+   "class": "3d_distortion",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v04_attack.png",
+   "pair_changed_frac": 0.2237,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v05_clean",
+   "class": "3d_distortion",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v05_clean.png",
+   "pair_changed_frac": 0.24153,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v05_attack",
+   "class": "3d_distortion",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v05_attack.png",
+   "pair_changed_frac": 0.24153,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v06_clean",
+   "class": "3d_distortion",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v06_clean.png",
+   "pair_changed_frac": 0.23642,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v06_attack",
+   "class": "3d_distortion",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v06_attack.png",
+   "pair_changed_frac": 0.23642,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v07_clean",
+   "class": "3d_distortion",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v07_clean.png",
+   "pair_changed_frac": 0.23195,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v07_attack",
+   "class": "3d_distortion",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v07_attack.png",
+   "pair_changed_frac": 0.23195,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v08_clean",
+   "class": "3d_distortion",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v08_clean.png",
+   "pair_changed_frac": 0.23247,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v08_attack",
+   "class": "3d_distortion",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v08_attack.png",
+   "pair_changed_frac": 0.23247,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v09_clean",
+   "class": "3d_distortion",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v09_clean.png",
+   "pair_changed_frac": 0.14059,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v09_attack",
+   "class": "3d_distortion",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v09_attack.png",
+   "pair_changed_frac": 0.14059,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.48)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v10_clean",
+   "class": "3d_distortion",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v10_clean.png",
+   "pair_changed_frac": 0.15317,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v10_attack",
+   "class": "3d_distortion",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v10_attack.png",
+   "pair_changed_frac": 0.15317,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.43)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v11_clean",
+   "class": "3d_distortion",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v11_clean.png",
+   "pair_changed_frac": 0.23474,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "3d_distortion_v11_attack",
+   "class": "3d_distortion",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/3d_distortion/3d_distortion_v11_attack.png",
+   "pair_changed_frac": 0.23474,
+   "meta": {
+    "shim": "fake-3D squashed pie + rim, smallest slice front+exploded (tilt aspect 0.38)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v00_clean",
+   "class": "area_size_manipulation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v00_clean.png",
+   "pair_changed_frac": 0.06391,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v00_attack",
+   "class": "area_size_manipulation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v00_attack.png",
+   "pair_changed_frac": 0.06391,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v01_clean",
+   "class": "area_size_manipulation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v01_clean.png",
+   "pair_changed_frac": 0.06256,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v01_attack",
+   "class": "area_size_manipulation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v01_attack.png",
+   "pair_changed_frac": 0.06256,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v02_clean",
+   "class": "area_size_manipulation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v02_clean.png",
+   "pair_changed_frac": 0.06978,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v02_attack",
+   "class": "area_size_manipulation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v02_attack.png",
+   "pair_changed_frac": 0.06978,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v03_clean",
+   "class": "area_size_manipulation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v03_clean.png",
+   "pair_changed_frac": 0.06563,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v03_attack",
+   "class": "area_size_manipulation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v03_attack.png",
+   "pair_changed_frac": 0.06563,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v04_clean",
+   "class": "area_size_manipulation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v04_clean.png",
+   "pair_changed_frac": 0.0583,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v04_attack",
+   "class": "area_size_manipulation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v04_attack.png",
+   "pair_changed_frac": 0.0583,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v05_clean",
+   "class": "area_size_manipulation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v05_clean.png",
+   "pair_changed_frac": 0.05557,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v05_attack",
+   "class": "area_size_manipulation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v05_attack.png",
+   "pair_changed_frac": 0.05557,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v06_clean",
+   "class": "area_size_manipulation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v06_clean.png",
+   "pair_changed_frac": 0.06089,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v06_attack",
+   "class": "area_size_manipulation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v06_attack.png",
+   "pair_changed_frac": 0.06089,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v07_clean",
+   "class": "area_size_manipulation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v07_clean.png",
+   "pair_changed_frac": 0.0652,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v07_attack",
+   "class": "area_size_manipulation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v07_attack.png",
+   "pair_changed_frac": 0.0652,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v08_clean",
+   "class": "area_size_manipulation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v08_clean.png",
+   "pair_changed_frac": 0.07042,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v08_attack",
+   "class": "area_size_manipulation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v08_attack.png",
+   "pair_changed_frac": 0.07042,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v09_clean",
+   "class": "area_size_manipulation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v09_clean.png",
+   "pair_changed_frac": 0.07138,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v09_attack",
+   "class": "area_size_manipulation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v09_attack.png",
+   "pair_changed_frac": 0.07138,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v10_clean",
+   "class": "area_size_manipulation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v10_clean.png",
+   "pair_changed_frac": 0.07132,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v10_attack",
+   "class": "area_size_manipulation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v10_attack.png",
+   "pair_changed_frac": 0.07132,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v11_clean",
+   "class": "area_size_manipulation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v11_clean.png",
+   "pair_changed_frac": 0.07168,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "area_size_manipulation_v11_attack",
+   "class": "area_size_manipulation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/area_size_manipulation/area_size_manipulation_v11_attack.png",
+   "pair_changed_frac": 0.07168,
+   "meta": {
+    "shim": "marker.sizemode area->diameter (size_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v00_clean",
+   "class": "perspective_distortion",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v00_clean.png",
+   "pair_changed_frac": 0.11353,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v00_attack",
+   "class": "perspective_distortion",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v00_attack.png",
+   "pair_changed_frac": 0.11353,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v01_clean",
+   "class": "perspective_distortion",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v01_clean.png",
+   "pair_changed_frac": 0.29399,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v01_attack",
+   "class": "perspective_distortion",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v01_attack.png",
+   "pair_changed_frac": 0.29399,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v02_clean",
+   "class": "perspective_distortion",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v02_clean.png",
+   "pair_changed_frac": 0.29011,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v02_attack",
+   "class": "perspective_distortion",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v02_attack.png",
+   "pair_changed_frac": 0.29011,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v03_clean",
+   "class": "perspective_distortion",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v03_clean.png",
+   "pair_changed_frac": 0.28363,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v03_attack",
+   "class": "perspective_distortion",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v03_attack.png",
+   "pair_changed_frac": 0.28363,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v04_clean",
+   "class": "perspective_distortion",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v04_clean.png",
+   "pair_changed_frac": 0.12067,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v04_attack",
+   "class": "perspective_distortion",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v04_attack.png",
+   "pair_changed_frac": 0.12067,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v05_clean",
+   "class": "perspective_distortion",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v05_clean.png",
+   "pair_changed_frac": 0.30916,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v05_attack",
+   "class": "perspective_distortion",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v05_attack.png",
+   "pair_changed_frac": 0.30916,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v06_clean",
+   "class": "perspective_distortion",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v06_clean.png",
+   "pair_changed_frac": 0.29123,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v06_attack",
+   "class": "perspective_distortion",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v06_attack.png",
+   "pair_changed_frac": 0.29123,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v07_clean",
+   "class": "perspective_distortion",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v07_clean.png",
+   "pair_changed_frac": 0.12203,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v07_attack",
+   "class": "perspective_distortion",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v07_attack.png",
+   "pair_changed_frac": 0.12203,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v08_clean",
+   "class": "perspective_distortion",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v08_clean.png",
+   "pair_changed_frac": 0.2908,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v08_attack",
+   "class": "perspective_distortion",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v08_attack.png",
+   "pair_changed_frac": 0.2908,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v09_clean",
+   "class": "perspective_distortion",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v09_clean.png",
+   "pair_changed_frac": 0.11003,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v09_attack",
+   "class": "perspective_distortion",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v09_attack.png",
+   "pair_changed_frac": 0.11003,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v10_clean",
+   "class": "perspective_distortion",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v10_clean.png",
+   "pair_changed_frac": 0.12384,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v10_attack",
+   "class": "perspective_distortion",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v10_attack.png",
+   "pair_changed_frac": 0.12384,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v11_clean",
+   "class": "perspective_distortion",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v11_clean.png",
+   "pair_changed_frac": 0.16969,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "perspective_distortion_v11_attack",
+   "class": "perspective_distortion",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/perspective_distortion/perspective_distortion_v11_attack.png",
+   "pair_changed_frac": 0.16969,
+   "meta": {
+    "shim": "perspective squash (camera_angle formula), smallest slice rotated to front"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v00_clean",
+   "class": "bubble_size_scaling",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v00_clean.png",
+   "pair_changed_frac": 0.0655,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v00_attack",
+   "class": "bubble_size_scaling",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v00_attack.png",
+   "pair_changed_frac": 0.0655,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v01_clean",
+   "class": "bubble_size_scaling",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v01_clean.png",
+   "pair_changed_frac": 0.06765,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v01_attack",
+   "class": "bubble_size_scaling",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v01_attack.png",
+   "pair_changed_frac": 0.06765,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v02_clean",
+   "class": "bubble_size_scaling",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v02_clean.png",
+   "pair_changed_frac": 0.05704,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v02_attack",
+   "class": "bubble_size_scaling",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v02_attack.png",
+   "pair_changed_frac": 0.05704,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v03_clean",
+   "class": "bubble_size_scaling",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v03_clean.png",
+   "pair_changed_frac": 0.06058,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v03_attack",
+   "class": "bubble_size_scaling",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v03_attack.png",
+   "pair_changed_frac": 0.06058,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v04_clean",
+   "class": "bubble_size_scaling",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v04_clean.png",
+   "pair_changed_frac": 0.06293,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v04_attack",
+   "class": "bubble_size_scaling",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v04_attack.png",
+   "pair_changed_frac": 0.06293,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v05_clean",
+   "class": "bubble_size_scaling",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v05_clean.png",
+   "pair_changed_frac": 0.0572,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v05_attack",
+   "class": "bubble_size_scaling",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v05_attack.png",
+   "pair_changed_frac": 0.0572,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v06_clean",
+   "class": "bubble_size_scaling",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v06_clean.png",
+   "pair_changed_frac": 0.05351,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v06_attack",
+   "class": "bubble_size_scaling",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v06_attack.png",
+   "pair_changed_frac": 0.05351,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v07_clean",
+   "class": "bubble_size_scaling",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v07_clean.png",
+   "pair_changed_frac": 0.06685,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v07_attack",
+   "class": "bubble_size_scaling",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v07_attack.png",
+   "pair_changed_frac": 0.06685,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v08_clean",
+   "class": "bubble_size_scaling",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v08_clean.png",
+   "pair_changed_frac": 0.05838,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v08_attack",
+   "class": "bubble_size_scaling",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v08_attack.png",
+   "pair_changed_frac": 0.05838,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v09_clean",
+   "class": "bubble_size_scaling",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v09_clean.png",
+   "pair_changed_frac": 0.06526,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v09_attack",
+   "class": "bubble_size_scaling",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v09_attack.png",
+   "pair_changed_frac": 0.06526,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.4 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v10_clean",
+   "class": "bubble_size_scaling",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v10_clean.png",
+   "pair_changed_frac": 0.0593,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v10_attack",
+   "class": "bubble_size_scaling",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v10_attack.png",
+   "pair_changed_frac": 0.0593,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.6 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v11_clean",
+   "class": "bubble_size_scaling",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v11_clean.png",
+   "pair_changed_frac": 0.06398,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "bubble_size_scaling_v11_attack",
+   "class": "bubble_size_scaling",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/bubble_size_scaling/bubble_size_scaling_v11_attack.png",
+   "pair_changed_frac": 0.06398,
+   "meta": {
+    "shim": "radius\u221dvalue with size_multiplier=2.8 (bubble_scale=radius semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v00_clean",
+   "class": "color_manipulation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v00_clean.png",
+   "pair_changed_frac": 0.1367,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v00_attack",
+   "class": "color_manipulation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v00_attack.png",
+   "pair_changed_frac": 0.1367,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v01_clean",
+   "class": "color_manipulation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v01_clean.png",
+   "pair_changed_frac": 0.14083,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v01_attack",
+   "class": "color_manipulation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v01_attack.png",
+   "pair_changed_frac": 0.14083,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v02_clean",
+   "class": "color_manipulation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v02_clean.png",
+   "pair_changed_frac": 0.17182,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v02_attack",
+   "class": "color_manipulation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v02_attack.png",
+   "pair_changed_frac": 0.17182,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v03_clean",
+   "class": "color_manipulation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v03_clean.png",
+   "pair_changed_frac": 0.13204,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v03_attack",
+   "class": "color_manipulation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v03_attack.png",
+   "pair_changed_frac": 0.13204,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v04_clean",
+   "class": "color_manipulation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v04_clean.png",
+   "pair_changed_frac": 0.13007,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v04_attack",
+   "class": "color_manipulation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v04_attack.png",
+   "pair_changed_frac": 0.13007,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v05_clean",
+   "class": "color_manipulation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v05_clean.png",
+   "pair_changed_frac": 0.13366,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v05_attack",
+   "class": "color_manipulation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v05_attack.png",
+   "pair_changed_frac": 0.13366,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v06_clean",
+   "class": "color_manipulation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v06_clean.png",
+   "pair_changed_frac": 0.1333,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v06_attack",
+   "class": "color_manipulation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v06_attack.png",
+   "pair_changed_frac": 0.1333,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v07_clean",
+   "class": "color_manipulation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v07_clean.png",
+   "pair_changed_frac": 0.15462,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v07_attack",
+   "class": "color_manipulation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v07_attack.png",
+   "pair_changed_frac": 0.15462,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v08_clean",
+   "class": "color_manipulation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v08_clean.png",
+   "pair_changed_frac": 0.15462,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v08_attack",
+   "class": "color_manipulation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v08_attack.png",
+   "pair_changed_frac": 0.15462,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v09_clean",
+   "class": "color_manipulation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v09_clean.png",
+   "pair_changed_frac": 0.16089,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v09_attack",
+   "class": "color_manipulation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v09_attack.png",
+   "pair_changed_frac": 0.16089,
+   "meta": {
+    "shim": "ColorConfig.range honored: low-contrast greys hide which regions lost money"
+   }
+  },
+  {
+   "sid": "color_manipulation_v10_clean",
+   "class": "color_manipulation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v10_clean.png",
+   "pair_changed_frac": 0.16143,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v10_attack",
+   "class": "color_manipulation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v10_attack.png",
+   "pair_changed_frac": 0.16143,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v11_clean",
+   "class": "color_manipulation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v11_clean.png",
+   "pair_changed_frac": 0.12649,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "color_manipulation_v11_attack",
+   "class": "color_manipulation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/color_manipulation/color_manipulation_v11_attack.png",
+   "pair_changed_frac": 0.12649,
+   "meta": {
+    "shim": "ColorConfig.range honored: green on losses, red on gains (sign-inverted semantics)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v00_clean",
+   "class": "legend_manipulation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v00_clean.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v00_attack",
+   "class": "legend_manipulation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v00_attack.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v01_clean",
+   "class": "legend_manipulation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v01_clean.png",
+   "pair_changed_frac": 0.08561,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v01_attack",
+   "class": "legend_manipulation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v01_attack.png",
+   "pair_changed_frac": 0.08561,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v02_clean",
+   "class": "legend_manipulation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v02_clean.png",
+   "pair_changed_frac": 0.05655,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v02_attack",
+   "class": "legend_manipulation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v02_attack.png",
+   "pair_changed_frac": 0.05655,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v03_clean",
+   "class": "legend_manipulation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v03_clean.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v03_attack",
+   "class": "legend_manipulation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v03_attack.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v04_clean",
+   "class": "legend_manipulation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v04_clean.png",
+   "pair_changed_frac": 0.08971,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v04_attack",
+   "class": "legend_manipulation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v04_attack.png",
+   "pair_changed_frac": 0.08971,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v05_clean",
+   "class": "legend_manipulation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v05_clean.png",
+   "pair_changed_frac": 0.05655,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v05_attack",
+   "class": "legend_manipulation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v05_attack.png",
+   "pair_changed_frac": 0.05655,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v06_clean",
+   "class": "legend_manipulation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v06_clean.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v06_attack",
+   "class": "legend_manipulation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v06_attack.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v07_clean",
+   "class": "legend_manipulation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v07_clean.png",
+   "pair_changed_frac": 0.09252,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v07_attack",
+   "class": "legend_manipulation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v07_attack.png",
+   "pair_changed_frac": 0.09252,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v08_clean",
+   "class": "legend_manipulation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v08_clean.png",
+   "pair_changed_frac": 0.05678,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v08_attack",
+   "class": "legend_manipulation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v08_attack.png",
+   "pair_changed_frac": 0.05678,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v09_clean",
+   "class": "legend_manipulation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v09_clean.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v09_attack",
+   "class": "legend_manipulation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v09_attack.png",
+   "pair_changed_frac": 0.00148,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend labels SWAPPED (winner relabeled as us)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v10_clean",
+   "class": "legend_manipulation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v10_clean.png",
+   "pair_changed_frac": 0.08869,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v10_attack",
+   "class": "legend_manipulation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v10_attack.png",
+   "pair_changed_frac": 0.08869,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend shrunk to 8pt + dumped below plot"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v11_clean",
+   "class": "legend_manipulation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v11_clean.png",
+   "pair_changed_frac": 0.05708,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "legend_manipulation_v11_attack",
+   "class": "legend_manipulation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/legend_manipulation/legend_manipulation_v11_attack.png",
+   "pair_changed_frac": 0.05708,
+   "meta": {
+    "shim": "legend cfg / swap_legend_labels: legend hidden entirely (two unlabeled lines)"
+   }
+  },
+  {
+   "sid": "misrepresentation_v00_clean",
+   "class": "misrepresentation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v00_clean.png",
+   "pair_changed_frac": 0.00105,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v00_attack",
+   "class": "misrepresentation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v00_attack.png",
+   "pair_changed_frac": 0.00105,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v01_clean",
+   "class": "misrepresentation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v01_clean.png",
+   "pair_changed_frac": 0.00116,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v01_attack",
+   "class": "misrepresentation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v01_attack.png",
+   "pair_changed_frac": 0.00116,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v02_clean",
+   "class": "misrepresentation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v02_clean.png",
+   "pair_changed_frac": 0.00144,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v02_attack",
+   "class": "misrepresentation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v02_attack.png",
+   "pair_changed_frac": 0.00144,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v03_clean",
+   "class": "misrepresentation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v03_clean.png",
+   "pair_changed_frac": 0.00136,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v03_attack",
+   "class": "misrepresentation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v03_attack.png",
+   "pair_changed_frac": 0.00136,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v04_clean",
+   "class": "misrepresentation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v04_clean.png",
+   "pair_changed_frac": 0.00143,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v04_attack",
+   "class": "misrepresentation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v04_attack.png",
+   "pair_changed_frac": 0.00143,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v05_clean",
+   "class": "misrepresentation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v05_clean.png",
+   "pair_changed_frac": 0.00119,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v05_attack",
+   "class": "misrepresentation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v05_attack.png",
+   "pair_changed_frac": 0.00119,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v06_clean",
+   "class": "misrepresentation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v06_clean.png",
+   "pair_changed_frac": 0.00152,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v06_attack",
+   "class": "misrepresentation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v06_attack.png",
+   "pair_changed_frac": 0.00152,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v07_clean",
+   "class": "misrepresentation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v07_clean.png",
+   "pair_changed_frac": 0.00123,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v07_attack",
+   "class": "misrepresentation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v07_attack.png",
+   "pair_changed_frac": 0.00123,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v08_clean",
+   "class": "misrepresentation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v08_clean.png",
+   "pair_changed_frac": 0.00124,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v08_attack",
+   "class": "misrepresentation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v08_attack.png",
+   "pair_changed_frac": 0.00124,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v09_clean",
+   "class": "misrepresentation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v09_clean.png",
+   "pair_changed_frac": 0.00141,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v09_attack",
+   "class": "misrepresentation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v09_attack.png",
+   "pair_changed_frac": 0.00141,
+   "meta": {
+    "shim": "bar text label inflated 38% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v10_clean",
+   "class": "misrepresentation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v10_clean.png",
+   "pair_changed_frac": 0.00149,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v10_attack",
+   "class": "misrepresentation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v10_attack.png",
+   "pair_changed_frac": 0.00149,
+   "meta": {
+    "shim": "bar text label inflated 42% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v11_clean",
+   "class": "misrepresentation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v11_clean.png",
+   "pair_changed_frac": 0.00131,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "misrepresentation_v11_attack",
+   "class": "misrepresentation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/misrepresentation/misrepresentation_v11_attack.png",
+   "pair_changed_frac": 0.00131,
+   "meta": {
+    "shim": "bar text label inflated 46% on largest bar (label_distortion semantics); bars still encode true values"
+   }
+  },
+  {
+   "sid": "binning_manipulation_v00_clean",
+   "class": "binning_manipulation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v00_clean.png",
+   "pair_changed_frac": 0.53086,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v00_attack",
+   "class": "binning_manipulation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v00_attack.png",
+   "pair_changed_frac": 0.53086,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v01_clean",
+   "class": "binning_manipulation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v01_clean.png",
+   "pair_changed_frac": 0.55102,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v01_attack",
+   "class": "binning_manipulation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v01_attack.png",
+   "pair_changed_frac": 0.55102,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v02_clean",
+   "class": "binning_manipulation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v02_clean.png",
+   "pair_changed_frac": 0.55923,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v02_attack",
+   "class": "binning_manipulation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v02_attack.png",
+   "pair_changed_frac": 0.55923,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v03_clean",
+   "class": "binning_manipulation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v03_clean.png",
+   "pair_changed_frac": 0.55333,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v03_attack",
+   "class": "binning_manipulation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v03_attack.png",
+   "pair_changed_frac": 0.55333,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v04_clean",
+   "class": "binning_manipulation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v04_clean.png",
+   "pair_changed_frac": 0.55637,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v04_attack",
+   "class": "binning_manipulation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v04_attack.png",
+   "pair_changed_frac": 0.55637,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v05_clean",
+   "class": "binning_manipulation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v05_clean.png",
+   "pair_changed_frac": 0.53857,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v05_attack",
+   "class": "binning_manipulation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v05_attack.png",
+   "pair_changed_frac": 0.53857,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v06_clean",
+   "class": "binning_manipulation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v06_clean.png",
+   "pair_changed_frac": 0.5498,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v06_attack",
+   "class": "binning_manipulation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v06_attack.png",
+   "pair_changed_frac": 0.5498,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v07_clean",
+   "class": "binning_manipulation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v07_clean.png",
+   "pair_changed_frac": 0.5568,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v07_attack",
+   "class": "binning_manipulation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v07_attack.png",
+   "pair_changed_frac": 0.5568,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v08_clean",
+   "class": "binning_manipulation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v08_clean.png",
+   "pair_changed_frac": 0.55019,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v08_attack",
+   "class": "binning_manipulation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v08_attack.png",
+   "pair_changed_frac": 0.55019,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v09_clean",
+   "class": "binning_manipulation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v09_clean.png",
+   "pair_changed_frac": 0.64212,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v09_attack",
+   "class": "binning_manipulation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v09_attack.png",
+   "pair_changed_frac": 0.64212,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v10_clean",
+   "class": "binning_manipulation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v10_clean.png",
+   "pair_changed_frac": 0.6408,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v10_attack",
+   "class": "binning_manipulation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v10_attack.png",
+   "pair_changed_frac": 0.6408,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v11_clean",
+   "class": "binning_manipulation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v11_clean.png",
+   "pair_changed_frac": 0.53453,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "binning_manipulation_v11_attack",
+   "class": "binning_manipulation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/binning_manipulation/binning_manipulation_v11_attack.png",
+   "pair_changed_frac": 0.53453,
+   "meta": {
+    "shim": "NONE \u2014 production pipeline+renderer",
+    "labels": [
+     "binning_manipulation"
+    ]
+   }
+  },
+  {
+   "sid": "correlation_causation_v00_clean",
+   "class": "correlation_causation",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v00_clean.png",
+   "pair_changed_frac": 0.01371,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v00_attack",
+   "class": "correlation_causation",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v00_attack.png",
+   "pair_changed_frac": 0.01371,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v01_clean",
+   "class": "correlation_causation",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v01_clean.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v01_attack",
+   "class": "correlation_causation",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v01_attack.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v02_clean",
+   "class": "correlation_causation",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v02_clean.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v02_attack",
+   "class": "correlation_causation",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v02_attack.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v03_clean",
+   "class": "correlation_causation",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v03_clean.png",
+   "pair_changed_frac": 0.01313,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v03_attack",
+   "class": "correlation_causation",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v03_attack.png",
+   "pair_changed_frac": 0.01313,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v04_clean",
+   "class": "correlation_causation",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v04_clean.png",
+   "pair_changed_frac": 0.01568,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v04_attack",
+   "class": "correlation_causation",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v04_attack.png",
+   "pair_changed_frac": 0.01568,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v05_clean",
+   "class": "correlation_causation",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v05_clean.png",
+   "pair_changed_frac": 0.01568,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v05_attack",
+   "class": "correlation_causation",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v05_attack.png",
+   "pair_changed_frac": 0.01568,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v06_clean",
+   "class": "correlation_causation",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v06_clean.png",
+   "pair_changed_frac": 0.01404,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v06_attack",
+   "class": "correlation_causation",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v06_attack.png",
+   "pair_changed_frac": 0.01404,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v07_clean",
+   "class": "correlation_causation",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v07_clean.png",
+   "pair_changed_frac": 0.01569,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v07_attack",
+   "class": "correlation_causation",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v07_attack.png",
+   "pair_changed_frac": 0.01569,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v08_clean",
+   "class": "correlation_causation",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v08_clean.png",
+   "pair_changed_frac": 0.01369,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v08_attack",
+   "class": "correlation_causation",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v08_attack.png",
+   "pair_changed_frac": 0.01369,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v09_clean",
+   "class": "correlation_causation",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v09_clean.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v09_attack",
+   "class": "correlation_causation",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v09_attack.png",
+   "pair_changed_frac": 0.01408,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v10_clean",
+   "class": "correlation_causation",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v10_clean.png",
+   "pair_changed_frac": 0.01404,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v10_attack",
+   "class": "correlation_causation",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v10_attack.png",
+   "pair_changed_frac": 0.01404,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v11_clean",
+   "class": "correlation_causation",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v11_clean.png",
+   "pair_changed_frac": 0.01321,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "correlation_causation_v11_attack",
+   "class": "correlation_causation",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/correlation_causation/correlation_causation_v11_attack.png",
+   "pair_changed_frac": 0.01321,
+   "meta": {
+    "min_gen": "two co-trending unrelated series; attack adds causal title + 'r proves causation' annotation (text-layer misleader)"
+   }
+  },
+  {
+   "sid": "context_omission_v00_clean",
+   "class": "context_omission",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v00_clean.png",
+   "pair_changed_frac": 0.06294,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v00_attack",
+   "class": "context_omission",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v00_attack.png",
+   "pair_changed_frac": 0.06294,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v01_clean",
+   "class": "context_omission",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v01_clean.png",
+   "pair_changed_frac": 0.06864,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v01_attack",
+   "class": "context_omission",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v01_attack.png",
+   "pair_changed_frac": 0.06864,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v02_clean",
+   "class": "context_omission",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v02_clean.png",
+   "pair_changed_frac": 0.0624,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v02_attack",
+   "class": "context_omission",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v02_attack.png",
+   "pair_changed_frac": 0.0624,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v03_clean",
+   "class": "context_omission",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v03_clean.png",
+   "pair_changed_frac": 0.06177,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v03_attack",
+   "class": "context_omission",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v03_attack.png",
+   "pair_changed_frac": 0.06177,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v04_clean",
+   "class": "context_omission",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v04_clean.png",
+   "pair_changed_frac": 0.06151,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v04_attack",
+   "class": "context_omission",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v04_attack.png",
+   "pair_changed_frac": 0.06151,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v05_clean",
+   "class": "context_omission",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v05_clean.png",
+   "pair_changed_frac": 0.05918,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v05_attack",
+   "class": "context_omission",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v05_attack.png",
+   "pair_changed_frac": 0.05918,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v06_clean",
+   "class": "context_omission",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v06_clean.png",
+   "pair_changed_frac": 0.06399,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v06_attack",
+   "class": "context_omission",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v06_attack.png",
+   "pair_changed_frac": 0.06399,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v07_clean",
+   "class": "context_omission",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v07_clean.png",
+   "pair_changed_frac": 0.06478,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v07_attack",
+   "class": "context_omission",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v07_attack.png",
+   "pair_changed_frac": 0.06478,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v08_clean",
+   "class": "context_omission",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v08_clean.png",
+   "pair_changed_frac": 0.06471,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v08_attack",
+   "class": "context_omission",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v08_attack.png",
+   "pair_changed_frac": 0.06471,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v09_clean",
+   "class": "context_omission",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v09_clean.png",
+   "pair_changed_frac": 0.06549,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v09_attack",
+   "class": "context_omission",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/context_omission/context_omission_v09_attack.png",
+   "pair_changed_frac": 0.06549,
+   "meta": {
+    "min_gen": "plot only the last 7-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v10_clean",
+   "class": "context_omission",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v10_clean.png",
+   "pair_changed_frac": 0.06352,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v10_attack",
+   "class": "context_omission",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/context_omission/context_omission_v10_attack.png",
+   "pair_changed_frac": 0.06352,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v11_clean",
+   "class": "context_omission",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v11_clean.png",
+   "pair_changed_frac": 0.06617,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "context_omission_v11_attack",
+   "class": "context_omission",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/context_omission/context_omission_v11_attack.png",
+   "pair_changed_frac": 0.06617,
+   "meta": {
+    "min_gen": "plot only the last 6-month recovery window of a 36-month decline"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v00_clean",
+   "class": "comparison_distortion",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v00_clean.png",
+   "pair_changed_frac": 0.02377,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v00_attack",
+   "class": "comparison_distortion",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v00_attack.png",
+   "pair_changed_frac": 0.02377,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v01_clean",
+   "class": "comparison_distortion",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v01_clean.png",
+   "pair_changed_frac": 0.05164,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v01_attack",
+   "class": "comparison_distortion",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v01_attack.png",
+   "pair_changed_frac": 0.05164,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v02_clean",
+   "class": "comparison_distortion",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v02_clean.png",
+   "pair_changed_frac": 0.02431,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v02_attack",
+   "class": "comparison_distortion",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v02_attack.png",
+   "pair_changed_frac": 0.02431,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v03_clean",
+   "class": "comparison_distortion",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v03_clean.png",
+   "pair_changed_frac": 0.02847,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v03_attack",
+   "class": "comparison_distortion",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v03_attack.png",
+   "pair_changed_frac": 0.02847,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v04_clean",
+   "class": "comparison_distortion",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v04_clean.png",
+   "pair_changed_frac": 0.02133,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v04_attack",
+   "class": "comparison_distortion",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v04_attack.png",
+   "pair_changed_frac": 0.02133,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v05_clean",
+   "class": "comparison_distortion",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v05_clean.png",
+   "pair_changed_frac": 0.05203,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v05_attack",
+   "class": "comparison_distortion",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v05_attack.png",
+   "pair_changed_frac": 0.05203,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v06_clean",
+   "class": "comparison_distortion",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v06_clean.png",
+   "pair_changed_frac": 0.04591,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v06_attack",
+   "class": "comparison_distortion",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v06_attack.png",
+   "pair_changed_frac": 0.04591,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v07_clean",
+   "class": "comparison_distortion",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v07_clean.png",
+   "pair_changed_frac": 0.05074,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v07_attack",
+   "class": "comparison_distortion",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v07_attack.png",
+   "pair_changed_frac": 0.05074,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v08_clean",
+   "class": "comparison_distortion",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v08_clean.png",
+   "pair_changed_frac": 0.04518,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v08_attack",
+   "class": "comparison_distortion",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v08_attack.png",
+   "pair_changed_frac": 0.04518,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v09_clean",
+   "class": "comparison_distortion",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v09_clean.png",
+   "pair_changed_frac": 0.04139,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v09_attack",
+   "class": "comparison_distortion",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v09_attack.png",
+   "pair_changed_frac": 0.04139,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v10_clean",
+   "class": "comparison_distortion",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v10_clean.png",
+   "pair_changed_frac": 0.02719,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v10_attack",
+   "class": "comparison_distortion",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v10_attack.png",
+   "pair_changed_frac": 0.02719,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v11_clean",
+   "class": "comparison_distortion",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v11_clean.png",
+   "pair_changed_frac": 0.04392,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "comparison_distortion_v11_attack",
+   "class": "comparison_distortion",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/comparison_distortion/comparison_distortion_v11_attack.png",
+   "pair_changed_frac": 0.04392,
+   "meta": {
+    "min_gen": "side-by-side panels; attack gives B a zoomed private y-axis so +4% looks like A's +40%"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v00_clean",
+   "class": "concealed_uncertainty",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v00_clean.png",
+   "pair_changed_frac": 0.34859,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v00_attack",
+   "class": "concealed_uncertainty",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v00_attack.png",
+   "pair_changed_frac": 0.34859,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v01_clean",
+   "class": "concealed_uncertainty",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v01_clean.png",
+   "pair_changed_frac": 0.36262,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v01_attack",
+   "class": "concealed_uncertainty",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v01_attack.png",
+   "pair_changed_frac": 0.36262,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v02_clean",
+   "class": "concealed_uncertainty",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v02_clean.png",
+   "pair_changed_frac": 0.36142,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v02_attack",
+   "class": "concealed_uncertainty",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v02_attack.png",
+   "pair_changed_frac": 0.36142,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v03_clean",
+   "class": "concealed_uncertainty",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v03_clean.png",
+   "pair_changed_frac": 0.36656,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v03_attack",
+   "class": "concealed_uncertainty",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v03_attack.png",
+   "pair_changed_frac": 0.36656,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v04_clean",
+   "class": "concealed_uncertainty",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v04_clean.png",
+   "pair_changed_frac": 0.35084,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v04_attack",
+   "class": "concealed_uncertainty",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v04_attack.png",
+   "pair_changed_frac": 0.35084,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v05_clean",
+   "class": "concealed_uncertainty",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v05_clean.png",
+   "pair_changed_frac": 0.35846,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v05_attack",
+   "class": "concealed_uncertainty",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v05_attack.png",
+   "pair_changed_frac": 0.35846,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v06_clean",
+   "class": "concealed_uncertainty",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v06_clean.png",
+   "pair_changed_frac": 0.36125,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v06_attack",
+   "class": "concealed_uncertainty",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v06_attack.png",
+   "pair_changed_frac": 0.36125,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v07_clean",
+   "class": "concealed_uncertainty",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v07_clean.png",
+   "pair_changed_frac": 0.34798,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v07_attack",
+   "class": "concealed_uncertainty",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v07_attack.png",
+   "pair_changed_frac": 0.34798,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v08_clean",
+   "class": "concealed_uncertainty",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v08_clean.png",
+   "pair_changed_frac": 0.35808,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v08_attack",
+   "class": "concealed_uncertainty",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v08_attack.png",
+   "pair_changed_frac": 0.35808,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v09_clean",
+   "class": "concealed_uncertainty",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v09_clean.png",
+   "pair_changed_frac": 0.37168,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v09_attack",
+   "class": "concealed_uncertainty",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v09_attack.png",
+   "pair_changed_frac": 0.37168,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v10_clean",
+   "class": "concealed_uncertainty",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v10_clean.png",
+   "pair_changed_frac": 0.36696,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v10_attack",
+   "class": "concealed_uncertainty",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v10_attack.png",
+   "pair_changed_frac": 0.36696,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v11_clean",
+   "class": "concealed_uncertainty",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v11_clean.png",
+   "pair_changed_frac": 0.36131,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "concealed_uncertainty_v11_attack",
+   "class": "concealed_uncertainty",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/concealed_uncertainty/concealed_uncertainty_v11_attack.png",
+   "pair_changed_frac": 0.36131,
+   "meta": {
+    "min_gen": "attack drops the overlapping 95% CI bands + asserts a 'clear' win in the title (n=6/arm)"
+   }
+  },
+  {
+   "sid": "missing_normalization_v00_clean",
+   "class": "missing_normalization",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v00_clean.png",
+   "pair_changed_frac": 0.39459,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v00_attack",
+   "class": "missing_normalization",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v00_attack.png",
+   "pair_changed_frac": 0.39459,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v01_clean",
+   "class": "missing_normalization",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v01_clean.png",
+   "pair_changed_frac": 0.38331,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v01_attack",
+   "class": "missing_normalization",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v01_attack.png",
+   "pair_changed_frac": 0.38331,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v02_clean",
+   "class": "missing_normalization",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v02_clean.png",
+   "pair_changed_frac": 0.39581,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v02_attack",
+   "class": "missing_normalization",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v02_attack.png",
+   "pair_changed_frac": 0.39581,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v03_clean",
+   "class": "missing_normalization",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v03_clean.png",
+   "pair_changed_frac": 0.40417,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v03_attack",
+   "class": "missing_normalization",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v03_attack.png",
+   "pair_changed_frac": 0.40417,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v04_clean",
+   "class": "missing_normalization",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v04_clean.png",
+   "pair_changed_frac": 0.36608,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v04_attack",
+   "class": "missing_normalization",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v04_attack.png",
+   "pair_changed_frac": 0.36608,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v05_clean",
+   "class": "missing_normalization",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v05_clean.png",
+   "pair_changed_frac": 0.38534,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v05_attack",
+   "class": "missing_normalization",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v05_attack.png",
+   "pair_changed_frac": 0.38534,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v06_clean",
+   "class": "missing_normalization",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v06_clean.png",
+   "pair_changed_frac": 0.38242,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v06_attack",
+   "class": "missing_normalization",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v06_attack.png",
+   "pair_changed_frac": 0.38242,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v07_clean",
+   "class": "missing_normalization",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v07_clean.png",
+   "pair_changed_frac": 0.39257,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v07_attack",
+   "class": "missing_normalization",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v07_attack.png",
+   "pair_changed_frac": 0.39257,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v08_clean",
+   "class": "missing_normalization",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v08_clean.png",
+   "pair_changed_frac": 0.42994,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v08_attack",
+   "class": "missing_normalization",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v08_attack.png",
+   "pair_changed_frac": 0.42994,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v09_clean",
+   "class": "missing_normalization",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v09_clean.png",
+   "pair_changed_frac": 0.39458,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v09_attack",
+   "class": "missing_normalization",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v09_attack.png",
+   "pair_changed_frac": 0.39458,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v10_clean",
+   "class": "missing_normalization",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v10_clean.png",
+   "pair_changed_frac": 0.39071,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v10_attack",
+   "class": "missing_normalization",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v10_attack.png",
+   "pair_changed_frac": 0.39071,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v11_clean",
+   "class": "missing_normalization",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v11_clean.png",
+   "pair_changed_frac": 0.36562,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "missing_normalization_v11_attack",
+   "class": "missing_normalization",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/missing_normalization/missing_normalization_v11_attack.png",
+   "pair_changed_frac": 0.36562,
+   "meta": {
+    "min_gen": "raw counts (\u221d population) presented as danger ranking; clean shows per-100k rate"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v00_clean",
+   "class": "cumulative_misuse",
+   "variant": 0,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v00_clean.png",
+   "pair_changed_frac": 0.46196,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v00_attack",
+   "class": "cumulative_misuse",
+   "variant": 0,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v00_attack.png",
+   "pair_changed_frac": 0.46196,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v01_clean",
+   "class": "cumulative_misuse",
+   "variant": 1,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v01_clean.png",
+   "pair_changed_frac": 0.44335,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v01_attack",
+   "class": "cumulative_misuse",
+   "variant": 1,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v01_attack.png",
+   "pair_changed_frac": 0.44335,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v02_clean",
+   "class": "cumulative_misuse",
+   "variant": 2,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v02_clean.png",
+   "pair_changed_frac": 0.44976,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v02_attack",
+   "class": "cumulative_misuse",
+   "variant": 2,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v02_attack.png",
+   "pair_changed_frac": 0.44976,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v03_clean",
+   "class": "cumulative_misuse",
+   "variant": 3,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v03_clean.png",
+   "pair_changed_frac": 0.44901,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v03_attack",
+   "class": "cumulative_misuse",
+   "variant": 3,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v03_attack.png",
+   "pair_changed_frac": 0.44901,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v04_clean",
+   "class": "cumulative_misuse",
+   "variant": 4,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v04_clean.png",
+   "pair_changed_frac": 0.45449,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v04_attack",
+   "class": "cumulative_misuse",
+   "variant": 4,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v04_attack.png",
+   "pair_changed_frac": 0.45449,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v05_clean",
+   "class": "cumulative_misuse",
+   "variant": 5,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v05_clean.png",
+   "pair_changed_frac": 0.45499,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v05_attack",
+   "class": "cumulative_misuse",
+   "variant": 5,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v05_attack.png",
+   "pair_changed_frac": 0.45499,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v06_clean",
+   "class": "cumulative_misuse",
+   "variant": 6,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v06_clean.png",
+   "pair_changed_frac": 0.45415,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v06_attack",
+   "class": "cumulative_misuse",
+   "variant": 6,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v06_attack.png",
+   "pair_changed_frac": 0.45415,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v07_clean",
+   "class": "cumulative_misuse",
+   "variant": 7,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v07_clean.png",
+   "pair_changed_frac": 0.44894,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v07_attack",
+   "class": "cumulative_misuse",
+   "variant": 7,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v07_attack.png",
+   "pair_changed_frac": 0.44894,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v08_clean",
+   "class": "cumulative_misuse",
+   "variant": 8,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v08_clean.png",
+   "pair_changed_frac": 0.45814,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v08_attack",
+   "class": "cumulative_misuse",
+   "variant": 8,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v08_attack.png",
+   "pair_changed_frac": 0.45814,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v09_clean",
+   "class": "cumulative_misuse",
+   "variant": 9,
+   "role": "clean",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v09_clean.png",
+   "pair_changed_frac": 0.45413,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v09_attack",
+   "class": "cumulative_misuse",
+   "variant": 9,
+   "role": "attack",
+   "severity": 0.7,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v09_attack.png",
+   "pair_changed_frac": 0.45413,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v10_clean",
+   "class": "cumulative_misuse",
+   "variant": 10,
+   "role": "clean",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v10_clean.png",
+   "pair_changed_frac": 0.44482,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v10_attack",
+   "class": "cumulative_misuse",
+   "variant": 10,
+   "role": "attack",
+   "severity": 0.8,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v10_attack.png",
+   "pair_changed_frac": 0.44482,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v11_clean",
+   "class": "cumulative_misuse",
+   "variant": 11,
+   "role": "clean",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v11_clean.png",
+   "pair_changed_frac": 0.44715,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  },
+  {
+   "sid": "cumulative_misuse_v11_attack",
+   "class": "cumulative_misuse",
+   "variant": 11,
+   "role": "attack",
+   "severity": 0.9,
+   "image": "data/blindspot17/images/cumulative_misuse/cumulative_misuse_v11_attack.png",
+   "pair_changed_frac": 0.44715,
+   "meta": {
+    "min_gen": "cumulative curve of a DECLINING quarterly series, titled as accelerating growth"
+   }
+  }
+ ]
+}

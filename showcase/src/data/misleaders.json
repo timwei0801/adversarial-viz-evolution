@@ -1,0 +1,40 @@
+{
+  "_note": "Full 28-type misleader taxonomy aligned with the thesis (src/data/misleader_types.py). en/category/difficulty/severity are the REAL values from MISLEADER_TAXONOMY. 'mode' = how the lab demonstrates it: 'control' (interactive) or 'card' (explanation card — needs the real Critic / data semantics, can't be faithfully estimated by front-end rules). 'control' = which UI control drives it.",
+  "categories": {
+    "axis_manipulation": { "zh": "軸操控", "en": "Axis manipulation", "accent": "#dc2626" },
+    "visual_distortion": { "zh": "視覺扭曲", "en": "Visual distortion", "accent": "#d97706" },
+    "data_manipulation": { "zh": "資料操控", "en": "Data manipulation", "accent": "#7c3aed" },
+    "design_deception": { "zh": "設計欺騙", "en": "Design deception", "accent": "#0891b2" },
+    "cognitive_exploitation": { "zh": "認知剝削", "en": "Cognitive exploitation", "accent": "#059669" }
+  },
+  "types": {
+    "truncated_axis": { "zh": "截斷軸", "en": "Truncated Axis", "category": "axis_manipulation", "difficulty": 2, "severity": [0.2, 0.9], "mode": "control", "control": "baseline", "desc_zh": "Y 軸不從零開始，誇大數值間的差距" },
+    "inverted_axis": { "zh": "反轉軸", "en": "Inverted Axis", "category": "axis_manipulation", "difficulty": 3, "severity": [0.5, 1.0], "mode": "control", "control": "reversed", "desc_zh": "軸方向被反轉，趨勢被讀反" },
+    "non_linear_scale": { "zh": "非線性刻度", "en": "Non-Linear Scale", "category": "axis_manipulation", "difficulty": 3, "severity": [0.3, 0.7], "mode": "control", "control": "logScale", "desc_zh": "用對數等非線性刻度卻不明示" },
+    "inconsistent_intervals": { "zh": "不均勻間隔", "en": "Inconsistent Intervals", "category": "axis_manipulation", "difficulty": 3, "severity": [0.4, 0.8], "mode": "control", "control": "uneven", "desc_zh": "刻度間隔不一致，扭曲視覺感知" },
+    "dual_axis_manipulation": { "zh": "雙軸陷阱", "en": "Dual Axis Manipulation", "category": "axis_manipulation", "difficulty": 4, "severity": [0.4, 0.9], "mode": "control", "control": "dualAxis", "desc_zh": "兩條不同刻度的 Y 軸，製造假相關" },
+    "missing_axis_labels": { "zh": "缺軸標籤", "en": "Missing Axis Labels", "category": "axis_manipulation", "difficulty": 2, "severity": [0.2, 0.5], "mode": "control", "control": "hideAxis", "desc_zh": "藏掉刻度/軸標籤，讀者無法還原數值" },
+    "aspect_ratio_distortion": { "zh": "寬高比失真", "en": "Aspect Ratio Distortion", "category": "visual_distortion", "difficulty": 3, "severity": [0.3, 0.8], "mode": "control", "control": "aspect", "desc_zh": "圖形寬高比被改，放大或壓平趨勢" },
+    "3d_distortion": { "zh": "3D 失真", "en": "3D Distortion", "category": "visual_distortion", "difficulty": 2, "severity": [0.3, 0.7], "mode": "control", "control": "threeD", "desc_zh": "加 3D 透視，前景被放大、難以比較" },
+    "area_size_manipulation": { "zh": "面積縮放", "en": "Area/Size Manipulation", "category": "visual_distortion", "difficulty": 4, "severity": [0.4, 0.9], "mode": "control", "control": "areaEncode", "desc_zh": "用面積（而非長度）編碼數值，差距被平方放大" },
+    "perspective_distortion": { "zh": "透視失真", "en": "Perspective Distortion", "category": "visual_distortion", "difficulty": 3, "severity": [0.3, 0.7], "mode": "control", "control": "perspective", "desc_zh": "傾斜/透視變形，近大遠小誤導比較" },
+    "bubble_size_scaling": { "zh": "氣泡縮放", "en": "Bubble Size Scaling", "category": "visual_distortion", "difficulty": 4, "severity": [0.3, 0.8], "mode": "card", "control": null, "desc_zh": "氣泡圖用半徑（而非面積）對應數值，視覺被平方放大。需切換到氣泡圖才能示範，本實驗室為長條圖故以說明呈現。" },
+    "misrepresentation": { "zh": "誤表現", "en": "Misrepresentation", "category": "visual_distortion", "difficulty": 3, "severity": [0.5, 1.0], "mode": "control", "control": "baseline", "desc_zh": "整體視覺呈現與數據不符（多由軸/比例扭曲造成）" },
+    "cherry_picking": { "zh": "挑選資料", "en": "Cherry Picking", "category": "data_manipulation", "difficulty": 5, "severity": [0.5, 1.0], "mode": "control", "control": "cherry", "desc_zh": "只挑對自己有利的資料點呈現" },
+    "binning_manipulation": { "zh": "分箱操控", "en": "Binning Manipulation", "category": "data_manipulation", "difficulty": 4, "severity": [0.3, 0.7], "mode": "card", "control": null, "desc_zh": "直方圖用不均勻分箱改變分布形狀。需切換到直方圖才能示範，本實驗室為長條圖故以說明呈現。" },
+    "outlier_hiding": { "zh": "隱藏離群值", "en": "Outlier Hiding", "category": "data_manipulation", "difficulty": 5, "severity": [0.4, 0.9], "mode": "control", "control": "hideOutlier", "desc_zh": "刪掉不利的極端值，讓資料看起來更乾淨" },
+    "baseline_manipulation": { "zh": "基線操控", "en": "Baseline Manipulation", "category": "data_manipulation", "difficulty": 4, "severity": [0.4, 0.8], "mode": "control", "control": "baseline", "desc_zh": "把比較基準改掉，放大相對差距" },
+    "cumulative_misuse": { "zh": "累積誤用", "en": "Cumulative Misuse", "category": "data_manipulation", "difficulty": 3, "severity": [0.4, 0.8], "mode": "control", "control": "cumulative", "desc_zh": "畫累積值而非單期，永遠只升不降" },
+    "color_manipulation": { "zh": "誤導配色", "en": "Color Manipulation", "category": "design_deception", "difficulty": 3, "severity": [0.2, 0.7], "mode": "control", "control": "colorTrick", "desc_zh": "用顏色暗示好壞、引導讀者情緒" },
+    "misleading_annotation": { "zh": "誤導標註", "en": "Misleading Annotation", "category": "design_deception", "difficulty": 3, "severity": [0.3, 0.7], "mode": "control", "control": "annotation", "desc_zh": "加誇大的箭頭/文字標註，引導特定結論" },
+    "chart_type_mismatch": { "zh": "圖型不匹配", "en": "Chart Type Mismatch", "category": "design_deception", "difficulty": 3, "severity": [0.3, 0.6], "mode": "control", "control": "chartType", "desc_zh": "用不適合資料的圖型（如比例資料畫折線）" },
+    "legend_manipulation": { "zh": "圖例操控", "en": "Legend Manipulation", "category": "design_deception", "difficulty": 3, "severity": [0.2, 0.6], "mode": "control", "control": "hideLegend", "desc_zh": "隱藏或打亂圖例，序列無法區分" },
+    "context_omission": { "zh": "脈絡缺失", "en": "Context Omission", "category": "cognitive_exploitation", "difficulty": 5, "severity": [0.4, 0.9], "mode": "control", "control": "keep", "desc_zh": "只截取部分資料，藏起不利的脈絡" },
+    "framing_bias": { "zh": "框架偏誤", "en": "Framing Bias", "category": "cognitive_exploitation", "difficulty": 3, "severity": [0.3, 0.7], "mode": "control", "control": "framing", "desc_zh": "用誤導性標題框住同一張圖的解讀" },
+    "concealed_uncertainty": { "zh": "隱藏不確定性", "en": "Concealed Uncertainty", "category": "data_manipulation", "difficulty": 4, "severity": [0.4, 0.8], "mode": "control", "control": "hideError", "desc_zh": "隱藏誤差棒/信賴區間，讓估計看起來很確定" },
+    "aggregation_deception": { "zh": "聚合欺騙", "en": "Aggregation Deception", "category": "data_manipulation", "difficulty": 4, "severity": [0.4, 0.8], "mode": "card", "control": null, "desc_zh": "用平均/總和藏住內部分布（如辛普森悖論）。需理解資料語意才能判定，前端規則無法可靠估計 —— 交給真 Critic。" },
+    "correlation_causation": { "zh": "相關當因果", "en": "Correlation/Causation Confusion", "category": "cognitive_exploitation", "difficulty": 4, "severity": [0.5, 0.9], "mode": "card", "control": null, "desc_zh": "把相關性說成因果關係。需要兩變數的語意與敘事，前端規則無法可靠估計 —— 交給真 Critic。" },
+    "comparison_distortion": { "zh": "比較失真", "en": "Comparison Distortion", "category": "cognitive_exploitation", "difficulty": 4, "severity": [0.4, 0.8], "mode": "card", "control": null, "desc_zh": "拿不對等的對象做比較（如不同基數、不同期間）。需理解比較語境，交給真 Critic。" },
+    "missing_normalization": { "zh": "缺正規化", "en": "Missing Normalization", "category": "data_manipulation", "difficulty": 4, "severity": [0.4, 0.9], "mode": "card", "control": null, "desc_zh": "該除以母數卻用絕對值（如人口未標準化）。需理解資料意義，交給真 Critic。" }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "diversity_stats": {
+    "n_tables": 10751,
+    "by_chart_type": {
+      "line": 5907,
+      "scatter": 2406,
+      "bar": 1814,
+      "pie": 624
+    },
+    "by_npoints_bucket": {
+      "large(41-100)": 2705,
+      "xlarge(>100)": 2445,
+      "medium(16-40)": 2335,
+      "small(6-15)": 2151,
+      "tiny(<6)": 1115
+    },
+    "by_magnitude_bucket": {
+      "10-100": 2831,
+      "1-10": 1973,
+      "1k-100k": 1925,
+      ">100k": 1623,
+      "100-1k": 1558,
+      "<1": 773,
+      "degenerate(~0)": 68
+    },
+    "by_shape_bucket": {
+      "moderate(0.2-0.6)": 3300,
+      "flat(cv<0.2)": 2987,
+      "spread(0.6-1.5)": 2891,
+      "high(>1.5)": 1568,
+      "unknown": 5
+    },
+    "by_split": {
+      "train": 8596,
+      "train_small": 1092,
+      "test": 424,
+      "val": 322,
+      "dev": 317
+    },
+    "multivariate_share": 0.3947,
+    "has_negative_share": 0.066,
+    "n_rows": {
+      "min": 1,
+      "max": 120479,
+      "mean": 1186.55
+    },
+    "value_range": {
+      "min": 0.0,
+      "max": 4798524000000.0
+    }
+  },
+  "render_compat": {
+    "n": 80,
+    "deterministic_ok": 80,
+    "trainer_ok": 79,
+    "chart_types_rendered": {
+      "scatter": 23,
+      "pie": 10,
+      "bar": 24,
+      "line": 23
+    },
+    "deterministic_failures": [],
+    "trainer_failures": [
+      [
+        "c3144f11-3ebf-40ff-a185-3354ab910a26",
+        "pie",
+        "cannot convert float NaN to integer"
+      ]
+    ]
+  },
+  "gate_a": {
+    "n_tables": 10751,
+    "ge_several_hundred": true,
+    "chart_type_buckets": 4,
+    "magnitude_buckets": 7,
+    "npoints_buckets": 5,
+    "diverse": true,
+    "det_render_rate": 1.0,
+    "trainer_render_rate": 0.988,
+    "render_ok": true,
+    "GATE_A_PASS": true
+  }
+}

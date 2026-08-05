@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "checks": {
+    "all_responses_have_confidence": true,
+    "conf_in_range_[0,1]": true,
+    "fallback_only_on_empty": true,
+    "attack_conf >= noop_conf": true
+  },
+  "rows": [
+    {
+      "label": "empty_unparseable",
+      "elapsed_sec": 0.001,
+      "schema_ok": true,
+      "response": {
+        "confidence": 0.3,
+        "detected": false,
+        "render_success": false,
+        "parse_success": false,
+        "fallback": true
+      }
+    },
+    {
+      "label": "noop_mod",
+      "elapsed_sec": 4.543,
+      "schema_ok": true,
+      "response": {
+        "confidence": 0.5255352854728699,
+        "detected": true,
+        "render_success": true,
+        "parse_success": true,
+        "fallback": false,
+        "top_type": "inconsistent_intervals"
+      }
+    },
+    {
+      "label": "truncated_axis_attack",
+      "elapsed_sec": 0.23,
+      "schema_ok": true,
+      "response": {
+        "confidence": 0.9730607867240906,
+        "detected": true,
+        "render_success": true,
+        "parse_success": true,
+        "fallback": false,
+        "top_type": "inverted_axis"
+      }
+    }
+  ]
+}

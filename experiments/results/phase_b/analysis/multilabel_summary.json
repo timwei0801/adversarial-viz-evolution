@@ -1,0 +1,2219 @@
+{
+  "blue-v17": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 142,
+        "tp": 25,
+        "precision": 0.1761,
+        "recall": 0.625,
+        "f1": 0.2747
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 8,
+        "tp": 3,
+        "precision": 0.375,
+        "recall": 0.1429,
+        "f1": 0.2069
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 5,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 107,
+        "tp": 11,
+        "precision": 0.1028,
+        "recall": 0.44,
+        "f1": 0.1667
+      }
+    ],
+    "macro_f1_over_present_types": 0.0432
+  },
+  "blue-v18-s123": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 145,
+        "tp": 27,
+        "precision": 0.1862,
+        "recall": 0.675,
+        "f1": 0.2919
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 6,
+        "tp": 3,
+        "precision": 0.5,
+        "recall": 0.1429,
+        "f1": 0.2222
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 104,
+        "tp": 9,
+        "precision": 0.0865,
+        "recall": 0.36,
+        "f1": 0.1395
+      }
+    ],
+    "macro_f1_over_present_types": 0.0436
+  },
+  "blue-v18-s42": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 133,
+        "tp": 30,
+        "precision": 0.2256,
+        "recall": 0.75,
+        "f1": 0.3468
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 8,
+        "tp": 3,
+        "precision": 0.375,
+        "recall": 0.1429,
+        "f1": 0.2069
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 6,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 126,
+        "tp": 14,
+        "precision": 0.1111,
+        "recall": 0.56,
+        "f1": 0.1854
+      }
+    ],
+    "macro_f1_over_present_types": 0.0493
+  },
+  "blue-v18-s456": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 109,
+        "tp": 18,
+        "precision": 0.1651,
+        "recall": 0.45,
+        "f1": 0.2416
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 6,
+        "tp": 2,
+        "precision": 0.3333,
+        "recall": 0.0952,
+        "f1": 0.1481
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 108,
+        "tp": 8,
+        "precision": 0.0741,
+        "recall": 0.32,
+        "f1": 0.1203
+      }
+    ],
+    "macro_f1_over_present_types": 0.034
+  },
+  "blue-v19d-s123": {
+    "per_type": [
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 3,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 142,
+        "tp": 23,
+        "precision": 0.162,
+        "recall": 0.575,
+        "f1": 0.2527
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 11,
+        "tp": 4,
+        "precision": 0.3636,
+        "recall": 0.1905,
+        "f1": 0.25
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 113,
+        "tp": 10,
+        "precision": 0.0885,
+        "recall": 0.4,
+        "f1": 0.1449
+      }
+    ],
+    "macro_f1_over_present_types": 0.0432
+  },
+  "blue-v19d-s42": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 3,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 147,
+        "tp": 26,
+        "precision": 0.1769,
+        "recall": 0.65,
+        "f1": 0.2781
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 8,
+        "tp": 3,
+        "precision": 0.375,
+        "recall": 0.1429,
+        "f1": 0.2069
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 3,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 106,
+        "tp": 11,
+        "precision": 0.1038,
+        "recall": 0.44,
+        "f1": 0.1679
+      }
+    ],
+    "macro_f1_over_present_types": 0.0435
+  },
+  "blue-v19d-s456": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 148,
+        "tp": 24,
+        "precision": 0.1622,
+        "recall": 0.6,
+        "f1": 0.2553
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 7,
+        "tp": 2,
+        "precision": 0.2857,
+        "recall": 0.0952,
+        "f1": 0.1429
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 105,
+        "tp": 9,
+        "precision": 0.0857,
+        "recall": 0.36,
+        "f1": 0.1385
+      }
+    ],
+    "macro_f1_over_present_types": 0.0358
+  },
+  "blue-v20-s42": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 133,
+        "tp": 26,
+        "precision": 0.1955,
+        "recall": 0.65,
+        "f1": 0.3006
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 24,
+        "tp": 3,
+        "precision": 0.125,
+        "recall": 0.1429,
+        "f1": 0.1333
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 6,
+        "tp": 1,
+        "precision": 0.1667,
+        "recall": 0.1,
+        "f1": 0.125
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 141,
+        "tp": 14,
+        "precision": 0.0993,
+        "recall": 0.56,
+        "f1": 0.1687
+      }
+    ],
+    "macro_f1_over_present_types": 0.0485
+  },
+  "blue-v21-s42": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 142,
+        "tp": 32,
+        "precision": 0.2254,
+        "recall": 0.8,
+        "f1": 0.3516
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 29,
+        "tp": 3,
+        "precision": 0.1034,
+        "recall": 0.1429,
+        "f1": 0.12
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 132,
+        "tp": 16,
+        "precision": 0.1212,
+        "recall": 0.64,
+        "f1": 0.2038
+      }
+    ],
+    "macro_f1_over_present_types": 0.045
+  },
+  "blue-v22-sft": {
+    "per_type": [
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 8,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    ],
+    "macro_f1_over_present_types": 0.0
+  },
+  "blue-v22a-logloss": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 140,
+        "tp": 23,
+        "precision": 0.1643,
+        "recall": 0.575,
+        "f1": 0.2556
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 7,
+        "tp": 1,
+        "precision": 0.1429,
+        "recall": 0.0476,
+        "f1": 0.0714
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 7,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 113,
+        "tp": 11,
+        "precision": 0.0973,
+        "recall": 0.44,
+        "f1": 0.1594
+      }
+    ],
+    "macro_f1_over_present_types": 0.0324
+  },
+  "blue-v22b-gopo": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 5,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 148,
+        "tp": 26,
+        "precision": 0.1757,
+        "recall": 0.65,
+        "f1": 0.2766
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 5,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 105,
+        "tp": 11,
+        "precision": 0.1048,
+        "recall": 0.44,
+        "f1": 0.1692
+      }
+    ],
+    "macro_f1_over_present_types": 0.0297
+  },
+  "blue-v22c-chartcynics-b": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 2,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 146,
+        "tp": 25,
+        "precision": 0.1712,
+        "recall": 0.625,
+        "f1": 0.2688
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 10,
+        "tp": 3,
+        "precision": 0.3,
+        "recall": 0.1429,
+        "f1": 0.1935
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 4,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 92,
+        "tp": 11,
+        "precision": 0.1196,
+        "recall": 0.44,
+        "f1": 0.188
+      }
+    ],
+    "macro_f1_over_present_types": 0.0434
+  },
+  "blue-v22c-tent-a": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 5,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 141,
+        "tp": 24,
+        "precision": 0.1702,
+        "recall": 0.6,
+        "f1": 0.2652
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 9,
+        "tp": 4,
+        "precision": 0.4444,
+        "recall": 0.1905,
+        "f1": 0.2667
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 5,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 110,
+        "tp": 8,
+        "precision": 0.0727,
+        "recall": 0.32,
+        "f1": 0.1185
+      }
+    ],
+    "macro_f1_over_present_types": 0.0434
+  },
+  "blue-v22c-tent-only-c": {
+    "per_type": [
+      {
+        "type": "3d_distortion",
+        "gt_count": 0,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aggregation_deception",
+        "gt_count": 55,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "area_size_manipulation",
+        "gt_count": 24,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "aspect_ratio_distortion",
+        "gt_count": 30,
+        "pred_count": 1,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cherry_picking",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "color_manipulation",
+        "gt_count": 40,
+        "pred_count": 151,
+        "tp": 25,
+        "precision": 0.1656,
+        "recall": 0.625,
+        "f1": 0.2618
+      },
+      {
+        "type": "concealed_uncertainty",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "context_omission",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "cumulative_misuse",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "inverted_axis",
+        "gt_count": 21,
+        "pred_count": 6,
+        "tp": 3,
+        "precision": 0.5,
+        "recall": 0.1429,
+        "f1": 0.2222
+      },
+      {
+        "type": "legend_manipulation",
+        "gt_count": 10,
+        "pred_count": 3,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "misleading_annotation",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_axis_labels",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "missing_normalization",
+        "gt_count": 5,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "non_linear_scale",
+        "gt_count": 15,
+        "pred_count": 0,
+        "tp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "type": "truncated_axis",
+        "gt_count": 25,
+        "pred_count": 102,
+        "tp": 8,
+        "precision": 0.0784,
+        "recall": 0.32,
+        "f1": 0.126
+      }
+    ],
+    "macro_f1_over_present_types": 0.0407
+  }
+}

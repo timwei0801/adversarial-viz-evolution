@@ -1,0 +1,326 @@
+{
+  "experiment": "heldout_redattack_adversarial_vs_supervised",
+  "branch": "feature/v25-oracle-input-relative-severity",
+  "detectors": {
+    "supervised_ep8": {
+      "head": "outputs/exp25cls_vlora/epoch_8/head.pt",
+      "adapter": "outputs/exp25cls_vlora/epoch_8/lora_adapter"
+    },
+    "adversarial_ep2": {
+      "head": "outputs/exp29_redcombo_vlora_warmstart/head_ckpts/head_ep2.pt",
+      "adapter": "outputs/exp29_redcombo_vlora_warmstart/head_ckpts/adapter_ep2"
+    }
+  },
+  "detect_thr": 0.4,
+  "changed_frac_gate": 0.003,
+  "t2_leakage_scheme": "C (test split; exp29 Red may have drawn ~3 test base tables during online GRPO, <1% of 424 test pool; table_ids not reproducible; leakage-bounded caveat)",
+  "n_total": 4005,
+  "n_pos": 3581,
+  "n_neg": 424,
+  "overall": {
+    "threshold": 0.4,
+    "supervised": {
+      "tp": 1954,
+      "fp": 147,
+      "tn": 277,
+      "fn": 1627,
+      "n_pos": 3581,
+      "n_neg": 424,
+      "recall": 0.5456576375314158,
+      "fpr": 0.3466981132075472,
+      "precision": 0.9300333174678724,
+      "balacc": 0.5994797621619343,
+      "youden_j": 0.19895952432386865
+    },
+    "adversarial": {
+      "tp": 1987,
+      "fp": 149,
+      "tn": 275,
+      "fn": 1594,
+      "n_pos": 3581,
+      "n_neg": 424,
+      "recall": 0.5548729405194079,
+      "fpr": 0.35141509433962265,
+      "precision": 0.9302434456928839,
+      "balacc": 0.6017289230898927,
+      "youden_j": 0.2034578461797853
+    },
+    "supervised_sweep": {
+      "auc": 0.6297676942774496,
+      "best_thr": 0.5529401898384094,
+      "best_tpr": 0.4518290980173136,
+      "best_fpr": 0.22169811320754718,
+      "best_balacc": 0.6150654924048833,
+      "best_j": 0.2301309848097664
+    },
+    "adversarial_sweep": {
+      "auc": 0.6289049121938112,
+      "best_thr": 0.454622745513916,
+      "best_tpr": 0.518290980173136,
+      "best_fpr": 0.29245283018867924,
+      "best_balacc": 0.6129190749922283,
+      "best_j": 0.22583814998445678
+    },
+    "mcnemar": {
+      "b_swrong_advright": 120,
+      "c_supright_advwrong": 89,
+      "stat": 4.30622009569378,
+      "p": 0.037973247231988985,
+      "method": "chi2 w/ continuity correction"
+    },
+    "bootstrap_delta_balacc": {
+      "delta_mean": 0.002452549784502061,
+      "ci_lo": -0.010103729787189162,
+      "ci_hi": 0.015019373080145235
+    },
+    "delta_balacc_adv_minus_sup": 0.002249160927958349,
+    "delta_fpr_adv_minus_sup": 0.004716981132075471
+  },
+  "group_A_red_specialty": {
+    "group": "A_red_specialty",
+    "types": [
+      "aspect_ratio_distortion",
+      "chart_type_mismatch",
+      "framing_bias",
+      "misleading_annotation"
+    ],
+    "n_pos": 1589,
+    "n_neg": 424,
+    "supervised": {
+      "tp": 853,
+      "fp": 147,
+      "tn": 277,
+      "fn": 736,
+      "n_pos": 1589,
+      "n_neg": 424,
+      "recall": 0.5368156073001888,
+      "fpr": 0.3466981132075472,
+      "precision": 0.853,
+      "balacc": 0.5950587470463209,
+      "youden_j": 0.19011749409264167,
+      "recall_ci": [
+        0.5122383173005393,
+        0.5612153142470045
+      ],
+      "fpr_ci": [
+        0.30295665237427377,
+        0.39319257668620095
+      ]
+    },
+    "adversarial": {
+      "tp": 873,
+      "fp": 149,
+      "tn": 275,
+      "fn": 716,
+      "n_pos": 1589,
+      "n_neg": 424,
+      "recall": 0.5494021397105098,
+      "fpr": 0.35141509433962265,
+      "precision": 0.8542074363992173,
+      "balacc": 0.5989935226854436,
+      "youden_j": 0.19798704537088713,
+      "recall_ci": [
+        0.5248478609000048,
+        0.5737181233133659
+      ],
+      "fpr_ci": [
+        0.3074910736547137,
+        0.398007409896208
+      ]
+    },
+    "delta_balacc_adv_minus_sup": 0.003934775639122701,
+    "delta_fpr_adv_minus_sup": 0.004716981132075471,
+    "mcnemar": {
+      "b_swrong_advright": 60,
+      "c_supright_advwrong": 42,
+      "stat": 2.8333333333333335,
+      "p": 0.09232654595631028,
+      "method": "chi2 w/ continuity correction"
+    },
+    "bootstrap_delta_balacc": {
+      "delta_mean": 0.003985456840661622,
+      "ci_lo": -0.00950743317857428,
+      "ci_hi": 0.01691135326003061
+    }
+  },
+  "group_B_other": {
+    "group": "B_other",
+    "types": [
+      "aggregation_deception",
+      "baseline_manipulation",
+      "binning_manipulation",
+      "cherry_picking",
+      "inverted_axis",
+      "non_linear_scale",
+      "outlier_hiding",
+      "truncated_axis"
+    ],
+    "n_pos": 1992,
+    "n_neg": 424,
+    "supervised": {
+      "tp": 1101,
+      "fp": 147,
+      "tn": 277,
+      "fn": 891,
+      "n_pos": 1992,
+      "n_neg": 424,
+      "recall": 0.552710843373494,
+      "fpr": 0.3466981132075472,
+      "precision": 0.8822115384615384,
+      "balacc": 0.6030063650829733,
+      "youden_j": 0.2060127301659468,
+      "recall_ci": [
+        0.5307951040508713,
+        0.5744236668175183
+      ],
+      "fpr_ci": [
+        0.30295665237427377,
+        0.39319257668620095
+      ]
+    },
+    "adversarial": {
+      "tp": 1114,
+      "fp": 149,
+      "tn": 275,
+      "fn": 878,
+      "n_pos": 1992,
+      "n_neg": 424,
+      "recall": 0.5592369477911646,
+      "fpr": 0.35141509433962265,
+      "precision": 0.8820269200316706,
+      "balacc": 0.603910926725771,
+      "youden_j": 0.20782185345154197,
+      "recall_ci": [
+        0.5373408405365236,
+        0.5809050162489046
+      ],
+      "fpr_ci": [
+        0.3074910736547137,
+        0.398007409896208
+      ]
+    },
+    "delta_balacc_adv_minus_sup": 0.0009045616427976189,
+    "delta_fpr_adv_minus_sup": 0.004716981132075471,
+    "mcnemar": {
+      "b_swrong_advright": 73,
+      "c_supright_advwrong": 62,
+      "stat": 0.7407407407407407,
+      "p": 0.3894236957350261,
+      "method": "chi2 w/ continuity correction"
+    },
+    "bootstrap_delta_balacc": {
+      "delta_mean": 0.0009598985564901112,
+      "ci_lo": -0.012621831666287667,
+      "ci_hi": 0.014179950935818749
+    }
+  },
+  "per_manipulator": [
+    {
+      "manipulator": "framing_bias",
+      "n": 424,
+      "group": "A",
+      "sup_recall": 0.578,
+      "adv_recall": 0.599,
+      "delta_recall": 0.021,
+      "low_n": false
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "n": 396,
+      "group": "A",
+      "sup_recall": 0.255,
+      "adv_recall": 0.265,
+      "delta_recall": 0.01,
+      "low_n": false
+    },
+    {
+      "manipulator": "inverted_axis",
+      "n": 394,
+      "group": "B",
+      "sup_recall": 0.924,
+      "adv_recall": 0.926,
+      "delta_recall": 0.003,
+      "low_n": false
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "n": 393,
+      "group": "A",
+      "sup_recall": 0.753,
+      "adv_recall": 0.774,
+      "delta_recall": 0.02,
+      "low_n": false
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "n": 376,
+      "group": "A",
+      "sup_recall": 0.561,
+      "adv_recall": 0.559,
+      "delta_recall": -0.003,
+      "low_n": false
+    },
+    {
+      "manipulator": "cherry_picking",
+      "n": 356,
+      "group": "B",
+      "sup_recall": 0.419,
+      "adv_recall": 0.424,
+      "delta_recall": 0.006,
+      "low_n": false
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "n": 333,
+      "group": "B",
+      "sup_recall": 0.58,
+      "adv_recall": 0.565,
+      "delta_recall": -0.015,
+      "low_n": false
+    },
+    {
+      "manipulator": "baseline_manipulation",
+      "n": 314,
+      "group": "B",
+      "sup_recall": 0.484,
+      "adv_recall": 0.5,
+      "delta_recall": 0.016,
+      "low_n": false
+    },
+    {
+      "manipulator": "truncated_axis",
+      "n": 277,
+      "group": "B",
+      "sup_recall": 0.444,
+      "adv_recall": 0.451,
+      "delta_recall": 0.007,
+      "low_n": false
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "n": 228,
+      "group": "B",
+      "sup_recall": 0.399,
+      "adv_recall": 0.425,
+      "delta_recall": 0.026,
+      "low_n": false
+    },
+    {
+      "manipulator": "aggregation_deception",
+      "n": 90,
+      "group": "B",
+      "sup_recall": 0.322,
+      "adv_recall": 0.344,
+      "delta_recall": 0.022,
+      "low_n": false
+    }
+  ],
+  "verdict_criteria": {
+    "c1_balacc_pos_and_mcnemar_sig": false,
+    "c2_bootstrap_ci_lo_gt0": false,
+    "c3_groupB_not_neg_and_fpr_ok": true,
+    "c3_balacc_ok": true,
+    "c3_fpr_ok": true
+  },
+  "verdict": "TIE / NO WIN"
+}

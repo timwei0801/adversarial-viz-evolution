@@ -1,0 +1,44 @@
+{
+  "results": {
+    "3d_matplotlib": {
+      "auc": 0.453,
+      "attack_mean": 0.561,
+      "clean_mean": 0.579,
+      "n": 40
+    },
+    "3d_plotly": {
+      "auc": 0.419,
+      "attack_mean": 0.613,
+      "clean_mean": 0.65,
+      "n": 40
+    },
+    "persp_plotly": {
+      "auc": 0.219,
+      "attack_mean": 0.513,
+      "clean_mean": 0.582,
+      "n": 40
+    },
+    "control_trunc_plotly": {
+      "auc": 0.823,
+      "attack_mean": 0.663,
+      "clean_mean": 0.523,
+      "n": 40
+    },
+    "control_trunc_matplotlib": {
+      "auc": 0.495,
+      "attack_mean": 0.515,
+      "clean_mean": 0.515,
+      "n": 40
+    }
+  },
+  "n": 40,
+  "auc_se_approx": 0.046,
+  "plotly_3d_best_auc": 0.419,
+  "control_plotly_auc": 0.823,
+  "control_matplotlib_auc": 0.495,
+  "renderer_shift_supported": false,
+  "control_works": true,
+  "foldable_into_A": false,
+  "verdict": "NOT-DETECTED => Future Work, NOT folded into A (plotly 3D 0.42<=0.7; bar control cannot fully separate 3D-blindness from pie chart-type-OOD). matplotlib IS out-of-renderer (mpl-control 0.49 vs plotly-control 0.82) \u2014 a renderer shift for matplotlib IS confirmed (so the scout's matplotlib 3D was renderer-contaminated); BUT plotly-NATIVE 3D is STILL undetected (0.42) -> fixing the renderer does NOT rescue 3D detection \u2014 perspective is INVERTED (attack 0.51 < clean 0.58): actively fooled, not merely blind",
+  "matplotlib_ood_confirmed": true
+}

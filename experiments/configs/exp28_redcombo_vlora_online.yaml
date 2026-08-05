@@ -1,0 +1,401 @@
+# exp28_redcombo_vlora_online — Step E2: ONLINE vision-LoRA co-evolution
+#
+# Date: 2026-06-03
+# Branch: feature/v25-oracle-input-relative-severity
+# Builds on: exp27_redcombo_bonline (Step E — combo Red + online Blue HEAD BCE,
+#            frozen encoder, first non-collapsing online Blue, AUC 0.7626 @ep9).
+#
+# WHAT'S NEW vs exp27 (Step E) — exactly ONE variable: the EYES move
+# ------------------------------------------------------------------
+#   blue_head_train_vision_lora_online:  false -> TRUE   (online vision-LoRA + head)
+#   blue_head_encoder_adapter_path:      <fresh zero-init LoRA on the base encoder>
+#   blue_head_vision_lora_lr:            1.0e-5            (Step-3 safe recipe)
+#   blue_head_eval_*_image_* :           live-forward eval (cache invalid once eyes move)
+# Everything else is byte-identical to exp27 (combo Red, oracle, 1:1 Misviz anchor,
+# head_lr 1e-4, seed 42). This is the CLEAN CONTROL vs Step E: same base head
+# (outputs/exp25cls/head_v1/head_best.pt) + a FRESH PEFT LoRA (lora_B=0 -> epoch-0
+# features == frozen cache -> epoch-0 critic == frozen baseline). Step E freed the
+# "brain" (head); this frees the "eyes" (vision encoder) to test whether — now that
+# combo Red controls the over-flagger collapse — online eyes can break the
+# frozen-encoder discrimination ceiling (AUC 0.7626 -> chase 0.78+).
+#
+# Recipe / landmines (Step 3 offline vision-LoRA, v25cls_train_vlora.py):
+#   * grad checkpointing OFF in the joint live step (else output_hidden_states is
+#     detached under Unsloth ckpt -> lora_gn=0, silent degrade to head-only).
+#     train_step_joint_live already calls for_training(use_gradient_checkpointing=False).
+#   * bf16 autocast on the encoder forward (fp32 LoRA vs bf16 base merger).
+#   * live forward each step (feature cache stale once the eyes change).
+#
+# Guards: anchor >= 1:1 (HARD), vision lr 1e-5 (Step 2-B 5e-4 = catastrophic forget),
+#   mid_frac < 0.15 -> ABORT (Guard 2, bimodal relapse), watch FPR runaway + Red
+#   collapse. B-online's Guard-3 (AUC-regress) + best-Youden early-stop are
+#   NEUTRALISED (patience 99): a gentle AUC slip IS the CEILING result to observe
+#   over the full 10 epochs, not a failure to abort on.
+#
+# Pre-flight: build the fresh adapter (experiments/make_fresh_vision_lora.py ->
+#   outputs/exp28_fresh_vision_lora/lora_adapter); rm -rf the 4 run dirs; the
+#   1-epoch smoke must show lora_gn>0 + head scoring the combo render + healthy mid_frac.
+
+experiment:
+  name: "exp28_redcombo_vlora_online"
+  description: |
+    Step E2 — combo Red (select misleader + severity -> fixed manipulators) over
+    the real Misviz pool, with ONLINE vision-LoRA + head BCE co-evolution (fresh
+    zero-init LoRA on the base v25cls encoder, lr 1e-5, 1:1 Misviz anchor).
+    Clean control vs Step E (exp27, head-only / frozen encoder). Question: can
+    online eyes break the frozen-encoder discrimination ceiling under combo Red?
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42]
+  deterministic: true
+
+training:
+  phase1_epochs: 10           # full pilot; smoke = --max-epochs 1
+  phase2_epochs: 0
+  phase1_episodes_per_epoch: 8
+  negative_sample_ratio: 0.5
+  batch_size: 32
+
+  checkpoint_frequency: 1
+  eval_frequency: 1
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+  # Step D: combo cold-start (teaches the {"attacks":[...]} schema).
+  red_coldstart_sft_path: "data/red_combo_coldstart_sft.jsonl"
+  blue_coldstart_adapter_path: ""
+
+  # v25cls base head as the critic. blue_skip_training:true keeps the head
+  # server resident + skips the LEGACY generative Blue GRPO; the head's own
+  # training path (online BCE below) runs in that same branch.
+  #
+  # Step E2 (eyes): SAME base head as Step E (head_best.pt, NO encoder adapter
+  # baked in) + a FRESH zero-init vision-LoRA attached at startup. The fresh PEFT
+  # LoRA has lora_B=0, so the encoder output (and hence the critic) at epoch 0 is
+  # byte-equivalent to Step E's frozen baseline. The adapter must exist before the
+  # run — build it with experiments/make_fresh_vision_lora.py (Step-3 recipe:
+  # r=8 alpha=16 dropout=0, finetune_vision=True/language=False/attn+mlp=True).
+  blue_critique_backend: "classifier_head"
+  blue_head_checkpoint_path: "outputs/exp25cls/head_v1/head_best.pt"
+  blue_head_encoder_adapter_path: "outputs/exp28_fresh_vision_lora/lora_adapter"
+  blue_skip_training: true
+
+  # ===== Step E2: TWO-SIDED co-evolution — online Blue head + VISION-LoRA =====
+  # Each epoch, after combo Red GRPO, the head AND the vision-tower LoRA take one
+  # JOINT BCE step on Red's GUARANTEED-correct combo attacks (strategy_combo
+  # labels) mixed 1:1 with the LIVE Misviz train_small anchor images. The encoder
+  # is forwarded live each step (cache stale once the eyes move), grad
+  # checkpointing OFF, bf16 autocast. This is the ONLY change vs Step E (exp27):
+  # blue_head_train_vision_lora_online false -> true.
+  blue_head_train_online: true
+  blue_head_train_vision_lora_online: true     # <<< THE single new variable: eyes move
+  blue_head_lr: 1.0e-4
+  blue_head_vision_lora_lr: 1.0e-5             # Step-3 safe recipe (NOT 5e-4 — Step 2-B forget)
+  blue_head_weight_decay: 1.0e-4
+  blue_head_misviz_mix_ratio: 1.0           # 1:1 anchor (load-bearing per Step 2 / Guard 1 HARD)
+  # Live image splits (the joint path uses IMAGES, not the cached features).
+  blue_head_misviz_image_split: "train_small"   # live anchor images
+  blue_head_eval_image_split: "test"            # live per-epoch eval split (256 subset)
+  blue_head_eval_image_n: 256
+  blue_head_train_features_cache: "data/v25cls_features_train.pt"  # (unused in joint live path)
+  blue_head_eval_features_cache: "data/v25cls_features_test.pt"    # (unused in joint live path)
+  blue_head_save_dir: "outputs/exp28_redcombo_vlora_online/head_ckpts"
+  # Guards. Guard 2 (mid_frac<0.15 -> bimodal-relapse ABORT) stays HARD-WIRED.
+  # Guard-3 (AUC-regress) + best-Youden early-stop are NEUTRALISED (patience 99):
+  # a gentle AUC slip is the CEILING result to characterise over the full 10
+  # epochs, not an abort condition. FPR runaway + Red collapse are watched manually.
+  blue_head_mid_frac_abort: 0.15
+  blue_head_auc_baseline_dynamic: true      # compute frozen-on-subset baseline for the memo's internal delta
+  blue_head_auc_regress_patience: 99        # neutralised (was 3 in B-online)
+  blue_head_earlystop_patience: 99          # neutralised best-Youden early-stop (was 4)
+
+  snr_aware_filtering_enabled: false
+
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved-grpo"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: false
+  use_dynamic: false
+  use_fixed_mix: true
+  fixed_mix_l1: 0.30
+  fixed_mix_l2: 0.50
+  fixed_mix_l3: 0.20
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: false
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.05
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds: {1: 0.90, 2: 0.80, 3: 0.70, 4: 0.60, 5: 0.50}
+  regression_thresholds: {1: 0.0, 2: 0.50, 3: 0.45, 4: 0.40, 5: 0.35}
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+
+  # Step D combo-mode learnability: label-aware, plateau while Blue misses the
+  # true type, linear decay once it catches it.
+  red_learnability_shape: "step"
+  red_learnability_trap_fool_max: 2.0
+  red_learnability_trap_catch_min: -2.0
+  blue_reward_aux_trap_weighting: false
+
+  # ===== Step D red-combo flags =====
+  red_action_space: "combo"
+  red_data_source: "misviz_pool"
+  red_vuln_oracle_enabled: true
+  red_vuln_gate_floor: 0.0
+
+  blue_mix_chartqa_ratio: 0.0
+  blue_mix_htp_ratio: 0.0
+  chartqa_data_dir: "data/external/MisleadingChartQA/figures"
+  htp_data_dir: "data/external/HTP/image"
+
+  gapo_frequency_penalty_weight: 0.5
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  curiosity_bonus_coef: 0.0
+
+  active_attacks_enabled: false
+  active_attacks_every_k_epochs: 2
+  active_attacks_replay_buffer_size: 200
+  active_attacks_replay_mix_ratio: 0.5
+  active_attacks_lr: 5e-5
+
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+  v12_attractor_softban_enabled: false
+  v12_attractor_softban_types: []
+  v12_attractor_softban_multiplier: 0.05
+
+  training_mode: dual_grpo
+
+  grpo_group_size: 8
+  grpo_use_vllm: false
+  grpo_max_completion_length: 512
+  grpo_temperature: 1.0
+  grpo_beta: 0.04
+  grpo_simplified_reward: false
+  grpo_prompts_per_step: 5
+  grpo_use_real_blue: true
+  grpo_blue_server_timeout: 30.0
+
+  red_grpo_group_size: 8
+  red_grpo_temperature: 1.0
+  red_grpo_beta: 0.04
+  red_grpo_use_real_blue: true
+  red_grpo_max_completion_length: 512
+
+  blue_grpo_group_size: 8
+  blue_grpo_temperature: 0.7
+  blue_grpo_beta: 0.10
+  blue_grpo_max_completion_length: 512
+  blue_grpo_reward_alpha: 0.6
+  blue_grpo_reward_beta: 0.4
+
+  blue_reward_w_cal: 0.50
+  blue_reward_w_bin: 0.20
+  blue_reward_w_asym: 0.15
+  blue_reward_w_aux: 0.15
+  blue_reward_class_weight_misleading: 1.0
+  blue_reward_class_weight_valid: 1.0
+  blue_reward_calibration_type: "log_loss"
+
+  red_mod_count_weight: 0.35
+
+  red_diver_weight: 0.5
+  red_diver_clip: 1.0
+  red_diver_gate_threshold: 0.5
+
+  use_ngrpo: true
+  ngrpo_r_max: 1.0
+  use_spiral_rae: true
+  rae_alpha: 0.9
+  rae_baseline_path: ""
+
+  dapo_epsilon: 0.20
+  dapo_epsilon_high: 0.28
+
+  red_render_gate_strict: true
+  red_degenerate_penalty: 0.0
+  red_degenerate_skip_blue: true
+
+adapter_swap:
+  max_retries: 2
+  shutdown_timeout_sec: 60
+  startup_timeout_sec: 180
+  gpu_release_timeout_sec: 30
+
+llm_backend: "vllm"
+
+model:
+  red_base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  blue_base_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 20000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: false
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp28_redcombo_vlora_online"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp28_redcombo_vlora_online"
+  checkpoint_dir: "checkpoints/exp28_redcombo_vlora_online"
+  log_dir: "logs/exp28_redcombo_vlora_online"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+    - red_reward_mean
+    - combo_top1_share
+    - adapter_swap_elapsed_sec
+  secondary:
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - red_parse_success_rate
+    - combo_entropy
+    - type_entropy
+    - avg_severity
+    - avg_confidence
+    - dual_grpo_red_success
+    - dual_grpo_blue_server_healthy

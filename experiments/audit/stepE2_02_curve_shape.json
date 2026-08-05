@@ -1,0 +1,223 @@
+{
+  "audit": "stepE2_02_curve_shape",
+  "offline_step3_val": {
+    "split": "val-512 (selection split)",
+    "epoch": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "auc": [
+      0.764527115535761,
+      0.7411230460221816,
+      0.787180158938084,
+      0.779250720461095,
+      0.7878962536023054,
+      0.7775565452798882,
+      0.79818356475417,
+      0.7878089249847174,
+      0.8030914330626147
+    ],
+    "bestY_balacc": [
+      0.7001135272028643,
+      0.6663348179198323,
+      0.7147323377870929,
+      0.7110470701248799,
+      0.7099467295432713,
+      0.6999214042441708,
+      0.7265566326085058,
+      0.7105580298663873,
+      0.7184612697580998
+    ],
+    "fpr": [
+      0.696969696969697,
+      0.6787878787878788,
+      0.6181818181818182,
+      0.6181818181818182,
+      0.6606060606060606,
+      0.593939393939394,
+      0.5818181818181818,
+      0.6484848484848484,
+      0.4727272727272727
+    ],
+    "warm_auc": 0.764527115535761,
+    "max_auc": 0.8030914330626147,
+    "argmax_epoch": 8,
+    "final_auc": 0.8030914330626147,
+    "final_is_at_or_near_max": true,
+    "auc_slope_over_training_epochs": 0.00575,
+    "net_auc_gain_warm_to_final": 0.0386,
+    "fpr_first_to_last": [
+      0.6787878787878788,
+      0.4727272727272727
+    ],
+    "shape_note": "AUC noisy but trends UP; final epoch is the max => NOT a demonstrated saturation plateau (run stopped while at peak)."
+  },
+  "online_stepE2_subset": {
+    "split": "test-256 subset (qualitative, SE~0.028)",
+    "frozen_subset_baseline_auc": 0.7299,
+    "epoch": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "auc": [
+      0.7374,
+      0.7392,
+      0.7396,
+      0.7382,
+      0.7333,
+      0.7209,
+      0.7078,
+      0.6997,
+      0.6951,
+      0.6799
+    ],
+    "fpr": [
+      0.733,
+      0.689,
+      0.678,
+      0.733,
+      0.778,
+      0.789,
+      0.811,
+      0.822,
+      0.833,
+      0.833
+    ],
+    "bce_loss": [
+      1.6007647970109247,
+      0.3143063022289425,
+      0.38170045617152937,
+      0.9501800669240765,
+      1.2474409791466314,
+      1.3247150904498994,
+      1.6136593440605793,
+      1.85025998018682,
+      0.4409362683072686,
+      0.7081328261410818
+    ],
+    "lora_gn": [
+      16.60880470275879,
+      1.3886666297912598,
+      3.143859624862671,
+      5.064563751220703,
+      11.928945541381836,
+      7.218796253204346,
+      5.295461654663086,
+      12.233729362487793,
+      1.6281951665878296,
+      4.660618305206299
+    ],
+    "mid_frac": [
+      0.285,
+      0.309,
+      0.316,
+      0.316,
+      0.312,
+      0.289,
+      0.281,
+      0.281,
+      0.289,
+      0.285
+    ],
+    "argmax_epoch": 2,
+    "peak_at_first_epoch": false,
+    "post_peak_monotone_decline_frac": 1.0,
+    "auc_slope_all": -0.00684,
+    "fpr_slope": 0.01741,
+    "bce_loss_slope": 0.01372,
+    "bce_loss_converging": false,
+    "shape_note": "AUC peaks ep0-2 then MONOTONE DECLINE; FPR climbs; BCE loss does NOT converge (oscillates) => overfit-tiny-batch + over-flagger drift, NOT a saturation plateau."
+  },
+  "online_stepE2_fulltest": {
+    "split": "test n=2343 (canonical)",
+    "points_in_train_order": [
+      "frozen_live",
+      "ep0",
+      "ep2",
+      "ep9"
+    ],
+    "by_checkpoint": {
+      "frozen_live": {
+        "auc": 0.7742200858910209,
+        "balacc_at_0.5": 0.6263941531066546,
+        "bestY_balacc": 0.7051061817895277,
+        "youden_j_at_0.5": 0.25278830621330917,
+        "recall_at_0.5": 0.9504353650368386,
+        "fpr_at_0.5": 0.6976,
+        "fpr_at_bestY": 0.2824,
+        "n": 2343
+      },
+      "ep0": {
+        "auc": 0.7813908041448328,
+        "balacc_at_0.5": 0.6315251566132147,
+        "bestY_balacc": 0.7057637602931326,
+        "youden_j_at_0.5": 0.26305031322642924,
+        "recall_at_0.5": 0.9477561955793704,
+        "fpr_at_0.5": 0.6847,
+        "fpr_at_bestY": 0.2435,
+        "n": 2343
+      },
+      "ep2": {
+        "auc": 0.7782553878885781,
+        "balacc_at_0.5": 0.6338867656908711,
+        "bestY_balacc": 0.7042212678775461,
+        "youden_j_at_0.5": 0.2677735313817422,
+        "recall_at_0.5": 0.943067649028801,
+        "fpr_at_0.5": 0.6753,
+        "fpr_at_bestY": 0.3082,
+        "n": 2343
+      },
+      "ep9": {
+        "auc": 0.7155707024939916,
+        "balacc_at_0.5": 0.5676521807651393,
+        "bestY_balacc": 0.6672455774004177,
+        "youden_j_at_0.5": 0.13530436153027847,
+        "recall_at_0.5": 0.9517749497655726,
+        "fpr_at_0.5": 0.8165,
+        "fpr_at_bestY": 0.2918,
+        "n": 2343
+      }
+    },
+    "auc_trajectory": [
+      0.7742200858910209,
+      0.7813908041448328,
+      0.7782553878885781,
+      0.7155707024939916
+    ],
+    "bestY_trajectory": [
+      0.7051061817895277,
+      0.7057637602931326,
+      0.7042212678775461,
+      0.6672455774004177
+    ],
+    "peak_checkpoint_auc": "ep0",
+    "bestY_peak_minus_frozen": 0.0007,
+    "auc_ep9_minus_frozen": -0.0586,
+    "offline_step3_ceiling_auc": 0.8007,
+    "offline_step3_ceiling_bestY": 0.7223,
+    "online_peak_auc_minus_offline_ceiling": -0.0193,
+    "shape_note": "Online peaks at ep0 (16 images) then declines; bestY flat at peak; even the cherry-picked peak (0.7814) is BELOW the offline 0.8007 reached with ~280x more images."
+  },
+  "diagnosis": {
+    "offline_saturated": false,
+    "offline_evidence": "final epoch IS the max AUC (0.8031); slope over training epochs = +0.00575/ep (still rising); 0.8007 is a STOP point, not a demonstrated plateau.",
+    "online_saturated": false,
+    "online_evidence": "AUC peaks at epoch 2 (its FIRST trained point) then declines (100% of post-peak steps go down); FPR slope +0.01741/ep (over-flagger drift); BCE loss not converging. This is the undertrained-drift signature, not saturation.",
+    "discriminator_call": "B-leaning: NEITHER curve shows the A-signature (rise-then-flat-plateau). Offline still climbing at its stop; online never trained enough to plateau and is dominated by drift."
+  }
+}

@@ -1,0 +1,282 @@
+% ===================== 第四章 實驗設計與設定 =====================
+% ★新增（2026-06-15）：第四章＝Phase-1 穩定核心的實驗設定（折衷範圍）
+%   - 對齊正典 config exp30_redcombo_vlora_volmatched.yaml
+%   - 數值來源：Misviz-synth 切分（v25cls 特徵快取 train/val/test=5522/1858/2343）、
+%     external_eval_adversarial_vs_supervised.json（B_synth）、fusion_ablation_latest.json
+%   - 模態消融已於 2026-06-21 執行（VISUAL/CONFIG/COMPREHENSIVE，結果見 Ch5 §5.5 表5-3/圖5-5）；§4.6 已更新為「已做」
+%   - Phase 2 / 複雜圖 critic 設定已於 §4.7「Phase 2 自進化與軍備競賽實驗設定」完整補齊（R5 定案）
+\chapter{實驗設計與設定}
+
+本章說明驗證本研究核心主張所設計的實驗，聚焦於 Phase 1 紅藍對抗訓練所產出的 Blue Agent 偵測器。內容涵蓋實驗欲回答的研究問題、所使用的資料集、模型與實作細節、對抗訓練的完整超參數設定、評估協議與指標，以及對照與消融實驗的設計。所有訓練超參數均以正典實驗組態為依據；本章僅描述「設定、協議與設計」，除 4.4.1 節因兼具訓練設定驗收準則性質而先行呈現的三種子檢核數值外，具體的量化結果留待第五章呈現。
+
+\section{實驗目標與研究問題}
+
+本研究的核心實證主張是：誤導性視覺化偵測能力的瓶頸，主要源自「生成式解碼介面」本身，而非視覺語言模型表徵的容量上限（見 3.4.1 節）。為驗證此主張並評估系統的整體偵測能力，本章的實驗設計圍繞以下四個研究問題展開：
+
+\begin{enumerate}
+\item \textbf{RQ1（介面瓶頸）：} 在同一組視覺語言模型表徵之下，以生成式 JSON 解碼為基礎的偵測介面，與建構於凍結視覺編碼器之上的分類頭介面，兩者的偵測能力是否存在顯著落差？此問題透過控制表徵來源、僅變動偵測介面的對照實驗回答。
+\item \textbf{RQ2（雙峰坍縮）：} 分類頭介面是否在架構層面消除了生成式介面的輸出信心度雙峰坍縮現象，使偵測判斷得以校準？此問題透過信心度分布的中段佔比（mid\_frac）等診斷指標回答。
+\item \textbf{RQ3（混合偵測）：} 在分類頭之外，結合規則式檢查器（linter）所構成的混合偵測，能否進一步提升整體偵測效能？此問題透過分類頭、規則式檢查器與兩者融合三種設定的對照回答。
+\item \textbf{RQ4（泛化）：} 上述偵測器在訓練分布之外的外部真實基準上，泛化表現如何？此問題透過多個外部基準的分布外（Out-of-Distribution, OOD）評估回答。
+\end{enumerate}
+
+其中 RQ1 與 RQ2 是本研究的核心問題。圖~\ref{fig:interface-compare} 以概念示意的方式對比這兩種偵測介面在信心度分布上的本質差異：生成式解碼介面的輸出信心度傾向收斂至接近 0 或 1 的兩端（雙峰坍縮），而建構於凍結視覺編碼器之上的 Sigmoid 分類頭則天然產生連續、可校準的信心度分布。此差異的實證證據（如中段佔比、平衡準確率）將於第五章呈現。
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rounded corners=2pt, draw, align=center, inner sep=4pt, minimum width=34mm, minimum height=8mm},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  axis/.style={-{Latex[length=1.6mm]}, semithick},
+]
+% ===== 左：生成式解碼介面 =====
+\node[box, fill=red!12] (g1) {視覺語言模型};
+\node[box, fill=red!12, below=5mm of g1] (g2) {生成式 JSON 解碼};
+\draw[arr] (g1)--(g2);
+\draw[arr] (g2.south) -- ++(0,-6mm);
+\coordinate (go) at ($(g2.south)+(0,-22mm)$);
+\draw[axis] ($(go)+(-17mm,0)$) -- ($(go)+(17mm,0)$);
+\fill[red!55] ($(go)+(-15mm,0)$) rectangle ++(4mm,12mm);
+\fill[red!55] ($(go)+(11mm,0)$) rectangle ++(4mm,12mm);
+\node[font=\scriptsize, anchor=north] at ($(go)+(0,-1.5mm)$) {信心度 0 $\to$ 1};
+\node[align=center, font=\scriptsize, anchor=north] at ($(go)+(0,-6mm)$) {雙峰坍縮：\\中段近乎為空};
+% ===== 右：分類頭介面 =====
+\node[box, fill=blue!12, right=40mm of g1] (h1) {凍結視覺編碼器};
+\node[box, fill=blue!12, below=5mm of h1] (h2) {Sigmoid 分類頭};
+\draw[arr] (h1)--(h2);
+\draw[arr] (h2.south) -- ++(0,-6mm);
+\coordinate (ho) at ($(h2.south)+(0,-22mm)$);
+\draw[axis] ($(ho)+(-17mm,0)$) -- ($(ho)+(17mm,0)$);
+\fill[blue!45] ($(ho)+(-14mm,0)$) rectangle ++(4mm,4mm);
+\fill[blue!45] ($(ho)+(-9mm,0)$) rectangle ++(4mm,8mm);
+\fill[blue!45] ($(ho)+(-4mm,0)$) rectangle ++(4mm,12mm);
+\fill[blue!45] ($(ho)+(1mm,0)$) rectangle ++(4mm,9mm);
+\fill[blue!45] ($(ho)+(6mm,0)$) rectangle ++(4mm,5mm);
+\fill[blue!45] ($(ho)+(11mm,0)$) rectangle ++(4mm,3mm);
+\node[font=\scriptsize, anchor=north] at ($(ho)+(0,-1.5mm)$) {信心度 0 $\to$ 1};
+\node[align=center, font=\scriptsize, anchor=north] at ($(ho)+(0,-6mm)$) {連續分布：\\可校準、具區別度};
+\end{tikzpicture}}
+\caption[兩種偵測介面的信心度分布示意（概念圖）]{兩種偵測介面的信心度分布示意（概念圖）：生成式解碼介面易發生雙峰坍縮，分類頭介面天然產生連續可校準的分布}
+\label{fig:interface-compare}
+\end{figure}
+
+\section{資料集}
+
+\subsection{Misviz-synth（主要訓練與評估集）}
+
+本研究的主要訓練與評估資料集為 Misviz-synth，一個以 Misviz~\cite{tonglet2025misviz} 分類體系為基礎、透過程式化方式合成的誤導性圖表資料集。每筆樣本均由 Matplotlib 渲染引擎產生（與系統的可驗證環境一致），並標註其誤導類型與二元是否誤導標記。資料集依固定切分為訓練、驗證與測試三部分，各部分樣本數如表~\ref{tab:dataset-split} 所示。測試集共 2,343 筆，其中誤導樣本 1,493 筆、正常（無誤導）樣本 850 筆，正負比例約 1.76:1，後續所有偵測效能均在此測試集上評估。
+
+\begin{table}[H]
+\centering
+\caption{Misviz-synth 資料集切分}
+\label{tab:dataset-split}
+\small
+\begin{tabular}{lrl}
+\toprule
+\textbf{切分} & \textbf{樣本數} & \textbf{用途}\\
+\midrule
+訓練集（train） & 5,522 & 分類頭監督式訓練、對抗訓練資料來源\\
+驗證集（val） & 1,858 & 超參數選擇、操作點校準\\
+測試集（test） & 2,343 & 偵測效能評估（誤導 1,493 / 正常 850）\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+為加速分類頭的訓練，由於視覺編碼器凍結，其視覺特徵可一次性預先抽取並快取（3584 維平均池化特徵），各切分的特徵快取直接供分類頭重複讀取，使分類頭的訓練在數秒內即可完成。
+
+測試集中的誤導樣本涵蓋 10 種誤導類型，且呈現顯著的類別不均，如圖~\ref{fig:type-dist} 所示：最常見的不一致間隔（inconsistent\_intervals）達 399 筆，而最稀有的截斷軸（truncated\_axis）僅 20 筆，相差約 20 倍。此分布特性是後續逐類型 F1 分析（第五章）的重要背景——樣本數極少的類型在評估上更容易得到不穩定或偏低的 F1。本測試集中每個誤導樣本標註單一主要誤導類型。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig4-2.png}
+\caption[測試集誤導樣本的逐類型分布]{測試集誤導樣本的逐類型分布（n = 1{,}493，每樣本標註單一主要類型）}
+\label{fig:type-dist}
+\end{figure}
+
+\subsection{外部評估基準}
+
+為評估偵測器在訓練分布之外的泛化能力（RQ4），本研究另採用三組外部基準作為分布外評估集：（1）Misleading ChartQA~\cite{chen2025mcqa}，涵蓋多種誤導手法的真實圖表問答基準；（2）HTP（Human-Twitter-Posted Charts）真實正常圖表集（取其 500 張子集，全為非誤導圖表，用於評估假陽性率）；（3）Misviz~\cite{tonglet2025misviz} 真實子集，由真實世界出版的圖表構成。這三組基準與 Misviz-synth 在渲染來源與資料分布上均不同，可檢驗偵測器是否過度擬合於合成訓練資料的特定特徵。
+
+\subsection{對抗訓練資料池}
+
+在 Phase 1 對抗訓練中，Red Agent 的攻擊以一個資料池（misviz\_pool）中的原始資料與基礎圖表為輸入，依固定混合課程（3.2.4 節）抽樣。每個輸入經攻擊面分析後，由 Red Agent 輸出結構化攻擊決策、經 RedComboPipeline 施加可驗證的誤導操縱並渲染為圖表，作為 Blue Agent 的偵測對象。
+
+\section{模型與實作}
+
+\subsection{基礎模型}
+
+如 3.1.3 節所述，Red 與 Blue 為各自獨立的模型，分別以自身的 LoRA~\cite{hu2022lora} 適配器訓練。Red Agent 採用 Qwen2.5-VL-3B-Instruct~\cite{bai2025qwen} 作為攻擊決策的生成後端；Blue Agent 的分類頭則建構於 Qwen2.5-VL-7B-Instruct 的視覺編碼器之上。採用較輕量的 3B 模型作為 Red 後端，是為了降低對抗訓練中頻繁 rollout 的運算成本。
+
+\subsection{分類頭架構與訓練}
+
+Blue Agent 的核心偵測器為一個建構於凍結視覺編碼器之上的分類頭（見 3.4.1 節）：取視覺特徵的平均池化輸出（3584 維），接一個兩層多層感知機：第一層映射至 1024 維並經 ReLU 與 Dropout，第二層映射至 28 維，每維對應一種誤導類型，以 Sigmoid 函數獨立輸出存在機率。整個分類頭僅約 370 萬個可訓練參數。分類頭以二元交叉熵（Binary Cross-Entropy）損失進行多標籤監督式訓練。在對抗訓練的線上更新情境中，另可選擇性地對視覺編碼器施加輕量 LoRA 微調（rank 8），以使視覺表徵隨對抗過程共同調整。
+
+\subsection{基礎設施}
+
+系統的微調以 Unsloth~\cite{han2023unsloth} 搭配 TRL~\cite{vonwerra2020trl} 實作，支援視覺編碼器層的 LoRA 訓練。如 3.1.3 節所述，Red Agent 的 GRPO 取樣 rollout 採用 HuggingFace generate；Blue Agent 的分類頭偵測則透過獨立的頭部推論服務（Head Inference Server）提供 HTTP 介面，使 Red 的訓練與 Blue 的偵測服務得以在同一張 GPU 上交替運作。圖表渲染統一由 Matplotlib 執行，作為系統的可驗證環境。
+
+\section{Phase 1 對抗訓練設定}
+
+Phase 1 採用 GRPO-BCE 對抗訓練框架（見 3.5 節），其為刻意的非對稱設計：Red Agent 以 GRPO~\cite{shao2024grpo} 進行對抗式策略探索（對同一輸入取樣一組大小為 8 的輸出，以組內獎勵的相對高低估計優勢），而 Blue Agent 的分類頭則以二元交叉熵監督式更新——前者適合在遼闊且無現成標籤的攻擊空間中探索，後者則因有正確標籤可循而收斂更快、更穩定（設計理據見 3.5.1 節）。為穩定紅藍雙方不對稱的獎勵分布，框架採用角色條件化優勢估計（SPIRAL RAE~\cite{liu2025spiral}），為各角色分別維護指數移動平均基線。此外，Red 端的 GRPO 取樣另採用兩項穩定化設定：非對稱裁剪（DAPO，對正向優勢給予較寬的裁剪上界）與組合頻率懲罰（GAPO，抑制攻擊手法組合過度集中），完整設定值見表~\ref{tab:train-hparams}。難度分布由固定混合課程維持穩定（L1 佔 30\%、L2 佔 50\%、L3 佔 20\%）。
+
+訓練以 20 個 Epoch 進行，每個 Epoch 包含 8 個 Episode，並引入 50\% 的負樣本（未經修改的正常圖表）以維持 Precision 與 Recall 的平衡。Red Agent 的獎勵由合法性、可學習性、嚴重度（Oracle）與多樣性等維度加權而成，並透過冷啟動微調使結構化決策的解析成功率穩定維持在 100\%（見 3.3 節）。完整的訓練超參數列於表~\ref{tab:train-hparams}。
+
+\begin{table}[H]
+\centering
+\caption{Phase 1 對抗訓練超參數（正典組態）}
+\label{tab:train-hparams}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{4.0cm}p{2.6cm}p{6.0cm}}
+\toprule
+\textbf{超參數} & \textbf{設定值} & \textbf{說明}\\
+\midrule
+\multicolumn{3}{l}{\textbf{訓練排程}}\\
+Phase 1 Epoch 數 & 20 & 對抗訓練總輪數\\
+每 Epoch 的 Episode 數 & 8 & 單輪對抗回合數\\
+負樣本比例 & 0.5 & 混入的正常圖表比例\\
+固定混合課程 & 30/50/20 & L1/L2/L3 難度級別佔比（共五級）\\
+隨機種子 & 42（deterministic） & 正典組態固定種子；穩健性另以三種子驗證（見 4.4.1 節）\\
+\midrule
+\multicolumn{3}{l}{\textbf{Red GRPO 與優勢估計}}\\
+GRPO 群組大小 & 8 & 僅 Red；對同一輸入取樣的攻擊決策數\\
+取樣溫度 & 1.0 & 僅 Red；群組內取樣的多樣性\\
+KL 係數 $\beta$ & 0.04 & 僅 Red；GRPO 正則化強度\\
+DAPO 裁剪 $\epsilon_{low}/\epsilon_{high}$ & 0.20 / 0.28 & 非對稱裁剪（Clip-Higher）\\
+GAPO 頻率懲罰權重 & 0.5 & 抑制攻擊組合過度集中\\
+SPIRAL RAE 平滑係數 & 0.9 & 角色基線的 EMA 係數\\
+\midrule
+\multicolumn{3}{l}{\textbf{Red LoRA 微調}}\\
+LoRA rank / alpha & 16 / 32 & 微調語言、注意力與 MLP 層\\
+學習率 & $1\times10^{-4}$ & —\\
+冷啟動 SFT & 啟用 & 確保 JSON 決策解析率 100\%\\
+\midrule
+\multicolumn{3}{l}{\textbf{Blue 分類頭}}\\
+偵測後端 & classifier\_head & 凍結編碼器 + 兩層 MLP\\
+頭部學習率 & $1\times10^{-4}$ & 二元交叉熵\\
+視覺 LoRA 學習率 & $1\times10^{-5}$ & 選用之線上視覺微調（rank 8）\\
+偵測門檻 & 0.4 & 二元判定門檻\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{三種子穩健性驗證}
+\label{sec:three-seed-robustness}
+
+為驗證上述對抗訓練設定所達成的偵測效能並非單一隨機種子的偶然結果，本研究在固定種子 42 的正典組態之外，另以三個獨立種子（42、123、456）重複兩組對抗訓練實驗，三種子之組態檔在位元層級（byte-level）完全一致，僅隨機種子與輸出路徑不同，以確保差異純粹來自隨機性。兩組實驗分別檢驗對抗訓練的兩種起始條件：
+
+\begin{itemize}
+\item \textbf{暖啟動（warm-start）：} 以監督式預訓練的分類頭為起點接續對抗訓練。三種子在最佳操作點下達成 AUC $0.8282 \pm 0.0028$、best-Youden 平衡準確率 $0.7444 \pm 0.0006$、對應假陽性率 $0.190 \pm 0.0089$，三種子一致判定為穩定（3/3），且平衡準確率\textbf{超越}監督式基線（vLoRA 第 8 輪，BalAcc 0.7223）。
+\item \textbf{從零（fresh）：} 不經監督預訓練、直接以對抗訓練從零學習。三種子達成 AUC $0.7962 \pm 0.0005$、部署點 AUC $0.7950 \pm 0.0013$、best-Youden 平衡準確率 $0.7242 \pm 0.0015$，三種子一致通過（3/3），顯示即使在最嚴苛的從零條件下，對抗訓練仍能穩定地將偵測器推抵與監督式基線相當的 0.80 AUC 水準。
+\end{itemize}
+
+兩組實驗各自三種子的標準差均在 $10^{-3}$ 量級，顯示此對抗訓練設定可重現；其中暖啟動的平衡準確率超越監督基線、從零訓練則與之持平，說明在分類頭介面下進行對抗訓練是可行的。各種子的逐輪訓練曲線與最終效能對照詳見第五章。
+
+\section{評估協議與指標}
+
+\subsection{評估資料與操作點}
+
+所有偵測效能均在 Misviz-synth 測試集（n = 2,343）上評估。由於測試集存在正負類別不均（誤導:正常 $\approx$ 1.76:1），本研究以平衡準確率（Balanced Accuracy, BalAcc）作為主要指標，以避免多數類別主導評估結果。對於輸出連續信心度的偵測器，二元判定的操作點以驗證集上使 Youden's J 最大化的門檻（best-Youden threshold）選定，再套用至測試集，以呈現該偵測器在最佳操作點下的可達效能。
+
+\subsection{評估指標}
+
+本研究採用的評估指標包括：
+
+\begin{itemize}
+\item \textbf{平衡準確率（BalAcc）：} 正類召回率與負類召回率的平均，對類別不均不敏感，為主要指標。值域 $[0,1]$：隨機猜測（或恆定輸出單一類別）為 0.5，完美偵測為 1，數值越高越好。
+\item \textbf{Youden's J 指數：} 定義為（敏感度 + 特異度 $-$ 1），衡量偵測器在最佳操作點下相對於隨機猜測的判別力。值域 $[-1,1]$：J $\le$ 0 代表不優於隨機，1 為完美判別，數值越高越好。
+\item \textbf{曲線下面積（AUC）：} ROC 曲線下面積，衡量與門檻無關的整體排序能力，可解讀為「隨機抽取一正一負樣本時，正樣本分數較高的機率」。值域 $[0,1]$：隨機排序為 0.5，完美排序為 1，數值越高越好。
+\item \textbf{召回率與假陽性率（recall@0.5 / FPR@0.5）：} 在固定門檻 0.5 下的召回率與假陽性率，用於診斷偵測器是否偏向「過度標記」或「過度保守」。
+\item \textbf{逐類型 F1（per-type F1）：} 針對 28 種誤導類型分別計算的細粒度偵測效能。
+\item \textbf{中段佔比（mid\_frac）：} 輸出信心度落在中段區間（非接近 0 或 1 的兩端）的樣本比例，作為雙峰坍縮的診斷指標；數值越低代表輸出越趨於兩極化、校準越差。
+\end{itemize}
+
+\subsection{校準與融合協議}
+
+分類頭輸出的 Sigmoid 機率經逐類型校準後，作為整體偵測信心度。混合偵測則進一步結合一套規則式檢查器（共 11 條確定性規則，涵蓋截斷軸、反轉軸、非線性刻度等可由配置確定判定的問題）：以校準後的分類頭信心度與規則式檢查器的判定進行融合，得到最終的混合偵測結果。三種設定（分類頭、規則式檢查器、兩者融合）的對照即用於回答 RQ3。完整的評估與融合推論管線如圖~\ref{fig:eval-pipeline} 所示。
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={rounded corners=2pt, draw, align=center, inner sep=3pt, minimum height=10mm, minimum width=20mm},
+  enc/.style={box, fill=blue!10},
+  head/.style={box, fill=blue!16},
+  lint/.style={box, fill=orange!18},
+  fuse/.style={box, fill=green!18},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  node distance=6mm and 7mm,
+]
+\node[box, fill=gray!12] (img) {測試\\圖表};
+\node[enc, right=of img] (enc) {凍結 VL-7B\\視覺編碼器};
+\node[enc, right=of enc] (feat) {3584 維特徵\\（可快取）};
+\node[head, right=of feat] (mlp) {分類頭 MLP\\$3584\!\to\!1024\!\to\!28$};
+\node[head, right=of mlp] (calib) {取最大值\\逐類型校準};
+\node[fuse, right=of calib] (fuse) {融合};
+\node[box, fill=gray!12, right=of fuse] (out) {二元誤導\\判定};
+\draw[arr] (img)--(enc); \draw[arr] (enc)--(feat); \draw[arr] (feat)--(mlp);
+\draw[arr] (mlp)--(calib); \draw[arr] (calib)--(fuse); \draw[arr] (fuse)--(out);
+\node[lint, below=12mm of calib] (lint) {11 規則 linter\\（截斷軸／反轉軸／\\非線性刻度…）};
+\draw[arr] (img.south) |- (lint.west);
+\draw[arr] (lint.east) -| (fuse.south);
+\end{tikzpicture}}
+\caption[Blue Agent 的評估與融合推論管線]{Blue Agent 的評估與融合推論管線：分類頭路徑（凍結編碼器 $\to$ MLP $\to$ 校準）與規則式 linter 路徑於融合層匯合，產出二元誤導判定}
+\label{fig:eval-pipeline}
+\end{figure}
+
+\section{對照與消融實驗設計}
+
+本節說明用以回答各研究問題的對照與消融實驗設計。其中，3.2.3 節所述的三個布林旗標（視覺可偵測、需要原始資料、需要圖表配置）對應 VISUAL\_ONLY / CONFIG\_AWARE / COMPREHENSIVE 三種偵測模態，本研究在同一顆分類頭上對此三模態進行消融以回答假設 c（結果見第五章 5.5 節）。各項對照與消融設計如下：
+
+\begin{enumerate}
+\item \textbf{介面對照（回答 RQ1、RQ2）：} 在同一組視覺語言模型表徵之下，比較生成式 JSON 解碼介面與分類頭介面的偵測效能。此對照的關鍵在於控制表徵來源不變、僅變動偵測介面，藉此將「介面瓶頸」與「模型容量瓶頸」分離：若兩介面在相同表徵下效能顯著不同，此落差即可主要歸因於介面而非容量。
+\item \textbf{混合偵測對照（回答 RQ3）：} 比較分類頭、規則式檢查器、以及兩者融合三種設定，檢驗規則式證據能否補足分類頭的偵測盲區。
+\item \textbf{逐類型細粒度評估：} 在 28 種誤導類型上分別計算 per-type F1，用以分析偵測器在不同類型上的強弱分布，並辨識結構性偵測盲區。
+\item \textbf{分布外泛化對照（回答 RQ4）：} 將在 Misviz-synth 上訓練的偵測器，套用至 Misleading ChartQA、HTP 與 Misviz 真實子集等外部基準，評估其跨分布、跨渲染來源的泛化表現。
+\end{enumerate}
+
+\textbf{誤導類型數目的澄清。} 本章在不同脈絡下出現 28／22／12／10 等數個與誤導類型相關的數字，其確切含義已於 3.2 節表~\ref{tab:type-counts} 統一對照。簡言之：28 維是偵測介面的輸出空間，22 與 12 是攻擊端的可達範圍，10 是評估集的實際覆蓋，彼此並不矛盾。
+
+\section{Phase 2 自進化與軍備競賽實驗設定}
+\label{sec:phase2-setup}
+
+\textbf{本節在設定什麼。} 簡言之，Phase 2 要回答一件事：Phase 1 訓練出來的偵測器，能不能反過來當「老師」，教生成器畫出更不誤導的圖？本節說明這個「教學實驗」的三塊設定——由誰當老師（評論者配置）、如何確保結論可信（可重現性協議），以及當生成器學會鑽漏洞、老師如何逐輪補強（軍備競賽各回合）。
+
+具體而言，本研究在 Phase 2 中把 Phase 1 產出的偵測器當作\textbf{凍結的評論者（Critic，即「老師」）}，驗證兩個層層遞進的問題：其一（\textbf{自進化}），以此 Critic 引導生成端，能否在保留集上持續壓低被誘導產生的誤導機率；其二（\textbf{軍備競賽}），當攻防焦點從單純的平面圖轉向更貼近真實的\textbf{複雜版面與多渲染器圖表}時，偵測器是否仍能透過逐輪補強守住防線。如 3.1.2 節所述，Phase 1 與 Phase 2 是\textbf{刻意分開驗證}的兩段實驗——之所以讓 Critic 全程凍結，是為了排除兩端同時亂動造成的混淆，使「生成品質變好」能更明確地對應到 Critic 的引導；至於讓兩階段在單一迴圈中即時互相更新，則列為後續方向。
+
+\subsection{凍結評論者與可重現性協議}
+
+\textbf{評論者配置（老師是誰、怎麼打分）。} Phase 2 以 Phase 1 產出的 Blue 偵測器作為評論者。它在\textbf{每一回合內是凍結的}（forward-only，只評分、不學習），只有在一個回合結束、進入下一回合之前，才會重新訓練它的分類頭（視覺編碼器始終凍結，只重訓 head）——這種「回合內凍結、回合間才更新」的設計，正是前述「將改善明確對應到 Critic 引導」的前提。最終部署於複雜圖的評論者是一個針對九類版面盲區的專用分類頭。其打分方式有兩個刻意的保守化設計：一是\textbf{以最小值聚合}（aggregation = min，即在多個判斷中取「最不放心」的那一個當最終分數，寧可誤報也不放過），二是\textbf{逐類型校準}（對每一種誤導類型分別調整判定門檻，使各類型的嚴格程度一致）。兩者共同使評論者在面對多手法組合的誤導時，採取一致而保守的判定，避免過度自信而漏看。
+
+\textbf{三種子協議。} 為確保自進化結論的可重現性，Phase 2 主實驗以三個獨立種子（s42、s123、s456）重複，三者之組態檔在位元層級完全一致，僅種子與輸出路徑不同。完整實驗規模為 3 種子 $\times$ 12 個 Epoch $\times$ 每輪 80 筆資料 $\times$ best-of-8 取樣。
+
+\textbf{保留集與防洩漏。} 每一誤導類型備有 48 個變體，其中保留 $n=12$／類作為評估保留集，且依資料表識別碼（table\_id）切分訓練與保留集，確保同一張底層資料表不會同時出現在兩端，杜絕資料洩漏。
+
+\textbf{盲評協議。} 除自動指標外，另設計人工盲評：自三種子各取 20 筆資料、於「對抗訓練末」與「預訓練」兩個狀態各渲染一張，共 120 張圖，交由 5 位評審於回合內成對（paired）評分，以人類視角佐證誤導程度的變化。需特別說明，成對盲評分數僅在同一回合內可比、跨回合不可直接比較。
+
+\subsection{軍備競賽各回合設計}
+
+當攻擊面從平面圖擴展至複雜版面後，生成器會不斷找出評論者「看不到的角度」（盲區）並鑽進去。本研究因此採取一個\textbf{「找盲區 → 打補丁 → 再驗證」的逐輪循環}：每一回合，先觀察前一回合生成器暴露出評論者的哪些偵測盲區，再針對這些盲區設計對應的「補強武器」加進評論者，然後進入下一回合看生成器是否又找到新盲區。以下 R4、R5 兩個回合的武器設計，即依此循環展開（各回合實際觀察到的攻擊如何逐輪遷移、以及補強成效，見第五章 5.6 節）：
+
+\begin{itemize}
+\item \textbf{R4（三管齊下補第一批盲區）：} 針對前一輪暴露的盲區，同時祭出三種武器。\textbf{武器一（規則補丁）}：擴充規則式檢查器，直接以圖表配置比對來抓可程式化判定的誤導，零 GPU 成本。\textbf{武器二（視覺補訓）}：針對視覺類盲區補訓一個專用分類頭（凍結編碼器、只訓 head，以 table\_id 切分為 216 訓練／72 測試的九類 head），讓評論者「看得懂」新出現的視覺花招。\textbf{武器三（判定保守化）}：把評論者的打分方式改得更謹慎——集成聚合由平均改為最小值、並加入逐圖表類型校準——以壓下「過度自信而漏看」的誤判。
+\item \textbf{R5（補滿剩餘盲區）：} 在 R4 之後仍殘留的盲區上再補三刀。\textbf{R5-A}：針對面積、泡泡、色彩三類版面盲區補訓。\textbf{R5-B}：對 3D 與透視渲染器做系統性排查（$n=40$），確認哪些是真正救不回的架構盲區。\textbf{R5-C}：建立語意分層（L1／L2／L3），把「誤導」依語意深淺分級，以細分評論者處理不同語意層級的能力。
+\end{itemize}
+
+上述「找盲區 $\to$ 打補丁 $\to$ 再驗證」的逐輪循環與 R4／R5 各回合的補強武器，整理如圖~\ref{fig:armsrace-loop} 所示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4-armsrace-loop.png}
+\caption[Phase 2 軍備競賽的逐輪補盲區循環]{Phase 2 軍備競賽的逐輪補盲區循環：上半為「找盲區 $\to$ 打補丁 $\to$ 再驗證」的核心循環（評論者回合內凍結、回合間才重訓分類頭 head，視覺編碼器始終凍結）；下半為 R4（規則補丁／視覺補訓／判定保守化三管齊下）與 R5（面積泡泡色彩補訓／3D 透視系統排查／語意分層三刀）各回合補強武器；經兩回合補強，版面盲區由 17 類收斂至 8 類}
+\label{fig:armsrace-loop}
+\end{figure}
+
+經 R4 與 R5 的逐輪補強，評論者覆蓋的版面盲區由 17 類收斂至 8 類。本節所述設定對應的量化結果（包含自進化保留集誤導機率的下降、複雜版面的偵測效能、以及各回合三種子的一致性）於第五章 5.6 節呈現。
+
+\subsection{Phase 2 的可重現性表達}
+
+受限於 GPU 資源，Phase 2 各條件以三種子（$N=3$）重複。本研究的可重現性主要以\textbf{三種子一致性}（例如自進化在三種子上 3／3 達成顯著下降）與\textbf{平均值 $\pm$ 標準差}表達；對於以保留集誤導機率為主指標的自進化評估，並輔以人工成對盲評交叉佐證。在此基礎上，本研究進一步對三種子樣本執行常態性檢定（Shapiro-Wilk）、配對 $t$ 檢定與效果量（Cohen's $d$）及 95\% 信賴區間估計，作為前述宣稱的推論依據；完整檢定結果彙整於第五章表~\ref{tab:stats}。需說明的是，三種子（$N=3$）下假設檢定的檢定力有限，故本研究以效果量、信賴區間與三種子一致性為主要證據、$p$ 值為輔。

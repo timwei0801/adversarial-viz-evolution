@@ -1,0 +1,391 @@
+% ===================== 第五章 實驗結果與分析 =====================
+% ★新增（2026-06-20）：第五章＝結果章。誠實共主軸（機制突破 + OOD 天花板誠實刻畫）。
+%   數值來源：fusion_ablation_latest.json / external_eval_adversarial_vs_supervised.json /
+%   docs/analysis/{v22-final-synthesis, w1-misviz, misviz-linter-breakthrough,
+%   option-a-step3, blue-r4/r5, phase2-*} / data/{thesis_demos,idea3}/*result.json
+%   圖：fig5-interface/fourjudge/renderer/complex/phase2/linter（皆由結果 JSON 生成）
+%   ⚠️ 真實圖一律用 misviz-real ~0.55，不採 item3 的 1.000（來源混淆）
+\chapter{實驗結果與分析}
+
+本章的結果沿兩條線索展開。第一條是機制上的進展：以分類頭取代生成式解碼介面，在訓練分布內明顯提升偵測能力（5.1--5.2 節）。第二條則界定能力邊界：在分布外的真實基準上，偵測能力遭遇結構性天花板，而此天花板部分可由「渲染器位移」現象解釋（5.3--5.4 節）。在此基礎上，本章續報規則式與學習式融合的混合偵測（5.5 節）、Phase 2 生成自進化與對抗軍備競賽（5.6 節）、與通用大型模型的對照與三智能體的質性展示（5.7 節，本研究的輕量專用偵測器在目標域對抗圖上以平衡準確率 0.943 顯著勝過通用大型模型 Claude Opus 的 0.743），最後彙整全章多 Seed 與決定性消融的假設檢定（5.8 節）。所有訓練分布內的偵測效能均在第四章定義的 Misviz-synth 測試集（$n=2{,}343$）上評估。本章最後另以互動式系統展示（5.9 節）將上述成果轉化為可親手操作的介面。
+
+\section{主結果：三種偵測介面的對照}
+
+本研究最核心的實證貢獻，是在\textbf{控制視覺語言模型表徵來源不變}的前提下，比較三種偵測介面的能力（回答 RQ1）。結果如圖~\ref{fig:interface-bar} 與表~\ref{tab:interface} 所示：以生成式 JSON 解碼為基礎的偵測介面，平衡準確率僅 0.57；改以建構於同一凍結視覺編碼器之上的分類頭後，平衡準確率提升至 0.70；再與規則式檢查器融合後達到 0.83。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig5-interface.png}
+\caption[三種偵測介面的平衡準確率對照]{三種偵測介面的平衡準確率對照（Misviz-synth 測試集）：生成式解碼 0.57 $\to$ 分類頭 0.70 $\to$ 融合 0.83}
+\label{fig:interface-bar}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{偵測介面對照（Misviz-synth 測試集，$n=2{,}343$）}
+\label{tab:interface}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{偵測介面} & \textbf{平衡準確率} & \textbf{Youden's J} & \textbf{AUC}\\
+\midrule
+生成式 JSON 解碼 & 0.573 & 0.146 & ---\\
+分類頭（凍結編碼器） & 0.704 & --- & 0.776\\
+分類頭（＋視覺 LoRA） & 0.722 & 0.445 & 0.801\\
+規則式 linter（單獨） & 0.809 & 0.618 & ---\\
+\textbf{分類頭 ＋ linter（融合）} & \textbf{0.833} & \textbf{0.666} & ---\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize 註：「---」表示該介面之輸出為二元判定（或未另行計算連續分數），故無對應指標可計。}
+\end{table}
+
+（本章多處以 Youden's J 指數衡量偵測的判別力，其定義為「真陽性率 $+$ 真陰性率 $-1$」：$J=0$ 表示偵測表現與隨機猜測無異，$J>0$ 才代表具有實質判別力，$J\le 0$ 則等於或差於擲硬幣。）此對照的關鍵在於：生成式解碼介面（0.57）與分類頭介面（0.70）使用的是\textbf{同一組視覺語言模型表徵}，唯一的差異是輸出介面。在表徵來源受控不變的前提下，兩者間 0.13 的落差因此可主要歸因於「解碼介面」而非「模型表徵容量」，構成本研究「瓶頸在介面、非容量」的因果證據。須指出，融合結果（0.83）體現的是規則式與學習式兩條路徑的分工互補：規則式 linter 在可由結構化配置確定判定的手法上提供高精度、零假陽性的判斷（單獨即達 0.809，見 5.5 節），學習式分類頭則承擔兩項 linter 無法取代的角色——覆蓋約 20\% 缺乏結構化配置、規則無從判讀的樣本，以及作為對抗訓練中唯一可微分的獎勵訊號來源（見 5.6 節）。後者尤為關鍵：規則式檢查器本質上不可微分、無法在對抗迴圈中提供梯度，本研究的自進化能力正是建立於分類頭這一可學習的偵測介面之上。
+
+\section{機制分析：雙峰坍縮與分類頭的破解}
+
+為何生成式解碼介面會停滯於 0.57？本研究的診斷是\textbf{輸出信心度的雙峰坍縮}（回答 RQ2）。在生成式介面下，模型的偵測信心度絕大多數落在接近 0 或接近 1 的兩端，中間區段近乎為空（如圖~\ref{fig:interface-compare} 的概念示意）；此一兩極化使偵測判斷難以校準，並導致偵測能力在多輪訓練中長期停滯：本研究在 v17 至 v24 系列共二十餘個生成式介面的訓練變體中，平衡準確率始終卡在 0.50--0.57 區間。
+
+分類頭介面則從架構上避免此問題。由於 Sigmoid 輸出依其數學特性天然產生連續機率分布，雙峰坍縮在結構上即不可能發生：實測分類頭的信心度中段佔比（mid\_frac）為 0.26，相對於生成式介面近乎為零的中段佔比形成鮮明對比。此一架構特性不需任何訓練資料設計即可達成。圖~\ref{fig:bimodal-hist} 以兩介面的實測信心度分布直觀呈現此對比：生成式解碼介面的信心度幾乎全部坍縮至 0 與 1 兩端、中段（0.2--0.7）樣本比例為零，門檻附近沒有任何可調的操作點；改用分類頭後，信心度沿連續譜分布，門檻得以在連續區間上選取。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-bimodal-hist.png}
+\caption[雙峰坍縮的實測證據：兩種偵測介面的信心度分布]{雙峰坍縮的實測證據——兩種偵測介面的 Critic 信心度分布。左：生成式解碼介面，信心度坍縮至兩端、中段佔比約 0（$n=87$）；右：Sigmoid 分類頭，信心度呈連續分布、中段佔比 0.26（$n=2{,}343$）。垂直虛線為信心度門檻 0.4；兩子圖共用橫軸（信心度 $0\to1$）與縱軸（樣本比例），數值皆為單次決定性前向之實測結果}
+\label{fig:bimodal-hist}
+\end{figure}
+
+在凍結視覺編碼器的分類頭（最佳操作點平衡準確率 0.704）基礎上，本研究進一步以輕量 LoRA 微調解凍視覺編碼器，將平衡準確率推升至 0.722、AUC 由 0.776 提升至 0.801，且逐類型 F1 普遍上升、無任何類型坍縮，中段佔比維持健康（0.264）。這證實偵測瓶頸確實源於解碼介面，而非視覺表徵的容量上限。
+
+\section{範疇邊界：真實世界野生圖表的泛化}
+
+須先重申：前兩節已在目標域上將偵測能力由 0.57 推升至 0.83、並釐清其機制。本節轉而\textbf{誠實界定此能力在目標域之外的邊界}——這是明確劃定貢獻的適用範圍，而非否定前述成果。上述突破均在本研究的目標域（程式化渲染的圖表）上取得；至於野生真實世界圖表（跨渲染器、社群媒體來源的爬蟲圖），其偵測不在本研究範疇，列為未來工作，本節呈現此邊界的量化證據以供後續研究參考（回答 RQ4）。當把偵測器套用至此類分布外的真實基準（Misleading ChartQA 與 HTP）時，能力呈現結構性的天花板：本研究橫跨完整消融歷程的十餘個 Phase-1 偵測器，在這些基準上的平衡準確率全部落在約 0.42--0.49 區間，Youden's J 指數全部$\le 0$。值得強調的是，此天花板由對抗訓練與純監督式訓練的偵測器所共有，並非本方法獨有的失敗；代表性數值如表~\ref{tab:ood} 所示。
+
+在檢視量化數字之前，圖~\ref{fig:wild-examples} 先直觀呈現此能力邊界背後的分布落差。本系統的訓練圖表全部由 Matplotlib 以一致的版面、字體與簡潔風格程式化渲染（圖 (a)）；而野生真實誤導圖表則涵蓋新聞節目截圖、像形資訊圖、3D 裝飾圓餅與地圖式資訊圖等形態（圖 (b)--(e)），夾帶大量與「誤導與否」無關的視覺變異——背景底色、浮水印、來源標記、裝飾圖案與手工排版字體，甚至以訓練時從未出現的圖表型態（像形圖、地圖）承載資訊。對一個特徵空間僅由程式化渲染圖表塑形的偵測器而言，這些變異全屬分布外訊號；即便攻擊語意與訓練型態直接對應（如圖 (b) 的截斷 Y 軸正是 3.2 節分類體系中的基礎攻擊型態），其野生視覺形式仍與訓練分布相距甚遠。這說明能力邊界的瓶頸主要在視覺分布、而非攻擊語意本身，與 5.4 節渲染器位移的量化證據相互印證。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-wild-examples.png}
+\caption[訓練分布與野生真實誤導圖表的分布落差]{訓練分布與野生真實誤導圖表的分布落差：(a) 本研究訓練分布的程式化渲染圖表（Matplotlib，藍框）；(b)--(e) 野生真實誤導圖表範例（紅框），選自公開真實誤導圖基準 Misviz~\cite{tonglet2025misviz}（CC BY-SA 4.0，原始圖片彙集自網路公開來源）——(b) 新聞截圖之截斷 Y 軸、(c) 像形資訊圖、(d) 3D 圓餅加旗幟裝飾、(e) 地圖式資訊圖。野生圖表夾帶大量與誤導無關的視覺變異，對僅見過程式化渲染的偵測器構成分布外訊號}
+\label{fig:wild-examples}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{分布外外部基準（ChartQA＋HTP）上的偵測效能：所有偵測器 Youden's J $\le 0$}
+\label{tab:ood}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+\textbf{偵測器（代表性）} & \textbf{平衡準確率} & \textbf{Youden's J}\\
+\midrule
+v18（後修正，3 種子平均） & 0.448 & $-0.103$\\
+v19d-s456（全消融最佳） & 0.485 & $-0.029$\\
+全部 11 個偵測器（13 次評估）範圍 & 0.42--0.49 & $-0.16 \sim -0.03$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+進一步分析顯示，這些偵測器並非隨機輸出，而是坍縮至兩種對立的「吸引子」狀態：\textbf{過度標記型}（將幾乎所有圖表判為誤導，召回率約 0.65、假陽性率約 0.69）與\textbf{過度保守型}（將幾乎所有圖表判為正常，召回率與假陽性率均約 0.02）。例如過度標記型偵測器在 ChartQA 上真陰性數為零（全部判為誤導），在 HTP 上則把多數真實乾淨圖判為誤導。資料層面的介入（如監督式微調）可使偵測器在兩個吸引子之間翻轉，但無法逃離此二元坍縮的結構。此二元坍縮如圖~\ref{fig:ood-attractors} 所示：十餘個偵測器並未分散於召回—假陽性平面，而是聚集於兩個對立吸引子、且皆貼合隨機線（Youden's J $\le 0$），而左上「高召回、低假陽性」的理想區則始終空缺。此一邊界並非對抗演算法層的缺陷：如 5.4 節所示，表觀天花板有相當部分源於渲染器位移；而野生真實圖表因其渲染與資料分布差異甚大，其可靠偵測留待後續工作。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig5-ood-attractors.png}
+\caption[分布外基準上 Phase-1 偵測器的雙吸引子坍縮]{分布外基準（ChartQA＋HTP）上 Phase-1 偵測器的雙吸引子坍縮：橫軸為假陽性率、縱軸為召回率，虛斜線為隨機線（FPR＝Recall）。偵測器坍縮為過度標記型（紅，聚右上）與過度保守型（灰，聚左下）兩群，皆貼合隨機線；左上理想區（綠框）空缺。實心標記為實測操作點，空心標記為依文中載明之偵測器範圍補繪}
+\label{fig:ood-attractors}
+\end{figure}
+
+\section{渲染器位移與複雜版面偵測器}
+
+5.3 節的天花板並非全然是偵測能力的上限。本研究進一步發現，其中相當部分是\textbf{渲染器位移}\engterm{Renderer Shift}所造成的假象——所謂渲染器位移，是指偵測器對「圖用什麼工具畫出來」過度敏感：同一份誤導規格，只要換一個繪圖引擎重畫，視覺風格的細微差異就足以讓偵測器失準，即使誤導的本質完全相同。
+
+\textbf{渲染器位移的證據。} \textbf{本段的核心結論是：偵測器其實具備判別力，先前的天花板有相當比例是「評估圖與訓練圖用不同工具畫」造成的假象，而非偵測器無能力。} 具體而言，當把外部評估集的渲染來源從原始的混合來源，改為與 Red 訓練分布一致的 Matplotlib 渲染（Misviz-synth）後，同一批偵測器的 Youden's J 由近乎 0（平均 0.011）躍升至明顯為正（平均 0.098，約 9 倍提升），平衡準確率亦由 0.506 升至 0.549，最佳偵測器達 0.556、J 為 0.113——僅僅對齊了「畫圖的工具」，判別力就從「等同擲硬幣」回到「明顯有效」。
+
+為進一步刻畫此現象，本研究在同一組規格上以三種渲染引擎（Matplotlib、Plotly、未曾見過的 D3.js）各自渲染並評估，結果如圖~\ref{fig:renderer} 所示：偵測器在訓練渲染器（Matplotlib）上 AUC 為 0.856，在風格相近的 Plotly 上反而更高（0.897），但在從未見過的 D3.js 上退化至 0.730。此跨渲染器的退化幅度（相對 Plotly 下降 0.167）量化了渲染器位移對泛化的真實影響，亦顯示偵測器在完全陌生的渲染風格上確有泛化落差；三種渲染器對同一誤導規格的實際輸出如圖~\ref{fig:renderer-triplet} 所示：視覺上高度相近，偵測器卻在未見的 D3.js 上退化。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\textwidth]{figures/fig5-renderer.png}
+\caption[跨渲染器泛化的 AUC 對照]{跨渲染器泛化：偵測器在訓練渲染器（Matplotlib）與相近的 Plotly 上維持高 AUC，但在未見過的 D3.js 上退化至 0.730}
+\label{fig:renderer}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-renderer-triplet.png}
+\caption[同一誤導規格在三種渲染引擎下的呈現]{同一誤導規格在三種渲染引擎下的呈現（Matplotlib／Plotly／D3.js）：三者視覺上高度相近，但偵測器僅在訓練渲染器及風格相近者上維持判別力，於未見的 D3.js 上退化}
+\label{fig:renderer-triplet}
+\end{figure}
+
+\textbf{複雜多序列版面。} 在複雜的多序列版面上，本研究先排除「複雜即等於誤導」的假設：偵測器區分「誠實版 vs 誤導版」的 AUC 達 0.853（集成 0.904），僅較單序列略低，且遠高於「乾淨圖 vs 劣質圖」的 0.727。其分數分布如圖~\ref{fig:complex} 所示，誠實與誤導樣本明顯可分。在此基礎上，本研究透過系統性的盲區補訓（R4／R5），將部署偵測器在複雜版面測試集上的 AUC 維持於 0.97、假陽性率降至 0.016，HTP 假陽性率降至 0.033，並把原先盤點的 17 類視覺盲區補至僅剩 8 類。其中，3D 與透視類攻擊經以 Plotly 原生 3D 重新渲染驗證後，確認為偵測器的真實盲區（AUC 僅 0.42，透視更反向至 0.22），且修正渲染器亦無法救回——此類手法因此明確界定為後續工作（3D 透視扭曲的範例如圖~\ref{fig:3d-blindspot} 所示）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig5-complex.png}
+\caption[複雜多序列版面上的誤導機率分數分布]{複雜多序列版面上偵測器的誤導機率分數分布（$n=200$，2--5 序列）：誠實與誤導樣本明顯可分，集成 AUC 0.904}
+\label{fig:complex}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig-3d-blindspot.png}
+\caption[3D／透視類攻擊的真實盲區]{3D／透視類攻擊的真實盲區（後續工作）：相同的市佔資料，2D 圓餅圖如實呈現，3D 透視則使前方切片在視覺上被放大；此類失真即使以原生 3D 重新渲染，偵測器仍無法可靠識別}
+\label{fig:3d-blindspot}
+\end{figure}
+
+\section{規則式與學習式融合的混合偵測}
+
+如 5.1 節所述，融合偵測達到 0.83 的平衡準確率（回答 RQ3）。本節說明此融合的組成。規則式 linter 共 11 條確定性規則：其中 4 條讀取圖表的結構化軸配置（刻度標籤與相對位置），另 7 條讀取圖表的繪圖原始碼，藉以判定可程式化驗證的誤導手法（移植並擴充自 Misviz~\cite{tonglet2025misviz} 基準論文的規則式檢查器）。11 條規則中有 10 條達到 100\% 精確度；圖~\ref{fig:linter} 展示其中 4 條軸結構規則的精確度：雙軸操縱、截斷軸、非線性／不一致刻度三條為 100\%（零假陽性），反轉軸規則為 0.855。linter 單獨即達平衡準確率 0.809，已超越 Misviz 基準論文報告的 F1 0.749。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig5-linter.png}
+\caption[規則式 linter 軸結構規則的精確度]{規則式 linter 中 4 條軸結構規則的精確度：三條達 100\%（零假陽性），反轉軸為 0.855}
+\label{fig:linter}
+\end{figure}
+
+然而，linter 的高精確度有其前提：其規則（尤其讀取繪圖原始碼的 7 條）依賴 Misviz-synth 所提供的結構化配置與繪圖原始碼旁註，而真實世界的圖表通常不附帶此類後設資訊。這正是融合結果在合成測試集達 0.83、卻無法直接遷移至真實世界圖表（見 5.3 節）的重要原因之一；其中個別規則更屬 Misviz-synth 的程式風格簽章，本質上不具跨資料集的泛化性。
+
+融合的設計理念是分工：可由配置確定判定的誤導手法交給規則式 linter（速度快、確定性、零假陽性），語意與視覺層面的手法交給學習式分類頭。需說明的是，約 20\%（471／2,343）的樣本不含可供 linter 判讀的結構化配置，在這些樣本上系統回退至分類頭判定；這也是融合相對 linter 單獨僅再小幅提升的原因——融合的主力是確定性規則，學習式偵測器的邊際貢獻主要落在 linter 的覆蓋盲區。
+
+\textbf{偵測模態消融。} 前述 11 條 linter 規則天然二分為僅讀取軸結構配置的 4 條灰盒規則與讀取繪圖原始碼的 7 條白盒規則，恰對應 3.2.3 節的三種偵測模態。據此，本研究在同一顆凍結分類頭上進行偵測模態消融，以回答假設 c：VISUAL\_ONLY 僅用分類頭的視覺信號（黑盒），CONFIG\_AWARE 疊加 4 條軸配置規則（灰盒），COMPREHENSIVE 再疊加 7 條原始碼規則（白盒）。由於資訊集合嚴格巢狀（VISUAL\_ONLY $\subset$ CONFIG\_AWARE $\subset$ COMPREHENSIVE）且評估為決定性單次前向，排序具結構性保證。結果如表~\ref{tab:modality} 與圖~\ref{fig:modality} 所示：偵測能力隨資訊存取量單調上升，平衡準確率由 0.724 經 0.763 升至 0.825（共 +10.1 個百分點）。平衡準確率、Youden's J、AUC 與 macro-F1 四項指標皆呈 COMPREHENSIVE $\ge$ CONFIG\_AWARE $\ge$ VISUAL\_ONLY，證實多模態融合確實帶來偵測增益，支持假設 c。其中，CONFIG\_AWARE 的增益主要來自只讀軸刻度配置即可命中的高精度規則（將假陽性率由 0.254 壓至 0.173），COMPREHENSIVE 的增益則來自需讀繪圖原始碼才能偵測的型別（如 3D 投影、餅圖切片移除），將真陽性率由 0.699 拉升至 0.810。需說明的是，此消融在凍結分類頭上各取自身 best-Youden 操作點（即各模態分別選用使 Youden's J 最大化的判定門檻），故 VISUAL\_ONLY 的操作點與 5.1 節凍結頭一列略有差異，但其 AUC（0.776）與之一致；COMPREHENSIVE 的 0.825 即凍結頭與 linter 融合的既有上限，換用視覺 LoRA 特徵約提升至 0.833，模態排序不變。此單調排序並非單次評估的偶然，而是經配對統計檢定確認：相鄰模態的差異均達顯著、5000 次重抽中單調排序維持 100\%（完整檢定數值見 5.8 節表~\ref{tab:stats}）。
+
+\begin{table}[H]
+\centering
+\caption[偵測模態消融]{偵測模態消融（Misviz-synth 測試集，凍結分類頭，各模態取自身 best-Youden 操作點）}
+\label{tab:modality}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{偵測模態} & \textbf{資訊存取} & \textbf{平衡準確率} & \textbf{Youden's J} & \textbf{AUC}\\
+\midrule
+VISUAL\_ONLY & 黑盒：僅圖像 & 0.724 & +0.449 & 0.776\\
+CONFIG\_AWARE & 灰盒：＋軸配置 & 0.763 & +0.526 & 0.819\\
+\textbf{COMPREHENSIVE} & 白盒：＋原始碼/資料 & \textbf{0.825} & \textbf{+0.651} & \textbf{0.883}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig5-modality.png}
+\caption[偵測模態消融的單調增益]{偵測模態消融：偵測能力隨資訊存取量單調上升（VISUAL\_ONLY $\to$ CONFIG\_AWARE $\to$ COMPREHENSIVE，平衡準確率 +10.1 個百分點）}
+\label{fig:modality}
+\end{figure}
+
+表~\ref{tab:pertype} 進一步列出 10 種實際出現型別的逐型 F1。不同模態的增益對應不同型別：雙軸操縱僅需軸配置規則（CONFIG）即由 0.824 升至 1.000，而圖表類型不適配、聚合欺騙、分箱操縱等則需讀取繪圖原始碼（COMPREHENSIVE）才提升；少數型別因採逐型門檻而有小幅波動，但巨集平均 F1 仍單調上升（0.632 $\to$ 0.646 $\to$ 0.659）。
+
+\begin{table}[H]
+\centering
+\caption[偵測模態消融的逐型 F1]{偵測模態消融的逐型 F1（Misviz-synth 測試集出現的 10 種型別，各型取自身 best-Youden 門檻）}
+\label{tab:pertype}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrccc}
+\toprule
+\textbf{誤導型別} & \textbf{n} & \textbf{VISUAL} & \textbf{CONFIG} & \textbf{COMPREHENSIVE}\\
+\midrule
+dual\_axis\_manipulation & 64 & 0.824 & \textbf{1.000} & 1.000\\
+chart\_type\_mismatch & 93 & 0.769 & 0.769 & \textbf{0.798}\\
+aggregation\_deception & 194 & 0.635 & 0.635 & \textbf{0.696}\\
+binning\_manipulation & 148 & 0.642 & 0.642 & \textbf{0.676}\\
+3d\_distortion & 57 & 1.000 & 1.000 & 1.000\\
+inconsistent\_intervals & 399 & 0.518 & \textbf{0.555} & 0.555\\
+inverted\_axis & 286 & 0.629 & 0.617 & 0.622\\
+misrepresentation & 140 & 0.570 & 0.570 & 0.570\\
+non\_linear\_scale & 92 & 0.491 & 0.387 & 0.387\\
+truncated\_axis & 20 & 0.244 & 0.284 & 0.284\\
+\midrule
+\textbf{macro-F1（10 型平均）} & --- & 0.632 & 0.646 & \textbf{0.659}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phase 2 生成自進化與對抗軍備競賽}
+
+本節呈現 Phase 2 的實驗結果。需先說明範圍：Phase 2 以 Phase 1 訓練產出的 Blue 偵測器（凍結）作為 Critic，引導 Generator 的自進化；本研究刻意將此與 Phase 1 解耦為分離的實驗軌道，以排除兩端同時更新的混淆、使生成品質的改善能更明確地對應到 Critic 訊號，兩階段在單一訓練迴圈中的即時協同串聯則列為後續方向。
+
+\textbf{Critic 確實能引導生成器。} 圖~\ref{fig:phase2} 比較「Critic 開啟（自進化）」與「Critic 關閉（對照）」兩組在保留資料集上的誤導機率隨訓練的變化：Critic 開啟組的保留集平均誤導機率由 0.42 持續下降至約 0.29，對照組則維持在 0.40 附近，三個隨機種子一致呈現此差異。此下降在三種子上達統計顯著：訓練前後配對 $t$ 檢定 $t{=}{-}9.37$、$p{=}.011$、效果量 $d_z{=}{-}5.4$，平均降幅 $\Delta{=}{-}0.124$（95\% 信賴區間 $[-0.181,-0.067]$ 不含 0），且三種子降幅全為負（3/3 一致；詳見 5.8 節表~\ref{tab:stats}）。這證實「學會偵測問題」的偵測器，確實能作為引導生成器「避免問題」的訊號。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig5-phase2.png}
+\caption[Phase 2 自進化的保留集誤導機率變化]{Phase 2 自進化：Critic 開啟組在保留集上的誤導機率持續下降（3 種子平均 $\pm$ 範圍），對照組維持不變}
+\label{fig:phase2}
+\end{figure}
+
+\textbf{對抗軍備競賽。} 然而，更深入的盲評分析揭示了一條完整的軍備競賽鏈。在初次完整訓練中，雖然 Critic 自身的指標大勝對照組，但未參與訓練的獨立盲評裁判卻判定 Critic 開啟組的圖「更誤導」。這是典型的獎勵駭客\engterm{Reward Hacking}：生成器學會遷移進 Critic 的盲區。本研究循此進行三輪迭代修補，觀察到生成器的攻擊手法依序遷移：第一輪鑽「X 軸反轉」、補洞後第二輪轉向「以顏色編碼數值」、再補洞後第三輪轉向「以語意不符的變數替換」（如目標要求分布卻畫樣本數）。每一輪皆以零額外運算的規則層補上對應盲區；至最新一輪（R5），原先導致三種子坍縮的語意盲區已被線上規則擋下（坍縮防止確認、該手法選用次數歸零），保留集誤導機率收斂至約 0.04。此「攻擊遷移—補洞—再遷移」的鏈條，連同搭配的盲評驗證協議，記錄了一條可觀察、可複現的對抗評估流程。圖~\ref{fig:arms-race} 以時間軸完整呈現此軍備競賽的五個回合。閱讀此圖時需注意橫軸的尺度：每一「回合」（R1--R5）並非單一訓練步，而是一次完整的生成器自進化訓練（內含多個 Epoch 的 GRPO 更新）加上盲評驗證；Critic 於回合內全程凍結，僅在回合結束、進入下一回合之前補洞重訓（見~\ref{sec:phase2-setup} 節），故五個回合實為五次「完整訓練 $\to$ 盲評 $\to$ 補洞」的宏觀循環。圖中上方為每輪生成器在 Critic 壓力下遷移出的主攻手法，下方為該輪 Blue 補上的規則武器，墨綠折線為保留集誤導機率 P(mis) 隨回合的下降軌跡（由 0.41 收斂至 0.04）。需特別說明，R3 與 R4 之間 Critic 的集成聚合方式由平均改為最小值（agg mean $\to$ min），故前後兩段 P(mis) 的絕對值不可直接比較，圖中以垂直虛線分界並標示。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-arms-race.png}
+\caption[對抗軍備競賽時間軸]{對抗軍備競賽時間軸：橫軸為 Phase 2 的五個宏觀對抗回合（R1 初訓 $\to$ R5），每一回合內含一次完整的生成器自進化訓練與盲評，回合結束後才對 Critic 補洞重訓（回合內 Critic 凍結），並非僅五次訓練更新。上方紅框為各輪生成器遷移出的主攻誤導手法，下方藍框為各輪 Blue 補上的規則武器，墨綠折線為保留集誤導機率 P(mis)（0.41 $\to$ 0.04）。垂直虛線標示 R3$\to$R4 間 Critic 聚合方式由 agg=mean 改為 agg=min，前後兩段絕對值不可直接比較；末端「$\cdots$」表示對抗循環可持續迭代，並非止於此五回合}
+\label{fig:arms-race}
+\end{figure}
+
+\textbf{Phase 1 攻擊偏好的遷移性：受控驗證。} 上述軍備競賽記錄了 Phase 2 生成端「攻擊遷移」的動態，但那是對「評分 Critic 的盲區」而言。為進一步檢驗假設 b 的核心主張——Red 學到的攻擊偏好究竟是\textbf{僅針對訓練對手}的捷徑，還是\textbf{普遍較難偵測}且能遷移至獨立偵測器——本研究另設一組受控遷移實驗。訓練過程內的偵測訊號過於嘈雜（每回合僅 8 個 rollout、且落在不同資料表上），不足以支撐此推論；因此本實驗改在\textbf{保留的測試切分}（held-out test split）Misviz 資料表上，以固定的 RedComboPipeline 對每種可用手法單獨施以最大嚴重度、渲染後（共 $n=1{,}111$ 張攻擊圖），再以\textbf{兩個凍結偵測器}分別評分：其一為 Red 訓練時對打的基礎分類頭（\texttt{base\_head}），其二為 Red \textbf{全程未曾見過}的獨立視覺 LoRA Critic（\texttt{vlora\_critic}）。將各手法的偵測率與 Red 在三種子對抗中\textbf{習得的手法偏好}（選用次數）交叉比對，即可判斷此偏好是否為「規避理性」的，以及該規避是\textbf{偵測器專屬}（僅基礎頭漏看）還是\textbf{普遍}（獨立偵測器亦漏看）。
+
+結果如表~\ref{tab:transfer} 所示：Red 的手法偏好與兩個偵測器的偵測率\textbf{均呈負相關}——與訓練對手基礎頭為 $r=-0.40$，與\textbf{未曾見過的獨立 Critic} 亦為 $r=-0.21$。亦即 Red 越偏好的攻擊，連獨立偵測器都越不容易抓到。最具代表性的是長寬比扭曲（aspect\_ratio\_distortion）：它是 Red 選用次數最高的手法（125 次），偵測率卻是全表最低（基礎頭 0.358、獨立 Critic 0.250）；反之，Red 幾乎不用的截斷軸、聚合欺騙等（選用 $\le 1$ 次）偵測率則偏高。這構成假設 b 的\textbf{初步支持}：Red 習得的攻擊偏好偏向普遍較難偵測的手法，且此規避性可遷移至未參與訓練的獨立偵測器，並非僅針對訓練對手的捷徑。須誠實界定其推論強度：相關係數建立於 11 個手法層級的聚合點、樣本數有限，$r=-0.21$ 屬弱至中等的負相關；因此本研究將假設 b 定位為\textbf{初步支持而非強證據}，Phase 1 攻擊複雜度與多樣性隨訓練演化的系統性量化仍列為後續工作。
+
+\begin{table}[H]
+\centering
+\caption[Phase 1 攻擊手法的獨立偵測器遷移性]{Phase 1 攻擊手法的獨立偵測器遷移性（保留測試切分，$n=1{,}111$ 張單手法攻擊圖，偵測門檻 0.4）。\texttt{base\_head}＝Red 訓練對手；\texttt{vlora\_critic}＝Red 未見過的獨立偵測器。列按 Red 選用次數遞減排序}
+\label{tab:transfer}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrccc}
+\toprule
+\textbf{誤導手法} & \textbf{n} & \textbf{Red 選用次數} & \textbf{訓練對手偵測率} & \textbf{獨立 Critic 偵測率}\\
+\midrule
+aspect\_ratio\_distortion & 120 & 125 & 0.358 & \textbf{0.250}\\
+framing\_bias & 148 & 88 & 0.764 & 0.601\\
+inverted\_axis & 120 & 48 & 0.850 & 0.950\\
+misleading\_annotation & 120 & 43 & 0.525 & 0.408\\
+chart\_type\_mismatch & 146 & 29 & 0.767 & 0.582\\
+cherry\_picking & 111 & 16 & 0.486 & 0.423\\
+outlier\_hiding & 64 & 6 & 0.688 & 0.484\\
+baseline\_manipulation & 80 & 4 & 0.662 & 0.562\\
+truncated\_axis & 74 & 1 & 0.784 & 0.486\\
+aggregation\_deception & 31 & 1 & 0.613 & 0.452\\
+non\_linear\_scale & 97 & 0 & 0.763 & 0.660\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Pearson $r$（選用次數 vs 偵測率）}} & $-0.40$ & $\mathbf{-0.21}$\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize 註：各手法的圖數 $n$ 不等，係因不同圖表類型可用的手法不同、且管線的硬性適用閘會篩去不適用的組合（如圓餅圖無截斷軸），故每種手法能成功渲染的保留測試圖數隨之不同，各列 $n$ 加總即 $1{,}111$。兩欄偵測率皆為負相關，代表 Red 偏好的攻擊連未參與訓練的獨立偵測器都較難偵測，支持攻擊偏好的可遷移性（假設 b，初步支持）。}
+\end{table}
+
+\section{外部對照與三智能體質性展示}
+
+\textbf{與通用大型模型的對照。} 為界定本研究偵測器的適用範圍，本研究在合成複雜對抗圖表上，將其與通用大型多模態模型（Claude Opus、Claude Sonnet、LLaVA-13B~\cite{liu2023llava}）對照，結果如圖~\ref{fig:fourjudge} 所示：本研究的輕量領域內偵測器平衡準確率達 0.943、AUC 0.997、假陽性率 0，顯著優於通用大型模型（Claude Opus 0.743、Claude Sonnet 0.514、LLaVA-13B 0.457）。這顯示在特定領域的合成對抗圖表偵測上，領域內訓練的小型專用偵測器具有明確優勢。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/fig5-fourjudge.png}
+\caption[合成複雜對抗圖表上的判定者對照]{合成複雜對抗圖表上的判定者對照：領域內偵測器顯著優於通用大型模型}
+\label{fig:fourjudge}
+\end{figure}
+
+表~\ref{tab:fourjudge} 列出四方判定者的完整指標。本研究偵測器以假陽性率 0、AUC 0.997 顯著領先；通用大型模型中，Claude Opus 尚屬可用，Claude Sonnet 與 LLaVA 則因假陽性率過高（0.743、0.857，近乎將所有圖表都判為誤導）而落至接近隨機。
+
+\begin{table}[H]
+\centering
+\caption{四方判定者在合成複雜對抗圖表上的完整指標}
+\label{tab:fourjudge}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{判定者} & \textbf{平衡準確率} & \textbf{AUC} & \textbf{召回率} & \textbf{假陽性率}\\
+\midrule
+\textbf{本研究偵測器} & \textbf{0.943} & \textbf{0.997} & 0.886 & \textbf{0.000}\\
+Claude Opus & 0.743 & 0.887 & 0.571 & 0.086\\
+Claude Sonnet & 0.514 & 0.672 & 0.771 & 0.743\\
+LLaVA-13B & 0.457 & 0.629 & 0.771 & 0.857\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+必須強調，此對照僅在\textbf{合成}圖表上成立。在真實世界圖表上，所有判定者（含本研究偵測器）的表現均受資料來源差異干擾而不可直接解讀；本研究偵測器在真實 Misviz 子集上的 AUC 僅約 0.55（見 5.3--5.4 節），與合成圖上的 0.99 不可混為一談。本對照的正確結論是界定本系統的適用範疇（目標對抗圖域），而野生真實世界圖表的可靠偵測則屬本研究範疇外的未來工作。
+
+\textbf{三智能體質性展示。} 為回應對系統可解釋性的需求，本研究將紅方、藍方、生成方三個智能體各自的輸入—輸出拆開展示（全程僅推論、不訓練）：紅方能依嚴重度參數產生連續可控的攻擊階梯；藍方在單張圖輸入下產出二元誤導判定（二元準確率 0.73（19/26）、對乾淨圖假陽性率為 0）；生成方在 Critic 引導下，其候選圖表的平均殘餘誤導機率由 0.047 降至 0.022。需說明的是，此處 0.022 來自三智能體質性展示中僅推論、未訓練的生成方候選圖，與 5.6 節 R5 對抗訓練保留集收斂至約 0.04 屬不同評估設定，兩者不應直接並列比較。上述三組輸入—輸出顯示紅、藍、生成三方在純推論下的行為，與第三章描述的角色分工一致。
+
+\section{統計嚴謹性：假設檢定彙整}
+
+本節彙整全研究多 Seed 實驗與決定性消融的假設檢定，作為前述各節宣稱的推論依據（表~\ref{tab:stats}）。檢定流程依循標準方法論：對每組三種子樣本先以 Shapiro-Wilk 檢定判斷常態性（Phase-1 四組 best-Youden 指標 $W$ 介於 0.90--1.00、$p$ 介於 0.39--0.89，Phase-2 降幅 $W{=}0.97$、$p{=}0.67$，均未拒絕常態），故主檢定採參數方法（單樣本／配對 $t$ 檢定），並以 Wilcoxon 符號秩檢定作無母數對照。應留意的是，三種子（$N{=}3$）下 $t$ 檢定的檢定力有限，且 Wilcoxon 雙尾在 $N{=}3$ 的最小可能 $p$ 為 0.25（結構性無法達顯著）；因此本研究以\textbf{效果量}（Cohen's $d$）、\textbf{95\% 信賴區間}與\textbf{三種子一致性}為主要證據，$p$ 值為輔。
+
+表~\ref{tab:stats} 的 Panel A（Phase 1 三種子穩健性）顯示線上對抗 Critic 的偵測能力可重現：三種子間標準差極小（best-Youden 平衡準確率標準差 $\approx 0.001$、AUC 標準差 $\approx 0.003$），暖啟版本於其最佳操作點顯著高於監督式參考基線（平衡準確率 $0.744$ 對 $0.722$，單樣本 $t{=}52.3$、$d{=}30.2$），從零訓練版本則達到（持平）該基線；此處比較為各自最佳操作點，非持續部署之穩態。Panel B（Phase 2）顯示以凍結 Critic 引導生成器後，保留集誤導機率的下降在三種子上配對顯著（$p{=}.011$、$d_z{=}{-}5.4$、95\% 信賴區間不含 0）。Panel C（偵測模態消融）因屬決定性單次評估而無種子樣本，改以固定測試集（$n{=}2{,}343$）上的 McNemar 配對檢定與 bootstrap 信賴區間：相鄰模態差異均顯著，5000 次重抽中單調排序維持 100\%。
+
+\begin{table}[H]
+\centering
+\caption[統計檢定彙整]{統計檢定彙整：檢定方法、統計量與 $p$ 值、效果量與 95\% 信賴區間。Panel A／B 為 $N{=}3$ 種子（效果量與信賴區間為主要佐證）；Panel C 為固定測試集上的 McNemar 與 bootstrap，其「效果量」欄為 bootstrap 平均平衡準確率差、信賴區間為其 bootstrap 95\% 區間。}
+\label{tab:stats}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{4.5cm}lccp{2.5cm}@{}}
+\toprule
+\textbf{比較（指標）} & \textbf{檢定} & \textbf{統計量；$p$} & \textbf{效果量} & \textbf{95\% CI}\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Panel A — Phase 1 三種子線上對抗 Critic 穩健性（best-Youden）}}\\
+暖啟 BalAcc vs 監督基線 0.722 & 單樣本 $t$ & $52.3$；$.0004$ & $d{=}30.2$ & $[.743,.746]$\\
+暖啟 AUC vs 監督基線 0.801 & 單樣本 $t$ & $13.7$；$.005$ & $d{=}7.9$ & $[.820,.837]$\\
+暖啟 vs 從零 BalAcc（配對） & 配對 $t$ & $16.6$；$.004$ & $d_z{=}9.6$ & $[{+}.015,{+}.025]$\\
+暖啟 vs 從零 AUC（配對） & 配對 $t$ & $18.3$；$.003$ & $d_z{=}10.6$ & $[{+}.025,{+}.040]$\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Panel B — Phase 2 自進化：保留集 P(mis) 訓練前 0.419 vs 後 0.295（配對）}}\\
+P(mis) 前 vs 後（降幅 $-0.124$） & 配對 $t$ & $-9.37$；$.011$ & $d_z{=}{-}5.4$ & $[{-}.181,{-}.067]$\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Panel C — 偵測模態消融（固定測試集 $n{=}2{,}343$；效果量為 bootstrap 平均 BalAcc 差）}}\\
+CONFIG vs VISUAL & McNemar & $\chi^2{=}11.1$；$<10^{-3}$ & ${+}.041$ & $[{+}.030,{+}.053]$\\
+COMPREHENSIVE vs CONFIG & McNemar & $\chi^2{=}147.8$；$<10^{-33}$ & ${+}.061$ & $[{+}.050,{+}.070]$\\
+COMPREHENSIVE vs VISUAL & McNemar & $\chi^2{=}133.0$；$<10^{-30}$ & ${+}.101$ & $[{+}.086,{+}.117]$\\
+單調性維持率（5000 次重抽） & Bootstrap & $100\%$；$<2{\times}10^{-4}$ & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+綜上，本研究的核心定量宣稱（偵測介面隨資訊存取單調增益、Phase 2 Critic 對生成器的引導效果、以及對抗 Critic 的三種子可重現性）在效果量、信賴區間與樣本量容許處的顯著性檢定上均獲支撐；對 $N{=}3$ 的檢定力限制亦已明確標註。完整檢定數值與重現腳本見 \texttt{experiments/stats\_tests.py} 與 \texttt{experiments/results/statistical\_tests.json}。
+
+\section{互動式系統展示}
+\label{sec:interactive-showcase}
+
+為使本研究的核心發現可被直接探索與驗證，本研究額外開發了一套\textbf{互動式成果展示系統}\engterm{Interactive Explorable Showcase}。此系統以單頁式網頁應用實作，將前述各節的量化結果轉化為可動手操作的互動介面，並可即時呼叫部署版的 Critic 模型對使用者產生的圖表進行評分。本節說明此系統的設計理念與四個主要互動面向，作為研究成果的可探索化呈現。
+
+\subsection{設計理念}
+
+誤導性視覺化的核心特性「資料未經竄改，僅靠渲染層的選擇即可使誠實的數據說謊」，本質上難以用靜態文字或圖表充分傳達。靜態的對照圖只能呈現「攻擊前」與「攻擊後」兩個固定狀態，無法讓讀者親身體會「同一筆資料如何在連續調整渲染參數的過程中逐步被扭曲」。因此，本展示系統的設計理念是\textbf{可探索性}：讓使用者透過直接操作，在不改動任何一個資料數值的前提下，親手將一張誠實圖變造為誤導圖，並即時觀察 Critic 的偵測反應。藉此，讀者可在不更動任何資料數值的情況下，親手驗證本研究「誤導源自渲染層的選擇、偵測器必須直接看圖」的主張。
+
+\subsection{四個互動面向}
+
+展示系統以敘事化的頁面流程組織，其四個主要互動面向分別對應本論文的核心發現：
+
+\begin{itemize}
+\item \textbf{總覽門面（圖~\ref{fig:showcase-overview}）：} 整合研究動機、核心理念、系統架構與研究問題，並以四項關鍵成果指標（分布內 Misviz-synth 融合平衡準確率 0.833、複雜版面 AUC 0.971、真實誠實圖誤報率降至 5.3\%、Critic 開／關兩臂的因果對照）作為門面，使讀者能在數秒內掌握研究全貌。其中複雜版面 AUC 與真實誠實圖誤報率為展示系統建置當時的快照值（分別對應 R4 回合的 AUC 0.971 與 Stage-1 的 HTP 誤報率 5.3\%）；經 R5 補強後複雜版面 AUC 為 0.97、HTP 誤報率降至 3.3\%（即 5.4 節的 0.033），此即本論文正文採用的最終數值。
+\item \textbf{誤導圖實驗室（圖~\ref{fig:showcase-lab}）：} 本系統最核心的互動面向。左側為一筆固定的真實數據，使用者透過右側控制台的開關與滑桿（涵蓋軸操控、視覺扭曲、資料操控等手法）即時將右圖變造為誤導圖；系統同步顯示部署版 Critic 對當前圖表的誤導機率評分 P(mis)，並以閾值線標示判定界線。如圖所示，當使用者觸發反轉軸、非線性刻度與不均勻間隔三項手法後，一筆原本誠實的遞減趨勢被視覺上扭轉，Critic 的誤導機率評分隨即升至 0.980。對於少數無法僅靠長條圖渲染參數即時示範的手法（如氣泡縮放、相關當因果），系統則明確標示交由真實 Critic 判定，界定了即時前端模擬的能力邊界。
+\item \textbf{Critic 評分台（圖~\ref{fig:showcase-critic}）：} 以圖庫形式呈現「誠實 vs 誤導」的成對圖表，每張圖標註 Critic 的判定結果（判為誠實／判為誤導），點選後於右側鑑識面板顯示該圖的完整 Critic 分析，包含誤導機率、Ground Truth、圖表類型、序列數與判定是否正確。此面向將 5.4 節複雜版面 Critic 的偵測能力（AUC 0.971）具象化為可逐張檢視的證據。
+\item \textbf{紅藍對抗擂台（圖~\ref{fig:showcase-battle}）：} 將紅藍對抗的核心機制轉化為可玩的互動：使用者扮演紅方，勾選誤導手法將右圖變造為誤導圖，再送交藍方 Critic 評分；若成功產生真實的誤導又使 Critic 漏看，即代表找到了偵測器的盲點。此面向使讀者能親身體會對抗訓練中「攻擊—偵測」相互施壓的動態。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig5-showcase-overview.png}
+\caption[互動式成果展示系統：總覽門面]{互動式成果展示系統——總覽門面：整合研究動機、核心理念、系統架構與四項關鍵成果指標}
+\label{fig:showcase-overview}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-showcase-lab.png}
+\caption[誤導圖實驗室互動介面]{誤導圖實驗室：左圖為固定的真實數據，使用者透過右側控制台即時將右圖變造為誤導圖。圖中已觸發反轉軸、非線性刻度與不均勻間隔三項手法，部署版 Critic 的誤導機率評分 P(mis) 隨即升至 0.980}
+\label{fig:showcase-lab}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-showcase-critic.png}
+\caption[Critic 評分台互動介面]{Critic 評分台：左側圖庫以「誠實 vs 誤導」成對呈現並標註 Critic 判定，右側鑑識面板顯示選定圖表的完整 Critic 分析（誤導機率、Ground Truth、圖表類型與判定正確性）}
+\label{fig:showcase-critic}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5-showcase-battle.png}
+\caption[紅藍對抗擂台互動介面]{紅藍對抗擂台：使用者扮演紅方勾選誤導手法變造右圖，再送交藍方 Critic 評分，親身體驗對抗訓練的攻擊—偵測動態}
+\label{fig:showcase-battle}
+\end{figure}
+
+\subsection{展示系統的定位}
+
+應說明的是，此互動展示系統的角色是\textbf{研究成果的可探索化呈現工具}，而非一項獨立的實驗或評估方法；其所呈現的所有量化指標，均取自本章前述各節在標準測試集上的正式評估結果，展示系統本身不產生新的研究結論。其中，誤導圖實驗室的即時前端評分以一套可在瀏覽器端執行的輕量規則估計提供即時回饋，而 Critic 評分台與擂台的判定則直接呼叫部署版 Critic 模型推論。此一設計使本研究的成果不僅停留於論文中的數字，更成為一個可被讀者親手操作、即時驗證的系統，具體實現了「對抗訓練煉出的 Critic 能看懂誤導」此一核心主張的可及性。
+
+\section{本章小結}
+
+綜合本章結果，回到章首的兩條線索。\textbf{第一條線索——機制上的進展}：在目標域上，偵測能力的瓶頸被證實出於「輸出介面」而非「模型容量」——同一組凍結表徵僅換介面，平衡準確率即由生成式解碼的 0.57 躍升至分類頭的 0.70（5.1--5.2 節，回答假設 a、RQ1／RQ2）；其病灶「雙峰坍縮」由 Sigmoid 分類頭從結構上破解；再與規則式檢查器融合後達到 0.83（5.5 節，回答 RQ3），且偵測能力隨資訊存取量單調增益（+10.1 個百分點，支持假設 c）。對抗訓練的暖啟版本更以 0.744 顯著超越監督基線 0.722（三種子一致，5.8 節）。\textbf{第二條線索——能力邊界的界定}：在分布外的野生真實圖表上，偵測能力遭遇結構性天花板（Youden's J $\le 0$），但本章進一步證實此天花板相當部分是「渲染器位移」造成的假象——僅對齊繪圖工具，判別力即回升約 9 倍（5.3--5.4 節，回答 RQ4）。
+
+在此兩條線索之上，Phase 2 證實「學會偵測問題」的偵測器能反過來引導生成器「避免問題」：Critic 引導使保留集誤導機率由 0.42 顯著降至 0.29（三種子配對顯著，5.6 節，回答 SQ3、假設 d 的核心維度），並揭示出可觀察、可複現的對抗軍備競賽動態（假設 b 獲初步支持）。與通用大型模型的對照則確立本研究輕量專用偵測器在目標域上的明確優勢（0.943 對 Claude Opus 0.743，5.7 節）。上述結果既以因果證據與多種子檢定支撐了核心宣稱，也誠實量化了其適用邊界；下一章將據此討論本研究的貢獻、限制與未來方向。

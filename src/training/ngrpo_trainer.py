@@ -93,12 +93,46 @@ def get_ngrpo_trainer_class() -> Any:
             rae_alpha: float = 0.9,
             rae_baseline_path: Optional[str] = None,
             role_id: str = "red",
+            use_gopo: bool = False,
             **kwargs,
         ) -> None:
             super().__init__(*args, **kwargs)
+
+            # --- v19e GenerationConfig anti-clobber patch -----------------
+            # transformers >= 4.50 introduced a "use_model_defaults" merge:
+            # any field in our custom GenerationConfig that equals the global
+            # default (temperature=1.0, top_p=1.0, top_k=None, repetition_penalty=1.0)
+            # is silently OVERWRITTEN by the model's bundled generation_config.json
+            # values inside model.generate().  For Qwen2.5-VL-* that bundled
+            # config ships near-greedy values (temperature=1e-06, top_k=1)
+            # which collapsed our G=8 rollouts to near-duplicates and made
+            # all GRPO advantages degenerate ~0 since v9.  Forensic + repro
+            # confirmed in /tmp/trl_gen_diag.py on 2026-05-18.
+            #
+            # Fix: bump each field that equals the global default by a
+            # bit-equivalent epsilon so the merger treats it as user-set
+            # and leaves it alone.  Sampling distribution is unchanged
+            # (1.0000001 vs 1.0 differs by 1 ulp; 0.9999999 vs 1.0 same).
+            # top_k=None → 0 is identical semantics (both disable top-k).
+            try:
+                gc = self.generation_config
+                if gc is not None:
+                    if float(getattr(gc, "temperature", 1.0)) == 1.0:
+                        gc.temperature = 1.0000001
+                    if getattr(gc, "top_p", None) == 1.0:
+                        gc.top_p = 0.9999999
+                    if getattr(gc, "top_k", None) is None:
+                        gc.top_k = 0
+                    if float(getattr(gc, "repetition_penalty", 1.0)) == 1.0:
+                        gc.repetition_penalty = 1.0000001
+            except Exception:
+                # Defensive: never crash training over this fix.
+                pass
+
             self.use_ngrpo = bool(use_ngrpo)
             self.ngrpo_r_max = float(ngrpo_r_max)
             self.use_spiral_rae = bool(use_spiral_rae)
+            self.use_gopo = bool(use_gopo)
             self.rae_alpha = float(rae_alpha)
             self.rae_baseline_path = (
                 str(rae_baseline_path) if rae_baseline_path else None
@@ -147,7 +181,7 @@ def get_ngrpo_trainer_class() -> Any:
             rewards_per_func = super()._calculate_rewards(
                 inputs, prompts, completions, completion_ids_list
             )
-            if self.use_ngrpo or self.use_spiral_rae:
+            if self.use_ngrpo or self.use_spiral_rae or self.use_gopo:
                 # Mirror TRL grpo_trainer.py:1486 — weighted sum across
                 # reward functions.  For our workers there is exactly one
                 # reward func so this collapses to the function's output.
@@ -173,7 +207,7 @@ def get_ngrpo_trainer_class() -> Any:
             output = super()._generate_and_score_completions(generation_batch)
 
             # Fast path: both flags off → trainer is bit-identical to GRPO.
-            if not (self.use_ngrpo or self.use_spiral_rae):
+            if not (self.use_ngrpo or self.use_spiral_rae or self.use_gopo):
                 return output
 
             if self._last_raw_rewards is None:
@@ -213,6 +247,7 @@ def get_ngrpo_trainer_class() -> Any:
                 use_rae=self.use_spiral_rae,
                 ngrpo_r_max=self.ngrpo_r_max,
                 rae_baseline=self._rae_baseline,
+                use_gopo=self.use_gopo,
             )
 
             # RAE: update baseline using BATCH-MEAN group reward as R(τ).
@@ -278,6 +313,7 @@ def init_ngrpo_trainer(
     rae_alpha: float = 0.9,
     rae_baseline_path: Optional[str] = None,
     role_id: str = "red",
+    use_gopo: bool = False,
 ) -> Any:
     """Drop-in replacement for ``init_grpo_trainer`` in
     ``lora_subprocess_worker_grpo_common.py``.
@@ -304,12 +340,13 @@ def init_ngrpo_trainer(
                 rae_alpha=rae_alpha,
                 rae_baseline_path=rae_baseline_path,
                 role_id=role_id,
+                use_gopo=use_gopo,
                 **init_kwargs,
             )
             print(
                 f"NGRPOTrainer initialised (kwarg={list(init_kwargs.keys())[0]}"
                 f", use_ngrpo={use_ngrpo}, use_spiral_rae={use_spiral_rae}"
-                f", role={role_id})"
+                f", use_gopo={use_gopo}, role={role_id})"
             )
             return trainer
         except TypeError as e:

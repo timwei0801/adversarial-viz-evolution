@@ -1,0 +1,576 @@
+{
+  "n_eval_records": 5979,
+  "n_scored": 3202,
+  "per_type_mean_severity": {
+    "inappropriate axis range": {
+      "n": 324,
+      "mean_sev": 0.5308
+    },
+    "3d": {
+      "n": 151,
+      "mean_sev": 0.4863
+    },
+    "dual axis": {
+      "n": 173,
+      "mean_sev": 0.4811
+    },
+    "inverted axis": {
+      "n": 400,
+      "mean_sev": 0.4391
+    },
+    "truncated axis": {
+      "n": 46,
+      "mean_sev": 0.3426
+    },
+    "<clean>": {
+      "n": 400,
+      "mean_sev": 0.0653
+    },
+    "inconsistent tick intervals": {
+      "n": 400,
+      "mean_sev": 0.0331
+    },
+    "inappropriate item order": {
+      "n": 400,
+      "mean_sev": 0.0148
+    },
+    "inappropriate use of line chart": {
+      "n": 137,
+      "mean_sev": 0.0098
+    },
+    "misrepresentation": {
+      "n": 331,
+      "mean_sev": 0.0043
+    },
+    "discretized continuous variable": {
+      "n": 221,
+      "mean_sev": 0.0
+    },
+    "inappropriate use of pie chart": {
+      "n": 80,
+      "mean_sev": 0.0
+    },
+    "inconsistent binning size": {
+      "n": 139,
+      "mean_sev": 0.0
+    }
+  },
+  "gate_1a": {
+    "n_clean": 400,
+    "n_axis_mis": 370,
+    "n_covered_mis": 1094,
+    "n_all_mis": 2802,
+    "auc_axis_vs_clean": 0.7563,
+    "auc_axis_vs_clean_barline": 0.9504,
+    "auc_covered_vs_clean": 0.7949,
+    "auc_all_vs_clean": 0.5908,
+    "n_clean_barline": 179,
+    "n_axis_mis_barline": 215,
+    "PASS": true
+  },
+  "gate_1b": {
+    "n_inputs_bar": 60,
+    "n_inputs_mixed": 60,
+    "combos": [
+      "trunc_min5",
+      "trunc_min50",
+      "log_scale",
+      "inverted",
+      "wide_range"
+    ],
+    "bar_only_dataRange": {
+      "eta2_input": 0.1348,
+      "eta2_combo": 0.5671
+    },
+    "mixed_fullInput": {
+      "eta2_input": 0.3332,
+      "eta2_combo": 0.32
+    },
+    "baseline_collapsed_eta2_input": 0.013,
+    "PASS": true
+  },
+  "gate_1c": {
+    "highest10": [
+      {
+        "table_id": "78e13cca",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          1584.0
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 1600.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:y1",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "c3f2ad77",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          91839262.1089
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 90000000.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:y1",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "89304cc5",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          5821.07
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 6000.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:x",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "ed9ce3fb",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          5821.07
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 6000.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:x",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "83f681c3",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          2311.2
+        ],
+        "mods": [
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_auto(no_value_axis_ticks)",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "696e8a13",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          3517.47
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 3500.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:x",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "f0ca1cfc",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          8660.01
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 9000.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:y1",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "f1a41fc6",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          3248233.7743
+        ],
+        "mods": [
+          {
+            "f": "y_axis.min_value",
+            "v": 0.0
+          },
+          {
+            "f": "y_axis.max_value",
+            "v": 3200000.0
+          },
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_from_axis:y1",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "bcf580ed",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          2956.87
+        ],
+        "mods": [
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_auto(no_value_axis_ticks)",
+          "invert_from_code"
+        ]
+      },
+      {
+        "table_id": "d884ddac",
+        "chart_type": "scatter plot",
+        "misleader": [
+          "inverted axis"
+        ],
+        "label": 1,
+        "severity": 1.0,
+        "data_range": [
+          0.0,
+          2285.82
+        ],
+        "mods": [
+          {
+            "f": "y_axis.reversed",
+            "v": true
+          }
+        ],
+        "notes": [
+          "render_auto(no_value_axis_ticks)",
+          "invert_from_code"
+        ]
+      }
+    ],
+    "lowest10": [
+      {
+        "table_id": "c91a2e5d",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          3398.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "30497fb3",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          361313.0,
+          144373535.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "d16a64a2",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          140.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "00acf324",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          56225.0,
+          328239523.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "3d801e49",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          140.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "d6c3c251",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          140.0,
+          328239523.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "7699ca7a",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          3398.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "a4fe4b99",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          140.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "44d42c37",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          287800.0,
+          1397715000.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      },
+      {
+        "table_id": "b7e9a684",
+        "chart_type": "map",
+        "misleader": [
+          "discretized continuous variable"
+        ],
+        "label": 1,
+        "severity": 0.0,
+        "data_range": [
+          287800.0,
+          25364307.0
+        ],
+        "mods": [],
+        "notes": [
+          "drop_year:POP_YEAR",
+          "drop_year:GDP_YEAR",
+          "render_auto(no_value_axis_ticks)"
+        ]
+      }
+    ],
+    "auto_false_positive_in_high": [],
+    "auto_false_negative_in_low_inscope": []
+  }
+}

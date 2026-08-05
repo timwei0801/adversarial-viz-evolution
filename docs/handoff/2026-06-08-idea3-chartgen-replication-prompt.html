@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — idea3 ChartGen 第三方 Plotly 重測 renderer-shift</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1000px;margin:0 auto}
+ h1{font-size:25px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:28px;font-family:ui-monospace,monospace}
+ h2{font-size:20px;margin:34px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:16px;margin:22px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 24px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ pre{background:#1a1d24;border:1px solid #2a2f3a;border-radius:10px;padding:16px;overflow-x:auto;margin:12px 0}
+ pre code{background:none;padding:0;color:#d4d4d4;font-size:13px;line-height:1.6}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;background:#2a3550;color:#9cc0ff;margin-right:6px}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:30px 0}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>Server Prompt — idea3 第三方 Plotly 重測</h1>
+<div class="sub">用 ChartGen 的乾淨 Plotly 圖，把 renderer-shift 從「我們自己的渲染器」推廣到「第三方乾淨 Plotly」</div>
+<div class="meta">branch: feature/v25-oracle-input-relative-severity　·　純評估，不訓練 agent　·　2026-06-08　·　承接 8b53b57（idea3 真實圖實測）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個（給 server 的背景）</h2>
+<p>idea3 已知三個結果：</p>
+<ul>
+<li><b>GATE 3（合成自測集）</b>：B head（含 plotly 訓練）比 A head（只 mpl）在 plotly-test 高 <b>+6.9±4.1pp（3/3 robust）</b> 🟢</li>
+<li><b>真實圖實測（8b53b57）</b>：在 Misviz-real 上轉移 <b>≈0%</b>，因兩 head 都崩成 over-flagger（AUC 0.43&lt;chance，floor effect）🟡</li>
+<li>memo 預登記的 <b>caveat</b>：「一個非崩塌 Blue 是否會顯現 renderer 轉移，<u>本實驗未測、不宣稱</u>」</li>
+</ul>
+<p>真實圖失敗的根因是 memo 列的四道牆。<b>ChartGen 正好拆掉其中三道</b>：</p>
+<table>
+<tr><th>牆</th><th>Misviz-real（失敗）</th><th>ChartGen（本實驗）</th></tr>
+<tr><td>① 誤導類型沒練過</td><td>真實圖含 3D/雙軸…沒練過</td><td>✅ 我們自己套 Red，只用練過的 combo</td></tr>
+<tr><td>② 程序化≠真實 Plotly</td><td>完全攤平</td><td>🟡 ChartGen=程式生成，比我們合成更獨立、比海報更乾淨（中間地帶）</td></tr>
+<tr><td>③ 無法篩純 Plotly</td><td>混渲染器攤薄訊號</td><td>✅ grep code 篩出 100% 純 Plotly</td></tr>
+<tr><td>④ Blue 崩成 over-flagger</td><td>floor effect，無 headroom</td><td>✅ 乾淨圖不崩 → 補測 caveat 那一刀</td></tr>
+</table>
+<p><b>核心問題</b>：把 idea3 的 A/B head 拿到「一個我們沒參與生成的第三方乾淨 Plotly 渲染器」上，renderer-shift（+6.9pp）還在嗎？</p>
+</div>
+
+<hr>
+
+<h2>ChartGen 資料集（已查證）</h2>
+<table>
+<tr><td>位置</td><td><code>HF: SD122025/ChartGen-200K</code>（Parquet，15.8GB，221,038 列）</td></tr>
+<tr><td>有用欄位</td><td><code>image</code>（乾淨圖）、<code>code</code>（生成程式碼）、<code>csv</code>（底層資料表）</td></tr>
+<tr><td>篩 Plotly</td><td><b>無 library 欄位</b> → grep <code>code</code> 含 <code>import plotly</code> / <code>plotly.</code></td></tr>
+<tr><td>誤導標籤</td><td><b>無</b>（全是乾淨非誤導圖）→ 我們拿 <code>csv</code> 自己套 Red 造誤導版</td></tr>
+</table>
+<div class="card warn">
+<b>注意：</b>ChartGen 的 <code>image</code> 是它原生 Plotly 渲染，但底層資料在 <code>csv</code>。<b>我們不直接用它的 image</b>（會混入它的標題/style 變因），而是<b>解析 csv → 用我們自己的 render_chart(backend="plotly") 重渲</b>，確保「乾淨 vs 攻擊」唯一變因是 Red 攻擊。ChartGen 的貢獻是<b>提供真實世界的資料分布與圖型選擇</b>（第三方、非我們手挑的 demo data），而非它的像素。
+</div>
+
+<hr>
+
+<h2>實驗設計（鏡像 8b53b57 的三層，純評估不訓練 agent）</h2>
+<p>沿用 idea3 既有 pipeline，<b>A/B head 不重練</b>，用 <code>run_ablation.py</code> 同 recipe + GATE-3 plan/seeds 重建，best-epoch 選在合成 plotly test（與 GATE 3 一致）。新增一個 <b>ChartGen-Plotly 評估層</b>。</p>
+
+<h3>Step 0 — 篩 + 造資料</h3>
+<ol>
+<li><span class="step">STREAM-FILTER</span> HF streaming 載 ChartGen-200K，grep <code>code</code> 含 <code>import plotly</code>，<b>只取有 <code>csv</code> 可解析的列</b>，抽 <b>~600 列</b>（200 圖型多樣即可，不需全量）。記錄被篩掉的理由（無 csv / csv 解析失敗 / 非 plotly）並 log，<b>不可靜默截斷</b>。</li>
+<li><span class="step">PARSE</span> 把每列 <code>csv</code> 解析成 DataFrame，推斷 chart_type（看 code 裡的 <code>px.bar/line/scatter</code> 或 go trace 類型；推不出就丟棄並 log）。</li>
+<li><span class="step">RED-ATTACK</span> 對每筆 (df, chart_type)：
+  <ul>
+  <li><b>負樣本（clean）</b>：<code>build_baseline_chart(df, ct)</code> → <code>render_chart(df, cfg, backend="plotly")</code></li>
+  <li><b>正樣本（misleading）</b>：<code>RedComboPipeline(use_oracle=False).generate(base, df, [(manip, sev)])</code>，manip 只從 <b>idea3 GATE 訓練用過的 combo 清單</b>取（與 A/B head 訓練分布一致，避免引入沒練過的牆①）。render 同 plotly backend。<code>res.labels</code> 空（攻擊 not-applicable）的丟棄並 log。</li>
+  </ul>
+  目標 ~400 pos / ~400 neg（被丟棄後實得多少照實 log）。</li>
+</ol>
+<div class="card warn">
+<b>kaleido 依賴：</b>plotly→png 需要 <code>kaleido</code>。server 先 <code>pip install kaleido</code> 並驗證 <code>render_chart(..., backend="plotly")</code> 真的回 <code>backend.value=="plotly"</code>（本機因無 kaleido 會 fallback，<b>務必 assert plotly 成功</b>，否則整個實驗變成測 matplotlib）。</li>
+</div>
+
+<h3>Step 1 — 抽 frozen 特徵（鏡像 extract_real_features.py）</h3>
+<ul>
+<li>用<b>同一支 frozen base VLM</b>（<code>--adapter ''</code>，<code>assert 0 LoRA params</code>，防 06-04 adapter 陷阱）抽 ChartGen-Plotly 那批圖的特徵。</li>
+<li>recipe 必須與 idea3 訓練一致（plain mean / autocast 那組，已在 8b53b57 驗證 cosine=1.00000 等價）。沿用 <code>extract_real_features.py</code> 的 <code>forward_features</code>，只換輸入清單。</li>
+<li>存成 <code>data/idea3/chartgen_plotly_frozen.pt</code>，含 <code>is_misleading</code>、<code>sample_ids</code>、<code>gt_types</code>。</li>
+</ul>
+
+<h3>Step 2 — A vs B 評估（鏡像 eval_real_transfer.py）</h3>
+<table>
+<tr><th>層</th><th>測什麼</th><th>指標</th></tr>
+<tr><td>L1 主測</td><td><b>ChartGen-Plotly</b>（乾淨第三方 Plotly + 我們的 Red）</td><td>best-Youden BalAcc、AUC，Δ=B−A，3 plan-seed × 3 head-seed=9 runs，mean±sd + 方向(x/9)</td></tr>
+<tr><td>L2 對照</td><td>合成 plotly 自測集（GATE 3 那批）</td><td>同指標，確認 +6.9pp 在本次重建的 head 上仍在（sanity）</td></tr>
+<tr><td>L3 崩塌探針</td><td>ChartGen-Plotly 的 score 分布</td><td>pos/neg 平均分、AUC 是否&gt;chance → <b>檢查 Blue 有沒有崩成 over-flagger</b>（這層是關鍵：若不崩，floor-effect caveat 就被正面回答）</td></tr>
+</table>
+
+<hr>
+
+<h2>GATE 判準（預登記，跑前先寫死）</h2>
+<div class="card gate">
+<table>
+<tr><th>結果</th><th>判定</th><th>論文寫法</th></tr>
+<tr><td><b>L3 不崩（AUC&gt;0.6）且 L1 ΔBalAcc &gt;+2pp、≥6/9 同向</b></td><td>🟢 <b>STRONG</b></td><td>renderer-shift 泛化到第三方乾淨 Plotly，不只我們自己的渲染器指紋。idea3 從 🟡 升級。</td></tr>
+<tr><td>L3 不崩，但 L1 Δ 在 ±2pp 噪音帶</td><td>🟡 <b>BOUNDARY</b></td><td>非崩塌條件下 renderer-shift 仍不轉移到第三方 Plotly → renderer-shift 是我們合成渲染器的指紋，泛化有限。誠實邊界。</td></tr>
+<tr><td>L3 仍崩（AUC&lt;0.5，over-flagger）</td><td>⚪ <b>INCONCLUSIVE</b></td><td>連乾淨 Plotly 都讓 head 崩 → 問題不在 renderer 而在 head 的絕對 capacity（窄 combo OOD）。記錄，不宣稱 renderer 結論。</td></tr>
+</table>
+<p style="margin-top:10px"><b>三種結果都對論文有價值</b>，務必照實判定，不要為了好看硬湊 STRONG。</p>
+</div>
+
+<hr>
+
+<h2>誠實邊界（跑前預登記，照抄進 memo）</h2>
+<ul>
+<li>ChartGen-Plotly 仍是<b>程式生成</b>，不是 Misviz 那種街頭海報圖 → 本實驗結論限「第三方乾淨 Plotly 渲染」，<b>不得宣稱解決真實世界混合圖偵測</b>。</li>
+<li>我們<b>重渲</b>了 ChartGen 的 csv（沒用它的原生像素）→ 量到的是「真實資料分布 + 我們 plotly renderer + 我們 Red」，ChartGen 的貢獻是<b>資料/圖型分布</b>而非渲染器多樣性。若要更強，可加一條「直接用 ChartGen 原生 image」的 ablation（會混入它的 style，當補充不當主測）。</li>
+<li>A/B head 仍只練窄 combo → 絕對分數預期 ~0.5–0.7 級，<b>重點是 B−A 不是絕對分</b>。</li>
+<li>被丟棄的列（無 csv / 解析失敗 / Red not-applicable）必須 log 數量，<b>不可靜默截斷</b>。</li>
+</ul>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>篩選/造圖腳本：<code>experiments/idea3/build_chartgen_plotly.py</code></li>
+<li>特徵：<code>data/idea3/chartgen_plotly_frozen.pt</code></li>
+<li>評估腳本（複用 eval_real_transfer 結構）：<code>experiments/idea3/eval_chartgen_transfer.py</code></li>
+<li>結果：<code>data/idea3/chartgen_transfer_result.json</code></li>
+<li>memo：<code>docs/analysis/2026-06-XX-idea3-chartgen-thirdparty-plotly.md</code>（含三層表、GATE 判定、誠實邊界、與 GATE3/真實圖實測的三方對照表）</li>
+<li>commit message 含三層數字摘要 + 判定（🟢/🟡/⚪），Co-Authored-By Claude。<b>產出後回報主 agent，等整合指令。</b></li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/v25-oracle-input-relative-severity</code> 上做 idea3 的第三方 Plotly 重測（純評估，不訓練 agent）。背景：GATE 3 在合成自測集量到 renderer-shift +6.9pp，但 8b53b57 真實圖實測轉移≈0%（兩 head 崩成 over-flagger，floor effect）。memo 留了 caveat「非崩塌 Blue 是否顯現 renderer 轉移未測」。用 HF <code>SD122025/ChartGen-200K</code> 補測：streaming 篩 code 含 import plotly 且有 csv 的 ~600 列 → 解析 csv 成 DataFrame → 用 <code>RedComboPipeline</code>（只用 idea3 練過的 combo）+ <code>render_chart(backend="plotly")</code>（先 pip install kaleido 並 assert plotly 成功）造 ~400 pos/400 neg → 用 frozen base（assert 0 LoRA）抽特徵，recipe 鏡像 <code>extract_real_features.py</code> → 用 <code>run_ablation</code> 同 recipe + GATE-3 plan/seeds 重建 A/B head → 鏡像 <code>eval_real_transfer.py</code> 跑三層（L1 ChartGen-Plotly 主測 / L2 合成 plotly sanity / L3 崩塌探針）。GATE：L3 不崩(AUC&gt;0.6)且 L1 ΔBalAcc&gt;+2pp、≥6/9 同向=🟢STRONG；不崩但 Δ 在 ±2pp=🟡BOUNDARY；仍崩=⚪INCONCLUSIVE。三種都照實判定。被丟棄的列要 log 不可靜默截斷。產出腳本/特徵/result.json/memo，commit 後回報主 agent 等整合。</p>
+</div>
+
+</div></body></html>

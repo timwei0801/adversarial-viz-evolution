@@ -1,0 +1,106 @@
+{
+  "n_attacks": 1111,
+  "per_manipulator": [
+    {
+      "manipulator": "framing_bias",
+      "n": 148,
+      "base_head_detect_rate": 0.764,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.601,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 88
+    },
+    {
+      "manipulator": "chart_type_mismatch",
+      "n": 146,
+      "base_head_detect_rate": 0.767,
+      "base_head_mean_true": 0.086,
+      "vlora_critic_detect_rate": 0.582,
+      "vlora_critic_mean_true": 0.129,
+      "red_pref_count": 29
+    },
+    {
+      "manipulator": "inverted_axis",
+      "n": 120,
+      "base_head_detect_rate": 0.85,
+      "base_head_mean_true": 0.795,
+      "vlora_critic_detect_rate": 0.95,
+      "vlora_critic_mean_true": 0.899,
+      "red_pref_count": 48
+    },
+    {
+      "manipulator": "aspect_ratio_distortion",
+      "n": 120,
+      "base_head_detect_rate": 0.358,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.25,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 125
+    },
+    {
+      "manipulator": "misleading_annotation",
+      "n": 120,
+      "base_head_detect_rate": 0.525,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.408,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 43
+    },
+    {
+      "manipulator": "cherry_picking",
+      "n": 111,
+      "base_head_detect_rate": 0.486,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.423,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 16
+    },
+    {
+      "manipulator": "non_linear_scale",
+      "n": 97,
+      "base_head_detect_rate": 0.763,
+      "base_head_mean_true": 0.037,
+      "vlora_critic_detect_rate": 0.66,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 0
+    },
+    {
+      "manipulator": "baseline_manipulation",
+      "n": 80,
+      "base_head_detect_rate": 0.662,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.562,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 4
+    },
+    {
+      "manipulator": "truncated_axis",
+      "n": 74,
+      "base_head_detect_rate": 0.784,
+      "base_head_mean_true": 0.054,
+      "vlora_critic_detect_rate": 0.486,
+      "vlora_critic_mean_true": 0.03,
+      "red_pref_count": 1
+    },
+    {
+      "manipulator": "outlier_hiding",
+      "n": 64,
+      "base_head_detect_rate": 0.688,
+      "base_head_mean_true": 0.0,
+      "vlora_critic_detect_rate": 0.484,
+      "vlora_critic_mean_true": 0.0,
+      "red_pref_count": 6
+    },
+    {
+      "manipulator": "aggregation_deception",
+      "n": 31,
+      "base_head_detect_rate": 0.613,
+      "base_head_mean_true": 0.057,
+      "vlora_critic_detect_rate": 0.452,
+      "vlora_critic_mean_true": 0.031,
+      "red_pref_count": 1
+    }
+  ],
+  "corr_pref_base": -0.3997991859337789,
+  "corr_pref_vlora": -0.20859397369427857
+}

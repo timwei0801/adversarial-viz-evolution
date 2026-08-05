@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口試簡報模擬委員審查彙整 — 2026-07-06</title>
+<style>
+  :root{
+    --sage:#8AA694; --sage-d:#6f9080; --slate:#34505e; --teal:#1b9e8e; --teal-d:#178375;
+    --orange:#e8a33d; --red:#d4604f; --blue:#2f6fb0; --gold:#c79a3e; --mint:#4fa888;
+    --bg:#f4f4f2; --ink:#2e3438; --soft:#5a6066; --line:#d8dcd9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:40px 20px 80px;background:var(--bg);color:var(--soft);
+       font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.85;font-size:15px;}
+  .wrap{max-width:960px;margin:0 auto;}
+  h1{font-family:"Noto Serif TC","Songti TC",serif;color:var(--teal-d);font-size:28px;margin:0 0 4px;}
+  .meta{font-size:13px;color:#8b9197;margin-bottom:28px;}
+  h2{font-family:"Noto Serif TC",serif;color:var(--slate);font-size:21px;margin:44px 0 12px;
+     padding-bottom:8px;border-bottom:3px solid var(--sage);}
+  h3{font-family:"Noto Serif TC",serif;color:var(--teal-d);font-size:16.5px;margin:26px 0 8px;}
+  .card{background:#fff;border-radius:12px;padding:20px 26px;margin:14px 0;box-shadow:0 3px 12px rgba(0,0,0,0.06);}
+  .card.c1{border-top:5px solid var(--slate);}
+  .card.c2{border-top:5px solid var(--teal);}
+  .card.c3{border-top:5px solid var(--gold);}
+  .who{font-weight:700;color:var(--ink);font-size:15.5px;}
+  .who small{font-weight:500;color:#8b9197;margin-left:8px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:10px;overflow:hidden;
+        box-shadow:0 2px 10px rgba(0,0,0,0.06);margin:12px 0;}
+  th{background:var(--slate);color:#fff;padding:9px 14px;text-align:left;font-weight:700;}
+  td{padding:9px 14px;border-bottom:1px solid #eceeec;vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .p{font-family:Menlo,monospace;font-weight:700;color:var(--red);white-space:nowrap;}
+  .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:1px 9px;margin-right:4px;}
+  .tag.all{background:#fcf0ee;color:var(--red);}
+  .tag.t1{background:#e8edf0;color:var(--slate);}
+  .tag.t2{background:#e6f2ef;color:var(--teal-d);}
+  .tag.t3{background:#faf3e3;color:var(--gold);}
+  b{color:var(--ink);}
+  .hl{background:#fffaf0;border-left:4px solid var(--orange);border-radius:0 8px 8px 0;padding:12px 18px;margin:14px 0;}
+  ol li, ul li{margin:7px 0;}
+  .qa{background:#fff;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;padding:10px 16px;margin:10px 0;font-size:14px;}
+  .qa .q{font-weight:700;color:var(--ink);}
+  .qa .a{font-size:13px;color:var(--soft);margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>口試簡報模擬委員審查彙整</h1>
+<div class="meta">2026-07-06 · 審查對象：docs/handoff/2026-07-06-thesis-defense-slides.html（31 頁五章節版）· 三位模擬委員均已讀論文原稿（ch1–6 相關章節）與全部 31 頁投影片截圖</div>
+
+<div class="card c1"><span class="who">委員一：統計系系主任<small>函數型資料分析 · 統計學習 · 資料探勘 — 主攻統計嚴謹度</small></span><br>
+總評：簡報屬碩士口試前段水準，「誠實界定」是最大亮點；但操作點選擇交代、樣本量標註、過強的因果與「結構性不可能」語言是明顯破綻，口試當場必被追打。論文（尤其 5.8 節）其實比簡報謹慎——要做的是把論文裡的保留條款搬上投影片，別讓簡報的宣稱強度超過論文的證據強度。</div>
+
+<div class="card c2"><span class="who">委員二：指導教授<small>資料視覺化 · 巨量資料 — 主攻敘事節奏、視覺品質、demo 風險</small></span><br>
+總評：三個老問題（太長／結果太少／重複）基本解決，是歷次進度報告最好的一版，及格可上場。剩下是打磨：時間「壓線規劃等於沒有規劃」（實講會 32–34 分）；方法章三張架構圖是超時頭號戰犯；OOD／渲染器位移這條論文誠實主軸的核心證據在簡報中沒有正式頁面；做視覺化研究的人，簡報要經得起視覺化標準檢視。</div>
+
+<div class="card c3"><span class="who">委員三：校外委員（財金系副教授）<small>金融科技 · 智慧交易 · ML — 主攻外行可跟性、應用價值</small></span><br>
+總評：誠實度是近年少見的高，但對非視覺化領域委員「可跟性」只有六成、「應用價值」敘事幾乎缺席。30 分鐘能被說服「方法扎實、自我批判到位」，但不會被說服「這是一個有人需要的系統」——這題 Q&A 保證會問。改善方向不是內容，是翻譯。</div>
+
+<h2>一、三位共識問題（優先處理）</h2>
+<table>
+<tr><th style="width:70px;">頁碼</th><th>問題</th><th style="width:150px;">提出者</th></tr>
+<tr><td class="p">p.9</td><td><b>災難級資訊密度</b>：紅藍兩張論文級架構圖硬擠一頁，投影下文字完全不可讀。三位一致列為頭號問題。→ 拆頁或每張只放大一條「輸入→決策→輸出」主路徑，細節移附錄。</td><td><span class="tag all">三位一致</span></td></tr>
+<tr><td class="p">p.8 / p.12 / p.22 / p.10</td><td><b>圖內文字投影不可讀</b>；p.12 連「備用設計選項（未啟用）」都畫進去＝自己給委員挖坑，SPIRAL RAE／DAPO／GAPO 等縮寫無解釋。→ p.12 只留「紅 RL 探索 × 藍監督穩定」非對稱主訊息。</td><td><span class="tag all">三位一致</span></td></tr>
+<tr><td class="p">p.18</td><td><b>n=87 vs n=2,343 樣本差 27 倍</b>放同頁對比，且左右子圖縱軸尺度不同。→ 共軸重繪、口頭主動交代 n 懸殊原因。</td><td><span class="tag all">三位一致</span></td></tr>
+<tr><td class="p">p.5</td><td><b>示範圖自身有視覺瑕疵</b>：X 軸對「期數」標 0.0/0.5 小數刻度、誤導版 Y 軸起點 14（自己截斷軸）、軸標 price 英文殘留。在講誤導視覺化的論文裡最諷刺，必重繪。</td><td><span class="tag t1">系主任</span><span class="tag t2">指導教授</span></td></tr>
+<tr><td class="p">p.24</td><td><b>「第三章小結」與紙本論文章號衝突</b>（論文第三章是方法論），委員會翻錯。→ 改「實驗結果小結」。且小結頁冒出前面沒講過的 OOD 新資訊＝敘事斷裂。</td><td><span class="tag t1">系主任</span><span class="tag t2">指導教授</span></td></tr>
+<tr><td class="p">p.27</td><td><b>Live demo 無備援、時間表 30 分整零緩衝</b>。→ 分層保險（見下），實講目標訂 26 分。</td><td><span class="tag all">三位一致</span></td></tr>
+<tr><td class="p">全場</td><td><b>六個不同測試集的數字必然打結</b>（0.83／0.943／0.97／0.744／0.73／0.55）。→ 做一張「數字地圖」或每結果頁角落加測試集徽章，拆掉「被誤會誇大」的最大風險。</td><td><span class="tag t3">校外</span><span class="tag t1">系主任</span></td></tr>
+</table>
+
+<h2>二、各自獨到的重點</h2>
+
+<h3>系主任（統計嚴謹度）— 簡報沒擋、口試必被追打的破綻</h3>
+<ul>
+<li><b>best-Youden 操作點在哪個集合上選的沒交代</b>（p.16/17）：若在測試集上選，「杜絕門檻挑櫻桃」這句話本身就站不住。須明寫選擇集合＋補固定門檻穩態數字。</li>
+<li><b>核心主張 0.57 vs 0.70 沒有任何檢定</b>：同一測試集可做 McNemar，5.8 節檢定了別的卻漏了頭條。</li>
+<li><b>「因果證據」措辭過重</b>：兩介面訓練目標也不同（生成式 vs BCE），建議降為「控制表徵來源的消融證據」。</li>
+<li><b>d=30.2 是分母近乎為零的計算假象</b>，口頭別唸 t=52/d=30；N=3 做 Shapiro-Wilk 沒有檢定力，別包裝成「驗證紀律」。</li>
+<li><b>「Sigmoid 結構上不可能雙峰坍縮」是過強宣稱</b>（p.18）：神經網路過度自信是常態，改為實測陳述（mid_frac 0→0.26）。</li>
+<li><b>p.20 圖與結論數字錯位</b>：圖是補訓前 0.904、結論框是 0.97；且 R4/R5「看著測試集補洞再回同一集合報 AUC」有測試集重複使用之嫌，須交代切分。</li>
+<li><b>BalAcc 0.809「超越」F1 0.749 是跨指標比較</b>，紅牌等級，刪掉「超越」。</li>
+<li>p.23 四方對照無樣本數（反推誤導樣本可能僅 ~35 張）；p.23 圖標 1.00 vs 文字 0.997 進位不一致；p.21 陰影帶未標 ±range/±sd。</li>
+</ul>
+
+<h3>指導教授（敘事、視覺、demo）</h3>
+<ul>
+<li><b>OOD／渲染器位移沒有正式結果頁</b>：論文誠實主軸的核心證據（雙吸引子 J≤0、D3 0.897→0.730）第一次出現竟在小結頁兩格。委員必問、屆時無圖可指。→ 補一頁「能力邊界」，這是加分頁。</li>
+<li><b>p.26 紅方階梯圖三張看起來一模一樣</b>：用看不出差異的圖主張「severity 遞增可控」＝視覺化溝通失敗。放大／標長寬比數值。</li>
+<li><b>紅綠對比色貫穿全場</b>（p.5/18/20/21/22）：自己的獎勵維度就有「無障礙性」，這是色覺障礙陷阱。改藍橘或加形狀冗餘。</li>
+<li><b>時間熔斷規則</b>：第 22 分鐘還沒進第四章→demo 砍成 90 秒；第 24 分鐘→直接播預錄影片。</li>
+<li><b>demo 分層保險</b>：①前晚＋當天早上各驗一次 API、開場前 warm-up；②主軸放離線可跑的誤導圖實驗室（前端規則估分），真 Critic 上傳評分當「網路正常才加演」；③本機預錄 2 分鐘影片；④附錄放大截圖當最後備援。</li>
+<li><b>必答對的一題</b>：「實驗室的 P(mis)=0.980 是你的模型即時算的嗎？」→「這一面向是瀏覽器端輕量規則估計，真模型推論在評分台與擂台」。答錯＝展示與宣稱不符，在誤導偵測論文裡是致命傷。</li>
+<li>0.57→0.70→0.83 出現三次（p.17/24/29）：p.24 只講新鮮的①②⑤；p.17 的 0.50 隨機基線虛線太淡，加深。</li>
+</ul>
+
+<h3>校外委員（可跟性、應用價值）</h3>
+<ul>
+<li><b>缺「應用定位與成本」一頁</b>：RegTech／財報圖表審查／投資人保護的故事材料論文第一章就有，簡報丟掉了。三塊內容：(a) 現階段落地場景＝產製端品質把關（BI 報表、自動報告出廠檢查）；(b) 部署論述＝370 萬參數本地推論、資料不出內網、單張成本 vs API；(c) 誠實落地差距＝野生圖還差渲染器泛化一步。</li>
+<li><b>術語未翻譯</b>：LoRA（全場無一句白話解釋）、mid_frac（自造指標無定義）、attractor（首次出現在小結頁）、p.16 的 McNemar 需要「同一批考卷逐題比對錯」式翻譯。p.16 給 BalAcc/J 錨點是全簡報術語處理的模範，其他頁照做。</li>
+<li><b>沒準備會被突襲的一題：dual-use 風險</b>——「你訓練了會自動製造誤導圖的紅方，會不會被拿去做假財報簡報？」31 頁無任何倫理／濫用管理著墨，至少準備口頭答案（紅方僅在受控管線內操作結構化參數等）。</li>
+<li><b>跨領域經典題</b>：「這跟 GAN 有什麼不同？」「我直接呼叫 GPT-4V 不就好了？成本多少？」→ p.12 非對稱設計那句話升級成主訊息；p.23 加一行量化成本比較。</li>
+<li>「對抗訓練只贏監督式 2.2 個百分點，值得整套 Dual-GRPO 複雜度嗎？linter 主導 0.809，學習式頭的必要性何在？」→ p.17 第四點補量化證據（linter 盲區樣本上分類頭的準確率）。</li>
+</ul>
+
+<h2>三、修改優先序（三位「只能改三處」合併排序）</h2>
+<ol>
+<li><b>p.9 拆頁減密＋p.8/p.12 瘦身</b>（三位一致；p.12 刪未啟用選項框）——唯一可能讓你超時 3 分鐘以上的地方。</li>
+<li><b>統計門面 p.16/p.17</b>：操作點選擇集合明寫＋固定門檻穩態數字、補 0.57 vs 0.70 檢定、刪跨指標「超越」、「因果證據」降級、口頭不唸 d=30——決定統計委員的第一印象。</li>
+<li><b>補兩頁</b>：「能力邊界／渲染器位移」正式結果頁（指導教授）＋「應用定位與成本」頁（校外委員）——一頁擋必問題、一頁補最大缺口。若頁數緊，可各以改造 p.24 與 p.30 的方式併入。</li>
+<li><b>p.20 對齊</b>：圖換成（或並列）R4/R5 後分布使圖文一致 0.97；加一行補訓資料與測試集切分。</li>
+<li><b>demo 分層保險＋時間熔斷</b>；實講目標 26 分（緒論 3 分、方法 7 分）。</li>
+<li><b>數字地圖／測試集徽章</b>。</li>
+<li><b>措辭降溫</b>：p.18「結構上不可能」改實測陳述；p.24 改名「實驗結果小結」。</li>
+<li><b>視覺債</b>：p.5 重繪、p.26 階梯放大標數值、紅綠配色改藍橘或加冗餘編碼、p.17 基線加深、p.21 陰影帶標註。</li>
+</ol>
+
+<h2>四、Q&amp;A 必考題清單（合併三位，含建議鋪墊頁）</h2>
+<div class="qa"><div class="q">1.（系主任）best-Youden 門檻在哪個資料集上選的？部署穩態的無偏估計是什麼？</div><div class="a">鋪墊：p.16 明寫選擇集合＋固定門檻數字。</div></div>
+<div class="qa"><div class="q">2.（系主任）N=3 做 Shapiro-Wilk 的邏輯？d=30 的分母是什麼？</div><div class="a">鋪墊：p.16/17 改為「三種子一致性＋CI 為主、p 值為輔」（論文 5.8 本來就這樣寫）。</div></div>
+<div class="qa"><div class="q">3.（系主任）門檻資料相依下 McNemar 的虛無假設還成立嗎？non_linear_scale F1 0.491→0.387，「單調」是什麼層級的單調？</div><div class="a">鋪墊：p.19 加一行「單調指彙總指標；逐型有波動」。</div></div>
+<div class="qa"><div class="q">4.（系主任）生成式那邊 n=87？訓練目標不同憑什麼叫因果？</div><div class="a">鋪墊：p.17/18 標齊兩邊 n、「因果」降級為消融。</div></div>
+<div class="qa"><div class="q">5.（系主任）R4/R5 是看著測試集補洞再回同集合報 AUC？有沒有從頭到尾沒看過的 held-out？</div><div class="a">鋪墊：p.20 加切分說明。</div></div>
+<div class="qa"><div class="q">6.（校外）這系統今天能交付給誰？接在什麼流程、誰付錢？</div><div class="a">鋪墊：新增應用定位頁（產製端品質把關／RegTech）。</div></div>
+<div class="qa"><div class="q">7.（校外）直接呼叫 GPT-4V 不就好了？你的總成本多少？</div><div class="a">鋪墊：p.23 加訓練 GPU 時數／單張推論成本 vs API／資料不出內網。</div></div>
+<div class="qa"><div class="q">8.（校外）只贏監督式 2.2pp，值得整套 Dual-GRPO 嗎？linter 主導下學習式頭的必要性？</div><div class="a">鋪墊：p.17 補 linter 盲區上分類頭的量化貢獻＋「可微分獎勵訊號」論述。</div></div>
+<div class="qa"><div class="q">9.（校外）紅方會不會被拿去做假財報簡報？dual-use 風險怎麼管？</div><div class="a">鋪墊：p.30 限制頁加一行或準備口頭答案（受控管線、結構化參數、開源配套說明）。</div></div>
+<div class="qa"><div class="q">10.（校外＋指導教授）這跟 GAN 有什麼不同？藍方為何不用 RL？／實驗室的 P(mis) 是真模型算的嗎？</div><div class="a">鋪墊：p.12 非對稱設計升級為主訊息；demo 頁口徑「實驗室＝前端規則估分、評分台與擂台＝真 Critic」。</div></div>
+
+<div class="hl"><b>三位的收尾共識</b>：這份研究最大的美德是誠實，簡報的骨架已可上場。系主任：「別讓簡報的宣稱強度超過論文的證據強度。」指導教授：「跟上次比是脫胎換骨，把清單修掉、掐錶跑兩次全程（第二次含 demo）。」校外委員：「改善方向不是內容，是翻譯——讓外系委員 30 分鐘跟得上、且知道這東西為什麼重要。」</div>
+
+<h2>五、第二輪複審（r4 修訂版，2026-07-07）— 三位一致判定：可以上場</h2>
+
+<table>
+<tr><th style="width:120px;">委員</th><th style="width:170px;">驗收結果</th><th>複審重點</th></tr>
+<tr><td><b>系主任</b></td><td>8 組問題：5 解決／3 部分解決（誠實揭露）</td><td>親自查證論文 4.5.1「驗證集選門檻」屬實、模態消融 McNemar 屬實、n=70 屬實——「無虛構」。複審抓出 3 個新小問題（p.20 的 0.93 出處不明、p.17 漏「最佳操作點非穩態」caveat、p.23 FPR 0 無不確定性提示），<b>已全數修正</b>。</td></tr>
+<tr><td><b>指導教授</b></td><td>9 組問題：7 解決／2 部分解決／0 未解決</td><td>p.9 三角色卡評為「本次修訂最成功的一頁」；p.29「出廠檢查，不是街頭稽查」評為全場最好的誠實定位。複審抓出 p.27 中度階梯圖文不符（出場前必修）——<b>已修</b>：改用 item5 真實產出的長寬比階梯（1.33→0.83→0.60→0.51）等高呈現，階梯視覺可辨且保住「真實產出」宣稱。</td></tr>
+<tr><td><b>校外委員</b></td><td>6 組問題：5 解決／1 部分（Q&A ③ 需口頭整合）</td><td>「從內行才看得懂的實驗流水帳，改成了外行跟得上、內行挑不出虛言的成果報告」。attractor 翻成「兩種偷懶狀態」獲讚。殘留術語（mode collapse／SFT）<b>已修</b>。</td></tr>
+</table>
+
+<h3>剩餘工作（簡報改不動、要靠口頭準備的）</h3>
+<ul>
+<li><b>Q&A 小抄必備五答</b>：① R4/R5 補訓與 n=200 測試集的獨立性（系主任必問）；② 為何頭號主張 0.57 vs 0.70 沒做 McNemar（誠實技術理由，勿留「選擇性檢定」觀感）；③「只贏 2.2pp 值得嗎」三段式答案（校外委員給的版本：2.2pp 只是附加增益，這套複雜度買的是 linter 給不了的三樣——20% 無配置樣本覆蓋、可再訓練、Phase 2 唯一可微分 Critic 訊號）；④ p.18 為何生成式只有 n=87；⑤ p.24 為何 Plotly（0.897）比訓練用的 Matplotlib（0.856）還高＋「渲染器位移」與「3D 攻擊盲區」是兩種不同切面，勿混答。</li>
+<li><b>Demo 口徑一秒答</b>：實驗室的 P(mis)=0.980 ＝前端規則估分；評分台／擂台＝真模型推論。</li>
+<li><b>附錄 A3 若被翻到</b>：灰框「備用設計選項（未啟用）」要能解釋為何未啟用。</li>
+<li><b>掐錶排練兩次全程</b>（第二次含 demo）；爆時熱區：p.16、p.22（控 90 秒）、p.25（只點三項）、p.31–32。</li>
+</ul>
+
+</div>
+</body>
+</html>

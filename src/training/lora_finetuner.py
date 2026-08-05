@@ -466,12 +466,17 @@ class LoRAFineTuner:
             f"(worker: {script_path})"
         )
 
+        # Tier 3.2 (2026-05-26): bumped from 3600 to 7200 for Blue cold-start
+        # on 3000-record Misviz-synth SFT (~561 steps @ ~10s = 93 min).
+        # v24g (2026-05-27): bumped 7200 → 14400 (4h) after v24f's 5000-record
+        # × 2-epoch dual-format SFT (~624 steps with longer REASONING_PROMPT)
+        # hit the 2h ceiling. Handoff §7.4 pre-authorised this bump.
         proc = subprocess.run(
             [sys.executable, str(script_path), str(params_path), str(result_path)],
             env=env,
             capture_output=True,
             text=True,
-            timeout=3600,  # 1 hour max
+            timeout=14400,  # 4 hours max
         )
 
         # Log subprocess output

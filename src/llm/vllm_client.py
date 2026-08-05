@@ -408,6 +408,8 @@ class VLLMClient(LLMInterface):
         max_tokens: Optional[int] = None,
         model: Optional[str] = None,
         guided_json: Optional[dict] = None,
+        logprobs: bool = False,
+        top_logprobs: int = 20,
         **kwargs,
     ) -> LLMResponse:
         """文字生成（透過 OpenAI Chat Completions API）
@@ -419,6 +421,10 @@ class VLLMClient(LLMInterface):
             max_tokens: 最大回應 tokens（可選）
             model: 使用的模型或 adapter 名稱（可選）
             guided_json: JSON Schema 用於結構化輸出（可選）
+            logprobs: Q3 — set True to populate response.first_token_logprobs
+                with {token_str: logprob} for the top-K candidates at the
+                first generated position.
+            top_logprobs: K for the above (default 20).
         """
         model = model or self.model
         temperature = (
@@ -454,6 +460,10 @@ class VLLMClient(LLMInterface):
                 },
             }
 
+        if logprobs:
+            payload["logprobs"] = True
+            payload["top_logprobs"] = int(top_logprobs)
+
         # 發送請求
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
@@ -468,6 +478,19 @@ class VLLMClient(LLMInterface):
         content = choice["message"]["content"]
         usage = data.get("usage", {})
 
+        # Q3: extract first-token top-K logprobs when requested.
+        first_token_lp = None
+        if logprobs:
+            lp_obj = choice.get("logprobs") or {}
+            tokens = lp_obj.get("content") or []
+            if tokens:
+                top_at_0 = tokens[0].get("top_logprobs") or []
+                first_token_lp = {
+                    entry.get("token"): float(entry.get("logprob", 0.0))
+                    for entry in top_at_0
+                    if entry.get("token") is not None
+                }
+
         result = LLMResponse(
             content=content,
             model=model,
@@ -475,6 +498,7 @@ class VLLMClient(LLMInterface):
             output_tokens=usage.get("completion_tokens", 0),
             finish_reason=choice.get("finish_reason"),
             raw_response=data,
+            first_token_logprobs=first_token_lp,
         )
 
         # 記錄使用量
@@ -510,9 +534,19 @@ class VLLMClient(LLMInterface):
         max_tokens: Optional[int] = None,
         model: Optional[str] = None,
         guided_json: Optional[dict] = None,
+        logprobs: bool = False,
+        top_logprobs: int = 20,
         **kwargs,
     ) -> LLMResponse:
-        """視覺 + 文字生成（透過 OpenAI Chat Completions API with image_url）"""
+        """視覺 + 文字生成（透過 OpenAI Chat Completions API with image_url）
+
+        Q3 (2026-05-24): when ``logprobs=True`` the response's
+        ``first_token_logprobs`` is populated with ``{token_str: logprob}``
+        for the top-``top_logprobs`` candidates at the FIRST generated
+        token. Used by calibrated_prob extractor to compute true Yes/No
+        marginal probability instead of trusting the generated confidence
+        token.
+        """
         model = model or self.model
         temperature = (
             temperature
@@ -557,6 +591,10 @@ class VLLMClient(LLMInterface):
                 },
             }
 
+        if logprobs:
+            payload["logprobs"] = True
+            payload["top_logprobs"] = int(top_logprobs)
+
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 f"{self.base_url}/v1/chat/completions",
@@ -569,6 +607,19 @@ class VLLMClient(LLMInterface):
         content = choice["message"]["content"]
         usage = data.get("usage", {})
 
+        # Q3: extract first-token top-K logprobs when requested.
+        first_token_lp = None
+        if logprobs:
+            lp_obj = choice.get("logprobs") or {}
+            tokens = lp_obj.get("content") or []
+            if tokens:
+                top_at_0 = tokens[0].get("top_logprobs") or []
+                first_token_lp = {
+                    entry.get("token"): float(entry.get("logprob", 0.0))
+                    for entry in top_at_0
+                    if entry.get("token") is not None
+                }
+
         result = LLMResponse(
             content=content,
             model=model,
@@ -576,6 +627,7 @@ class VLLMClient(LLMInterface):
             output_tokens=usage.get("completion_tokens", 0),
             finish_reason=choice.get("finish_reason"),
             raw_response=data,
+            first_token_logprobs=first_token_lp,
         )
 
         self.usage_stats.record_request(

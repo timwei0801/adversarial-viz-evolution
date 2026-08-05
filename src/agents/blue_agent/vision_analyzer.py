@@ -152,7 +152,7 @@ Respond with a JSON object containing your analysis:
     }},
     "issues_found": [
         {{
-            "type": "TRUNCATED_AXIS|INVERTED_AXIS|THREE_D_DISTORTION|ASPECT_RATIO_DISTORTION|INAPPROPRIATE_COLOR|MISSING_LEGEND|MISLEADING_ANNOTATION|OTHER",
+            "type": "<one of: TRUNCATED_AXIS, INVERTED_AXIS, DUAL_AXIS_MANIPULATION, NON_LINEAR_SCALE, INCONSISTENT_INTERVALS, MISSING_AXIS_LABELS, ASPECT_RATIO_DISTORTION, THREE_D_DISTORTION, AREA_SIZE_MANIPULATION, PERSPECTIVE_DISTORTION, BUBBLE_SIZE_SCALING, CHERRY_PICKING, BINNING_MANIPULATION, AGGREGATION_DECEPTION, OUTLIER_HIDING, BASELINE_MANIPULATION, COLOR_MANIPULATION, MISLEADING_ANNOTATION, CHART_TYPE_MISMATCH, LEGEND_MANIPULATION, CORRELATION_CAUSATION, CONTEXT_OMISSION, FRAMING_BIAS, COMPARISON_DISTORTION, MISREPRESENTATION, CONCEALED_UNCERTAINTY, MISSING_NORMALIZATION, CUMULATIVE_MISUSE>",
             "severity": 0.0-1.0,
             "confidence": 0.0-1.0,
             "location": "y-axis|x-axis|chart-area|legend|title|annotation",
@@ -160,6 +160,24 @@ Respond with a JSON object containing your analysis:
             "visual_evidence": "what visual elements indicate this issue"
         }}
     ],
+
+Pick the MOST SPECIFIC type label that matches the issue:
+- Y-axis not starting at zero -> TRUNCATED_AXIS
+- Y-axis goes large-to-small -> INVERTED_AXIS
+- Two y-axes compared visually -> DUAL_AXIS_MANIPULATION
+- Log/power scale without indication -> NON_LINEAR_SCALE
+- Tick spacing irregular / order broken -> INCONSISTENT_INTERVALS
+- Uneven histogram bin edges -> BINNING_MANIPULATION
+- Visual axis warped piecewise -> MISREPRESENTATION
+- Aggregation hides underlying detail -> AGGREGATION_DECEPTION
+- Inappropriate chart shape -> CHART_TYPE_MISMATCH
+- 3D effects distort comparison -> THREE_D_DISTORTION
+- Selective data filtering -> CHERRY_PICKING
+- Misleading color palette/gradient -> COLOR_MANIPULATION
+- Distorted aspect ratio -> ASPECT_RATIO_DISTORTION
+- Baseline shifted up to exaggerate differences -> BASELINE_MANIPULATION
+- Outliers removed to hide variation -> OUTLIER_HIDING
+
     "color_scheme": "sequential|diverging|categorical|unknown",
     "overall_assessment": "summary of findings"
 }}
@@ -342,6 +360,53 @@ class LLMVisionAnalyzer:
         except Exception as e:
             logger.warning(f"Visual analysis failed: {e}")
             return VisualAnalysisResult(overall_assessment=f"Analysis failed: {str(e)}")
+
+    async def extract_yes_no_prob(
+        self,
+        image: Union[str, Path, Image.Image, bytes],
+        model_override: Optional[str] = None,
+    ) -> Optional[float]:
+        """Q3 (2026-05-24) — short two-pass vision call for calibrated P(misleading).
+
+        Runs an independent 1-token Yes/No vision query (CALIBRATION_PROMPT)
+        with logprobs enabled. Marginalises Yes/No synonyms over the top-K
+        logprobs and returns softmax P(misleading). Returns None if the
+        backend does not return logprobs or neither Yes/No synonym appears.
+
+        Cost: ~1 s per call (single token generation). Adds ~25% overhead
+        on top of the existing 4-s-per-sample analyze pipeline.
+
+        2026-05-28 — added ``model_override`` (audit Rank-2 path). When set,
+        the calibration query is routed through that vLLM model name instead
+        of the LoRA adapter the analyzer is wired to. Use ``model_override``
+        = ``"Qwen/Qwen2.5-VL-7B-Instruct"`` (base model name) to recover
+        wider Yes/No probability range — LoRA-tuned Blue's P(Yes) is crammed
+        in [1e-4, 1.5e-2] because it was trained on JSON, not Yes/No.
+        See ``docs/analysis/2026-05-28-synthesis-target-exceeded.md`` §7.
+        """
+        # Lazy import to avoid circular ref + keep module standalone
+        from .reasoner import CALIBRATION_PROMPT
+        from .calibration import extract_calibrated_prob
+
+        try:
+            response = await self.llm.generate_with_vision(
+                prompt=CALIBRATION_PROMPT,
+                images=[image],
+                temperature=0.0,
+                max_tokens=1,
+                logprobs=True,
+                top_logprobs=20,
+                model=model_override,  # None → use self.llm.model (default)
+            )
+        except Exception as e:
+            logger.debug(f"calibration vision call failed: {e}")
+            return None
+
+        prob = extract_calibrated_prob(
+            response.first_token_logprobs,
+            temperature=getattr(self, "calibration_temperature", 1.0),
+        )
+        return prob
 
     async def analyze_axis(
         self,

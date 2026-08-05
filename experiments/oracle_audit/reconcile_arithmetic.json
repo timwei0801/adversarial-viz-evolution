@@ -1,0 +1,32 @@
+{
+  "pie_all": {
+    "n": 32,
+    "mean_blue_conf": 0.9554,
+    "std_blue_conf": 0.1152,
+    "tent_of_mean": 0.1703,
+    "mean_of_tent": 0.1189,
+    "mean_r_learnability": 0.0417,
+    "mean_r_learn_eff": 0.0096
+  },
+  "pie_head": {
+    "n": 28,
+    "mean_blue_conf": 0.9937,
+    "std_blue_conf": 0.0067,
+    "tent_of_mean": 0.025,
+    "mean_of_tent": 0.0248,
+    "mean_r_learnability": 0.0248,
+    "mean_r_learn_eff": 0.011
+  },
+  "candidates_for_0.027": {
+    "mean_r_learnability_all": 0.0417,
+    "mean_r_learn_eff_all": 0.0096,
+    "mean_r_learnability_head": 0.0248,
+    "mean_r_learn_eff_head": 0.011,
+    "mean_of_tent_head": 0.0248
+  },
+  "applicable_n": 16,
+  "fooled_head_n": 0,
+  "pie_total": 32,
+  "pie_head_n": 28,
+  "verdict": "memo's 0.918 was FALLBACK-CONTAMINATED + tent(mean) confusion; true head-pie mean conf=0.994, mean r_learn=0.025 (tent compresses near-saturated conf to ~0). No real contradiction."
+}

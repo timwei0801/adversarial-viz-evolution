@@ -1,0 +1,63 @@
+% ============================================================
+%  對抗式自進化視覺化系統 — 碩士論文
+%  編譯：xelatex main.tex （需執行兩次以更新目錄/交叉引用）
+%  作者：魏祺紘　指導教授：高君豪 博士
+% ============================================================
+\documentclass[12pt]{report}
+\usepackage{tku-thesis}
+
+\begin{document}
+
+% ===================== 前置部分（封面～摘要：無頁碼）=====================
+% 依規定：封面、誌謝、中英文摘要一律不顯示頁碼；羅馬數字頁碼從「目錄」才開始，
+% 且目錄為第 i 頁。故此段用 \pagestyle{empty} 全部關掉頁碼。
+\pagestyle{empty}
+
+% ---- 封面 ----
+\input{chapters/00-cover}
+
+% ---- 誌謝 ----
+\input{chapters/01-acknowledgement}
+
+% ---- 中文摘要 ----
+\input{chapters/02-abstract-zh}
+
+% ---- 英文摘要 ----
+\input{chapters/03-abstract-en}
+
+% ---- 目錄 / 圖目錄 / 表目錄（此處起：羅馬頁碼，目錄=i）----
+% 三者本身皆列入目錄（chapter 層級，各指向自己的起始頁）。\addcontentsline 於各 list
+% 指令「之前」呼叫，此時 \thepage 正好是該 list 的起始頁；\phantomsection 讓 hyperref
+% 錨點對到正確頁。目錄列自己＝第 i 頁。
+\clearpage
+\pagenumbering{Roman}   % 重設頁碼計數器，前置部分用大寫羅馬頁碼（目錄＝第 I 頁）
+\pagestyle{plain}       % 恢復頁尾置中頁碼
+% 目錄/圖目錄/表目錄：條目間距一律 24pt（\tocfixedspacing 於群組內生效，不影響內文）
+\begingroup
+\tocfixedspacing
+\phantomsection\addcontentsline{toc}{chapter}{目錄}%
+\tableofcontents
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{圖目錄}%
+\listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{表目錄}%
+\listoftables
+\endgroup
+
+% ---- 符號與縮寫對照表（羅馬頁碼區，列入目錄）----
+\input{chapters/03c-abbreviations}
+
+% ===================== 正文（阿拉伯頁碼）=====================
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/04-ch1-intro}
+\input{chapters/05-ch2-related-work}
+\input{chapters/06-ch3-method}
+\input{chapters/07-ch4-experiment}
+\input{chapters/08-ch5-results}
+\input{chapters/09-ch6-conclusion}
+
+% ===================== 參考文獻 =====================
+\input{chapters/99-references}
+
+\end{document}

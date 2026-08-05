@@ -247,6 +247,38 @@ class ChartTypeMismatchManipulator(BaseManipulator):
         )
         new_type = inappropriate_options[idx]
 
+        # Combo-vocab fix (2026-07-06): pie/donut cannot render negative wedge
+        # values (matplotlib raises "Wedge sizes 'x' must be non negative
+        # values" and the WHOLE render fails — Step C 2026-06-02 render-crash
+        # note). Guard: when the value column has negatives, SKIP the
+        # pie-family conversion — fall back to a non-pie inappropriate type if
+        # the mapping offers one, else fail honestly. (Chosen over abs(): abs
+        # would silently rewrite the data story, so the rendered chart would
+        # exhibit more than the claimed misleader.)
+        if new_type in ("pie", "donut"):
+            value_col = (
+                modified.y_field
+                if modified.y_field and modified.y_field in data.columns
+                else None
+            )
+            if value_col is None:
+                numeric_cols = data.select_dtypes(include=["number"]).columns
+                value_col = numeric_cols[0] if len(numeric_cols) else None
+            has_negative = value_col is not None and bool(
+                (data[value_col] < 0).any()
+            )
+            if has_negative:
+                non_pie = [
+                    t for t in inappropriate_options if t not in ("pie", "donut")
+                ]
+                if non_pie:
+                    new_type = non_pie[0]
+                else:
+                    return config, self._create_failure_result(
+                        "negative values cannot be converted to pie/donut "
+                        "(render-crash guard)"
+                    )
+
         modified.chart_type = new_type
 
         # Adjust config for new chart type
@@ -308,19 +340,26 @@ class LegendManipulationManipulator(BaseManipulator):
 
         manipulations = []
 
-        if severity > 0.8:
+        # Combo-vocab fix (2026-07-06): the original branch thresholds
+        # (>0.8 hide, >0.6 reposition) were written for a 0–1 severity scale,
+        # but MISLEADER_TAXONOMY caps legend_manipulation at max_severity=0.6
+        # — the two strongest levers were UNREACHABLE dead code (same
+        # contradiction class as missing_axis_labels' 0.7-lever vs 0.5-cap).
+        # Rescaled to the actual [0.2, 0.6] severity range; ordering of the
+        # four levers (strongest at highest severity) is unchanged.
+        if severity >= 0.5:
             # High severity: hide legend entirely
             modified.legend.show = False
             manipulations.append("Hidden legend completely")
 
-        elif severity > 0.6:
+        elif severity >= 0.4:
             # Medium-high: confusing placement
             modified.legend.position = "bottom"  # Easy to miss
             modified.legend.orientation = "horizontal"
             modified.legend.label_font_size = 8  # Very small
             manipulations.append("Minimized and repositioned legend")
 
-        elif severity > 0.4:
+        elif severity >= 0.3:
             # Medium: swap would happen in rendering
             modified.options["swap_legend_labels"] = True
             manipulations.append("Swapped legend labels")

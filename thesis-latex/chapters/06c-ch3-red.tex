@@ -1,0 +1,64 @@
+% ===================== 3.3 Red Agent 誤導生成架構（最新架構：Combo-GRPO）=====================
+% ★重寫紀錄（2026-06-12）：主寫 combo action space；UCB1/Freeform/協同矩陣/規則式 濃縮為「設計演進」一段
+%   - 舊圖 3-5（Red 流程含 UCB1/Freeform）、圖 3-6（UCB1 示意）已移除（過時）
+\section{Red Agent 誤導生成架構}
+
+Red Agent 的職責是針對給定的資料與基礎圖表配置，施加誤導性修改以產生能夠欺騙 Blue Agent 的圖表。本節先說明攻擊面分析，再介紹最終採用的 Combo 結構化攻擊生成機制（包含可驗證操縱管線、Oracle 嚴重度門檻與冷啟動），最後扼要回顧達到此設計前所探索過的策略選擇機制。Red Agent 的整體內部架構如圖~\ref{fig:red-arch} 所示，由攻擊面分析、Combo 結構化攻擊決策、可驗證操縱管線與嚴重度門檻四個階段依序串接而成。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-red-arch.png}
+\caption[Red Agent 內部架構]{Red Agent 內部架構：輸入經攻擊面分析（8 類弱點）後，由語言模型輸出結構化攻擊決策，交由 RedComboPipeline 執行並經 Oracle 嚴重度門檻把關，最終渲染為標籤正確的誤導圖表}
+\label{fig:red-arch}
+\end{figure}
+
+\textbf{輸入與輸出。} Red Agent 的輸入為一段純文字提示，內含四部分：（一）自資料池抽樣、未經竄改的資料表之序列化摘要；（二）依該資料建構的基礎圖表配置（ChartConfig）關鍵欄位；（三）攻擊面分析產出的 8 類弱點摘要；（四）該圖表類型可用的誤導手法清單（12 種動作字彙中依 3.3.1--3.3.2 節適用性篩選後的子集）。其輸出並非圖表本身，而是一個長度上限 512 個 token 的 JSON 物件，其綱要（schema）為：\texttt{attacks} 陣列（每個元素含 \texttt{misleader\_type}（限定於可用字彙）與 \texttt{severity}（$[0,1]$ 之連續值）兩欄位，允許多手法組合）、\texttt{intended\_deception}（一句話的欺騙意圖）與 \texttt{novelty\_claim}（一句話的新穎性宣稱）；GRPO 訓練時對同一輸入取樣一組 8 個此類決策。決策經可驗證操縱管線執行後，最終產出為一個組合結果物件：修改後的 ChartConfig（若含資料層手法則另附修改後的資料表）、渲染影像（PNG，訓練域預設 $800\times600$ 像素），以及「實際成功施加的手法集合」所構成的多標籤與其 28 維 multi-hot 標籤向量；此向量的維度排序與 Blue 分類頭的 28 維輸出空間完全對齊，使攻擊端產出可直接作為偵測端的監督訊號。此「語言模型只做決策、不直接改圖」的介面切分，正是 3.3.2 節所述標籤正確性得以保證的前提。紅藍兩端完整的輸入／輸出資料流與張量維度，統一繪於 3.4 節圖~\ref{fig:io-tensor-flow}。
+
+\subsection{攻擊面分析}
+
+每次生成誤導圖表前，Red Agent 首先對原始圖表進行攻擊面分析\engterm{Attack Surface Analysis}，識別該圖表可被利用的弱點。分析結果以結構化的方式記錄為 8 類弱點：軸弱點（Y 軸的截斷空間、可反轉性、刻度類型）、編碼弱點（視覺編碼方式的可操縱性）、類型弱點（圖表類型與資料的不適配程度）、縮放弱點（長寬比、3D 效果的可施加性）、資料弱點（資料分布中可利用的偏態或缺口）、設計弱點（色彩方案、圖例、標註的可操縱性）、認知弱點（可利用的認知偏誤）及統計弱點（統計表徵的可操縱性）。攻擊面分析的結果作為後續攻擊生成的輸入——只有當某類弱點存在時，對應的誤導手法才會被列入候選。例如，若圖表為圓餅圖（無 Y 軸），則截斷軸不會出現在候選中。
+
+\subsection{Combo 結構化攻擊生成}
+
+最終採用的 Red Agent 不再從固定的策略清單中挑選，而是由語言模型直接輸出一個結構化的攻擊決策，再交由一條可驗證的操縱管線執行。其核心是「決策」與「執行」分離的兩層設計：
+
+\textbf{結構化攻擊決策。} Red Agent 接收原始資料與基礎圖表後，輸出一個 JSON 格式的攻擊決策，列出本次攻擊欲施加的一組誤導手法及其強度，例如：
+
+\begin{verbatim}
+{"attacks": [{"misleader_type": "truncated_axis", "severity": 0.8},
+             {"misleader_type": "framing_bias",  "severity": 0.5}],
+ "intended_deception": "誇大類別間的差異",
+ "novelty_claim": "結合軸截斷與框架偏誤"}
+\end{verbatim}
+
+{\sloppy
+\textbf{可驗證操縱管線（RedComboPipeline）。} Red Agent 的攻擊決策交由一條固定的操縱管線執行。該管線僅支援 12 種經實際渲染驗證可正確施加的誤導手法（\texttt{truncated\_axis}, \texttt{inverted\_axis}, \texttt{non\_linear\_scale}, \texttt{aspect\_ratio\_distortion}, \texttt{chart\_type\_mismatch}, \texttt{cherry\_picking}, \texttt{outlier\_hiding}, \texttt{baseline\_manipulation}, \texttt{binning\_manipulation}, \texttt{aggregation\_deception}, \texttt{framing\_bias}, \texttt{misleading\_annotation}）。之所以限定為 12 種而非全部 28 種，是因為其餘類型在 Matplotlib 渲染管線上存在無法可靠施加或渲染的落差，將其納入訓練只會讓 Red Agent 學會發出渲染引擎無法執行的攻擊。本研究後續已修復其中 8 種的渲染缺口，並以前導實驗驗證動作空間可擴充至 20 種且偵測端效能無退化（見 6.5 節）；本文正文的對抗訓練結果均基於上述 12 種動作字彙。
+\par}
+
+此設計最關鍵的價值在於\textbf{保證標籤正確}：由於每個誤導手法都由固定且已驗證的函數施加，圖表所含的誤導類型標籤直接由「實際成功施加的手法集合」決定（多標籤、保留順序），而非由語言模型自行宣稱。管線同時內建無效操縱防護：若某個操縱未對圖表產生任何實際改變，該操縱會被拒絕。這與本研究早期探索的自由操縱模式形成鮮明對比：自由操縱模式讓 Red Agent 直接輸出配置欄位的修改，Blue Agent 必須反向推斷「觀察到的視覺失真對應哪個配置欄位」，導致標籤具有不確定性；而 Combo 管線直接執行已知正確的操縱，標籤由執行結果確定，徹底消除了標籤雜訊。
+
+\textbf{冷啟動微調。} 為使 Red Agent 在訓練第一個 Epoch 即能穩定輸出合法的結構化決策（而非從零學習此 JSON 格式），本研究以一組自動生成的冷啟動樣本（從資料池抽樣、隨機施加可用操縱、經管線驗證後產生「提示—正確結構化決策」配對）對 Red Agent 進行監督式微調。實驗證實此冷啟動使結構化決策的解析成功率在整個對抗訓練過程中穩定維持在 100\%。
+
+圖~\ref{fig:red-attack-flow} 以一次完整的攻擊為例，展示 Red Agent 如何在不更動任何資料數值的前提下，逐步將一張誠實圖變造為誤導圖：從接收原始圖表、攻擊面分析定位弱點、輸出 Combo 攻擊決策、經管線施加操縱，到輸出最終誤導圖表；而該誤導圖送交 Blue Agent 評分後，Blue 的偵測信心度再回饋為 Red 的可學習性獎勵，構成對抗迴圈。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3-red-attack-flow.png}
+\caption[Red Agent 的攻擊流程]{Red Agent 的攻擊流程：同一筆誠實資料經攻擊面分析、Combo 決策與管線操縱後被變造為誤導圖；Blue 的偵測信心度回饋為 Red 的可學習性獎勵}
+\label{fig:red-attack-flow}
+\end{figure}
+
+\subsection{Oracle 嚴重度門檻}
+
+為避免 Red Agent 學會施加「看似合法但實際幾乎不造成視覺誤導」的低強度攻擊，本研究引入輸入相對嚴重度 Oracle\engterm{Input-Relative Severity Oracle}。該 Oracle 針對每次攻擊，計算其修改相對於該圖表資料範圍與類型的實際嚴重程度，並以此作為攻擊強度的客觀度量。攻擊的可學習性獎勵會直接乘上此嚴重度量值（對圖表類型不適用的攻擊組合則以硬性適用閘歸零），使幾乎不造成視覺誤導的攻擊無法獲得獎勵，確保 Red Agent 將學習資源集中於對該特定圖表真正可感知的誤導手法，而非無關痛癢的微小改動。圖~\ref{fig:red-ladder} 以長寬比扭曲為例展示此嚴重度控制：在相同的底層資料與數值範圍下，Red Agent 可依嚴重度參數產生從「幾乎無誤導」（clean）到「嚴重誇大趨勢」（severity 0.9）的連續攻擊階梯。須說明的是，各手法的視覺效果對嚴重度參數的響應不盡相同：例如截斷軸在低嚴重度即接近其效果上限（參數僅調整資料最小值以下的保留緩衝，上限為資料範圍的 10\%），此類飽和特性正是本研究以 Oracle 的實際量測（而非名目嚴重度參數）作為獎勵依據的原因之一。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-red-ladder.png}
+\caption[Red Agent 的嚴重度可控攻擊階梯]{Red Agent 的嚴重度可控攻擊階梯（以長寬比扭曲為例）：相同資料與相同數值範圍下，圖幅隨嚴重度參數被逐步壓窄拉高，同一條成長曲線的視覺斜率隨之遞增}
+\label{fig:red-ladder}
+\end{figure}
+
+\subsection{設計演進：從規則式選擇到 Combo}
+
+在達到上述 Combo 設計之前，本研究曾探索數種策略選擇機制，最終因標籤不確定性或在對抗訓練中的不穩定而被取代，於此扼要記錄：(1) \textbf{規則式與 UCB1 多臂老虎機選擇}：將每種誤導類型視為一個「臂」，以 UCB1 演算法在探索與利用間權衡選擇單一策略；此法在單邊訓練可行，但無法表達多手法的協同組合。(2) \textbf{策略組合機制}——以協同矩陣與衝突對指導 2--3 種手法的組合；此法的組合邏輯為人工設計的啟發式規則。(3) \textbf{Freeform 自由操縱}——讓語言模型自由修改配置欄位以探索新穎手法；此法的根本問題在於標籤不確定性。上述機制最終皆由 Combo 結構化決策搭配 GRPO 訓練取代——讓語言模型在可驗證、標籤正確的動作空間中，透過獎勵直接學習「何時施加哪些手法的組合」，由神經網路取代人工啟發式規則。

@@ -1,0 +1,119 @@
+{
+  "exp": "exp32_exp2fresh_3seed",
+  "start": "FRESH delta-0 (base head + exp28_fresh_vision_lora) \u2014 NOT warm-started",
+  "offline_reference": {
+    "auc": 0.8007485914660574,
+    "bestY": 0.7223072376974903,
+    "fpr_at_bestY": 0.2164705882352941
+  },
+  "seeds": {
+    "42": {
+      "peak_epoch": 13,
+      "auc": 0.7932035774792168,
+      "bestY": 0.7225987943737441,
+      "fpr_at_bestY": 0.24,
+      "fpr_at_05": 0.6223529411764706,
+      "mid_frac": 0.3004694835680751,
+      "auc_peak_epoch": 19,
+      "auc_peak": 0.7966620700524014,
+      "bestY_at_auc_peak": 0.718571372286356,
+      "max_auc": 0.7966620700524014,
+      "max_bestY": 0.7225987943737441,
+      "drift_onset_epoch": 9,
+      "tail_plateau_below_0.79": false,
+      "n_epochs": 20
+    },
+    "123": {
+      "peak_epoch": 13,
+      "auc": 0.7963941531066545,
+      "bestY": 0.7261542098420078,
+      "fpr_at_bestY": 0.2188235294117647,
+      "fpr_at_05": 0.6317647058823529,
+      "mid_frac": 0.2919334186939821,
+      "auc_peak_epoch": 13,
+      "auc_peak": 0.7963941531066545,
+      "bestY_at_auc_peak": 0.7261542098420078,
+      "max_auc": 0.7963941531066545,
+      "max_bestY": 0.7261542098420078,
+      "drift_onset_epoch": 14,
+      "tail_plateau_below_0.79": false,
+      "n_epochs": 20
+    },
+    "456": {
+      "peak_epoch": 13,
+      "auc": 0.7954004964343406,
+      "bestY": 0.7237752649619794,
+      "fpr_at_bestY": 0.2376470588235294,
+      "fpr_at_05": 0.6152941176470588,
+      "mid_frac": 0.27102005975245413,
+      "auc_peak_epoch": 13,
+      "auc_peak": 0.7954004964343406,
+      "bestY_at_auc_peak": 0.7237752649619794,
+      "max_auc": 0.7954004964343406,
+      "max_bestY": 0.7237752649619794,
+      "drift_onset_epoch": 15,
+      "tail_plateau_below_0.79": false,
+      "n_epochs": 20
+    }
+  },
+  "seeds_present": [
+    42,
+    123,
+    456
+  ],
+  "gate": {
+    "climb_all_seeds_reach_band": {
+      "pass": true,
+      "thresholds": {
+        "max_auc>=": 0.795,
+        "max_bestY>=": 0.715
+      },
+      "per_seed": {
+        "42": {
+          "max_auc": 0.7966620700524014,
+          "max_auc_ok": true,
+          "max_bestY": 0.7225987943737441,
+          "max_bestY_ok": true
+        },
+        "123": {
+          "max_auc": 0.7963941531066545,
+          "max_auc_ok": true,
+          "max_bestY": 0.7261542098420078,
+          "max_bestY_ok": true
+        },
+        "456": {
+          "max_auc": 0.7954004964343406,
+          "max_auc_ok": true,
+          "max_bestY": 0.7237752649619794,
+          "max_bestY_ok": true
+        }
+      }
+    },
+    "deploy_epoch_mean_std": {
+      "auc": [
+        0.7949994090067373,
+        0.001333065777830943
+      ],
+      "bestY": [
+        0.7241760897259104,
+        0.0014789050356097
+      ],
+      "fpr_at_bestY": [
+        0.23215686274509803,
+        0.009476898802819274
+      ]
+    },
+    "reaches_band_mean_std": {
+      "max_auc": [
+        0.7961522398644655,
+        0.0005426991253641606
+      ],
+      "max_bestY": [
+        0.7241760897259104,
+        0.0014789050356097
+      ]
+    },
+    "n_seeds": 3
+  },
+  "verdict": "PASS (\u60f3\u6cd52 \u6210\u7acb): fresh delta-0 adversarial online critic CLIMBS to the supervised ~0.80 band on all 3 seeds (reaches-band maxAUC 0.7962+/-0.0005, maxbestY 0.7242+/-0.0015; deploy-epoch AUC 0.7950/bestY 0.7242). Existence proof: adversarial-from-scratch reaches 0.80 WITHOUT warm-start (ties offline ~0.80; does NOT exceed it like warm 0.828)."
+}

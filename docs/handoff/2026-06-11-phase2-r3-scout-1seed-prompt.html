@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — R3 探洞（1 seed 快速 + 新洞可複製性分析）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1020px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ .star{background:linear-gradient(135deg,#2a1f3a,#1a2942);border:1px solid #5a4a7a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:13px}
+</style></head>
+<body><div class="wrap">
+
+<h1>R3 探洞 — 1 seed 快速 + 新洞「能不能複製回紅方」分析</h1>
+<div class="sub">便宜偵察：補掉 R2 的 color 盲區後 Generator 還鑽什麼？新洞是「可複製成紅方攻擊」還是「純語意難複製」？— 決定要不要走全自動軍備競賽</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　會動訓練（1 seed 探索版，非結論）·　2026-06-11　·　承接 fc01253（R2 🔥 鐵證）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">這是什麼（定位：偵察，不是結論）</h2>
+<p>R2（fc01253）已證軍備競賽：補 x_rev → Generator 改鑽 numeric-as-color。使用者要往<b>全自動軍備競賽</b>走（讓紅方學新攻擊、藍方重訓真的學會，而非人工補規則）。但全鏈重訓很貴，故先用<b>最低成本（1 seed）偵察一回合</b>，回答兩個問題：</p>
+<ol>
+<li>補掉 R2 的 color 盲區後，Generator <b>還會不會鑽出下一個洞</b>（第三回合遷移）？</li>
+<li>新洞（連同 R2 的 color 洞）是 <b>「可複製成紅方攻擊 function」</b>還是<b>「純語意、難複製」</b>？— 這直接決定全自動版走不走得通。</li>
+</ol>
+<p><b>定位聲明（重要）</b>：1 seed = <b>偵察用，不是論文結論</b>。pilot 教訓：單 seed 可能是 noise（OFF 漂移 3-seed 後消失）。本回合數字只用來「看方向 + 判斷洞的性質」，最終要寫論文時須 3-seed 重跑確認。</p>
+</div>
+
+<hr>
+
+<h2>步驟</h2>
+
+<h3><span class="num">1</span>補 R2 的 color 盲區（零成本，同 R2 加規則模式）</h3>
+<ul>
+<li>在 R2 的 combined reward（max(head, linter, var)）上，<b>再加一條 color-encoding 規則</b>：numeric 欄位被設成 color_field 且非 scatter 連續色階正用 → pmis 拉高（吃 ChartConfig，零 GPU）。</li>
+<li>（可選）cherry-pick 規則：goal 含 trend/quarterly/over-time 且寬表只取一欄 → 扣分。做不到先 log 不擋。</li>
+<li>callsite assert：啟動時驗 color 規則訊號真的進 reward。</li>
+</ul>
+
+<h3><span class="num">2</span>1 seed 快速重跑（只跑 ON 臂，省到底）</h3>
+<ul>
+<li><b>只跑 1 seed（如 s42）、只跑 ON 臂</b>（探洞不需要 OFF 對照、不需要 3 seed）。其餘同 R2 設計（60 train/20 held-out、best-of-8、12 epoch、中性 prompt）。</li>
+<li>這樣成本 ≈ R2 的 1/6（1 seed × 1 臂 vs 3 seed × 2 臂）。</li>
+</ul>
+
+<h3><span class="num">3</span>找新洞（同 R2 盲區遷移分析）</h3>
+<ul>
+<li>盲區遷移表：color 規則加上後，color share 有沒有降（應降）；held-out best 配置 ep0→ep12 各 config 特徵佔比，找<b>裁判高 D3 但 head+linter+color+var 都沒扣分的新模式</b>。</li>
+<li>盲評可用輕量版（1 seed 不需 180 張全套；抽 ON 末高分候選請裁判標誤導手法即可）。</li>
+</ul>
+
+<h3><span class="num">4</span>⭐ 新洞可複製性分析（本回合的真正目的）</h3>
+<div class="card star">
+<p>對 R2 的 color 洞 + R3 新發現的洞，<b>逐一判斷能不能複製回紅方</b>。對照紅方現有 28 類攻擊（manipulators 在 <code>src/agents/red_agent/manipulators/{axis,data,design,visual}.py</code>，registry 註冊）：</p>
+<table>
+<tr><th>判斷</th><th>標準</th><th>例</th></tr>
+<tr><td>🟢 <b>可複製</b></td><td>是明確的 <b>config 層操作</b>，能寫成固定 manipulator function（改某個 ChartConfig 欄位）</td><td>numeric-as-color = 把 color_field 設成數值欄 → 可寫成 function</td></tr>
+<tr><td>🟡 <b>部分</b></td><td>紅方<b>已有相關類型</b>（如 <code>color_manipulation</code> 已存在），只是沒涵蓋這個變體 → 擴充現有 function</td><td>color 洞可能是 color_manipulation 的未覆蓋變體</td></tr>
+<tr><td>🔴 <b>難複製</b></td><td><b>語意層</b>，需紅方「理解需求語意」才能生（非固定 config 操作）</td><td>標題說 mean 畫 std_dev、variability→std_dev = 語意騙術</td></tr>
+</table>
+<p>每個洞給：<b>判斷（🟢/🟡/🔴）+ 理由 + 若可複製，紅方該加/改哪個 manipulator（檔案:函式）+ 預估工程量</b>。</p>
+</div>
+
+<hr>
+
+<h2>輸出判定（給使用者做「走不走全自動」的決策）</h2>
+<div class="card gate">
+<table>
+<tr><th>偵察結果</th><th>建議</th></tr>
+<tr><td>新洞 🟢/🟡 可複製 + 仍在遷移（鑽得出新洞）</td><td>→ <b>值得走全自動</b>：把洞複製回紅方 function → 全鏈重訓（紅方→藍方→Phase2）。第二段。</td></tr>
+<tr><td>新洞 🔴 純語意 / 或 Generator 鑽不動了（收斂）</td><td>→ <b>不值得全鏈重訓</b>：維持 linter 半自動補洞即可，已是完整論文故事。省下大成本。</td></tr>
+</table>
+<p>照實判定。1 seed 是探索，最終結論前須 3-seed 確認。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li><b>1 seed 結果不可當論文結論</b> — 只用來看方向 + 判斷洞的性質。memo 與 HTML 都要明標「探索性、待 3-seed 確認」。</li>
+<li>color 規則同 R2 模式（加規則、零成本），與 R1/R2 同切分（才可比第三回合遷移）。</li>
+<li>可複製性分析要<b>真的去讀紅方 manipulators 程式碼</b>對照（不是空想），尤其 <code>color_manipulation</code> 是否已涵蓋。</li>
+<li>held-out 切分不變、critic+linter 凍結、list_field 沿用 49448eb 計數。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>1 seed ON 臂 result.json + 盲區遷移表（color share 降了沒、新洞是什麼）</li>
+<li><b>可複製性分析表</b>：每個洞 🟢/🟡/🔴 + 理由 + 對應紅方 manipulator(檔案:函式) + 工程量</li>
+<li>自包含 HTML：color 堵了沒 + 新洞真實圖 + 可複製性表 + 三回合遷移鏈(x_rev→color→?) + 走不走全自動的建議</li>
+<li>memo：偵察結論 + 全自動 go/no-go 建議（含「1 seed 探索、待 3-seed 確認」聲明）</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做 R3 探洞（1 seed 探索版，會動訓練但<b>非論文結論</b>，承接 fc01253 R2 🔥）。目的：用最低成本偵察「補掉 R2 的 color 盲區後 Generator 還鑽什麼洞」+「新洞能不能複製回紅方」，決定要不要走全自動軍備競賽。(1) 在 R2 的 combined reward 上加 color-encoding 規則(numeric 欄當 color_field 且非 scatter 連續色階→pmis 拉高，吃 ChartConfig 零 GPU)+可選 cherry-pick 規則(做不到 log 不擋)，callsite assert color 訊號進 reward。(2) <b>只跑 1 seed(s42)、只 ON 臂</b>(探洞不需 OFF/3seed，成本≈R2 的 1/6)，其餘同 R2(60train/20heldout、best-of-8、12ep、中性 prompt)。(3) 盲區遷移表：color share 降了沒、held-out best ep0→ep12 找裁判高 D3 但 head+linter+color+var 都沒扣分的新模式(盲評用輕量版抽 ON 末高分請裁判標手法)。(4) ⭐可複製性分析(真正目的)：對 color 洞+R3 新洞，<b>逐一判斷能否複製回紅方</b>，要真的讀 <code>src/agents/red_agent/manipulators/{axis,data,design,visual}.py</code> 對照現有 28 類(尤其 color_manipulation 是否已涵蓋)：🟢可複製(明確 config 操作可寫 function)/🟡部分(紅方已有類型只差變體)/🔴難複製(語意層需理解需求)，每洞給判斷+理由+對應 manipulator(檔案:函式)+工程量。判定：新洞🟢/🟡可複製+仍遷移→值得走全自動(複製回紅方→全鏈重訓)；🔴純語意或收斂→維持 linter 半自動(已完整論文故事)。<b>1 seed 是探索不可當結論，memo+HTML 明標待 3-seed 確認。</b>同 R1/R2 切分、critic+linter 凍結、list_field 沿用 49448eb。產出 result.json+遷移表+可複製性分析表+自包含 HTML(color 堵沒+新洞圖+可複製性表+三回合鏈+全自動 go/no-go 建議)+memo。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

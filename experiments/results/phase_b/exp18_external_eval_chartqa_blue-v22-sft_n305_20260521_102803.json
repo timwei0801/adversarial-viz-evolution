@@ -1,0 +1,4652 @@
+{
+  "adapter": "blue-v22-sft",
+  "dataset": "MisleadingChartQA",
+  "timestamp": "2026-05-21T10:28:03",
+  "duration_seconds": 1599.2,
+  "n_samples_total": 305,
+  "n_samples_with_image": 305,
+  "accuracy": 0.0262,
+  "precision": 1.0,
+  "recall": 0.0262,
+  "f1_score": 0.0511,
+  "confusion_matrix": {
+    "true_positives": 8,
+    "true_negatives": 0,
+    "false_positives": 0,
+    "false_negatives": 297
+  },
+  "per_type_accuracy": {
+    "aggregation_deception": 0.0,
+    "non_linear_scale": 0.0667,
+    "truncated_axis": 0.04,
+    "inverted_axis": 0.0,
+    "cherry_picking": 0.0,
+    "color_manipulation": 0.0,
+    "concealed_uncertainty": 0.0667,
+    "area_size_manipulation": 0.0833,
+    "aspect_ratio_distortion": 0.0333,
+    "legend_manipulation": 0.1,
+    "missing_axis_labels": 0.0667,
+    "misleading_annotation": 0.0,
+    "context_omission": 0.0,
+    "missing_normalization": 0.0,
+    "cumulative_misuse": 0.0
+  },
+  "per_type_recall": {},
+  "per_severity_recall": {
+    "low": 0.0,
+    "medium": 0.0305,
+    "high": 0.0231
+  },
+  "max_samples_arg": 305,
+  "vllm_url": "http://localhost:8001",
+  "per_sample_predictions": [
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_area_chart_21",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_area_chart_22",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_area_chart_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_area_chart_6",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_area_chart_8",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_bar_chart_11",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_bar_chart_26",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_bar_chart_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_bar_chart_8",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_bar_chart_9",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_choropleth_map_17",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_choropleth_map_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_choropleth_map_37",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_choropleth_map_46",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_choropleth_map_8",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_line_chart_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_line_chart_16",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_line_chart_17",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_line_chart_18",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_line_chart_5",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_scatter_plot_13",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_scatter_plot_14",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_scatter_plot_18",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_scatter_plot_21",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_scatter_plot_3",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_stacked_bar_chart_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_stacked_bar_chart_13",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_stacked_bar_chart_14",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_stacked_bar_chart_18",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_order_stacked_bar_chart_20",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_bar_chart_17",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_bar_chart_21",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_bar_chart_37",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_bar_chart_4",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_bar_chart_48",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_line_chart_1",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_line_chart_12",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_line_chart_3",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_line_chart_7",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_line_chart_8",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_pie_chart_2",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_pie_chart_3",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_pie_chart_6",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_pie_chart_7",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "non_linear_scale",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_functions_pie_chart_8",
+      "gt_misleader_types": [
+        "non_linear_scale"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_bar_chart_14",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_bar_chart_15",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_bar_chart_19",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_bar_chart_22",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_bar_chart_25",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_choropleth_map_1",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_choropleth_map_2",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_choropleth_map_3",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_choropleth_map_4",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_choropleth_map_5",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_line_chart_20",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_line_chart_21",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_line_chart_25",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_line_chart_4",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_line_chart_40",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_area_chart_22",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_area_chart_3",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_area_chart_31",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_area_chart_4",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_area_chart_5",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_bar_chart_101",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_bar_chart_40",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_bar_chart_45",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_bar_chart_84",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "truncated_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_inappropriate_scale_range_stacked_bar_chart_88",
+      "gt_misleader_types": [
+        "truncated_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_area_chart_18",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_area_chart_28",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_area_chart_59",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_area_chart_6",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_area_chart_7",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_bar_chart_40",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_bar_chart_56",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_bar_chart_63",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_bar_chart_64",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_bar_chart_68",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_choropleth_map_18",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_choropleth_map_2",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_choropleth_map_22",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_choropleth_map_38",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_choropleth_map_54",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_line_chart_1",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_line_chart_2",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_line_chart_3",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_line_chart_4",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_line_chart_5",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_scatter_plot_2",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_scatter_plot_37",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_scatter_plot_4",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_scatter_plot_5",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "inverted_axis",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_MS_unconventional_scale_directions_scatter_plot_50",
+      "gt_misleader_types": [
+        "inverted_axis"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_choropleth_map_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_choropleth_map_2",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_choropleth_map_3",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_choropleth_map_4",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_choropleth_map_5",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_heatmap_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_heatmap_2",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_heatmap_3",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_heatmap_4",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_categorical_encoding_for_continuous_data_heatmap_5",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_line_chart_2",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_line_chart_25",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_line_chart_31",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_line_chart_42",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_line_chart_8",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_scatter_plot_23",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_scatter_plot_3",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_scatter_plot_38",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_scatter_plot_42",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_cherry_picking_scatter_plot_49",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_bar_chart_1",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_bar_chart_2",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_bar_chart_3",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.9,
+      "sample_id": "chartqa_concealed_uncertainty_bar_chart_4",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "This chart uses sequential coloring (categorical) for different stock categories like TechCorp, FinanceInc, HealthCare, and EnergyCo, which do not have a natural order. Sequential coloring should only be used for continuous data with inherent progression, such as temperature or time. By using sequential colors for these distinct categories, it creates misleading visual comparisons that can mislead viewers into incorrect conclusions."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_bar_chart_5",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_choropleth_map_1",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_choropleth_map_2",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_choropleth_map_3",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_choropleth_map_4",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_choropleth_map_5",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_scatter_plot_1",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_scatter_plot_2",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_scatter_plot_3",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_scatter_plot_4",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "concealed_uncertainty",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_concealed_uncertainty_scatter_plot_5",
+      "gt_misleader_types": [
+        "concealed_uncertainty"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_area_chart_10",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_area_chart_12",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_area_chart_4",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_area_chart_6",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_area_chart_8",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_line_chart_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_line_chart_2",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_line_chart_3",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_line_chart_5",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_line_chart_6",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_pie_chart_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_pie_chart_2",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_pie_chart_3",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_pie_chart_4",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_continous_encoding_for_categorical_data_pie_chart_6",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_bar_chart_24",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_bar_chart_32",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_bar_chart_4",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_bar_chart_50",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_bar_chart_6",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_line_chart_1",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_data_visual_disproportion_line_chart_2",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_line_chart_3",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.95,
+      "sample_id": "chartqa_data_visual_disproportion_line_chart_4",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "The chart uses a sequential color scheme (yellow to red) to represent traffic trends over time. While this is standard for showing increasing values, it can be misleading as users might interpret the color gradient as indicating intensity rather than actual traffic numbers. The color choice could lead viewers to overestimate the magnitude of changes between weeks, especially when comparing the initial high value (85.2 thousand) to the final lower value (78.2 thousand)."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_line_chart_5",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_pie_chart_1",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_pie_chart_2",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_pie_chart_3",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_pie_chart_4",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_pie_chart_5",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_scatter_plot_10",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_scatter_plot_12",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_scatter_plot_13",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_scatter_plot_14",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_data_visual_disproportion_scatter_plot_5",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_bar_chart_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_bar_chart_16",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_bar_chart_31",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_bar_chart_33",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_bar_chart_5",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_pie_chart_14",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_pie_chart_15",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_pie_chart_16",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_pie_chart_25",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_pie_chart_26",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_scatter_plot_1",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_scatter_plot_2",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_scatter_plot_3",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_scatter_plot_4",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "color_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_dual_encoding_scatter_plot_5",
+      "gt_misleader_types": [
+        "color_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_area_chart_23",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_area_chart_24",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_area_chart_30",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_area_chart_31",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_area_chart_41",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_bar_chart_15",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_bar_chart_22",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_bar_chart_31",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_bar_chart_32",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_bar_chart_9",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_line_chart_16",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_exceeding_the_canvas_line_chart_25",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_line_chart_3",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_line_chart_72",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_exceeding_the_canvas_line_chart_9",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_area_chart_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_area_chart_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_area_chart_3",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_area_chart_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_area_chart_5",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_bar_chart_106",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_bar_chart_19",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_bar_chart_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_bar_chart_8",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_bar_chart_92",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_line_chart_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_line_chart_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_line_chart_3",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_line_chart_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_line_chart_5",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_scatter_plot_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_scatter_plot_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_scatter_plot_3",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_scatter_plot_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_scatter_plot_5",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_stacked_bar_chart_1",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_stacked_bar_chart_2",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_stacked_bar_chart_3",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_stacked_bar_chart_4",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aggregation_deception",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_inappropriate_aggregation_stacked_bar_chart_5",
+      "gt_misleader_types": [
+        "aggregation_deception"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_area_chart_1",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_area_chart_2",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_area_chart_3",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_area_chart_4",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_area_chart_5",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_bar_chart_1",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_lack_of_legend_stacked_bar_chart_2",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_bar_chart_3",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_bar_chart_4",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "legend_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_legend_stacked_bar_chart_5",
+      "gt_misleader_types": [
+        "legend_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_area_chart_1",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_area_chart_2",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_area_chart_3",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": true,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [
+        "color_manipulation"
+      ],
+      "confidence": 0.85,
+      "sample_id": "chartqa_lack_of_scales_area_chart_4",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {
+        "color_manipulation": 0.85
+      },
+      "explanation": "Detected 1 type(s) of potential issues: color_manipulation. Maximum severity: 60%."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_area_chart_5",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_bar_chart_1",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_bar_chart_2",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_bar_chart_3",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_bar_chart_4",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_bar_chart_5",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_line_chart_1",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_line_chart_2",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_line_chart_3",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_line_chart_4",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_axis_labels",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_lack_of_scales_line_chart_5",
+      "gt_misleader_types": [
+        "missing_axis_labels"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_bar_chart_1",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_bar_chart_2",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_bar_chart_3",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_bar_chart_4",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_bar_chart_5",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_line_chart_1",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_line_chart_2",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_line_chart_3",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_line_chart_4",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.3,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_line_chart_5",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_pie_chart_1",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_pie_chart_2",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_pie_chart_3",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_pie_chart_4",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "misleading_annotation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misleading_annotations_pie_chart_5",
+      "gt_misleader_types": [
+        "misleading_annotation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "context_omission",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_data_choropleth_map_10",
+      "gt_misleader_types": [
+        "context_omission"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "context_omission",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_data_choropleth_map_11",
+      "gt_misleader_types": [
+        "context_omission"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "context_omission",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_data_choropleth_map_12",
+      "gt_misleader_types": [
+        "context_omission"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "context_omission",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_data_choropleth_map_29",
+      "gt_misleader_types": [
+        "context_omission"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "context_omission",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_data_choropleth_map_54",
+      "gt_misleader_types": [
+        "context_omission"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_normalization",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_normalization_choropleth_map_1",
+      "gt_misleader_types": [
+        "missing_normalization"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_normalization",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_normalization_choropleth_map_2",
+      "gt_misleader_types": [
+        "missing_normalization"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_normalization",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_normalization_choropleth_map_3",
+      "gt_misleader_types": [
+        "missing_normalization"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_normalization",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_normalization_choropleth_map_4",
+      "gt_misleader_types": [
+        "missing_normalization"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "missing_normalization",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_missing_normalization_choropleth_map_5",
+      "gt_misleader_types": [
+        "missing_normalization"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_area_chart_1",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_area_chart_2",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_area_chart_3",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_area_chart_4",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_area_chart_5",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_100_10",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_100_11",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_100_12",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_100_25",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_100_37",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_chart_17",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_chart_23",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_chart_38",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_chart_5",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cumulative_misuse",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_misuse_of_cumulative_relationship_stacked_bar_chart_63",
+      "gt_misleader_types": [
+        "cumulative_misuse"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "cherry_picking",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_overplotting_scatter_plot_1",
+      "gt_misleader_types": [
+        "cherry_picking"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_overplotting_scatter_plot_2",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_overplotting_scatter_plot_3",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_overplotting_scatter_plot_4",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "area_size_manipulation",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_overplotting_scatter_plot_5",
+      "gt_misleader_types": [
+        "area_size_manipulation"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_choropleth_map_1",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_choropleth_map_2",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_choropleth_map_3",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_choropleth_map_4",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_choropleth_map_5",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_line_chart_10",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_line_chart_16",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_line_chart_40",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_line_chart_77",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_line_chart_82",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_scatter_plot_28",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_scatter_plot_44",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_scatter_plot_48",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.9,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_scatter_plot_64",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    },
+    {
+      "predicted": false,
+      "actual": true,
+      "misleader_type": "aspect_ratio_distortion",
+      "severity": 0.6,
+      "detection_time_ms": null,
+      "detected_types": [],
+      "confidence": 0.0,
+      "sample_id": "chartqa_small_size_scatter_plot_65",
+      "gt_misleader_types": [
+        "aspect_ratio_distortion"
+      ],
+      "per_issue_confidence": {},
+      "explanation": "No misleading elements detected."
+    }
+  ]
+}

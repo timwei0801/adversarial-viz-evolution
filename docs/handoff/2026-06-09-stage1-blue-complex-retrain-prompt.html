@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 第一階段：藍方複雜圖補訓練 + 門檻校準</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1020px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+ th,td{border:1px solid #2a2f3a;padding:9px 12px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700;letter-spacing:.5px}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:13px}
+</style></head>
+<body><div class="wrap">
+
+<h1>第一階段 — 藍方複雜圖補訓練 + 門檻校準</h1>
+<div class="sub">把藍方練到「真實風格複雜圖也評得準、不再 over-flag」，為 Phase 2（用 critic 驅動 Generator）鋪路</div>
+<div class="meta">branch: feature/v25-oracle-input-relative-severity（建議開 feature/stage1-blue-complex）　·　會動訓練（classifier head）　·　2026-06-09　·　承接 a9da406（複雜圖診斷 🟢 AUC 0.853）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">為什麼做這個（診斷已備齊，這是水到渠成）</h2>
+<p>前面四個調查已把藍方 over-flag 的病因鎖死成<b>兩個可修的病</b>（非 capacity 死路）：</p>
+<ul>
+<li><b>病 1 分布偏移</b>：藍方沒見過真實風格複雜版面（多系列/圖例）→ 補複雜對抗配對訓練。a9da406 已證明藍方在複雜圖上分得出誠實/誤導（AUC 0.853 🟢），<b>底力存在，缺的是曝光</b>。</li>
+<li><b>病 2 操作點/門檻</b>：判定門檻從 Misviz-real 借來、太低（0.23）→ 真實圖全飽和。但自身 best-Youden 門檻 FPR 僅 0.14（54002e3 + a9da406）→ <b>校準就能大幅降 FPR</b>。</li>
+</ul>
+<p><b>目標</b>：訓練後藍方在「真實風格複雜圖」上 honest-vs-misleading 判別力維持高（AUC≥0.85），且校準後 FPR 顯著低於 0.93。產出一個「可信的 critic」供 Phase 2 使用。</p>
+</div>
+
+<hr>
+
+<h2>架構約束（沿用 v25cls，別重蹈舊雷）</h2>
+<ul>
+<li>藍方＝<b>凍結 vision encoder + 28-way sigmoid classifier head</b>（v25cls B2 架構）。<b>只重訓 head</b>，不動 encoder（這正是當初解雙峰 mode-collapse 的關鍵，不要回到 generative head）。</li>
+<li>沿用既有腳本：造圖+抽特徵用 <code>diag_complex_layout.py</code> 的 pipeline（放大）；訓 head 用 <code>experiments/v25cls_train_head.py</code>（<code>--train-features/--val-features</code> 吃 cached .pt）。</li>
+<li>frozen base 抽特徵 recipe 鏡像 <code>extract_real_features.py</code>（assert 0 LoRA），與 a9da406 一致。</li>
+</ul>
+
+<hr>
+
+<h2>步驟</h2>
+
+<h3><span class="num">1</span>放大造「複雜對抗配對」訓練集</h3>
+<ul>
+<li>複用 <code>diag_complex_layout.py</code> 的造圖邏輯，從 100 對放大到 <b>~2000–3000 對</b>（pos=Red 攻擊 / neg=honest，同一張圖唯一變因＝誤導手法）。</li>
+<li>資料源：ChartGen 真實表的多系列子集（2–4 數值欄）；chart family 涵蓋 line/bar/scatter 多系列，盡量貼近 a9da406 的分布（line 多、bar、scatter）。</li>
+<li>誤導手法只用 idea3 練過的 <code>usable_manipulators_for(family)</code>，severity 0.7–0.9。render_chart(plotly)（先 <code>pip install kaleido</code> 並 assert plotly 成功）。</li>
+<li>隱形攻擊（changed_frac≈0）/ Red-not-applicable 丟棄並 log，<b>不靜默截斷</b>。</li>
+<li><b>嚴格切分</b>：train / val / test 用<b>不同的底層資料表</b>（按 ChartGen 來源 id 切，不可同一張圖的 honest 進 train、misleading 進 test）→ 防洩漏。</li>
+</ul>
+
+<h3><span class="num">2</span>抽特徵 + 補訓練 head</h3>
+<ul>
+<li>frozen base 抽全部配對特徵（assert 0 LoRA），存 cached .pt（train/val/test 分開）。</li>
+<li>訓練條件做 <b>3 組對照</b>（這是論文要的 ablation，不只是訓一個）：
+  <table>
+  <tr><th>條件</th><th>訓練資料</th><th>目的</th></tr>
+  <tr><td>A_baseline</td><td>原 Misviz-synth 單系列（現況）</td><td>對照基線（= 現在的藍方）</td></tr>
+  <tr><td>B_complex_only</td><td>只用新的複雜對抗配對</td><td>看複雜圖單獨的效果</td></tr>
+  <tr><td>C_mixed ⭐</td><td>Misviz-synth + 複雜對抗配對（size-matched 或全混）</td><td>主推：兩者都會</td></tr>
+  </table>
+  每條件 3 head-seed，回報 mean±sd。</li>
+<li>用 <code>v25cls_train_head.py</code> 訓，超參沿用既有 recipe（epochs/lr/batch 比照 exp25cls）。</li>
+</ul>
+
+<h3><span class="num">3</span>門檻校準 + 全面驗收</h3>
+<ul>
+<li>每個條件在<b>複雜圖 test 集</b>上找 best-Youden 門檻（校準）。</li>
+<li>在<b>多個測試集</b>上評，看有沒有顧此失彼：
+  <ul>
+  <li>① 複雜圖 test（honest vs misleading）— 主目標，要 AUC≥0.85</li>
+  <li>② 原 Misviz-synth 單系列 test — 確認沒退化（不能為了複雜圖犧牲原能力）</li>
+  <li>③ HTP（真實正常圖，全負）— 校準後 FPR 要顯著 &lt; 0.93</li>
+  <li>④ Misviz-real（街頭圖）— 誠實報，預期仍難（floor），但看有沒有微升</li>
+  </ul></li>
+</ul>
+
+<hr>
+
+<h2>GATE 驗收（預登記，跑前寫死，嚴格）</h2>
+<div class="card gate">
+<p>主判：條件 <b>C_mixed</b> 對比 A_baseline，須同時滿足：</p>
+<table>
+<tr><th>指標</th><th>PASS 門檻</th></tr>
+<tr><td>① 複雜圖 honest-vs-mis AUC</td><td>≥ 0.85（維持 a9da406 水準，3-seed robust）</td></tr>
+<tr><td>② Misviz-synth 單系列 AUC</td><td>≥ A_baseline − 0.02（<b>不退化</b>）</td></tr>
+<tr><td>③ HTP 校準後 FPR</td><td>顯著 &lt; 0.93（目標 ≤ 0.30；自身門檻已知可到 0.14）</td></tr>
+</table>
+<p><b>三個全過 = 🟢 第一階段成功</b>，藍方可當 Phase 2 的 critic。<br>
+②退化或③沒降 = 🟡 部分，需調混合比例。<br>
+①掉破 0.80 = 🔴 複雜圖補訓練反傷，回頭檢查資料洩漏/標籤。</p>
+<p style="margin-top:8px">三種結果都照實判定，<b>不為了好看調 GATE</b>。</p>
+</div>
+
+<div class="card warn">
+<b>必守（避免重蹈覆轍）</b>
+<ul>
+<li><span class="num" style="background:#5a3a1a;color:#ffd479">!</span><b>資料洩漏</b>是頭號風險：train/test 必須按底層資料表切，同一張圖的 honest/misleading 不可跨 split。違反會讓 AUC 虛高。</li>
+<li><span class="num" style="background:#5a3a1a;color:#ffd479">!</span>記憶教訓 <code>feedback_backend_agent_callsite_sync</code>：若加 config 欄位，<b>務必驗 yaml→dataclass wiring callsite</b>（assert 讀進來的值正確）。</li>
+<li>只訓 head，不動 frozen encoder（守住解雙峰的架構）。</li>
+<li>純監督訓練（這是對的——藍方有 ground-truth label，本就該監督，見專案結論 phase1_final_diagnosis）。不要在這階段加 RL/對抗。</li>
+<li>不走 Claude API。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>造圖+抽特徵腳本（複用放大 diag_complex_layout）、訓練 head 權重（3 條件 × 3 seed）</li>
+<li><code>data/stage1/complex_pairs_{train,val,test}.pt</code>、<code>stage1_result.json</code>（3 條件 × 4 測試集 × AUC/BalAcc/FPR + GATE 判定）</li>
+<li>自包含 HTML：三條件對照表 + 校準前後 FPR + 幾組複雜配對圖示例（base64）+ GATE 判定</li>
+<li>memo <code>docs/analysis/2026-06-XX-stage1-blue-complex-retrain.md</code>：結論 + 是否可進 Phase 2 + 對「真實圖 over-flag 是校準/分布非 capacity」的最終佐證</li>
+<li>建議開新分支 <code>feature/stage1-blue-complex</code>，commit 後回報主 agent，等使用者確認再進 Phase 2。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/v25-oracle-input-relative-severity</code>（或開 feature/stage1-blue-complex）做「第一階段：藍方複雜圖補訓練+門檻校準」（會動訓練，只重訓 v25cls classifier head，凍結 encoder，不走 API）。承接 a9da406：藍方在複雜圖分得出誠實/誤導 AUC 0.853 🟢，病因＝分布偏移+門檻沒校準（非 capacity）。(1) 複用 diag_complex_layout.py 造圖邏輯，從 100 對放大到 ~2000-3000 對複雜對抗配對（neg=build_baseline_chart honest / pos=RedComboPipeline 套 idea3 練過 combo sev0.7-0.9，同圖唯一變因=誤導手法，ChartGen 多系列 csv，line/bar/scatter，render plotly 先 pip install kaleido 並 assert，隱形攻擊/not-applicable 丟棄 log）；train/val/test 按底層資料表 id 嚴格切防洩漏（同圖 honest/mis 不可跨 split）。(2) frozen base(assert 0 LoRA)抽特徵鏡像 extract_real_features.py 存 cached pt，用 v25cls_train_head.py 訓 3 條件 ×3 seed：A_baseline(原 Misviz-synth 單系列)/B_complex_only(只複雜配對)/C_mixed(兩者混,主推)。(3) 每條件在複雜 test 找 best-Youden 門檻校準，在 4 測試集評：①複雜 test honest-vs-mis AUC ②Misviz-synth 單系列(防退化)③HTP 真實正常圖校準後 FPR ④Misviz-real(誠實報)。GATE 主判 C_mixed vs A_baseline 須同時：①複雜 AUC≥0.85(3seed robust) ②synth AUC≥baseline−0.02 不退化 ③HTP 校準後 FPR 顯著<0.93(目標≤0.30) → 三全過=🟢第一階段成功可進 Phase 2；②退化/③沒降=🟡調混合比；①破0.80=🔴查洩漏。純監督不加 RL/對抗。產出造圖腳本+head 權重+stage1_result.json(3條件×4測試集)+自包含 HTML(三條件對照+校準前後 FPR+配對圖示例)+memo。commit 後回報主 agent 等使用者確認再進 Phase 2。</p>
+</div>
+
+</div></body></html>

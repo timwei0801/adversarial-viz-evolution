@@ -1,0 +1,67 @@
+{
+  "audit": "stepE2_03_variable_parity",
+  "capacity_relevant_knobs": {
+    "lora_r": {
+      "offline": 8,
+      "online": 8
+    },
+    "lora_alpha": {
+      "offline": 16,
+      "online": 16
+    },
+    "lora_dropout": {
+      "offline": 0.0,
+      "online": 0.0
+    },
+    "vision_lr": {
+      "offline": 1e-05,
+      "online": 1e-05
+    },
+    "head_lr": {
+      "offline": 0.0001,
+      "online": 0.0001
+    },
+    "weight_decay": {
+      "offline": 0.0001,
+      "online": 0.0001
+    },
+    "grad_clip": {
+      "offline": 1.0,
+      "online": 1.0
+    },
+    "grad_checkpointing_off": {
+      "offline": true,
+      "online": true
+    },
+    "autocast_bf16": {
+      "offline": true,
+      "online": true
+    },
+    "finetune_vision_layers": {
+      "offline": true,
+      "online": true
+    },
+    "head_warm_start": {
+      "offline": "head_best.pt",
+      "online": "head_best.pt"
+    }
+  },
+  "capacity_knob_mismatches": {},
+  "capacity_knobs_all_match": true,
+  "non_capacity_axes": {
+    "training_volume": {
+      "offline": "5522 imgs x 8 ep = 44176 passes / ~5528 optimizer steps",
+      "online": "16 imgs x 10 ep = 160 passes / 10 optimizer steps",
+      "see": "stepE2_01_training_volume.json"
+    },
+    "regime": {
+      "offline": "static dataset, val-512 model selection, best ckpt = ep8",
+      "online": "co-evolving (Red GRPO each epoch), NO selection (earlystop+AUC-guard neutralised, patience 99)"
+    },
+    "data_composition": {
+      "offline": "pure Misviz train_small (balanced labels, no Red)",
+      "online": "8 Red rendered combo attacks (ALL is_misleading=1) + 8 Misviz anchor per epoch => positive-skewed batch that drives over-flagger drift (empirical FPR 0.733->0.833)"
+    }
+  },
+  "conclusion": "All capacity-relevant knobs MATCH (r/alpha/dropout/lrs/wd/clip/grad-ckpt/autocast/trainable-layers/warm-start identical). Therefore the offline-broke-ceiling vs online-stalled gap is fully attributable to the THREE non-capacity axes (volume, regime, composition) \u2014 none of which is the VL-7B representation's capacity."
+}

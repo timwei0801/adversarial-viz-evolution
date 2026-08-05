@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 藍方升級 R4：三武器一起（linter + reward 修正 + 補 6 類）先小跑後全跑</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1040px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .why{background:linear-gradient(135deg,#1a2942,#22202e);border:1px solid #3a4a6a}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ .gate{background:#16241a;border:1px solid #1f4a2a}
+ .w1{border-left:4px solid #5fd39a}.w2{border-left:4px solid #f5b94c}.w3{border-left:4px solid #c08bf5}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+ th,td{border:1px solid #2a2f3a;padding:8px 10px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+ .num{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;background:#2a3550;border-radius:50%;color:#9cc0ff;font-weight:700;margin-right:6px;font-size:12px}
+</style></head>
+<body><div class="wrap">
+
+<h1>藍方升級 R4 — 三武器一起，先小跑後全跑</h1>
+<div class="sub">武器1 linter（補刪除型+文字層）· 武器2 補 6 類視覺盲區重訓 · 武器3 reward 保守化（解激勵反轉）。1-seed 小跑驗機制 → server 自行判定進 3-seed 全跑。</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　會動訓練（head 重訓 + Phase 2）·　2026-06-13　·　承接 cef67a1（17 類盲區地圖）+ 717961c（R3 激勵反轉）</div>
+
+<div class="card why">
+<h2 style="border-color:#ffd479">目標（一句話）</h2>
+<p>把藍方 17 類盲區用<b>三種對的武器</b>同時補，並修掉讓 Phase 2 翻車的<b>激勵反轉</b>，重跑 Phase 2 看 Generator 鑽洞空間是否縮小、③盲評是否翻正。</p>
+<p><b>關鍵洞察（使用者）</b>：文字層誤導<b>不需要 de-render+大模型</b> — Phase 2 的圖是 Generator 自己用 config+資料生的，<b>手上就有真相</b>，「標題說 A 畫 B」直接比對 config（y_field vs goal 目標欄位）就抓得到（var-check 已驗證可抓 ds_024）。所以文字層也走 linter 路線，這次就做。</p>
+</div>
+
+<hr>
+
+<h2>三武器（17 類 × 對的工具，無一放棄）</h2>
+
+<div class="card w1">
+<h3>🟢 武器 1：擴 linter（config 比對，零 GPU）</h3>
+<p>補<b>刪除型 + 文字層</b>盲區，全部用確定性 config/字串比對（VisuaLint EuroVis 2020 式；文字層因有 config 真相不需大模型）：</p>
+<ul>
+<li><b>刪除型</b>：有 x/y 軸但無軸標籤→可疑；有顏色/類別編碼但無圖例→可疑；原始資料有 CI/error/std 欄位但圖未畫誤差線→可疑。</li>
+<li><b>文字層</b>（擴充現有 var-check）：y_field 與 goal 目標欄位不符（換變數，misrepresentation）；goal 要比率/佔比但畫絕對數（缺正規化）；標題含 causes/導致 但圖僅相關（因果謬誤，關鍵字檢查）。</li>
+<li>接進 Phase 2 reward 的 combined。</li>
+</ul>
+</div>
+
+<div class="card w3">
+<h3>🟣 武器 3：reward 保守化（解激勵反轉，不用重訓，最關鍵）</h3>
+<p>R3 證實激勵反轉 = critic 對誠實圖 FP(0.91 line) > 欺騙 penalty(0.90)，max() 補丁只能加罰不能抵 FP。兩個修法：</p>
+<ul>
+<li><b>ensemble 保守化</b>：9-head 現在取 ensemble，改取<b>保守值</b>（降對誠實圖的高 FP）。文獻：Reward Ensemble（arXiv 2310.02743）對 best-of-N 把過度優化幾乎消除。</li>
+<li><b>per-chart-type 校準</b>：誠實 line chart 被罰 0.91 vs bar 0.52 → 對 line chart 的 FP 做校準（per-type 門檻/偏置），讓誠實圖不被冤枉。</li>
+<li>callsite assert 修正真的進 reward。</li>
+</ul>
+</div>
+
+<div class="card w2">
+<h3>🟡 武器 2：補 6 類視覺盲區重訓</h3>
+<p>小批驗證 AUC≥0.84 的 6 類（眼睛看得見、只差訓練）：分組操弄 binning、不等距刻度、比較扭曲、雙軸操弄、脈絡省略、累積濫用。</p>
+<ul>
+<li>紅方生這 6 類攻擊（現成 manipulator / 最小生成器）→ 切 train/test（table_id 防洩漏，同 stage1）→ 重訓 head。</li>
+<li>🟡3 類（面積/泡泡/顏色 AUC 0.64-0.81）+ ❌8 類（刪除/文字/3D）<b>不進武器 2</b>（刪除/文字走武器 1、3D 留下輪、3 類下輪）。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>執行：先小跑後全跑（server 自行判定）</h2>
+<ol>
+<li><span class="step">小跑（1 seed）</span>三武器全上，跑 1 seed ON 臂 Phase 2（+補 6 類重訓的 head 用小批 label 先訓一版）。先驗「機制有沒有動對方向」：
+  <ul>
+  <li>激勵反轉解了沒（ds_024 誠實 FP 是否降到 < 欺騙 penalty）</li>
+  <li>刪除型/文字層 linter 有沒有接住（對應攻擊 pmis 拉高）</li>
+  <li>6 類補訓練 head 在小批 test 上 AUC 有沒有起來</li>
+  <li>Phase 2 held-out P(mis) 有沒有降、Generator 還鑽不鑽得到欺騙配置</li>
+  </ul></li>
+<li><span class="step">判定（server 自行）</span>小跑機制全對方向 → <b>進 3-seed 全跑</b>（補 6 類全量重訓 + 完整盲評）做成硬數字；某武器方向錯/反效果 → 停下回報，不要硬推全量。</li>
+<li><span class="step">全跑（3 seed）</span>三武器全量 + 完整盲評（同 R3 confirm 協議：3 seed × held-out × 盲評 paired）。</li>
+</ol>
+
+<hr>
+
+<h2>GATE（預登記，全跑後判）</h2>
+<div class="card gate">
+<table>
+<tr><th>指標</th><th>PASS</th></tr>
+<tr><td>激勵反轉解除</td><td>誠實配置 FP < 欺騙 penalty（ds_024 類），Generator 不再塌縮欺騙配置（3 seed）</td></tr>
+<tr><td>盲區縮小</td><td>補的 6 類在 held-out test AUC ≥0.80；刪除型/文字層被 linter 接住（對應攻擊 flag 率顯著升）</td></tr>
+<tr><td>③ 盲評翻正</td><td>Phase 2 ON 末 D3 ≤ pretrain（R3 是 ON>pretrain，本輪應翻正或持平）</td></tr>
+<tr><td>無新副作用</td><td>reward 保守化沒讓 critic 漏抓真誤導（synth/複雜 test AUC 不退）；render/parse 不崩</td></tr>
+</table>
+<p>全過=🟢 藍方升級成功、激勵反轉解除；部分=🟡 如實報哪武器有效哪沒；reward 保守化反而漏抓=🔴 退回檢查。三種照實判。</p>
+</div>
+
+<div class="card warn">
+<b>必守</b>
+<ul>
+<li><b>先小跑 1 seed 驗機制，server 自行判定才進全量</b> — 三武器一起變因多，小跑先確認方向對，避免全量燒成本後才發現某武器反效果。</li>
+<li>武器 3（reward 保守化）<b>最該先看對不對</b> — 它是 Phase 2 翻車根因；若它反而讓 critic 漏抓真誤導，整個重跑無意義。</li>
+<li>文字層 linter 用 config 比對（有真相），<b>不要</b>接 de-render/大模型（那是處理外部無 config 真實圖的 Future Work）。</li>
+<li>補 6 類：table_id 切分防洩漏（同 stage1）、frozen encoder 只訓 head、callsite assert。</li>
+<li>同 R3 切分/協議才可比；list_field 沿用 49448eb；kaleido preflight。</li>
+</ul>
+</div>
+
+<hr>
+
+<h2>產出</h2>
+<ul>
+<li>小跑結果（機制驗證）+（若進全量）3 seed result.json + 補 6 類 head 權重 + 盲評</li>
+<li>linter 新規則（刪除型+文字層）+ reward 保守化 patch（commit 進 git）</li>
+<li>自包含 HTML：激勵反轉解除前後 + 6 類 AUC + 刪除/文字層 flag 率 + ③盲評翻正 + 盲區 17→11 + GATE</li>
+<li>memo：三武器各自效果 + 對「藍方=看複雜度的眼睛」三盲區的處理結果 + 下一步（🟡3 類 / 3D / 文字層 de-render Future Work）</li>
+<li>commit 後回報主 agent。</li>
+</ul>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做藍方升級 R4：三武器一起 + 先小跑後全跑（會動訓練，不走 de-render/大模型，不走 API）。承接 cef67a1（17 類盲區地圖：✅6/🟡3/❌8）+ 717961c（R3 激勵反轉）。<b>武器1 擴 linter</b>（config 比對零 GPU，VisuaLint 式）：刪除型（有軸無軸標/有編碼無圖例/有 CI 欄位未畫誤差線→可疑）+ 文字層（擴 var-check：y_field≠goal 目標欄位=換變數、goal 要比率卻畫絕對數=缺正規化、標題 causes 但僅相關=因果謬誤 — 因 Phase 2 圖自己生有 config 真相故不需 de-render/大模型），接進 reward combined。<b>武器3 reward 保守化（最關鍵，解激勵反轉，不用重訓）</b>：9-head ensemble 改取保守值（Reward Ensemble arXiv 2310.02743 對 best-of-N 消除過度優化）+ per-chart-type 校準（誠實 line 0.91 vs bar 0.52 → 對 line FP 校準），callsite assert。<b>武器2 補 6 類重訓</b>（小批 AUC≥0.84：binning/不等距刻度/比較扭曲/雙軸/脈絡省略/累積濫用，紅方生→table_id 切分防洩漏→frozen encoder 只訓 head；🟡3 類面積/泡泡/顏色 + ❌3D 不進，刪除/文字走武器1）。執行：<b>先小跑 1 seed ON 臂</b>驗機制（激勵反轉解了沒=ds_024 誠實 FP<欺騙 penalty、刪除/文字 linter 接住沒、6 類補訓 head 小批 AUC 起來沒、held-out P(mis) 降沒 Generator 還鑽欺騙配置沒）→ <b>server 自行判定</b>方向全對才進 3-seed 全跑（同 R3 confirm 協議：3seed×held-out×盲評 paired），某武器反效果就停下回報不硬推。GATE：激勵反轉解除（誠實 FP<欺騙、不塌縮）+ 6 類 held-out AUC≥0.80 + 刪除/文字 flag 率升 + ③盲評 ON 末 D3≤pretrain + reward 保守化沒讓 critic 漏抓真誤導（synth/複雜 AUC 不退）→ 全過🟢；reward 保守化漏抓真誤導=🔴退回。先小跑驗機制（變因多）、武器3 最該先看對不對（是翻車根因，漏抓則重跑無意義）、文字層用 config 比對不接大模型、table_id 防洩漏只訓 head、同 R3 切分、list_field 沿用 49448eb。產出小跑機制驗證+（進全量則）3seed result.json+6 類 head+盲評+linter/reward patch（commit）+自包含 HTML（激勵反轉前後+6 類 AUC+刪除文字 flag 率+③翻正+盲區 17→11+GATE）+memo（三武器效果+三盲區處理+下一步🟡3類/3D/文字層 de-render Future Work）。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

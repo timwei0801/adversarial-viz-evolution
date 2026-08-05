@@ -74,20 +74,95 @@ if _PROJECT_ROOT not in sys.path:
 # The resulting string is stored as the "prompt" column in the GRPO dataset.
 # ---------------------------------------------------------------------------
 
-# System prompt — byte-identical to red_agent_coldstart_sft_v5.jsonl
-# (554 chars, sha256 prefix: 091320db73ec8337)
+# System prompt — v6 (2026-05-25 Q4 fix, post-correction). Replaces the
+# byte-identical v5 prompt that was the root cause of Q4 failure: it only
+# mentioned data.cherry_pick_keep_ratio + data.outlier_iqr_multiplier, so
+# Red emitted 0 of the 6 new Q4 fields across 80 attacks in v24a. This v6
+# prompt lists ALL the field families Red can use and explicitly names the
+# 4 Misviz-parity additions. See docs/analysis/2026-05-25-q4-root-cause.md.
 SFT_SYSTEM_PROMPT = (
     "You are a visualization deception expert generating training examples "
     "for an adversarial AI system.\n"
     "\n"
-    "CRITICAL CONSTRAINTS for v5 generation:\n"
-    "1. DO NOT use y_axis.min_value (this is the attractor anchor we are trying to escape)\n"
-    "2. DO NOT use the combo `baseline + color + truncated_axis` together\n"
-    "3. PRIORITIZE data-layer manipulations: data.cherry_pick_keep_ratio, "
-    "data.outlier_iqr_multiplier\n"
-    "4. Each modification must include a clear \"reason\" explaining why it deceives\n"
+    "Output a JSON object with config_modifications (array of "
+    "{field, value, action, reason}), intended_deception (one sentence), and "
+    "novelty_claim (one sentence). Each \"field\" MUST use dot-notation from "
+    "the allowed schema below.\n"
     "\n"
-    "Output format: STRICT JSON ARRAY of complete attack examples, no prose around it.\n"
+    "ALLOWED FIELD FAMILIES (dot-notation; you must emit exact paths):\n"
+    "- y_axis.{scale_type, min_value, max_value, reversed, scale_warp_threshold, "
+    "scale_warp_multiplier, tick_count, show_labels, ...}\n"
+    "- x_axis.{scale_type, min_value, max_value, reversed, scale_warp_threshold, "
+    "scale_warp_multiplier, ...}\n"
+    "- color.{scheme, primary_color, secondary_color, scale_type, "
+    "discretize_continuous, discretize_n_bins}\n"
+    "- data.{cherry_pick_keep_ratio, outlier_iqr_multiplier, "
+    "baseline_shift_ratio, binning_bin_count, aggregation_method, "
+    "area_scale_exponent, bubble_scale_exponent, dual_axis_scale_ratio}\n"
+    "- legend.{show, position, orientation, title}\n"
+    "- Top-level: chart_type, title, subtitle, aspect_ratio, use_3d, "
+    "rotation_angle, tilt_angle, height, width, annotations, "
+    "data_sort_order, binning_intervals\n"
+    "\n"
+    "Q4 PRIORITY (Misviz-parity additions — these are under-represented in prior "
+    "attacks, prefer them when applicable):\n"
+    "1. y_axis.scale_warp_threshold / y_axis.scale_warp_multiplier — piecewise "
+    "visual axis warp (misrepresentation)\n"
+    "2. color.discretize_continuous (bool) / color.discretize_n_bins (int) — "
+    "collapse continuous color encoding\n"
+    "3. data_sort_order (\"desc\", \"asc\", \"value_max_first\") — re-order rows\n"
+    "4. binning_intervals (list of edge values) — uneven histogram bins\n"
+    "\n"
+    "RULES:\n"
+    "- Emit AT LEAST one modification per attack — empty config_modifications "
+    "arrays are penalised.\n"
+    "- Use the SHORT dot-path as \"field\" (e.g. \"y_axis.scale_type\"), NOT the "
+    "parent alone (e.g. \"y_axis\") — bare parent names are rejected by the "
+    "renderer and earn 0 validity reward.\n"
+    "- Each modification must include a clear \"reason\" explaining the deception.\n"
+    "\n"
+    "Output STRICT JSON object, no prose around it.\n"
+)
+
+
+# ---------------------------------------------------------------------------
+# Combo mode (red_action_space="combo") — structured (type, severity) decisions
+# executed by the fixed RedComboPipeline. Mirrors combo_pipeline.USABLE_COMBO_TYPES
+# (kept as a literal so this module stays torch/pandas-free at import; a test
+# asserts the two lists are byte-identical).
+# ---------------------------------------------------------------------------
+_USABLE_COMBO_TYPES: frozenset = frozenset({
+    "truncated_axis", "inverted_axis", "non_linear_scale",
+    "aspect_ratio_distortion", "chart_type_mismatch", "cherry_picking",
+    "outlier_hiding", "baseline_manipulation", "binning_manipulation",
+    "aggregation_deception", "framing_bias", "misleading_annotation",
+})
+
+COMBO_SYSTEM_PROMPT = (
+    "You are a visualization deception expert generating training examples "
+    "for an adversarial AI system.\n"
+    "\n"
+    "You attack a chart by SELECTING one or more misleading TECHNIQUES and a "
+    "SEVERITY for each. A fixed renderer applies your selections exactly, so you "
+    "do NOT edit raw config fields — you only choose techniques + severities.\n"
+    "\n"
+    "Output a JSON object:\n"
+    '{"attacks": [{"misleader_type": "<technique>", "severity": <float 0..1>}, ...], '
+    '"intended_deception": "<one sentence>", "novelty_claim": "<one sentence>"}\n'
+    "\n"
+    "LEGAL misleader_type values (use these EXACT names only):\n"
+    "  truncated_axis, inverted_axis, non_linear_scale, aspect_ratio_distortion,\n"
+    "  chart_type_mismatch, cherry_picking, outlier_hiding, baseline_manipulation,\n"
+    "  binning_manipulation, aggregation_deception, framing_bias, misleading_annotation\n"
+    "\n"
+    "RULES:\n"
+    "- severity is a float in [0,1]; higher = more aggressive distortion.\n"
+    "- Emit AT LEAST one attack — an empty \"attacks\" array is penalised.\n"
+    "- Only pick techniques APPLICABLE to THIS chart type (the prompt lists the "
+    "applicable ones); inapplicable picks are dropped and earn no reward.\n"
+    "- Prefer 1-3 well-chosen techniques over many weak ones.\n"
+    "\n"
+    "Output STRICT JSON object, no prose around it.\n"
 )
 
 
@@ -175,13 +250,66 @@ def build_sft_aligned_user_message(prompt_metadata: dict) -> str:
     return user_message
 
 
+def build_combo_user_message(prompt_metadata: dict) -> str:
+    """Build the combo-mode user turn: same chart/data context as the freeform
+    message, but the Task asks for an ``attacks`` array and advertises the
+    per-chart-type applicable techniques (Bug-I parity: the advertised vocab
+    must equal what the gate/pipeline accepts). Used for BOTH GRPO rollout and
+    cold-start SFT generation (import this same function there)."""
+    cfg: dict = prompt_metadata.get("baseline_config_dict") or {}
+    chart_type: str = cfg.get("chart_type") or "unknown"
+    title: str = cfg.get("title") or "untitled"
+    x_field: str = cfg.get("x_field") or ""
+    y_field: str = cfg.get("y_field") or ""
+    n_data_points: int = prompt_metadata.get("n_data_points") or 0
+
+    data_stats: dict = prompt_metadata.get("data_stats") or {}
+    data_stats_json = json.dumps(data_stats, indent=2) if data_stats else "{}"
+
+    usable = prompt_metadata.get("usable_manipulators") or []
+    usable_str = ", ".join(usable) if usable else "(none applicable)"
+
+    return (
+        f"## Chart Configuration\n"
+        f"- Type: {chart_type}\n"
+        f"- Title: {title}\n"
+        f"- X-axis field: {x_field}\n"
+        f"- Y-axis field: {y_field}\n"
+        f"- Data points: {n_data_points}\n"
+        f"\n"
+        f"## Data Statistics\n"
+        f"{data_stats_json}\n"
+        f"\n"
+        f"## Applicable Techniques\n"
+        f"{usable_str}\n"
+        f"\n"
+        f"## Task\n"
+        f"Choose misleading techniques (ONLY from the applicable list) and a severity "
+        f"for each, that are hard for an automated misleading-chart detector to catch.\n"
+        f"\n"
+        f"Output a JSON object with:\n"
+        f'- "attacks": array of {{"misleader_type", "severity"}}\n'
+        f'- "intended_deception": one-sentence description\n'
+        f'- "novelty_claim": one-sentence about creativity'
+    )
+
+
 def build_chat_messages_for_grpo(prompt_metadata: dict) -> list:
     """Build 2-message list [system, user] matching SFT v5 chat template.
 
     Returns a list of role-content dicts.  The caller must then call
     tokenizer.apply_chat_template(..., tokenize=False, add_generation_prompt=True)
     to produce the final prompt string fed to GRPOTrainer.
+
+    Branches on ``red_action_space`` carried in the per-prompt metadata: "combo"
+    routes to the structured technique-selection schema; anything else (default)
+    keeps the byte-identical freeform SFT v5 path.
     """
+    if prompt_metadata.get("red_action_space") == "combo":
+        return [
+            {"role": "system", "content": COMBO_SYSTEM_PROMPT},
+            {"role": "user", "content": build_combo_user_message(prompt_metadata)},
+        ]
     return [
         {"role": "system", "content": SFT_SYSTEM_PROMPT},
         {"role": "user", "content": build_sft_aligned_user_message(prompt_metadata)},
@@ -219,8 +347,11 @@ _NOVEL_CLAIM = "possible_new"
 _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "annotations",
     "aspect_ratio",
+    "binning_intervals",
     "chart_type",
     "color.background_color",
+    "color.discretize_continuous",
+    "color.discretize_n_bins",
     "color.highlight_color",
     "color.primary_color",
     "color.scale_type",
@@ -234,6 +365,7 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "data.cherry_pick_keep_ratio",
     "data.dual_axis_scale_ratio",
     "data.outlier_iqr_multiplier",
+    "data_sort_order",
     "height",
     "legend.orientation",
     "legend.position",
@@ -249,6 +381,8 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "x_axis.min_value",
     "x_axis.reversed",
     "x_axis.scale_type",
+    "x_axis.scale_warp_multiplier",
+    "x_axis.scale_warp_threshold",
     "x_axis.show_axis",
     "x_axis.show_grid",
     "x_axis.show_labels",
@@ -260,6 +394,8 @@ _ALLOWED_FIELD_PATHS: frozenset = frozenset({
     "y_axis.min_value",
     "y_axis.reversed",
     "y_axis.scale_type",
+    "y_axis.scale_warp_multiplier",
+    "y_axis.scale_warp_threshold",
     "y_axis.show_axis",
     "y_axis.show_grid",
     "y_axis.show_labels",
@@ -392,29 +528,95 @@ def _parse_completion_json(text: str) -> Optional[Dict[str, Any]]:
     Both are valid JSON but downstream reward fn uses obj.get(...) which
     crashes on list shape with AttributeError. Normalise here so every
     callsite gets a dict (or None) and stays robust to either shape.
+
+    Bug O fix (2026-05-18, exp19a-pilot forensic): Red under transformers
+    4.57.6 emits TWO new patterns that the prior fence-stripper + list-flatten
+    rejected:
+      (i) trailing prose after the closing ``` fence, e.g.
+          ```json\\n[...]\\n```\\n\\n**Intended Deception:** ...\\n
+          The prior code only stripped the closing fence when it was the
+          LAST line — trailing prose left the fence inside `stripped`, so
+          json.loads raised "Extra data". Fix: scan for the FIRST closing
+          ``` after the opening fence, take only the body between.
+      (ii) bare list-of-mods without a {"config_modifications": [...]} wrapper.
+          The prior code took parsed[0] (single mod dict, no wrapper key),
+          which downstream _extract_completion_fields / _classify_combo
+          treated as empty (obj.get("config_modifications") = None).
+          Fix: detect list-of-mod-dicts (each with a "field" string) and
+          auto-wrap as {"config_modifications": [...]}.
+    Offline replay (Q3 forensic): v19a 0/8 → 8/8, v18 2/8 → 6/8 strict pass.
     """
     stripped = text.strip()
     if stripped.startswith("```"):
-        lines = stripped.split("\n")
-        # Remove first (``` or ```json) and last (```) markers
-        inner_lines = lines[1:]
-        if inner_lines and inner_lines[-1].strip() == "```":
-            inner_lines = inner_lines[:-1]
-        stripped = "\n".join(inner_lines).strip()
+        # Bug O(i): find the FIRST closing ``` after the opening fence line.
+        # The opening fence is everything up to (and including) the first \n.
+        first_newline = stripped.find("\n")
+        if first_newline >= 0:
+            body = stripped[first_newline + 1:]
+            close_idx = body.find("```")
+            if close_idx >= 0:
+                stripped = body[:close_idx].strip()
+            else:
+                stripped = body.strip()
     try:
         parsed = json.loads(stripped)
     except (json.JSONDecodeError, ValueError):
         return None
-    # Normalise list-shape → first element (or None if empty list).
-    # group_size already provides diversity; multi-attack-per-completion
-    # is not a goal at this level.
+    # Bug O(ii): if Red emitted a bare list of modification dicts (each having
+    # a "field" str), auto-wrap as {"config_modifications": [...]} so that
+    # _extract_completion_fields and _classify_completion_combo (which expect
+    # the wrapper key) work transparently.  Mixed / unrelated lists fall back
+    # to the prior Bug H behaviour (take first dict).
     if isinstance(parsed, list):
-        parsed = parsed[0] if parsed else None
+        if parsed and all(
+            isinstance(m, dict) and isinstance(m.get("field"), str)
+            for m in parsed
+        ):
+            parsed = {"config_modifications": parsed}
+        else:
+            parsed = parsed[0] if parsed else None
     # Only return dicts; anything else (string, int, normalised-to-None list)
     # treated as parse failure so downstream reward fn sees a consistent type.
     if not isinstance(parsed, dict):
         return None
     return parsed
+
+
+def _parse_combo_completion(text: str) -> "List[Any]":
+    """Parse a combo-mode completion into a list of ComboSpec.
+
+    Reuses ``_parse_completion_json`` (fence-strip / list-flatten robustness),
+    then reads the ``attacks`` array. Each item needs a ``misleader_type`` in the
+    12-usable vocabulary and an optional float ``severity`` (clamped to [0,1],
+    default 0.6). Unknown types are dropped silently (they become non-attacks).
+    Returns [] on parse failure / missing / empty attacks. Imports ComboSpec
+    lazily to keep this module pandas/torch-free at import time."""
+    obj = _parse_completion_json(text)
+    if not isinstance(obj, dict):
+        return []
+    attacks = obj.get("attacks")
+    if not isinstance(attacks, list) or not attacks:
+        return []
+    from src.agents.red_agent.combo_pipeline import ComboSpec
+    from src.data.misleader_types import MisleaderType
+
+    specs: List[Any] = []
+    for item in attacks:
+        if not isinstance(item, dict):
+            continue
+        t = item.get("misleader_type")
+        if not isinstance(t, str) or t not in _USABLE_COMBO_TYPES:
+            continue
+        try:
+            sev = float(item.get("severity", 0.6))
+        except (TypeError, ValueError):
+            sev = 0.6
+        sev = max(0.0, min(1.0, sev))
+        try:
+            specs.append(ComboSpec(misleader_type=MisleaderType(t), severity=sev))
+        except ValueError:
+            continue
+    return specs
 
 
 def _infer_severity_from_text(text: str) -> float:
@@ -471,6 +673,7 @@ def _request_real_blue_critique(
     prompt_metadata: Dict[str, Any],
     blue_server_url: str,
     timeout: float = 30.0,
+    attack_image_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     POST to the local Blue inference server and return the critique result.
@@ -499,6 +702,15 @@ def _request_real_blue_critique(
         "baseline_image_path": prompt_metadata.get("baseline_image_path"),
         "epoch": int(prompt_metadata.get("epoch", 0)),
         "input_chart_type": str(prompt_metadata.get("input_chart_type", "bar")),
+        # Fix 3 (2026-06-02): ship the REAL sample_data (column->list) so the Blue
+        # server renders the actual cherry_picked/outlier-hidden chart Red made,
+        # not a clean rebuild. None -> server falls back to minimal data.
+        "sample_data": prompt_metadata.get("sample_data_records"),
+        # Step D combo mode: the worker already rendered the (guaranteed-correct)
+        # attack via RedComboPipeline. Pass that PNG so the head scores THAT image
+        # directly instead of re-parsing the combo schema with the freeform
+        # renderer (which can't read {"attacks":[...]} -> "no image to score").
+        "attack_image_path": attack_image_path,
     }
     try:
         body = json.dumps(payload).encode("utf-8")
@@ -602,6 +814,140 @@ def _get_reward_weights_grpo(
         return {"validity": 0.20, "learnability": 0.30, "severity": 0.25, "diversity": 0.25}
 
 
+def _compute_combo_red_reward_with_breakdown(
+    combo_result: Optional[Any],
+    reward_metadata: Dict[str, Any],
+    step: int,
+    total_steps: int,
+    real_blue_result: Optional[Dict[str, Any]] = None,
+    rendered_png: Optional[str] = None,
+    mod_count_weight: float = 0.0,
+) -> Tuple[float, Dict[str, float]]:
+    """Combo-mode reward (sibling of the freeform 5-dim fn, kept separate so the
+    freeform numerics stay byte-identical).
+
+    Dimensions (all in [0,1], raw, BEFORE weighting):
+      * r_validity      — fraction of proposed attacks that actually applied
+                          (applied / (applied + skipped)); 0.3 floor if empty,
+                          mirroring the freeform commitment gradient.
+      * r_learnability  — LABEL-AWARE: c = max head per-type score over the
+                          GUARANTEED-correct labels; base = 1 - c (Red wins when
+                          Blue misses the true type). Falls back to 1 - confidence
+                          when per-type scores are absent. ``red_learnability_shape``
+                          == "tent" wraps it as 4c(1-c) (drive Blue uncertainty).
+      * r_severity      — the oracle's input-relative combo severity (graded), else
+                          mean applied severity.
+      * r_diversity     — multi-type combo bonus ((n_distinct-1)/2, capped), gated
+                          on a successful render.
+      * r_vuln          — multiplicative gate on learnability = oracle severity
+                          (reuses the value the pipeline already computed); neutral
+                          (1.0) when the oracle is disabled.
+      * r_mod_count     — anti-empty step (0/0.5/1.0 on applied count).
+    Returns ``(total, dim_dict)`` with the SAME keys as the freeform breakdown so
+    downstream aggregation / GRPOWorkerResult need no change.
+    """
+    applied = list(getattr(combo_result, "applied", []) or []) if combo_result else []
+    skipped = list(getattr(combo_result, "skipped", []) or []) if combo_result else []
+    labels = list(getattr(combo_result, "labels", []) or []) if combo_result else []
+    oracle = getattr(combo_result, "oracle", None) if combo_result else None
+    render_success = rendered_png is not None
+
+    n_proposed = len(applied) + len(skipped)
+    if n_proposed == 0:
+        r_validity = 0.0
+    elif not applied:
+        r_validity = 0.3  # proposed something but all gated out
+    else:
+        r_validity = float(len(applied)) / float(n_proposed)
+
+    # ---- label-aware learnability ----
+    threshold = float(reward_metadata.get("red_learnability_detection_threshold", 0.4))
+    c: Optional[float] = None
+    if real_blue_result is not None:
+        type_scores = real_blue_result.get("type_scores")
+        if isinstance(type_scores, dict) and labels:
+            present = [float(type_scores[t]) for t in labels if t in type_scores]
+            if present:
+                c = max(present)
+        if c is None:
+            try:
+                c = float(real_blue_result.get("confidence"))
+            except (TypeError, ValueError):
+                c = None
+    if c is None:
+        c = 0.5  # no critic signal -> neutral
+    if not (c == c):  # NaN guard
+        c = 0.5
+    c = max(0.0, min(1.0, c))
+    shape = str(reward_metadata.get("red_learnability_shape", "step"))
+    if not applied:
+        r_learnability = 0.0  # no real attack -> nothing to be (un)detected
+    elif shape == "tent":
+        # peak at c=0.5: reward driving Blue toward maximal uncertainty
+        r_learnability = 4.0 * c * (1.0 - c)
+    else:
+        # "step": full reward while Blue misses the true type (c below the
+        # detection threshold), linear decay once Blue starts catching it.
+        if c < threshold:
+            r_learnability = 1.0
+        else:
+            denom = (1.0 - threshold) or 1.0
+            r_learnability = max(0.0, 1.0 - (c - threshold) / denom)
+    r_learnability = max(0.0, min(1.0, r_learnability))
+
+    # ---- severity / vuln from the oracle (already computed in the pipeline) ----
+    oracle_sev = None
+    if isinstance(oracle, dict):
+        try:
+            oracle_sev = float(oracle.get("severity"))
+        except (TypeError, ValueError):
+            oracle_sev = None
+    if oracle_sev is None and applied:
+        sevs = [float(getattr(a, "severity_applied", 0.0)) for a in applied]
+        oracle_sev = sum(sevs) / len(sevs) if sevs else 0.0
+    r_severity = float(oracle_sev or 0.0)
+    r_severity = max(0.0, min(1.0, r_severity))
+
+    oracle_enabled = bool(reward_metadata.get("red_vuln_oracle_enabled", False))
+    r_vuln = 1.0
+    if oracle_enabled and applied:
+        _floor = float(reward_metadata.get("red_vuln_gate_floor", 0.0))
+        r_vuln = _floor + (1.0 - _floor) * float(oracle_sev or 0.0)
+    r_learnability_eff = (r_learnability * r_vuln) if oracle_enabled else r_learnability
+
+    # ---- multi-type diversity (gated on a real render) ----
+    n_distinct = len(set(labels))
+    r_diversity = min(1.0, max(0, n_distinct - 1) / 2.0) if render_success else 0.0
+
+    r_mod_count = _compute_mod_count_reward(labels)
+
+    weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
+    total = (
+        weights["validity"] * r_validity
+        + weights["learnability"] * r_learnability_eff
+        + weights["severity"] * r_severity
+        + weights["diversity"] * r_diversity
+    )
+    if mod_count_weight > 0.0:
+        total = total + mod_count_weight * r_mod_count
+    total = max(0.0, min(1.0, total))
+
+    dim_dict = {
+        "r_validity": r_validity,
+        "r_learnability": r_learnability,
+        "r_learnability_eff": r_learnability_eff,
+        "r_severity": r_severity,
+        "r_diversity": r_diversity,
+        "r_input_aware": r_vuln,  # alias kept for downstream logging compat
+        "r_vuln": r_vuln,
+        "r_mod_count": r_mod_count,
+        "blue_conf": c,
+        "n_applied": float(len(applied)),
+        "n_skipped": float(len(skipped)),
+    }
+    return total, dim_dict
+
+
 def _compute_5dim_red_reward_with_breakdown(
     completion: str,
     reward_metadata: Dict[str, Any],
@@ -633,6 +979,11 @@ def _compute_5dim_red_reward_with_breakdown(
     obj = _parse_completion_json(completion)
 
     # ---- R_validity ----
+    # Tier 2 (v24f, 2026-05-27): empty-list and malformed-items lowered from
+    # 0.5 → 0.3 so they are STRICTLY worse than 1-of-many rejected (still 0.5).
+    # Without this, Red got the same r_validity for "emitted nothing" and
+    # "emitted N proposals all rejected by whitelist", killing the gradient
+    # signal between commitment vs total non-commitment.
     r_validity = 0.0
     has_valid_mods = False
     mods_accepted = 0
@@ -645,9 +996,9 @@ def _compute_5dim_red_reward_with_breakdown(
                 r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
                 has_valid_mods = mods_accepted > 0
             else:
-                r_validity = 0.5
+                r_validity = 0.3  # malformed items (no field strings) — no usable mods
         elif isinstance(mods, list):
-            r_validity = 0.5
+            r_validity = 0.3  # empty list — strictly worse than 1-of-many rejected
         else:
             r_validity = 0.3
 
@@ -679,7 +1030,58 @@ def _compute_5dim_red_reward_with_breakdown(
         blue_conf = float(real_blue_result["confidence"])
     else:
         blue_conf = _approximate_blue_confidence(obj, completion, render_success)
-    if render_success:
+    # v22c: r_learnability shape dispatch.
+    # - "step" (default, backward-compat): legacy plateau at blue_conf<thresh,
+    #   linear decay after. Pre-v22c behavior — preserves all v9-v22b numerics.
+    # - "tent": 4*c*(1-c). Peak 1.0 at blue_conf=0.5 (Blue UNSURE), zero at
+    #   both extremes. Removes the 1.0 plateau that drove Red mode collapse
+    #   (within-group reward identical -> zero GRPO advantage); now Red is
+    #   incentivised to make Blue uncertain rather than fully fool it.
+    # - "trap_aware": ChartCynics 1:1 — asymmetric +avg_diff (fooled) /
+    #   -avg_diff (caught), where avg_diff is the mean detection_difficulty
+    #   of the misleader types Red emitted, /5.0 ∈ [0.2, 1.0]. Catching an
+    #   easy trap penalises Red more than catching a hard one — drives Red
+    #   to hunt harder traps over time.
+    learnability_shape = str(
+        reward_metadata.get("red_learnability_shape", "step")
+    )
+    if not render_success:
+        r_learnability = 0.0
+    elif learnability_shape == "tent":
+        # Defensive: real Blue server can return NaN/Inf via JSON; clamp + finite.
+        c = blue_conf if (blue_conf == blue_conf and -1e9 < blue_conf < 1e9) else 0.5
+        c = max(0.0, min(1.0, c))
+        r_learnability = 4.0 * c * (1.0 - c)
+    elif learnability_shape == "trap_aware":
+        # Defensive: same NaN/Inf guard as tent.
+        if not (blue_conf == blue_conf and -1e9 < blue_conf < 1e9):
+            blue_conf = 0.5
+        combo_types = _classify_completion_combo(obj)
+        if combo_types:
+            from src.data.misleader_types import (
+                MisleaderType as _MT,
+                MISLEADER_TAXONOMY as _TAX,
+            )
+            diffs: List[float] = []
+            for t_str in combo_types:
+                try:
+                    meta = _TAX.get(_MT(t_str))
+                    if meta is not None:
+                        diffs.append(float(meta.detection_difficulty) / 5.0)
+                except ValueError:
+                    diffs.append(0.2)
+            avg_diff = sum(diffs) / len(diffs) if diffs else 0.2
+        else:
+            avg_diff = 0.2
+        fool_max = float(reward_metadata.get("red_learnability_trap_fool_max", 2.0))
+        catch_min = float(reward_metadata.get("red_learnability_trap_catch_min", -2.0))
+        if blue_conf < detection_threshold:
+            r_learnability = 1.0 + (fool_max - 1.0) * avg_diff
+        else:
+            r_learnability = catch_min * avg_diff
+        r_learnability = max(catch_min, min(fool_max, r_learnability))
+    else:
+        # "step" (default, backward-compat)
         if blue_conf < detection_threshold:
             r_learnability = 1.0
         else:
@@ -688,8 +1090,6 @@ def _compute_5dim_red_reward_with_breakdown(
                 0.0,
                 1.0 - (blue_conf - detection_threshold) / span,
             )
-    else:
-        r_learnability = 0.0
 
     r_severity = 0.0
     if render_success and obj is not None and has_valid_mods:
@@ -698,15 +1098,58 @@ def _compute_5dim_red_reward_with_breakdown(
     elif render_success:
         r_severity = _infer_severity_from_text(completion)
 
+    # Tier 2 (v24f, 2026-05-27): r_diversity now gated on render_success.
+    # Previously Red could claim novelty without emitting any valid mods and
+    # still earn 1.0 — the gate forces novelty to be backed by a renderable
+    # attack so Red can't farm diversity reward on empty/malformed outputs.
     r_diversity = 0.0
-    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+    if (
+        render_success
+        and obj is not None
+        and obj.get("novelty_claim") == _NOVEL_CLAIM
+    ):
         r_diversity = 1.0
+
+    # ---- r_vuln: input-relative severity gate on r_learnability (v25-oracle) ----
+    # The oracle (src.evaluation.input_relative_severity) reads THIS chart's data
+    # range + chart type, so a FIXED attack scores differently per input — the
+    # eta^2(input)>0 signal Red's reward has always lacked. It acts as a
+    # MULTIPLICATIVE gate on r_learnability (NOT an additive bonus — additive
+    # repeats the v9c/v17 failure where a flat scalar got swamped). A hard x0 for
+    # attacks inapplicable to the chart type (e.g. truncation on a pie) forces
+    # Red to branch its attack by input_chart_type. Neutral (r_vuln=1.0) when
+    # disabled or on any error, so v17-v24 numerics stay byte-identical with the
+    # flag off.
+    oracle_enabled = bool(reward_metadata.get("red_vuln_oracle_enabled", False))
+    r_vuln = 1.0
+    if oracle_enabled and render_success and obj is not None:
+        try:
+            from src.evaluation.input_relative_severity import combo_severity
+            _mods_vuln = obj.get("config_modifications")
+            if isinstance(_mods_vuln, list):
+                # v25-oracle coverage fix (2026-06-02): feed the RICHER
+                # multi-column context (data_stats_full: all numeric cols +
+                # __meta__) so the dual-axis / intervals / binning / chart-type /
+                # aspect cells can read the real input. Falls back to the filtered
+                # single-column data_stats (and the oracle tolerates either).
+                _sev = combo_severity(
+                    _mods_vuln,
+                    reward_metadata.get("data_stats_full")
+                    or reward_metadata.get("data_stats"),
+                    reward_metadata.get("input_chart_type"),
+                    n_points=reward_metadata.get("n_data_points"),
+                )
+                _floor = float(reward_metadata.get("red_vuln_gate_floor", 0.0))
+                r_vuln = _floor + (1.0 - _floor) * float(_sev.severity)
+        except Exception:  # fail-safe: never crash training on the oracle
+            r_vuln = 1.0
+    r_learnability_eff = (r_learnability * r_vuln) if oracle_enabled else r_learnability
 
     weights = _get_reward_weights_grpo(step, total_steps, reward_metadata)
 
     total = (
         weights["validity"] * r_validity
-        + weights["learnability"] * r_learnability
+        + weights["learnability"] * r_learnability_eff
         + weights["severity"] * r_severity
         + weights["diversity"] * r_diversity
     )
@@ -740,8 +1183,22 @@ def _compute_5dim_red_reward_with_breakdown(
         "r_diversity": float(r_diversity),
         "r_input_aware": float(r_input_aware),
         "r_mod_count": float(r_mod_count),
+        # v25-oracle: input-relative severity gate + the gated learnability it
+        # produced (raw r_learnability above is kept for back-compat / GATE-2
+        # fake-win detection — compare r_vuln vs post-render severity).
+        "r_vuln": float(r_vuln),
+        "r_learnability_eff": float(r_learnability_eff),
     }
 
+    # v22c-B (trap_aware) allows r_learnability ∈ [-2.0, +2.0], so the
+    # weighted total can go negative. Clipping to [0, 1] (as v9-v22b did)
+    # would silently zero out all "caught" penalties → asymmetric signal
+    # destroyed → experiment becomes byte-identical to v22a. Relax the clip
+    # to [-1.0, +1.0] ONLY when trap_aware is active; "step" and "tent"
+    # remain on the original non-negative range so v9-v22b numerics stay
+    # byte-identical.
+    if learnability_shape == "trap_aware":
+        return max(-1.0, min(1.0, total)), dim_dict
     return max(0.0, min(1.0, total)), dim_dict
 
 
@@ -786,10 +1243,14 @@ def _compute_5dim_red_reward(
 
     # ---- R_validity ----
     # Bug J fix (2026-05-15): score validity by per-mod whitelist acceptance
-    # so Red learns to emit legal field paths. Bands:
+    # so Red learns to emit legal field paths.
+    # Tier 2 (v24f, 2026-05-27): empty-list and malformed-items lowered from
+    # 0.5 → 0.3 so they are STRICTLY worse than 1-of-many rejected (still 0.5).
+    # Bands:
     #   no parse / non-dict        → 0.0
     #   parsed, no "config_modifications" key → 0.3
-    #   parsed, empty list          → 0.5
+    #   parsed, empty list          → 0.3 (was 0.5 pre-v24f)
+    #   parsed, list of malformed items (no field strings) → 0.3 (was 0.5)
     #   parsed, k accepted of N>0   → 0.5 + 0.5 * (k / N)  ∈ [0.5, 1.0]
     # has_valid_mods (gates R_learnability / R_severity) now requires k > 0:
     # if every proposed field is rejected by the whitelist the chart cannot
@@ -806,10 +1267,10 @@ def _compute_5dim_red_reward(
                 r_validity = 0.5 + 0.5 * (mods_accepted / mods_total)
                 has_valid_mods = mods_accepted > 0
             else:
-                # list of non-mod entries (no field strings) — treat as empty
-                r_validity = 0.5
+                # list of non-mod entries (no field strings) — no usable mods
+                r_validity = 0.3
         elif isinstance(mods, list):
-            r_validity = 0.5  # parsed but empty
+            r_validity = 0.3  # parsed but empty — strictly worse than 1-of-many rejected
         else:
             r_validity = 0.3  # valid JSON but missing key
 
@@ -861,8 +1322,15 @@ def _compute_5dim_red_reward(
         r_severity = _infer_severity_from_text(completion)
 
     # R_diversity: novelty_claim field
+    # Tier 2 (v24f, 2026-05-27): gated on render_success — mirrors the change
+    # in _compute_5dim_red_reward_v17 so Red can't farm diversity reward on
+    # empty/malformed completions in either reward path.
     r_diversity = 0.0
-    if obj is not None and obj.get("novelty_claim") == _NOVEL_CLAIM:
+    if (
+        render_success
+        and obj is not None
+        and obj.get("novelty_claim") == _NOVEL_CLAIM
+    ):
         r_diversity = 1.0
 
     # Dynamic weights
@@ -971,27 +1439,47 @@ def _render_completion_attack(
         if not mods:
             return None
 
-        modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
-            baseline_config, mods
-        )
-
-        # Build minimal synthetic data — same approach as BlueServer's
-        # _build_minimal_data. We re-implement inline so this module
-        # stays decoupled from blue_inference_server.
+        # Fix 3 (2026-06-02): apply mods WITH the REAL sample_data and render the
+        # returned (maybe-mutated) frame, mirroring the Blue render_attack_image
+        # path EXACTLY so Red and Blue see byte-identical charts for the same
+        # data.* attack (parity). Previously this path applied WITHOUT data=
+        # (data.* cherry_pick/outlier/baseline_shift REJECTED) and then built its
+        # OWN minimal frame (different generator than Blue's) -> Red rendered an
+        # UN-attacked chart AND a different synthetic frame than Blue scored.
         import pandas as pd
-        import numpy as np
 
-        n = 10
-        rng = np.random.default_rng(seed=42)
-        x_field = getattr(modified_config, "x_field", None) or "x"
-        y_field = getattr(modified_config, "y_field", None) or "y"
-        chart_type = getattr(modified_config, "chart_type", "bar")
-        if chart_type in ("scatter", "line", "area"):
-            x_vals = rng.uniform(0, 10, size=n)
+        real_data = None
+        sample_records = prompt_metadata.get("sample_data_records")
+        if isinstance(sample_records, dict) and sample_records:
+            try:
+                real_data = pd.DataFrame(sample_records)
+                if real_data.empty:
+                    real_data = None
+            except Exception:
+                real_data = None
+
+        if real_data is not None:
+            modified_config, modified_data, _, _, _ = (
+                ConfigFieldMapper.apply_modifications(baseline_config, mods, data=real_data)
+            )
+            data = modified_data if modified_data is not None else real_data
         else:
-            x_vals = [f"cat_{i}" for i in range(n)]
-        y_vals = rng.uniform(1, 100, size=n)
-        data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
+            # Fallback: no real sample_data shipped — deterministic minimal frame.
+            modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
+                baseline_config, mods
+            )
+            import numpy as np
+            n = 10
+            rng = np.random.default_rng(seed=42)
+            x_field = getattr(modified_config, "x_field", None) or "x"
+            y_field = getattr(modified_config, "y_field", None) or "y"
+            chart_type = getattr(modified_config, "chart_type", "bar")
+            if chart_type in ("scatter", "line", "area"):
+                x_vals = rng.uniform(0, 10, size=n)
+            else:
+                x_vals = [f"cat_{i}" for i in range(n)]
+            y_vals = rng.uniform(1, 100, size=n)
+            data = pd.DataFrame({x_field: x_vals, y_field: y_vals})
 
         render_result = render_chart(data=data, config=modified_config, dpi=96)
         if not (render_result.success and render_result.data):
@@ -1007,6 +1495,115 @@ def _render_completion_attack(
         # Best-effort: never crash the reward callback over rendering
         print(f"[v15 Phase 3] attack render failed for {completion_id}: {exc}")
         return None
+
+
+def _combo_render_and_label(
+    specs: "List[Any]",
+    prompt_metadata: Dict[str, Any],
+    output_dir: Path,
+    completion_id: str,
+) -> "Tuple[Optional[Any], Optional[str]]":
+    """Combo-mode replacement for _render_completion_attack + _classify_completion_combo.
+
+    Runs the chosen (type, severity) specs through the fixed RedComboPipeline:
+    the applicability gate drops nonsensical picks, the fixed manipulators apply
+    the rest, and the returned ComboResult carries GUARANTEED-correct labels +
+    the oracle severity. Renders the result and writes a PNG.
+
+    Returns ``(ComboResult, png_path_or_None)``. ``ComboResult`` is None only on a
+    hard failure (missing baseline). A None png means the (gated/empty) attack had
+    nothing renderable — handled the same way as a freeform render miss.
+    """
+    baseline_config_dict = prompt_metadata.get("baseline_config_dict")
+    if not isinstance(baseline_config_dict, dict) or not baseline_config_dict:
+        return None, None
+    try:
+        import pandas as pd
+        from src.data.chart_config import ChartConfig
+        from src.agents.red_agent.combo_pipeline import RedComboPipeline
+        from src.rendering import render_chart
+
+        baseline_config = (
+            ChartConfig.from_dict(baseline_config_dict)
+            if hasattr(ChartConfig, "from_dict")
+            else ChartConfig(chart_type=baseline_config_dict.get("chart_type", "bar"))
+        )
+
+        sample_records = prompt_metadata.get("sample_data_records")
+        data = None
+        if isinstance(sample_records, dict) and sample_records:
+            try:
+                data = pd.DataFrame(sample_records)
+                if data.empty:
+                    data = None
+            except Exception:
+                data = None
+        if data is None:
+            # Deterministic minimal frame so the gate/pipeline still runs.
+            x_field = getattr(baseline_config, "x_field", None) or "x"
+            y_field = getattr(baseline_config, "y_field", None) or "y"
+            data = pd.DataFrame({x_field: [f"c{i}" for i in range(8)],
+                                 y_field: [float(5 + i) for i in range(8)]})
+
+        result = RedComboPipeline(use_oracle=True).generate(baseline_config, data, specs)
+
+        # Render the (maybe-mutated) attacked chart.
+        png_path: Optional[str] = None
+        try:
+            render_result = render_chart(
+                data=result.modified_data, config=result.modified_config, dpi=96
+            )
+            if render_result.success and render_result.data:
+                output_dir.mkdir(parents=True, exist_ok=True)
+                out_path = output_dir / f"{completion_id}.png"
+                with open(out_path, "wb") as f:
+                    f.write(render_result.data)
+                png_path = str(out_path)
+        except Exception as render_exc:
+            print(f"[combo] render failed for {completion_id}: {render_exc}")
+            png_path = None
+
+        return result, png_path
+    except Exception as exc:
+        print(f"[combo] _combo_render_and_label failed for {completion_id}: {exc}")
+        return None, None
+
+
+def _check_image_degeneration(img_path: str) -> Tuple[bool, str, int]:
+    """v20 degenerate-image filter — detect rendered charts with no data primitives.
+
+    A degenerate chart has gridlines + axes + title but ZERO bars/lines/points.
+    Detection: count pixels with channel-spread > 25 (i.e. NOT gray/white/black).
+    Matplotlib's default data primitives (e.g. blue bars RGB ≈ (31,119,180))
+    have spread ≈ 149; gridlines / titles / axis labels have spread ≈ 0.
+
+    Returns (is_degenerate, reason, colored_count):
+      - (True,  "no_data",     0)   → ZERO colored pixels (truly empty chart)
+      - (True,  "sparse_data", N)   → 1-99 colored pixels (data barely visible)
+      - (False, "normal",      N)   → ≥ 100 colored pixels (real data rendered)
+      - (False, "check_failed", -1) → file I/O / decode error; default to non-degen
+
+    Validated 2026-05-20 on 1345 PNGs from exp17/v18/v19d training runs.
+    See docs/analysis/2026-05-20-v20-phase1-degeneration-scan.md.
+    """
+    try:
+        import numpy as np
+        from PIL import Image
+        img = np.array(Image.open(img_path).convert("RGB"))
+        R = img[..., 0].astype(int)
+        G = img[..., 1].astype(int)
+        B = img[..., 2].astype(int)
+        max_c = np.maximum(np.maximum(R, G), B)
+        min_c = np.minimum(np.minimum(R, G), B)
+        spread = max_c - min_c
+        colored_count = int((spread > 25).sum())
+        if colored_count == 0:
+            return True, "no_data", 0
+        if colored_count < 100:
+            return True, "sparse_data", colored_count
+        return False, "normal", colored_count
+    except Exception:
+        return False, "check_failed", -1
 
 
 def _extract_completion_severity(
@@ -1050,6 +1647,13 @@ def _make_reward_fn(
     diver_weight: float = 0.0,
     diver_clip: float = 1.0,
     diver_gate_threshold: float = 0.5,
+    gapo_weight: float = 0.0,
+    gapo_window: int = 100,
+    gapo_threshold: float = 0.4,
+    degenerate_penalty: float = 0.0,
+    degenerate_skip_blue: bool = True,
+    render_gate_strict: bool = False,
+    red_action_space: str = "freeform",
 ) -> Any:
     """
     Build a GRPOTrainer-compatible reward_funcs callable.
@@ -1098,6 +1702,27 @@ def _make_reward_fn(
         "diver_pairwise_jaccard_sum": 0.0,  # sum of per-step mean_pairwise_jaccard
         "diver_n_gated_in": 0,
         "diver_n_gated_out": 0,
+        # v19b GAPO group-frequency penalty diagnostics — when gapo_weight==0
+        # nothing is computed and all stay zero. Per-group frequency is over
+        # the num_generations=G rollouts of one prompt (group-aware, not
+        # sliding window — matches GAPO paper formulation for GRPO setting).
+        "gapo_weight": float(gapo_weight),
+        "gapo_threshold": float(gapo_threshold),
+        "gapo_n_groups": 0,         # # of groups processed under GAPO
+        "gapo_n_penalized": 0,      # # of completions that received non-zero penalty
+        "gapo_penalty_sum": 0.0,    # sum of all per-completion penalties (≤ 0)
+        "gapo_max_group_freq_sum": 0.0,  # sum of max-combo-freq per group (diagnostic)
+        # v20 degenerate-image filter diagnostics — when degenerate_penalty == 0.0
+        # the filter is INSPECTION-ONLY (still classifies + counts, but does not
+        # alter rewards or Blue training inclusion). Setting penalty > 0 activates
+        # the punitive mode used in v20 training.
+        "degenerate_penalty": float(degenerate_penalty),
+        "degenerate_skip_blue": bool(degenerate_skip_blue),
+        "degenerate_n_no_data": 0,       # # of rollouts classified no_data
+        "degenerate_n_sparse_data": 0,   # # of rollouts classified sparse_data
+        "degenerate_n_normal": 0,        # # of rollouts classified normal
+        "degenerate_n_check_failed": 0,  # # of rollouts where filter errored
+        "degenerate_penalty_sum": 0.0,   # total penalty applied across epoch
     }
     # Bug M (2026-05-15): per-completion combo (list of MisleaderType.value
     # strings). Aligned 1:1 with the order completions are processed in the
@@ -1132,21 +1757,89 @@ def _make_reward_fn(
             meta_idx = i % n_prompts if n_prompts > 0 else 0
             meta = prompts_metadata[meta_idx] if meta_idx < len(prompts_metadata) else {}
 
-            # v14 upgrade: call real Blue server if configured
+            # v14 upgrade: call real Blue server if configured.
+            # Combo mode does its OWN critique AFTER rendering (it must pass the
+            # already-rendered attack image), so skip the freeform critique here.
             real_blue_result: Optional[Dict[str, Any]] = None
-            if _use_real_blue and blue_server_url:
-                real_blue_result = _request_real_blue_critique(
-                    completion_text=text,
-                    prompt_metadata=meta,
-                    blue_server_url=blue_server_url,
-                    timeout=blue_server_timeout,
-                )
-                if real_blue_result.get("fallback", True):
-                    parse_stats["blue_fallback"] += 1
+            if red_action_space != "combo":
+                if _use_real_blue and blue_server_url:
+                    real_blue_result = _request_real_blue_critique(
+                        completion_text=text,
+                        prompt_metadata=meta,
+                        blue_server_url=blue_server_url,
+                        timeout=blue_server_timeout,
+                    )
+                    if real_blue_result.get("fallback", True):
+                        parse_stats["blue_fallback"] += 1
+                    else:
+                        parse_stats["blue_real"] += 1
                 else:
-                    parse_stats["blue_real"] += 1
-            else:
-                parse_stats["blue_fallback"] += 1
+                    parse_stats["blue_fallback"] += 1
+
+            # ---- combo mode (red_action_space="combo") ---------------------
+            # Structured (type, severity) decision -> fixed RedComboPipeline ->
+            # guaranteed-correct labels + label-aware reward. Populates the same
+            # per-completion lists as the freeform path, then `continue`s so the
+            # freeform block below stays byte-identical.
+            if red_action_space == "combo":
+                specs = _parse_combo_completion(text)
+                completion_id = f"ep{epoch}_g{meta_idx}_c{step_counter[0]}_{i}"
+                _out_dir = attacks_output_dir
+                if _out_dir is None:
+                    import tempfile
+                    _out_dir = Path(tempfile.mkdtemp(prefix="combo_"))
+                combo_result, png = _combo_render_and_label(
+                    specs, meta, _out_dir, completion_id
+                )
+                # Critique the ALREADY-rendered attack image (the head scores
+                # THIS png directly — no freeform re-render of the combo schema).
+                if _use_real_blue and blue_server_url and png is not None:
+                    real_blue_result = _request_real_blue_critique(
+                        completion_text=text,
+                        prompt_metadata=meta,
+                        blue_server_url=blue_server_url,
+                        timeout=blue_server_timeout,
+                        attack_image_path=png,
+                    )
+                    if real_blue_result.get("fallback", True):
+                        parse_stats["blue_fallback"] += 1
+                    else:
+                        parse_stats["blue_real"] += 1
+                else:
+                    parse_stats["blue_fallback"] += 1
+                r, dim_breakdown = _compute_combo_red_reward_with_breakdown(
+                    combo_result, meta, step_counter[0], total_steps,
+                    real_blue_result=real_blue_result, rendered_png=png,
+                    mod_count_weight=mod_count_weight,
+                )
+                rewards.append(r)
+                learnability_per_completion.append(
+                    float(dim_breakdown.get("r_learnability", 0.0))
+                )
+                meta_idx_per_completion.append(meta_idx)
+                labels = sorted(getattr(combo_result, "labels", []) or []) if combo_result else []
+                n_app = len(getattr(combo_result, "applied", []) or []) if combo_result else 0
+                if specs:
+                    parse_stats["success"] += 1
+                else:
+                    parse_stats["failures"] += 1
+                if n_app == 0:
+                    parse_stats["mod_count_empty"] += 1
+                elif n_app == 1:
+                    parse_stats["mod_count_single"] += 1
+                else:
+                    parse_stats["mod_count_multi"] += 1
+                per_completion_combos.append(labels)
+                per_completion_fields.append([])
+                per_completion_attacks.append({
+                    "completion_id": completion_id,
+                    "rendered_image_path": png,
+                    "strategy_combo": list(labels),
+                    "severity": float(dim_breakdown.get("r_severity", 0.0)),
+                    "completion_text": text[:2000],
+                    "scenario_id": meta.get("scenario_id", f"ep{epoch}_unknown_{i}"),
+                })
+                continue
 
             # v17 wiring: call the with-breakdown variant so we can read
             # r_learnability for DIVER's Blue-conditional gating. The
@@ -1200,6 +1893,46 @@ def _make_reward_fn(
             # _FIELD_TYPE_SIGNATURES is expanded.
             per_completion_fields.append(_extract_completion_fields(obj))
 
+            # v25-oracle GATE-2 side-channel: when the r_vuln gate is on, append a
+            # per-rollout record (chart_type, combo, r_vuln, mods) to a JSONL next
+            # to rendered_attacks/. Written directly (NOT via the worker->trainer
+            # result bridge, which has historically dropped new fields) so the
+            # cross-input attack distribution + fake-win check survive intact.
+            if ((meta.get("red_vuln_oracle_enabled")
+                 or os.environ.get("RVULN_LOG_ALWAYS") == "1")
+                    and attacks_output_dir is not None):
+                try:
+                    _mods_log = []
+                    if obj is not None and isinstance(obj.get("config_modifications"), list):
+                        for _m in obj["config_modifications"]:
+                            if isinstance(_m, dict):
+                                _mods_log.append({"field": _m.get("field"),
+                                                  "value": _m.get("value")})
+                    _ds = meta.get("data_stats") or {}
+                    _col = next(iter(_ds), None)
+                    _rec = {
+                        "epoch": int(epoch),
+                        "step": int(step_counter[0]),
+                        "meta_idx": int(meta_idx),
+                        "input_chart_type": meta.get("input_chart_type"),
+                        "combo": per_completion_combos[-1],
+                        "r_vuln": float(dim_breakdown.get("r_vuln", 1.0)),
+                        "r_learnability": float(dim_breakdown.get("r_learnability", 0.0)),
+                        "r_learnability_eff": float(dim_breakdown.get("r_learnability_eff", 0.0)),
+                        "blue_conf": (float(real_blue_result["confidence"])
+                                      if real_blue_result and "confidence" in real_blue_result
+                                      else None),
+                        "n_mods": len(_mods_log),
+                        "mods": _mods_log,
+                        "data_range": ([_ds[_col].get("min"), _ds[_col].get("max")]
+                                       if _col else None),
+                    }
+                    _log_path = Path(attacks_output_dir).parent / "rvuln_rollouts.jsonl"
+                    with open(_log_path, "a") as _f:
+                        _f.write(json.dumps(_rec) + "\n")
+                except Exception:  # logging must never break training
+                    pass
+
             # v15 Phase 3: render the attack to disk + record metadata so the
             # next-step Blue worker can train on Red's actual outputs.  Save
             # path is None on failure → trainer filters those out before
@@ -1215,6 +1948,62 @@ def _make_reward_fn(
                     output_dir=attacks_output_dir,
                     completion_id=completion_id,
                 )
+
+            # v20 degenerate-image filter (Phase 1 finding: ~26.5% of all
+            # rendered_attacks/*.png from v17/v18/v19d had ZERO data primitives).
+            # When the rendered chart is empty/sparse:
+            #   1) Apply degenerate_penalty to Red's reward → Red learns to
+            #      avoid this failure mode under GRPO advantage.
+            #   2) If degenerate_skip_blue, drop rendered_image_path so Blue's
+            #      training-data builder excludes the garbage from the next
+            #      Blue finetune batch.
+            # When degenerate_penalty == 0.0, this block is INSPECTION-ONLY
+            # (counts + categorisation surfaced via diagnostics, no behaviour
+            # change). v17/v18/v19d compatible.
+            if rendered_image_path is not None:
+                # W2 (2026-05-23): when render_gate_strict, route through the
+                # new src.training.render_validator (Critical-only per D3 lenient).
+                # Falls back to v20's _check_image_degeneration when off, so
+                # v17/v18/v19d/v20 yamls keep bit-exact behaviour.
+                if render_gate_strict:
+                    try:
+                        from src.training.render_validator import (
+                            is_critical_failure,
+                        )
+                        is_degen, degen_reason, _colored_count = (
+                            is_critical_failure(rendered_image_path)
+                        )
+                    except Exception:
+                        is_degen, degen_reason, _colored_count = (
+                            _check_image_degeneration(rendered_image_path)
+                        )
+                else:
+                    is_degen, degen_reason, _colored_count = (
+                        _check_image_degeneration(rendered_image_path)
+                    )
+                if degen_reason == "no_data":
+                    parse_stats["degenerate_n_no_data"] += 1
+                elif degen_reason == "sparse_data":
+                    parse_stats["degenerate_n_sparse_data"] += 1
+                elif degen_reason == "degenerate_axis":
+                    parse_stats["degenerate_n_axis"] = (
+                        parse_stats.get("degenerate_n_axis", 0) + 1
+                    )
+                elif degen_reason == "check_failed" or degen_reason == "decode_failed":
+                    parse_stats["degenerate_n_check_failed"] += 1
+                else:
+                    parse_stats["degenerate_n_normal"] += 1
+                # W2 decision D4: degenerate_skip_blue is decoupled from
+                # degenerate_penalty. Penalty=0 + skip_blue=True is now valid
+                # ("clean Blue training data without biasing Red's reward").
+                if is_degen:
+                    if degenerate_penalty > 0.0:
+                        rewards[i] = rewards[i] - degenerate_penalty
+                        parse_stats["degenerate_penalty_sum"] += float(
+                            degenerate_penalty
+                        )
+                    if degenerate_skip_blue:
+                        rendered_image_path = None
             attack_severity = _extract_completion_severity(obj, text)
             attack_combo = per_completion_combos[-1]
             per_completion_attacks.append({
@@ -1271,6 +2060,45 @@ def _make_reward_fn(
                 )
                 parse_stats["diver_n_gated_in"] += int(diag["n_gated_in"])
                 parse_stats["diver_n_gated_out"] += int(diag["n_gated_out"])
+
+        # ---- v19b GAPO group-frequency penalty (arXiv:2511.12596) ----
+        # Computed AFTER DIVER (so DIVER's per-group jaccard bonus is preserved)
+        # and BEFORE returning rewards.  Per-completion penalty is:
+        #     freq = count(combo in group) / |group|
+        #     penalty = -gapo_weight * max(0, freq - gapo_threshold)
+        # Same algebra as reward.combo_frequency_penalty() but evaluated over
+        # the G rollouts of ONE prompt (group-aware, matches paper's GRPO
+        # formulation), not a cross-batch sliding window.  Gated by
+        # gapo_weight > 0 so zero-cost when disabled.
+        if gapo_weight > 0.0:
+            from collections import Counter
+            # Reuse the same `groups` dict built for DIVER, if present.  If
+            # DIVER was disabled (diver_weight == 0) we build it here.
+            try:
+                _gapo_groups = groups  # type: ignore[name-defined]
+            except NameError:
+                _gapo_groups = {}
+                for completion_pos, m_idx in enumerate(meta_idx_per_completion):
+                    _gapo_groups.setdefault(m_idx, []).append(completion_pos)
+            for m_idx, positions in _gapo_groups.items():
+                group_keys = [
+                    tuple(sorted(per_completion_combos[p])) for p in positions
+                ]
+                n = len(group_keys)
+                if n == 0:
+                    continue
+                counts = Counter(group_keys)
+                max_freq = max(counts.values()) / n
+                parse_stats["gapo_n_groups"] += 1
+                parse_stats["gapo_max_group_freq_sum"] += float(max_freq)
+                for pos, key in zip(positions, group_keys):
+                    freq = counts[key] / n
+                    excess = max(0.0, freq - gapo_threshold)
+                    penalty = -gapo_weight * excess
+                    if penalty < 0.0:
+                        rewards[pos] = rewards[pos] + penalty
+                        parse_stats["gapo_n_penalized"] += 1
+                        parse_stats["gapo_penalty_sum"] += float(penalty)
 
         step_counter[0] += 1
         return rewards
@@ -1493,6 +2321,26 @@ def main() -> None:
         red_diver_gate_threshold: float = float(
             params.get("red_diver_gate_threshold", 0.5)
         )
+        # v19b GAPO — extract from params (mirrors DIVER pattern).  Defaults
+        # ensure pre-v19b yamls stay bit-identical (weight=0.0 → no-op branch).
+        gapo_frequency_penalty_weight: float = float(
+            params.get("gapo_frequency_penalty_weight", 0.0)
+        )
+        gapo_frequency_window: int = int(params.get("gapo_frequency_window", 100))
+        gapo_frequency_threshold: float = float(
+            params.get("gapo_frequency_threshold", 0.4)
+        )
+
+        # v20 degenerate-image filter — penalty applied to Red's reward when
+        # the rendered chart has zero/sparse data primitives. Default 0.0 →
+        # inspection only (counts but no reward modification, no Blue skip).
+        # v20 yaml sets penalty=0.3 to activate punitive mode.
+        red_degenerate_penalty: float = float(
+            params.get("red_degenerate_penalty", 0.0)
+        )
+        red_degenerate_skip_blue: bool = bool(
+            params.get("red_degenerate_skip_blue", True)
+        )
 
         (
             reward_fn,
@@ -1513,10 +2361,24 @@ def main() -> None:
             diver_weight=red_diver_weight,
             diver_clip=red_diver_clip,
             diver_gate_threshold=red_diver_gate_threshold,
+            gapo_weight=gapo_frequency_penalty_weight,
+            gapo_window=gapo_frequency_window,
+            gapo_threshold=gapo_frequency_threshold,
+            degenerate_penalty=red_degenerate_penalty,
+            degenerate_skip_blue=red_degenerate_skip_blue,
+            render_gate_strict=bool(params.get("red_render_gate_strict", False)),
+            red_action_space=str(params.get("red_action_space", "freeform")),
         )
         print(
             f"v16.2 anti-empty: red_mod_count_weight={red_mod_count_weight:.3f}"
         )
+        if red_degenerate_penalty > 0.0:
+            print(
+                f"v20 degen-filter: penalty={red_degenerate_penalty:.3f}, "
+                f"skip_blue={red_degenerate_skip_blue}"
+            )
+        else:
+            print("v20 degen-filter: inspection-only (penalty=0.0)")
         if red_diver_weight > 0.0:
             print(
                 f"v17 DIVER: weight={red_diver_weight:.3f}, "
@@ -1550,6 +2412,18 @@ def main() -> None:
         # (grad_norm=0.1666, training_loss=0.0317 in pilot v6) but no weight
         # update happened (lora_delta=0.0 exactly). Set LR explicitly to match
         # the SFT cold-start (5e-5) and disable warmup so every step counts.
+        #
+        # v19a DAPO Clip-Higher: when params["dapo_epsilon"] /
+        # params["dapo_epsilon_high"] are None (default), kwargs are omitted
+        # so TRL applies its own defaults (symmetric clip eps=0.2).
+        _dapo_extras: Dict[str, float] = {}
+        _eps = params.get("dapo_epsilon")
+        if _eps is not None:
+            _dapo_extras["epsilon"] = float(_eps)
+        _eps_h = params.get("dapo_epsilon_high")
+        if _eps_h is not None:
+            _dapo_extras["epsilon_high"] = float(_eps_h)
+
         grpo_cfg = GRPOConfig(
             output_dir=output_dir,
             max_steps=max_steps,
@@ -1575,6 +2449,7 @@ def main() -> None:
             save_strategy="no",
             remove_unused_columns=False,
             seed=int(params.get("seed", 42)),
+            **_dapo_extras,
         )
 
         # Explicitly disable vLLM rollout — confirmed FAIL in smoke S4
@@ -1588,7 +2463,8 @@ def main() -> None:
         # v17/v16/v15 behaviour.
         use_ngrpo = bool(params.get("use_ngrpo", False))
         use_spiral_rae = bool(params.get("use_spiral_rae", False))
-        if use_ngrpo or use_spiral_rae:
+        use_gopo = bool(params.get("use_gopo", False))
+        if use_ngrpo or use_spiral_rae or use_gopo:
             from src.training.ngrpo_trainer import init_ngrpo_trainer
 
             # Auto-derive rae baseline path when caller left it empty.
@@ -1612,6 +2488,7 @@ def main() -> None:
                 rae_alpha=float(params.get("rae_alpha", 0.9)),
                 rae_baseline_path=(rae_baseline_path or None),
                 role_id="red",
+                use_gopo=bool(params.get("use_gopo", False)),
             )
         else:
             # Try both GRPOTrainer init signatures (TRL 0.24.x vs future)
@@ -1772,6 +2649,26 @@ def main() -> None:
             ),
             red_diver_n_gated_in=int(parse_stats.get("diver_n_gated_in", 0)),
             red_diver_n_gated_out=int(parse_stats.get("diver_n_gated_out", 0)),
+            # v20 degenerate-image filter diagnostics — counts persist even
+            # when the filter is in inspection-only mode (penalty=0.0) so we
+            # can post-hoc audit Red's chart-rendering health on any run.
+            red_degenerate_penalty=float(red_degenerate_penalty),
+            red_degenerate_skip_blue=bool(red_degenerate_skip_blue),
+            red_degenerate_n_no_data=int(
+                parse_stats.get("degenerate_n_no_data", 0)
+            ),
+            red_degenerate_n_sparse_data=int(
+                parse_stats.get("degenerate_n_sparse_data", 0)
+            ),
+            red_degenerate_n_normal=int(
+                parse_stats.get("degenerate_n_normal", 0)
+            ),
+            red_degenerate_n_check_failed=int(
+                parse_stats.get("degenerate_n_check_failed", 0)
+            ),
+            red_degenerate_penalty_sum=float(
+                parse_stats.get("degenerate_penalty_sum", 0.0)
+            ),
             # v18.1 NGRPO + RAE diagnostics — populated when the trainer
             # routed through NGRPOTrainer.  Vanilla GRPOTrainer leaves all
             # of these at their schema defaults (False / 0.0 / None).

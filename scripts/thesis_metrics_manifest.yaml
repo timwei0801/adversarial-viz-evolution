@@ -1,0 +1,169 @@
+# ============================================================
+#  thesis_metrics_manifest.yaml
+#  「實驗結果 vs 論文」對照清單 —— scripts/thesis_diff_check.py 讀這份去比對。
+#
+#  這份是「要盯什麼」的可編輯規格（soft spec），不是寫死在程式裡。
+#  新增/修改要盯的數字或設定 → 直接改這裡，不用動 .py。
+#
+#  - numbers:  論文寫死的 headline 數值 vs 實驗結果 JSON
+#  - settings: 論文敘述的設定/機制 vs 正典 config（預設 exp30）
+#  - manual:   無機器可讀來源、只能人工確認的斷言（如「九至十次實驗」）
+#
+#  欄位說明：
+#    thesis_value   論文目前寫的值（人看的）
+#    thesis_grep    在 thesis-latex/chapters/*.tex 內以「純子字串」搜尋的樣式，
+#                   用來標出「論文位置」（可多個）
+#    source_file    實驗結果檔（相對 repo 根）
+#    source_path    以「.」分段導航進 JSON 的路徑（key 含連字號 OK，只切「.」）
+#    round_to / tol 數字比對：四捨五入位數 / 容差；超過即判 DRIFT
+#    compare        settings 專用：num(浮點±tol) / substr(actual 含 expected) / exact
+#    expected       settings「與論文一致時 config 應有的值」
+# ============================================================
+
+thesis_chapters_glob: "thesis-latex/chapters/*.tex"
+canonical_config: "experiments/configs/exp30_redcombo_vlora_volmatched.yaml"
+
+numbers:
+  - id: generative_balacc
+    label: "生成式介面 BalAcc（雙峰坍縮 baseline）"
+    thesis_value: 0.57
+    thesis_grep: ["0.57"]
+    source_file: "experiments/results/fusion_ablation_latest.json"
+    source_path: "by_adapter.blue-v24f.base_balacc"
+    round_to: 2
+    tol: 0.01
+
+  - id: model_only_balacc
+    label: "分類頭 model-only BalAcc（best-Youden）"
+    thesis_value: 0.70
+    thesis_grep: ["0.70"]
+    source_file: "experiments/results/external_eval_adversarial_vs_supervised.json"
+    source_path: "cells.B_synth.best_youden_balacc"
+    round_to: 2
+    tol: 0.03
+    note: "0.70 = 凍結頭介面對照（同特徵下 生成式0.57 vs 分類頭0.70），論文核心因果論證；Step-3+vision-LoRA=0.7223 為另一結果（餵給 fused）。tol 放寬以容忍來源差異，論文維持 0.70（使用者拍板）"
+
+  - id: fused_balacc
+    label: "fused（分類頭 + 11-rule linter）BalAcc"
+    thesis_value: 0.83
+    thesis_grep: ["0.83"]
+    source_file: "experiments/results/fusion_ablation_latest.json"
+    source_path: "by_adapter.exp30_ep19.fused_balacc"
+    round_to: 2
+    tol: 0.02
+    note: "0.83 = Step-3 LoRA頭+linter（正典 0.8328）；exp30_ep19 重算為 0.8358（≈0.84）故 tol 放寬。論文維持 0.83（使用者拍板）。fusion dump 由 run_full_fusion_ablation.py --dump 產生"
+
+settings:
+  - id: negative_sample_ratio
+    label: "負樣本比例"
+    thesis_value: "50%"
+    thesis_grep: ["50\\% 的負樣本"]
+    config_path: "training.negative_sample_ratio"
+    compare: num
+    expected: 0.5
+    tol: 0.001
+
+  - id: blue_backend
+    label: "Blue 偵測後端"
+    thesis_value: "分類頭 classifier_head"
+    thesis_grep: ["分類頭", "classifier"]
+    config_path: "training.blue_critique_backend"
+    compare: substr
+    expected: "classifier_head"
+
+  - id: red_action_space
+    label: "Red 動作空間"
+    thesis_value: "Combo 結構化"
+    thesis_grep: ["Combo 結構化", "combo"]
+    config_path: "reward.red_action_space"
+    compare: substr
+    expected: "combo"
+
+  - id: red_base_model
+    label: "Red Agent 基礎模型"
+    thesis_value: "Red VL-3B / Blue VL-7B（分離）"
+    thesis_grep: ["Qwen2.5-VL-3B-Instruct 作為攻擊"]
+    config_path: "model.red_base_model"
+    compare: substr
+    expected: "3B"
+    note: "2026-06-14 論文已對齊最新世代：Red=VL-3B、Blue=VL-7B 分離（使用者拍板以最新為依據）"
+
+  - id: blue_base_model
+    label: "Blue Agent 基礎模型"
+    thesis_value: "Qwen2.5-VL-7B"
+    thesis_grep: ["Qwen2.5-VL-7B-Instruct"]
+    config_path: "model.blue_base_model"
+    compare: substr
+    expected: "7B"
+
+  - id: curriculum_l1
+    label: "課程 L1 比例"
+    thesis_value: "30%"
+    thesis_grep: ["L1 佔 30"]
+    config_path: "curriculum.fixed_mix_l1"
+    compare: num
+    expected: 0.30
+    tol: 0.001
+
+  - id: curriculum_l2
+    label: "課程 L2 比例"
+    thesis_value: "50%"
+    thesis_grep: ["L2 佔 50"]
+    config_path: "curriculum.fixed_mix_l2"
+    compare: num
+    expected: 0.50
+    tol: 0.001
+
+  - id: curriculum_l3
+    label: "課程 L3 比例"
+    thesis_value: "20%"
+    thesis_grep: ["L3 佔 20"]
+    config_path: "curriculum.fixed_mix_l3"
+    compare: num
+    expected: 0.20
+    tol: 0.001
+
+  - id: num_levels
+    label: "課程級別數"
+    thesis_value: "五級 (5)"
+    thesis_grep: ["五個課程學習級別", "五級"]
+    config_path: "curriculum.num_levels"
+    compare: num
+    expected: 5
+    tol: 0.001
+
+  - id: grpo_group_size
+    label: "GRPO 群組大小"
+    thesis_value: "8"
+    thesis_grep: ["群組大小均為 8"]
+    config_path: "reward.grpo_group_size"
+    compare: num
+    expected: 8
+    tol: 0.001
+
+  - id: phase2_epochs
+    label: "Phase 2 epoch 數（是否真的串聯跑）"
+    thesis_value: "已誠實化：Phase1/Phase2 分離實驗、串聯為設計藍圖"
+    thesis_grep: ["以分離的實驗分別進行", "留待後續工作"]
+    config_path: "training.phase2_epochs"
+    compare: num
+    expected: 0
+    tol: 0.001
+    note: "2026-06-14 已在 3.1.2 加誠實化說明（phase2_epochs=0、兩階段分離、串聯為設計藍圖）。expected 改回 0 → MATCH"
+
+  - id: episodes_per_epoch
+    label: "每 Epoch 的 Episode 數"
+    thesis_value: "8"
+    thesis_grep: ["每個 Epoch 包含 8 個 Episode"]
+    config_path: "training.phase1_episodes_per_epoch"
+    compare: num
+    expected: 8
+    tol: 0.001
+    note: "2026-06-14 論文由 100 改為 8（對齊最新世代 exp28-30）"
+
+manual:
+  - id: experiment_count
+    label: "實驗次數 / 干預維度"
+    thesis_value: "九至十次實驗、六個干預維度"
+    thesis_grep: ["九至十次實驗", "六個干預維度", "nine to ten experimental"]
+    note: "無單一機器可讀來源；請人工核對 experiments/results/ 實際跑過的主實驗數與干預維度"

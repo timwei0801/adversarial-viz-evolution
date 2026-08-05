@@ -1,0 +1,185 @@
+{
+  "audit": "exp1_warmstart_holdregress",
+  "pipeline_check": {
+    "warm_anchor": {
+      "auc": 0.8007,
+      "bestY": 0.7199,
+      "balacc_at_0.5": 0.68,
+      "recall_at_0.5": 0.879,
+      "fpr_at_0.5": 0.5188,
+      "fpr_at_bestY": 0.2247,
+      "n": 2343
+    },
+    "reproduces_offline_0.8007": true
+  },
+  "fulltest_trajectory_n2343": {
+    "warm": {
+      "auc": 0.8007,
+      "bestY": 0.7199,
+      "balacc_at_0.5": 0.68,
+      "recall_at_0.5": 0.879,
+      "fpr_at_0.5": 0.5188,
+      "fpr_at_bestY": 0.2247,
+      "n": 2343
+    },
+    "ep2": {
+      "auc": 0.8038,
+      "bestY": 0.7236,
+      "balacc_at_0.5": 0.6858,
+      "recall_at_0.5": 0.893,
+      "fpr_at_0.5": 0.5212,
+      "fpr_at_bestY": 0.2059,
+      "n": 2343
+    },
+    "ep5": {
+      "auc": 0.7873,
+      "bestY": 0.7171,
+      "balacc_at_0.5": 0.6683,
+      "recall_at_0.5": 0.9,
+      "fpr_at_0.5": 0.5635,
+      "fpr_at_bestY": 0.1894,
+      "n": 2343
+    },
+    "ep9": {
+      "auc": 0.7136,
+      "bestY": 0.6602,
+      "balacc_at_0.5": 0.5975,
+      "recall_at_0.5": 0.924,
+      "fpr_at_0.5": 0.7294,
+      "fpr_at_bestY": 0.4071,
+      "n": 2343
+    }
+  },
+  "subset_trajectory_n256": [
+    {
+      "epoch": 1,
+      "auc": 0.7752,
+      "bestY": 0.7039,
+      "mid_frac": 0.273,
+      "fpr": 0.567
+    },
+    {
+      "epoch": 2,
+      "auc": 0.7805,
+      "bestY": 0.7151,
+      "mid_frac": 0.289,
+      "fpr": 0.578
+    },
+    {
+      "epoch": 3,
+      "auc": 0.7769,
+      "bestY": 0.7197,
+      "mid_frac": 0.281,
+      "fpr": 0.611
+    },
+    {
+      "epoch": 4,
+      "auc": 0.7705,
+      "bestY": 0.7066,
+      "mid_frac": 0.289,
+      "fpr": 0.6
+    },
+    {
+      "epoch": 5,
+      "auc": 0.7643,
+      "bestY": 0.707,
+      "mid_frac": 0.301,
+      "fpr": 0.611
+    },
+    {
+      "epoch": 6,
+      "auc": 0.7412,
+      "bestY": 0.6984,
+      "mid_frac": 0.309,
+      "fpr": 0.633
+    },
+    {
+      "epoch": 7,
+      "auc": 0.7152,
+      "bestY": 0.6725,
+      "mid_frac": 0.312,
+      "fpr": 0.689
+    },
+    {
+      "epoch": 8,
+      "auc": 0.6942,
+      "bestY": 0.6568,
+      "mid_frac": 0.309,
+      "fpr": 0.744
+    },
+    {
+      "epoch": 9,
+      "auc": 0.6759,
+      "bestY": 0.6417,
+      "mid_frac": 0.281,
+      "fpr": 0.789
+    }
+  ],
+  "hold_analysis": {
+    "online_epochs_with_bestY_ge_0.715": [
+      "ep2",
+      "ep5"
+    ],
+    "online_epochs_with_AUC_ge_0.795": [
+      "ep2"
+    ],
+    "subset_epochs_bestY_ge_0.70 (hold window)": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "peak_online_checkpoint": "ep2",
+    "peak_ties_or_exceeds_offline": true
+  },
+  "regress_tail": {
+    "ep9": {
+      "auc": 0.7136,
+      "bestY": 0.6602,
+      "balacc_at_0.5": 0.5975,
+      "recall_at_0.5": 0.924,
+      "fpr_at_0.5": 0.7294,
+      "fpr_at_bestY": 0.4071,
+      "n": 2343
+    },
+    "regress_rule_triggered": true,
+    "auc_drop_warm_to_ep9": 0.0871,
+    "fpr_rise_warm_to_ep9": 0.2106
+  },
+  "contrast_vs_exp28_fresh": {
+    "frozen_live": {
+      "auc": 0.7742,
+      "bestY": 0.7051,
+      "fpr05": 0.698
+    },
+    "ep0_peak": {
+      "auc": 0.7814,
+      "bestY": 0.7058,
+      "fpr05": 0.685
+    },
+    "ep9": {
+      "auc": 0.7156,
+      "bestY": 0.6672,
+      "fpr05": 0.816
+    }
+  },
+  "verdict": {
+    "headline": "HOLD-then-mild-REGRESS: warm critic SITS AT ~0.80 under online co-evolution (peak ep2 AUC 0.8038 / bestY 0.7236, TIES the offline ceiling), then over-flagger drift erodes it after ~ep5. exp28's 0.78 stall was COLD-START undertraining, NOT capacity. exp28 'capacity limit' verdict FALSIFIED.",
+    "exp28_capacity_claim": "FALSIFIED",
+    "primary_cause_of_exp28_stall": "DATA-BOTTLENECK (cold-start undertraining; 10 optimizer steps from delta-0). Warm-started, online reaches+holds 0.80.",
+    "secondary_effect": "online adversarial regime is MILDLY corrosive (over-flagger FPR drift after ~ep5) \u2014 a DYNAMICS/composition effect, correctable by best-Youden early-stop (which would deploy ep2 at 0.8038/0.7236). NOT capacity.",
+    "deployable_with_selection": {
+      "checkpoint": "ep2",
+      "auc": 0.8038,
+      "bestY": 0.7236,
+      "balacc_at_0.5": 0.6858,
+      "recall_at_0.5": 0.893,
+      "fpr_at_0.5": 0.5212,
+      "fpr_at_bestY": 0.2059,
+      "n": 2343,
+      "vs_offline_AUC": 0.0031,
+      "vs_offline_bestY": 0.0013
+    }
+  }
+}

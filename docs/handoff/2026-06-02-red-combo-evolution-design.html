@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紅方組合進化設計 — 混合架構（固定函式 + RL 學組合/強度/針對性）</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #1a1d27; --card2: #232734; --ink: #e6e9ef; --muted: #9aa3b2;
+    --accent: #6ea8fe; --green: #3fb950; --yellow: #d29922; --red: #f85149; --line: #2d3340;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    line-height: 1.7; font-size: 15px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 26px; border-bottom: 2px solid var(--accent); padding-bottom: 12px; }
+  h2 { font-size: 20px; margin-top: 40px; color: var(--accent);
+    border-left: 4px solid var(--accent); padding-left: 12px; }
+  h3 { font-size: 16px; margin-top: 24px; color: #c8d0dc; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 20px; margin: 16px 0; }
+  .tldr { background: linear-gradient(135deg, #1a2740, #1a1d27); border-left: 4px solid var(--accent); }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--card2); color: #c8d0dc; }
+  code { background: #11141c; padding: 2px 6px; border-radius: 4px; font-size: 13px;
+    color: #ffa657; font-family: "SF Mono", Menlo, monospace; }
+  .green { color: var(--green); } .yellow { color: var(--yellow); } .red { color: var(--red); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .p-green { background: #16321c; color: var(--green); }
+  .p-yellow { background: #33280c; color: var(--yellow); }
+  .p-red { background: #3a1714; color: var(--red); }
+  .step { background: var(--card2); border-radius: 8px; padding: 14px 16px; margin: 10px 0;
+    border-left: 3px solid var(--accent); }
+  .warn { background: #2a210c; border-left: 4px solid var(--yellow); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  ul { padding-left: 22px; } li { margin: 5px 0; }
+  .flow { font-family: "SF Mono", Menlo, monospace; background: #11141c; border-radius: 8px;
+    padding: 16px; font-size: 13px; white-space: pre; overflow-x: auto; color: #b8c2d0; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>紅方組合進化設計</h1>
+<div class="meta">混合架構：固定誤導函式（保證標籤+有效）+ RL 學「組合 / 強度 / 針對性」<br>
+日期：2026-06-02 ｜ 範圍：matplotlib 合成圖 ｜ 狀態：設計定案，待開發</div>
+
+<div class="card tldr">
+<h3 style="margin-top:0">核心構想（一句話）</h3>
+把「攻擊」拆成兩層：<b>「怎麼製造每一種誤導」用固定函式</b>（事前知道 → 標籤保證正確、圖保證有效），<b>「這次組合哪幾種 / 各調多強 / 針對哪種圖」讓紅方 RL 學</b>（對抗探索 → 自進化）。這拆解了專案卡住的「標籤死結」：保住文獻級的乾淨標籤，同時保住紅方的自進化。
+</div>
+
+<h2>1. 為什麼是這個設計（解決什麼）</h2>
+<table>
+<tr><th>專案卡住的問題</th><th>這個設計怎麼解</th></tr>
+<tr><td>標籤靠藍方猜（循環自參照，35% 差距來源）</td><td><span class="pill p-green">解</span> 固定函式 → 套了什麼標籤就是什麼，保證正確</td></tr>
+<tr><td>~60% 攻擊空包彈（渲染器沒生效）</td><td><span class="pill p-green">解</span> 固定函式保證真的畫出誤導</td></tr>
+<tr><td>評分機資料飢餓（只看一欄）</td><td><span class="pill p-green">已修</span> 餵完整資料（trainer.py:2126-2127）</td></tr>
+<tr><td>紅方只 4 個玩具資料，看圖換招無空間</td><td><span class="pill p-green">解</span> 擴充資料（見 §2）</td></tr>
+<tr><td>純文獻做法 = 紅方只是選單選擇器，無進化</td><td><span class="pill p-green">解</span> 紅方學「組合+強度+針對性」三層，是真策略學習</td></tr>
+<tr><td>mode collapse（紅方死守一招）</td><td><span class="pill p-yellow">緩解非根治</span> 仍可能 collapse 到某組合，但因底層乾淨，系統不會垮</td></tr>
+</table>
+
+<h2>2. 要素一：擴充資料</h2>
+<div class="card">
+<b>現況：</b>紅方只用 4 個程式隨機生成的玩具資料（sample_sales / stock / scatter / pie，<code>src/data/downloaders.py:387+</code>）。對比文獻 Misviz 用幾萬份真實資料表。<br><br>
+<b>做法：</b>
+<ul>
+<li><b>全抓 Misviz 的 CSV 底層資料表存著</b>（CC-BY-SA 4.0，可用；幾十 MB，抓一次永久有）。來源：<code>data/external/Misviz/.../data_tables/</code> 或 Misviz GitHub。</li>
+<li>訓練時<b>從池子挑「多樣的」</b>來用 —— 不同資料範圍（0~10 / 0~1000 / 有負值）、分布（均勻/偏態/離群/雙峰）、圖型、規模。</li>
+<li><b>多樣性 > 數量</b>：重點是涵蓋各種資料特性，不是湊數。</li>
+</ul>
+</div>
+<div class="warn">
+<b>關鍵澄清（訓練時間）：</b>資料池變大（4 → 幾萬）<b>不會拖慢訓練</b>。訓練時間取決於「每 epoch 用幾張圖 + render + 評分」，<b>不是資料池大小</b>（每 epoch 是抽樣）。所以「全抓存著、訓練時挑」= 兩全其美，永遠不會「不夠又要重抓」。
+</div>
+
+<h2>3. 要素二：紅方新架構（混合）</h2>
+<div class="flow">底層（固定，不讓紅方亂改）：
+  每種誤導 = 一個固定函式，參數「相對這張圖的資料」自動算
+  → 保證：標籤正確 + 圖真的有誤導
+  → 用既有的 severity-based manipulator（src/agents/red_agent/manipulators/，
+     如 axis.py 截斷軸已「相對 y_range + severity 旋鈕」算）
+
+紅方 RL 學的（三層進化空間）：
+  ① 組合：這次用哪幾種誤導合併（組合拳）
+  ② 強度：每種誤導的 severity 調多少（看資料決定）   ← severity 旋鈕已存在
+  ③ 針對性：針對不同圖型 / 資料特性，用不同打法（看圖換招）</div>
+<div class="card">
+<b>關鍵實作點：</b>
+<ul>
+<li>紅方不再「直接亂改 config 欄位」（freeform 那條會空包彈/collapse 的路），改成<b>「選誤導類型 + 調 severity」</b>，由固定函式去生成。</li>
+<li>底層用<b>既有的 manipulator</b>（已會看資料 + 有 severity 旋鈕），不用從零寫。</li>
+<li><b>多標籤</b>：組合拳 → 一張圖多個標籤（如 截斷軸+改顏色）。v25cls 分類頭天生支援（28 個獨立輸出）。</li>
+<li><b>適用性閘</b>：不合理組合（圓餅圖+截斷軸）自動 ×0（oracle 乘法閘已有）。</li>
+</ul>
+</div>
+
+<h2>4. 要素三：兩階段對抗</h2>
+<div class="step">
+<b>階段 1：藍方凍結，只練紅方</b><br>
+目的：驗證「紅方在乾淨設計下會不會學組合+強度+針對性進化」。<br>
+變因單純（只動紅方），出問題知道是紅方的。<br>
+<span class="small">靶藍方選擇：太強（v25cls 0.83）紅方學不起來；太弱（v17 0.57）學了沒意義。需要勢均力敵的中等藍方 —— 開發時要挑/調。</span>
+</div>
+<div class="step">
+<b>階段 2：放開藍方，紅藍雙向對抗</b>（最終願景）<br>
+目的：紅藍互相進步（真雙向自進化）。<br>
+<b>關鍵新條件</b>：以前藍方一邊學就崩，部分原因是紅方給的素材太爛（標籤錯/空包彈）。新設計讓紅方產出<b>乾淨素材</b> → 藍方這次是「拿乾淨資料邊學」，<b>可能不再崩</b>。<br>
+<span class="small">全程帶 B-online 學到的 guards：Misviz 錨 ≥1:1、lr 1e-5、盯 mid_frac、盯 FPR。</span>
+</div>
+
+<h2>5. 驗證標準（誠實，三種都可寫論文）</h2>
+<table>
+<tr><th>階段</th><th>看什麼</th><th>判定</th></tr>
+<tr><td>底層函式</td><td>每種誤導 render-diff 確認真生效 + 標籤對</td><td>EFFECTIVE / 標籤正確</td></tr>
+<tr><td>階段 1 紅方</td><td>combo top-1 share 降？跨圖型攻擊分布分化？用到不同強度？</td><td><span class="green">真進化</span> / <span class="yellow">部分</span> / <span class="red">仍 collapse（但系統不垮）</span></td></tr>
+<tr><td>階段 2 雙向</td><td>藍方邊學會不會崩（mid_frac/FPR）？紅藍 BalAcc 一起升？</td><td><span class="green">真雙向</span> / <span class="yellow">部分</span> / <span class="red">藍方仍崩</span></td></tr>
+</table>
+
+<h2>6. 誠實的限制（寫進論文的）</h2>
+<ul>
+<li><b>紅方不能發明全新誤導</b>：基礎誤導是固定函式（已知手法），紅方只在已知手法裡學組合/強度。放棄了「AI 發現人類沒想到的新誤導」這個最大野心。</li>
+<li><b>mode collapse 沒根治</b>：紅方可能 collapse 到某組合/某強度。但因底層乾淨，最壞情況也得到「可用系統 + 論文發現」。</li>
+<li><b>真雙向（階段 2）仍是領域級難題</b>：藍方邊學會崩是你撞過三次的牆；新設計給了「乾淨素材」這個新條件，但不保證解開。</li>
+<li><b>範圍：合成圖</b>。真實圖泛化不在範圍（當初排除）。</li>
+</ul>
+
+<h2>7. 這個設計本身就是論文貢獻</h2>
+<div class="card">
+可寫成：<b>「提出一個混合架構 —— 固定函式保證標籤與有效性、RL 學高層組合策略 —— 來緩解對抗式誤導圖生成的『標籤死結』」</b>。比純文獻（無進化）或純對抗（會崩）都更有新意。整個誤導圖領域都用程序化監督生成、沒人做對抗；你的混合設計是中間的、新的一條路。
+</div>
+
+<h2>8. 開發順序（交給 server 的分步）</h2>
+<div class="flow">Step A：擴資料 — 全抓 Misviz CSV，建多樣抽樣的資料池
+Step B：紅方架構 — 接既有 manipulator 當底層，紅方輸出改成「選誤導+調 severity」
+Step C：底層驗證 — 每種誤導 render-diff + 標籤正確性
+Step D：階段 1 — 藍方凍結（選勢均力敵的靶），跑紅方，看三層進化
+   ├─ 真進化 → 進階段 2
+   └─ 仍 collapse → 記錄（系統不垮），評估是否進階段 2 或收論文
+Step E：階段 2 — 放開藍方雙向，帶 guards，看會不會崩 / 一起升</div>
+<div class="small">每步有 GATE，過了才往下；每步 commit + memo；誠實判定不調參硬救。</div>
+
+</div>
+</body>
+</html>

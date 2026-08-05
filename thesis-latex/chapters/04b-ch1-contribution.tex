@@ -1,0 +1,66 @@
+% ===================== 1.4 研究貢獻 + 1.5 範圍限制 =====================
+% ★修改紀錄（2026-06-05）：
+%   - 1.4.3 第3點：generative→classifier head 為主要技術貢獻；vision-LoRA 降為輔助；移除「首次」strong claim
+%   - 1.4.4：改為「架構選擇對偵測能力的因果證據」正面框架
+\section{研究貢獻}
+
+本研究的主要貢獻可歸納為以下四個面向：
+
+\subsection{方法論貢獻}
+
+本研究提出首個將紅藍對抗機制應用於視覺化誤導偵測與品質提升的訓練框架。不同於現有的靜態標註資料集訓練方式，本研究透過 Red Agent（攻擊方）與 Blue Agent（防禦方）的持續對抗，讓偵測模型在不斷升級的攻擊壓力下自我進化。此框架的兩階段設計——Phase 1 的對抗訓練產出進化後的 Critic，Phase 2 以 Critic 指導 Generator 的自進化——建構了一條從「學會偵測問題」到「學會避免問題」的完整路徑。
+
+\subsection{分類學貢獻}
+
+本研究整合多項國際研究的成果，提出涵蓋 6 大類別、28 種誤導類型的統一分類學\engterm{Unified Taxonomy}，包括軸操縱\engterm{Axis Manipulation}、視覺扭曲\engterm{Visual Distortion}、資料操縱\engterm{Data Manipulation}、設計欺騙\engterm{Design Deception}、認知利用\engterm{Cognitive Exploitation}及統計欺騙\engterm{Statistical Deception}。每種類型均定義了偵測難度、生成難度、嚴重度範圍及上下文相依規則。其中上下文相依判斷機制的設計尤為關鍵：同一種視覺設計選擇（如 Y 軸不從零開始），在股票市場與一般統計等不同資料領域中，可能得到截然不同的誤導性判定，本研究透過 DataDomain 列舉與上下文規則表\engterm{Contextual Rule Lookup Table}來處理此問題。
+
+\subsection{技術貢獻}
+
+\begin{enumerate}
+\item \textbf{多層證據分析架構與偵測介面演進：} 設計並實作結合視覺分析\engterm{Vision Analyzer}、配置分析\engterm{Rule-based Checker}與資料一致性分析\engterm{Statistical Checker}的多層證據分析模組，作為可解釋的偵測證據來源。設計階段曾以 LLM Reasoner 對三層結果進行生成式跨模態融合；在最終的對抗訓練實驗中，此生成式融合介面由下述分類頭取代，規則式與統計式分析層則保留為輔助證據（詳見第 3 點與 3.4 節）。
+
+\item \textbf{可驗證的結構化攻擊生成：} Red Agent 採用 Combo 結構化攻擊決策\engterm{Structured Combo Decision}搭配可驗證操縱管線，以固定且經渲染驗證的操縱函數保證誤導類型標籤的正確性，並透過 GRPO 直接學習多手法的組合策略。
+
+% ---- ★第3點改寫：classifier head 為主、vision-LoRA 為輔 ----
+\item \textbf{分類頭偵測介面——破解雙峰坍縮：} 本研究發現以生成式 JSON 解碼為基礎的偵測介面，會使 Blue Agent 的輸出收斂至雙峰分布而難以校準，構成偵測能力的瓶頸。為此，本研究設計了「凍結視覺編碼器搭配 28 維 Sigmoid 分類頭」的偵測介面，以僅 370 萬個可訓練參數結構性地破解雙峰坍縮，使模型自身的平衡準確率由 0.57 提升至 0.70。在此基礎上，本研究進一步以 Vision Encoder LoRA 對視覺編碼器與語言模型施加聯合微調，作為額外的離線增益（與規則式檢查器融合後達 0.83）。
+
+\item \textbf{未知模式偵測機制：} 透過 PatternLibrary 與 AnomalyDetector，使 Blue Agent 能在訓練過程中識別並適應 Red Agent 產生的超出預定義類型的新穎攻擊。
+\end{enumerate}
+
+\subsection{實證貢獻}
+
+% ---- ★改寫：架構選擇對偵測能力的因果證據（正面框架）----
+本研究在實驗設計上遵循嚴謹的統計方法論：採用多 Seed 重複實驗設計，先以 Shapiro-Wilk 檢定判斷常態性，據以選擇參數或無母數檢定（配對／單樣本 $t$ 檢定，或對應之 Wilcoxon 符號秩／Mann-Whitney U 檢定），並以效果量\engterm{Cohen's d}與 95\% 信賴區間為主要佐證、$p$ 值為輔（三 Seed 樣本下檢定力有限，故以效果量、信賴區間與三種子一致性為據）；對決定性的單次評估，則改以固定測試集上的 McNemar 配對檢定與 bootstrap 信賴區間量化不確定性。完整檢定結果見第五章表~\ref{tab:stats}。本研究最重要的實證發現，是釐清了偵測能力瓶頸的真正來源：在橫跨二十餘個訓練變體的系統性消融探索中，同一組視覺語言模型表徵在生成式解碼介面下僅達平衡準確率 0.57，但在分類頭介面下達到 0.70——此一顯著落差構成「瓶頸在解碼介面、而非模型容量」的因果證據，再與規則式檢查器融合後達到 0.83。在此之外，本研究另有數項實證與方法論發現：（一）在目標對抗圖域上，輕量專用偵測器顯著優於通用大型語言模型（平衡準確率 0.94 對 $\le$0.74）；（二）將部署偵測器強化至可處理複雜多序列版面（AUC 0.97）；（三）在 Phase 2 中驗證以偵測器作為 Critic 可引導生成器降低輸出的誤導性，並透過盲評協議揭示「攻擊遷移—補洞」的對抗軍備競賽；（四）量化刻畫偵測器在分布外的泛化邊界，並指出其相當部分源於渲染器位移\engterm{Renderer Shift}。至於野生真實世界圖表（跨渲染器、社群媒體來源）的偵測，則不在本研究範疇，列為未來工作。本研究的範圍與限制摘要詳見表~\ref{tab:scope}。
+
+\section{研究範圍與限制}
+
+\noindent\textbf{研究範圍：}
+
+\begin{table}[H]
+\centering
+\caption{本研究範圍與限制摘要}
+\label{tab:scope}
+\begin{tabular}{>{\bfseries}p{3cm}p{10cm}}
+\toprule
+圖表類型 & 涵蓋常見的統計圖表類型，包括長條圖\engterm{Bar Chart}、折線圖\engterm{Line Chart}、圓餅圖\engterm{Pie Chart}、散佈圖\engterm{Scatter Plot}、面積圖\engterm{Area Chart}及其變體。\\
+\midrule
+誤導類型 & 28 種預定義的誤導手法；對抗訓練中採用其中經渲染驗證可施加的 12 種，由 Red Agent 以 Combo 結構化決策施加單一或多手法組合。\\
+\midrule
+模型規模 & 以 7B 參數級別的視覺語言模型（Qwen2.5-VL-7B-Instruct）作為基礎模型。\\
+\midrule
+訓練方法 & Blue 端以分類頭監督式訓練為主（選配視覺編碼器 LoRA 輔助）；Red 端以 LoRA 微調搭配 GRPO 對抗式訓練（冷啟動階段輔以 SFT）。\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{研究限制：}
+
+本研究使用的基礎模型為 7B 參數級別，對於需要深度語義理解的複雜誤導手法（如隱含的因果推論謬誤），偵測能力有其上限。訓練資料中的負樣本（正常圖表）以標籤可驗證、可程式化控制的基礎圖表為主，此設計確保了對抗訓練標籤的正確性，但也使偵測器對分布外的野生視覺風格較為敏感——本研究在合成資料集（Misviz-synth）上的突破，其在野生真實世界圖表（跨渲染器、社群媒體來源）上的泛化屬本研究範疇外的未來工作。Phase 2（Generator 自進化）採分離的實驗軌道驗證 Critic 引導之有效性：此為刻意的解耦設計，以凍結 Critic 排除兩端同時更新造成的混淆，使生成品質的改善能更明確地對應到 Critic 訊號；兩階段即時協同串聯與大規模人類評估實驗仍待後續工作，本研究的自動化評估指標亦可能無法完全反映人類對視覺化品質的主觀感受。
+
+% ============================================================
+% 【原文對照（PDF p.8）】
+% 1.4.3 第3點原文：「Vision Encoder LoRA 聯合微調：在 Qwen2.5-VL-7B 上同時對語言
+%   模型與視覺編碼器施加 LoRA…據作者所知，這是首次在視覺化偵測任務中採用此技術。」
+%   → 已改：突破來自 classifier head（v25cls），vision-LoRA 降為輔助；移除「首次」claim。
+% 1.4.4 原文偏「方法論嚴謹的負面結果報告」+「泛化差距」；已改為「架構選擇的因果證據」正面框架。
+% ============================================================

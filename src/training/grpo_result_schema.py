@@ -131,6 +131,23 @@ class GRPOWorkerResult:
     red_diver_n_gated_in: int = 0
     red_diver_n_gated_out: int = 0
 
+    # --- v20 degenerate-image filter diagnostics ---
+    # Counts of rendered Red attacks classified by image-content type. The
+    # filter (src.training.lora_subprocess_worker_grpo_red._check_image_degeneration)
+    # categorises each rendered chart by colored-pixel count.  Whether the
+    # filter is INSPECTION-ONLY (counts but does not modify rewards) or
+    # PUNITIVE (applies degenerate_penalty + optionally drops the rollout
+    # from Blue's training set) is controlled by ``red_degenerate_penalty``.
+    # When penalty == 0.0 all counts still populate, allowing per-epoch
+    # post-hoc audit of Red's chart-rendering health without altering training.
+    red_degenerate_penalty: float = 0.0
+    red_degenerate_skip_blue: bool = True
+    red_degenerate_n_no_data: int = 0
+    red_degenerate_n_sparse_data: int = 0
+    red_degenerate_n_normal: int = 0
+    red_degenerate_n_check_failed: int = 0
+    red_degenerate_penalty_sum: float = 0.0
+
     # --- v18.1 NGRPO + SPIRAL RAE diagnostics ---
     # Surfaced from ``NGRPOTrainer.get_v18_diagnostics()`` so the trainer
     # aggregator can audit advantage-arithmetic mode per epoch.  Default

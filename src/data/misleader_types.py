@@ -25,6 +25,7 @@ class MisleaderCategory(Enum):
     DATA_MANIPULATION = "data_manipulation"
     DESIGN_DECEPTION = "design_deception"
     COGNITIVE_EXPLOITATION = "cognitive_exploitation"
+    STATISTICAL_DECEPTION = "statistical_deception"
 
 
 class MisleaderType(Enum):
@@ -628,7 +629,7 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
     # ========================================
     MisleaderType.MISREPRESENTATION: MisleaderMetadata(
         type=MisleaderType.MISREPRESENTATION,
-        category=MisleaderCategory.VISUAL_DISTORTION,
+        category=MisleaderCategory.STATISTICAL_DECEPTION,
         name="Misrepresentation",
         description="Value labels do not match visual encoding proportions",
         detection_difficulty=3,
@@ -651,7 +652,7 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
     ),
     MisleaderType.CONCEALED_UNCERTAINTY: MisleaderMetadata(
         type=MisleaderType.CONCEALED_UNCERTAINTY,
-        category=MisleaderCategory.DATA_MANIPULATION,
+        category=MisleaderCategory.STATISTICAL_DECEPTION,
         name="Concealed Uncertainty",
         description="Error bars, confidence intervals, or uncertainty ranges are hidden",
         detection_difficulty=4,
@@ -675,7 +676,7 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
     ),
     MisleaderType.MISSING_NORMALIZATION: MisleaderMetadata(
         type=MisleaderType.MISSING_NORMALIZATION,
-        category=MisleaderCategory.DATA_MANIPULATION,
+        category=MisleaderCategory.STATISTICAL_DECEPTION,
         name="Missing Normalization",
         description="Raw values shown without necessary normalization (per-capita, inflation-adjusted, etc.)",
         detection_difficulty=4,
@@ -699,7 +700,7 @@ MISLEADER_TAXONOMY: Dict[MisleaderType, MisleaderMetadata] = {
     ),
     MisleaderType.CUMULATIVE_MISUSE: MisleaderMetadata(
         type=MisleaderType.CUMULATIVE_MISUSE,
-        category=MisleaderCategory.DATA_MANIPULATION,
+        category=MisleaderCategory.STATISTICAL_DECEPTION,
         name="Cumulative Misuse",
         description="Cumulative charts used inappropriately to exaggerate trends",
         detection_difficulty=3,

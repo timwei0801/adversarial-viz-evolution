@@ -1,0 +1,233 @@
+% ============================================================
+%  tku-thesis.sty — 淡江大學碩士論文格式設定
+%  規格來源：使用者提供（2026-06-08）+ docx 解出的版面
+%  引擎：XeLaTeX（中文需要）
+% ============================================================
+\ProvidesPackage{tku-thesis}[2026/06/08 TKU Master Thesis Style]
+
+% ---------- 頁面 / 邊界（A4；對應 docx pgMar）----------
+% docx: top/right/bottom ≈ 2.5cm, left ≈ 3.0cm（裝訂邊較寬）
+% 頁首無內容，footskip 給頁碼空間
+\RequirePackage[a4paper,
+  top=2.5cm, bottom=2.5cm,
+  left=3.0cm, right=2.5cm,
+  footskip=1.2cm]{geometry}
+
+% ---------- 字體 ----------
+% 全文：中文=標楷體(STKaiti)、英文=Times New Roman
+% 條件式 fallback：口試機器（macOS）有 STKaiti / Times New Roman 時照用，版面與原本完全一致；
+% 缺這兩個字體的環境（如 Linux server）自動 fallback 到開放字體：
+%   中文 → 全字庫正楷體（TW-Kai，台灣政府開放資料，楷書體）；英文 → Liberation Serif（Times 的 metric 相容替身）。
+% fontspec 的 \IfFontExistsTF 與 \setmainfont 用同一套存在性判斷，故此分支判定必與實際載入一致
+% （注意：fontspec 不認 fontconfig alias，只認真實字族名，因此不能只靠系統 alias）。
+\RequirePackage{fontspec}
+\RequirePackage{xeCJK}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{Liberation Serif}}
+\IfFontExistsTF{STKaiti}
+  {\setCJKmainfont{STKaiti}\setCJKsansfont{STKaiti}\setCJKmonofont{STKaiti}}     % 口試版：標楷體
+  {\setCJKmainfont{全字庫正楷體}\setCJKsansfont{全字庫正楷體}\setCJKmonofont{全字庫正楷體}}  % server fallback：TW-Kai
+
+% 基準字級 12pt（內文）；行距固定 24pt（= 12pt 的 2 倍基準，用 setspace 換算）
+% 24pt 固定行高：\baselineskip 設為 24pt
+\RequirePackage{setspace}
+
+% ---------- 內文段落：12pt、左右對齊、行距24pt、段後12pt、首行縮排1cm ----------
+% indentfirst：讓「每個標題（章/節/小節/誌謝）後的第一段」也首行縮排。
+% LaTeX 預設第一段不縮排，這是致謝首段與各章首段「沒空兩格」的根因。
+\RequirePackage{indentfirst}
+\setlength{\parindent}{1cm}     % 首行縮排 1 公分（≈ 2.4 個全形字；若要剛好「空兩格」改為 2em）
+\setlength{\parskip}{12pt}      % 段後間距 12pt（用空行分段即自動產生，不需手動 enter）
+% 內文行距固定 24pt
+\renewcommand{\baselinestretch}{1.0}
+\setlength{\baselineskip}{24pt}
+% 用 \linespread 在 12pt 基準上達到 24pt 行高（24/12=2.0，但 LaTeX 預設 baselineskip≈1.2×字級，故 factor≈24/(12×1.2)=1.667）
+\linespread{1.667}
+
+% ---------- 章節標題格式 ----------
+\RequirePackage{titlesec}
+\RequirePackage{zhnumber}  % 中文數字（第一章、第二章…）
+\RequirePackage{enumitem}  % enumerate 自訂標號
+
+% 第一標題（編號章，如「第一章 緒論」）：18pt、置中、段前18pt、段後18pt、行距24pt
+\titleformat{\chapter}[hang]
+  {\centering\bfseries\fontsize{18pt}{24pt}\selectfont}
+  {第\zhnum{chapter}章}{0.8em}{}
+% before-sep 用負值抵銷 report 殘留的頂部空白，使標題貼近上邊界（距頂 ~2.5cm）
+\titlespacing*{\chapter}{0pt}{-48pt}{18pt}
+
+% 無編號章（\chapter*：誌謝/摘要/目錄/圖表目錄）：同樣 18pt 置中、頂部僅 18pt
+% titlesec 不接管 \chapter*，故直接重定義 report 內建的 \@makeschapterhead，
+% 移除其預設的 \vspace*{50pt} 大空白。
+\makeatletter
+\renewcommand{\@makeschapterhead}[1]{%
+  \vspace*{-48pt}%                    % 抵銷 report/linespread 殘留，標題貼近上邊界(~2.5cm，與編號章對齊)
+  {\parindent \z@ \centering \normalfont
+   \bfseries\fontsize{24pt}{30pt}\selectfont #1\par\nobreak
+   \vskip 18pt}%                      % 標題下方 18pt
+}
+\makeatother
+% 編號章（\chapter）的頂部空白由上方 titlesec 的 \titlespacing 控制（18pt），不另外處理。
+
+% 第二標題（節）：16pt、粗體、置左、段前18pt、段後18pt、行距24pt
+\titleformat{\section}
+  {\bfseries\fontsize{16pt}{24pt}\selectfont}
+  {\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{4pt}{4pt}
+
+% 第三標題（小節）：14pt、粗體、置左、段前18pt、段後18pt、行距24pt
+\titleformat{\subsection}
+  {\bfseries\fontsize{14pt}{24pt}\selectfont}
+  {\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{4pt}{4pt}
+
+% 第四標題（子小節）：12pt、粗體、置左、段前18pt、段後18pt、行距24pt
+\titleformat{\subsubsection}
+  {\bfseries\fontsize{12pt}{24pt}\selectfont}
+  {\thesubsubsection}{0.8em}{}
+\titlespacing*{\subsubsection}{0pt}{4pt}{4pt}
+
+% ---------- 頁碼：前置羅馬數字、正文阿拉伯數字；置中底部、頁首無內容 ----------
+\RequirePackage{fancyhdr}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%      % 頁碼置中底部
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\pagestyle{plain}
+
+% ---------- 圖表標號：圖/表標題 10pt、置中、段前12pt、段後12pt ----------
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{caption}
+\renewcommand{\thefigure}{\thechapter-\arabic{figure}}
+\renewcommand{\thetable}{\thechapter-\arabic{table}}
+\captionsetup{labelsep=quad, font={small}, justification=centering}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+
+% ---------- 目錄/圖目錄/表目錄 標題中文化 ----------
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\listfigurename}{圖目錄}
+\renewcommand{\listtablename}{表目錄}
+
+% ---------- 圖目錄/表目錄：編號前加「圖」「表」前綴 ----------
+% .lof/.lot 條目原為 \numberline{2-1}（僅編號）。重定義 \l@figure/\l@table，
+% 在其內把 \numberline 暫改為前綴版（\figurename~/\tablename~ + 編號），再交給
+% \@dottedtocline 排版。只影響圖/表目錄條目，內文 \caption 不變（不會出現「圖 圖」）。
+% 編號欄寬由預設 2.3em 加寬到 3.8em，容納「圖 2-1」並讓圖說文字仍對齊。
+\makeatletter
+\renewcommand*\l@figure[2]{%
+  \begingroup
+    \let\fb@oldnl\numberline
+    \def\numberline##1{\fb@oldnl{\figurename\ ##1}}%
+    \@dottedtocline{1}{1.5em}{3.8em}{#1}{#2}%
+  \endgroup}
+\renewcommand*\l@table[2]{%
+  \begingroup
+    \let\fb@oldnl\numberline
+    \def\numberline##1{\fb@oldnl{\tablename\ ##1}}%
+    \@dottedtocline{1}{1.5em}{3.8em}{#1}{#2}%
+  \endgroup}
+\makeatother
+
+% ---------- 表格 ----------
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{multirow}
+\RequirePackage{longtable}
+
+% ---------- 數學 ----------
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+
+% ---------- TikZ（用於精確繪製系統架構圖等）----------
+\RequirePackage{tikz}
+\usetikzlibrary{positioning, fit, backgrounds, calc, arrows.meta}
+
+% ---------- 圖表白底（2026-07-23，配合學校浮水印系統）----------
+% 學校系統的浮水印置於頁面底層，透明背景的表格與 TikZ 圖會被浮水印透出影響閱讀。
+% 此處以 etoolbox 全域為所有 tabular 與 tikzpicture 加白色底：先收進 lrbox，
+% 再以 \fboxsep=0pt 的 \colorbox{white} 輸出——盒子尺寸與基線與原本完全相同，
+% 不會造成任何版面位移。（PNG 圖檔的透明背景另以影像壓白處理）
+\RequirePackage{etoolbox}
+\makeatletter  % 前方區塊的 \makeatother 已把 @ 變回非字母，此處需重新啟用
+\newsavebox{\tku@whitebg}
+% 輸出時將白底盒的寬/高/深「鎖回」原始盒尺寸，保證版面貢獻與未加白底時逐 pt 相同
+\newcommand{\tku@emitwhitebg}{%
+  \begingroup\setlength{\fboxsep}{0pt}%
+  \setbox\z@\hbox{\colorbox{white}{\usebox{\tku@whitebg}}}%
+  \ht\z@=\ht\tku@whitebg \dp\z@=\dp\tku@whitebg \wd\z@=\wd\tku@whitebg
+  % \leavevmode：與原生 tabular/tikzpicture 相同，以段落模式置盒，\centering 才會生效
+  \leavevmode\box\z@\endgroup}
+\BeforeBeginEnvironment{tabular}{\begin{lrbox}{\tku@whitebg}}
+\AfterEndEnvironment{tabular}{\end{lrbox}\tku@emitwhitebg}
+\BeforeBeginEnvironment{tikzpicture}{\begin{lrbox}{\tku@whitebg}}
+\AfterEndEnvironment{tikzpicture}{\end{lrbox}\tku@emitwhitebg}
+\makeatother
+
+% ---------- 超連結（目錄/圖表目錄/交叉引用皆可點擊跳轉）----------
+% linktoc=all：目錄的「標題文字」與「頁碼」都變成可點的連結
+% hidelinks：連結不顯示彩色框（保持論文乾淨外觀，但仍可點跳轉）
+\RequirePackage[hidelinks, linktoc=all]{hyperref}
+% 讓 \url{} 的網址用與內文相同的字體（而非預設打字機體），保持參考文獻 APA 外觀又可點
+\urlstyle{same}
+
+% ---------- 目錄引導點（leader dots）加密（用 LaTeX 內建 \@dotsep，免額外套件）----------
+% report 預設 \@dotsep=4.5（較稀疏）；改小讓引導點更密
+\makeatletter
+\renewcommand{\@dotsep}{1.8}
+
+% ---------- 章層級（\l@chapter）也加引導點 ----------
+% report 內建 \l@chapter 不畫引導點（章名與頁碼間留白）。改用 \@dottedtocline
+% 的機制：章名粗體、章名與頁碼間補上與 section 一致的引導點、頁碼粗體。章條目上方
+% 空白改用可調長度 \tocchapskip（預設 0pt），以便目錄整體採等距行距時章/節一致。
+\newlength{\tocchapskip}\setlength{\tocchapskip}{\z@}
+\renewcommand*\l@chapter[2]{%
+  \ifnum \c@tocdepth >\m@ne
+    \addpenalty{-\@highpenalty}%
+    \vskip \tocchapskip          % 章條目上方空白（預設 0；由目錄環境統一控管行距）
+    \setlength\@tempdima{4.5em}% 章編號欄寬（容納「第一章」等中文編號）
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries        % 章名粗體
+      % 目錄章編號由阿拉伯「1」改為中文「第一章」（與內文標題一致）。攔截 \numberline，
+      % 把其參數（1、2…）以 \zhnumber 轉中文並包成「第 X 章」。參考文獻無 \numberline，
+      % 不受影響。
+      \let\fb@oldnl\numberline
+      \def\numberline##1{\fb@oldnl{第\zhnumber{##1}章}}%
+      \advance\leftskip\@tempdima \hskip -\leftskip
+      #1\nobreak
+      \leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
+      \nobreak\hb@xt@\@pnumwidth{\hss #2}\par     % 頁碼（承 \bfseries 亦粗體）
+      \penalty\@highpenalty
+    \endgroup
+  \fi}
+\makeatother
+
+% ---------- 目錄專用：條目間距一律 24pt ----------
+% 僅作用於目錄/圖目錄/表目錄：把每條目行的行距鎖為 24pt（覆蓋全域 \linespread{1.667}），
+% 段距歸零、章條目額外空白歸零，使章/節/子節間距皆為固定 24pt。內文不受影響。
+% \tocfixedspacing 於 main.tex 三個 list 指令外圍呼叫。
+\newcommand{\tocfixedspacing}{%
+  % 章條目（含目錄類）在 24pt baselineskip 下，因章名字身較高、行距 glue 被部分吸收，
+  % 實測章間距僅 ~14.5pt；補 9.5pt 使章條目間距同為 24pt（與節/子節一致）。
+  \setlength{\tocchapskip}{9.5pt}%
+  \linespread{1}%                  取消全域行距放大
+  \setlength{\parskip}{0pt}%       段距歸零
+  \baselineskip=24pt \lineskip=0pt \lineskiplimit=0pt % 每條目行固定 24pt
+}
+
+% ---------- 可跨頁外框（官方論文提要表單用）----------
+% BasicTeX 沒有 tcolorbox/mdframed/framed，且無 tlmgr 權限，
+% 故在 thesis-latex/ 內附自寫的 framed.sty（純內建 primitive 實作，可跨頁四邊框）。
+\RequirePackage{framed}
+\setlength{\FrameRule}{0.4pt}   % 框線寬度（與既有 \fbox 風格一致）
+\setlength{\FrameSep}{10pt}     % 框內左右留白約 10pt
+
+% ---------- 便利指令 ----------
+\newcommand{\engterm}[1]{(\textit{#1})}  % 英文術語
+

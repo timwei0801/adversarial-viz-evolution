@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>Server Prompt — 論文展示型實驗三項（外部基準 + D3 渲染器 + 三方拆開獨立測）</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#0f1115;color:#e6e8eb;line-height:1.75;padding:40px 28px;font-size:15px}
+ .wrap{max-width:1040px;margin:0 auto}
+ h1{font-size:23px;margin-bottom:4px}
+ .sub{color:#8b93a1;margin-bottom:6px}
+ .meta{color:#6b7280;font-size:13px;margin-bottom:26px;font-family:ui-monospace,monospace}
+ h2{font-size:19px;margin:30px 0 12px;padding-left:12px;border-left:5px solid #4c8bf5}
+ h3{font-size:15px;margin:20px 0 8px;color:#cdd3dc}
+ p{margin:8px 0}
+ ul,ol{margin:8px 0 8px 22px}
+ li{margin:5px 0}
+ code{background:#232730;padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;color:#9cdcfe}
+ .card{background:#1a1d24;border:1px solid #2a2f3a;border-radius:12px;padding:20px 22px;margin:16px 0}
+ .item3{border-left:4px solid #5fd39a}.item4{border-left:4px solid #f5b94c}.item5{border-left:4px solid #c08bf5}
+ .warn{background:#2a1e16;border:1px solid #5a3a1a}
+ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+ th,td{border:1px solid #2a2f3a;padding:8px 10px;text-align:left;vertical-align:top}
+ th{background:#232730}
+ td:first-child{color:#9cc0ff;font-weight:600;white-space:nowrap}
+ b{color:#ffd479}
+ .step{font-size:13px;color:#5fd39a;font-weight:700}
+ .copy{background:#202530;border-left:4px solid #5fd39a;border-radius:8px;padding:14px 18px;margin:12px 0}
+ hr{border:none;border-top:1px solid #2a2f3a;margin:28px 0}
+</style></head>
+<body><div class="wrap">
+
+<h1>論文展示型實驗 三項</h1>
+<div class="sub">非優化模型，是把已有能力「展示成可寫進論文的結果」。教授意見：論文太偏模型內部、缺可展示的結果。三項各自獨立、可分開跑。</div>
+<div class="meta">branch: feature/stage1-blue-complex　·　評估/展示為主（item5 純 forward）·　2026-06-16　·　承接 6ceb864（R5 收尾）</div>
+
+<div class="card">
+<h2 style="border-color:#ffd479">背景 / 定位（給 server 對齊）</h2>
+<p>實驗階段已收尾（Phase1→R5）。這三項是<b>論文需要的「結果展示」</b>，回應指導教授兩個意見：(A) 缺外部比較基準 (B) 論文太講模型、三個 agent 應拆開分別展示輸入輸出。</p>
+<p>已確認架構事實（寫 prompt 依據）：Generator = Qwen2.5-VL-7B+LoRA，輸出 ChartConfig JSON（不直接畫，由 render_chart 渲染）；藍方 = 凍結 Qwen2.5-VL-7B encoder + 9-head，吃 PNG/PIL RGB 圖，<code>Phase2Critic.score_one(image)</code> 回 pmis；紅方 <code>RedComboPipeline.generate(baseline_config, data, specs)</code>，specs 帶 (誤導類型, 強度 severity)。</p>
+</div>
+
+<hr>
+
+<div class="card item3">
+<h2 style="border-color:#5fd39a">項目 3：外部比較基準（GPT / Claude / Gemini vs 我們的藍方）</h2>
+<p><b>目的</b>：論文必備的 baseline 對照。<b>定位不是「比準」（會輸），是劃清戰場</b>：大模型偵測或許更準，但當不了可微分 critic。</p>
+<h3>做什麼</h3>
+<ul>
+<li>取一批測試圖（建議三組各 ~150 張）：① 我們的合成攻擊圖（複雜對抗配對 honest/misleading）② Misviz-real（街頭真實圖）③ 若有 ChartQA/HTP 子集。</li>
+<li>對每組，跑 <b>外部模型</b>（GPT-4o / Claude / Gemini，用 API；若只能 Ollama 本地模型也納入並標明規模）做二元判斷「是否誤導」+ 我們的<b>藍方</b>（Phase2Critic / stage1_critic_r5.pt）。</li>
+<li>沿用現成 <code>run_v18_external_eval.py</code> / <code>claude_judge_prompt.py</code> 的協議；指標 BalAcc / AUC / FPR。</li>
+</ul>
+<h3>產出與寫法</h3>
+<ul>
+<li>對照表：外部模型 vs 藍方，分「合成圖」「真實圖」兩欄。<b>誠實報</b>：真實圖大模型可能贏、合成圖藍方可能贏（Misviz 論文 Table 3 佐證 classifier 在 synth 勝 MLLM）。</li>
+<li>memo 加一段「<b>為什麼大模型當不了 critic</b>」：API 黑盒/不可微分/每張 API 成本/訓練迴圈太慢 → 我們輕量可微分 critic 的不可替代性。</li>
+<li>成本：API 幾百張約幾美元。</li>
+</ul>
+</div>
+
+<div class="card item4">
+<h2 style="border-color:#f5b94c">項目 4：D3.js 渲染器泛化測試</h2>
+<p><b>目的</b>（教授建議）：用 D3.js 生圖→PNG→藍方辨識。<b>定位要準</b>：這測「藍方對沒見過的渲染器(D3)泛化如何」（idea3 renderer-shift 的延伸：matplotlib→plotly→D3），<b>不是「解決街頭海報圖」</b>（D3 圖仍乾淨，非海報）。</p>
+<h3>做什麼</h3>
+<ul>
+<li>用 D3.js 生一小批圖（~40-80 張），包含 honest + 套我們已練 combo 的 misleading 版（同資料、唯一變因=誤導手法）。D3→SVG→PNG（headless browser 或 node + sharp）。</li>
+<li>丟給藍方（Phase2Critic）打分，算 honest-vs-misleading AUC。</li>
+<li><b>三方渲染器對照</b>：matplotlib（訓練分布）/ plotly（idea3 已測）/ <b>D3（本測）</b> 的 AUC，看泛化掉多少。</li>
+</ul>
+<h3>產出與寫法</h3>
+<ul>
+<li>對照表 + 幾張 D3 圖示例（base64）。<b>寫法</b>：定位為「渲染器泛化」，AUC 掉多少 = 對第三方網頁渲染器的泛化能力；明標「D3 是乾淨圖，不代表解決真實混合圖」。</li>
+<li>若 D3 環境難建，可降級用 vega-lite（同屬網頁式宣告渲染器）替代並註明。</li>
+</ul>
+</div>
+
+<div class="card item5">
+<h2 style="border-color:#c08bf5">項目 5：三方拆開獨立測試（教授核心意見，最該做）</h2>
+<p><b>目的</b>：論文缺「結果」。把紅/藍/生成方各自做成<b>可展示的輸入→輸出 demo</b>，每個放論文當圖。純展示，<b>不訓練</b>（用現有權重 forward）。</p>
+<h3>三個獨立 demo</h3>
+<table>
+<tr><th>Agent</th><th>輸入 → 輸出</th><th>怎麼跑</th></tr>
+<tr><td>🔴 紅方</td><td>一張乾淨圖 + 指定誤導類型 + <b>強度 severity(0.3/0.6/0.9)</b> → 誤導圖</td><td><code>RedComboPipeline.generate(baseline, df, [(type, sev)])</code>；展示「同類型不同強度」的漸進誤導（severity 階梯，視覺可見差異）</td></tr>
+<tr><td>🔵 藍方</td><td>單張圖 → <b>是否誤導 + 哪種誤導(28 類最高分) + 信心</b></td><td><code>Phase2Critic.score_one(image)</code> + 取 28-head 最高分類別；<b>說明文字</b>：先用「偵測到 X 類(信心 Y)」模板（真正自然語言解釋=解釋層 Future Work，誠實標）</td></tr>
+<tr><td>🟢 生成方</td><td>資料 + 需求 → 圖表配置 → 圖</td><td><code>VisGenerator.propose(df, requirement)</code> → ChartConfig → render；展示「同資料、有/無 critic 訓練」畫出來的差異</td></tr>
+</table>
+<h3>產出與寫法</h3>
+<ul>
+<li>三個 demo 各幾組真實範例（圖 base64 內嵌）：
+  <ul>
+  <li>紅方：一張乾淨圖 → severity 0.3/0.6/0.9 三張遞增誤導圖（展示「可控誤導強度」）</li>
+  <li>藍方：幾張圖（誠實 + 各類誤導）→ 藍方的判斷 + 哪類 + 信心（展示「能定位誤導類型」）</li>
+  <li>生成方：幾組需求 → 生成的圖（展示「自己畫圖」）</li>
+  </ul></li>
+<li>自包含 HTML（論文插圖用）+ memo。<b>誠實標</b>：藍方「說明文字」目前是類別+信心模板，自然語言解釋是 Future Work（解釋層）。</li>
+</ul>
+</div>
+
+<hr>
+
+<div class="card warn">
+<b>共通必守</b>
+<ul>
+<li>三項<b>純評估/展示，不訓練</b>（item5 全 forward；item3/4 也只評估）。不退步、不動 R4/R5 權重。</li>
+<li>item3 外部模型用 API（GPT/Claude/Gemini）；item5 藍方用 Claude Code/現有 critic，不需 API。</li>
+<li>誠實定位：item3 不宣稱比準（劃戰場）、item4 不宣稱解決街頭圖（測渲染器泛化）、item5 藍方說明文字是模板（自然語言解釋=Future Work）。</li>
+<li>三項可分開跑、分開 commit。每項產出自包含 HTML（論文插圖）+ memo。</li>
+<li>list_field 沿用 49448eb；kaleido/D3 環境 preflight。</li>
+</ul>
+</div>
+
+<hr>
+
+<div class="copy">
+<h3 style="margin-top:0">可直接貼給 server 的一段話</h3>
+<p style="font-size:14px">在 <code>feature/stage1-blue-complex</code> 做三項論文展示型實驗（純評估/展示不訓練、不動 R4/R5 權重，可分開跑分開 commit）。回應教授意見：缺外部基準 + 論文太講模型應拆開展示三方。架構事實：Generator=Qwen2.5-VL-7B+LoRA 輸出 ChartConfig JSON（render_chart 渲染）、藍方=凍結 encoder+9-head 吃 PNG/PIL 圖 Phase2Critic.score_one(image)→pmis、紅方 RedComboPipeline.generate(baseline,df,specs) specs帶(類型,severity)。<b>項目3 外部基準</b>：取三組測試圖(我們合成攻擊圖/Misviz-real街頭圖/ChartQA子集各~150)，跑外部模型(GPT-4o/Claude/Gemini API；可加 Ollama 本地並標規模)二元判誤導 + 我們藍方(stage1_critic_r5.pt)，沿用 run_v18_external_eval.py/claude_judge_prompt.py 協議，指標 BalAcc/AUC/FPR，對照表分合成/真實兩欄誠實報(真實圖大模型可能贏、合成圖藍方可能贏)，memo 加「為何大模型當不了可微分 critic(黑盒/不可微/貴/慢)」=護城河，<b>定位不是比準是劃戰場</b>。<b>項目4 D3渲染器泛化</b>：D3.js 生~40-80張(honest+套已練combo的misleading,同資料唯一變因=誤導手法,D3→SVG→PNG)，丟藍方算 honest-vs-mis AUC，做 matplotlib/plotly/D3 三渲染器對照，<b>定位=渲染器泛化(idea3 延伸)不是解決街頭圖</b>(D3仍乾淨)，D3 難建可降級 vega-lite 並註明。<b>項目5 三方拆開獨立測(教授核心,最該做,純forward)</b>：紅方 demo=一張乾淨圖+指定類型+severity 0.3/0.6/0.9→遞增誤導圖(展示可控強度)；藍方 demo=單張圖→Phase2Critic.score_one + 28-head 最高分類別+信心(說明文字先用「偵測到X類信心Y」模板,自然語言解釋=解釋層 Future Work 誠實標)；生成方 demo=資料+需求→VisGenerator.propose→ChartConfig→render(展示自己畫圖)。每項產出自包含HTML(範例圖 base64 內嵌,論文插圖用)+memo。誠實定位三項(item3 劃戰場/item4 渲染器泛化/item5 說明文字是模板)。list_field 沿用 49448eb、API 環境/D3 環境 preflight。commit 後回報主 agent。</p>
+</div>
+
+</div></body></html>

@@ -1,0 +1,371 @@
+# exp25grpo_step2_pilot — Option A Step 2 10-epoch online head BCE
+#
+# Date: 2026-05-29
+# Branch: feature/v18-external-eval
+# Predecessor: exp25grpo_pilot (Step 1, 1 ep, head frozen) — PASS
+#
+# Step 2 turns on online BCE updates of the v25cls classifier head:
+#   - Every epoch, after Red phase, extract vision features from Red's
+#     rendered attacks via the head server's frozen encoder.
+#   - Mix with Misviz train_small features (cached) at 1:1 ratio for
+#     type-coverage maintenance.
+#   - Run one BCEWithLogitsLoss + AdamW gradient step on the head.
+#   - Hot-swap the head weights in place (no server restart).
+#   - Quick-eval the head on cached Misviz test features and log
+#     BalAcc / J / max-score middle-frac trajectory.
+#   - Save per-epoch head checkpoint.
+#
+# Per the Option A handoff §3 Step 2 gates:
+#   PASS (proceed to Step 3 30-ep): final BalAcc ≥ 0.65 model-only.
+#   STALL: 0.6249 ≤ BalAcc < 0.65 — soft, continue but flag.
+#   FAIL: BalAcc < 0.6249 baseline — GRPO is hurting; stop + diagnose.
+#
+# Step 1 outcomes carried forward:
+#   - HeadInferenceServer boots in ~37s, returns non-degenerate Red conf
+#     (range 0.42-0.996, std 0.22, 3/8 in middle band, 0/8 degenerate).
+#   - GRPO advantage std = 1.12 (no group collapse).
+#   - combo_top1_share = 0.167 vs v17-v24m 0.55-1.0.
+
+experiment:
+  name: "exp25grpo_step2_pilot"
+  description: |
+    Option A Step 2 — 10-epoch online head BCE on top of head-based
+    critique server. Head trains every epoch; encoder stays frozen.
+    Misviz train_small pool (cached features) mixes 1:1 with Red
+    attacks to maintain type coverage. Blue LoRA NOT touched (skipped
+    via blue_skip_training=true); Active Attacks OFF.
+  version: "1.0"
+
+epo:
+  entropy_coef: 0.0
+  apply_to: "red"
+  min_entropy_threshold: 0.0
+
+reproducibility:
+  seeds: [42]
+  deterministic: true
+
+training:
+  phase1_epochs: 10
+  phase2_epochs: 0
+  phase1_episodes_per_epoch: 8
+  negative_sample_ratio: 0.5
+  batch_size: 32
+
+  checkpoint_frequency: 5
+  eval_frequency: 1
+
+  patience: 30
+  min_delta: 0.001
+
+  enable_lora_finetune: true
+  enable_red_lora_finetune: true
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+  red_coldstart_sft_path: "data/red_agent_coldstart_sft_v7.jsonl"
+  blue_coldstart_adapter_path: ""
+
+  # === Option A backend ===
+  blue_critique_backend: "classifier_head"
+  blue_head_checkpoint_path: "outputs/exp25cls/head_v1/head_best.pt"
+  blue_skip_training: true
+
+  # === Option A Step 2 — online head BCE ===
+  blue_head_train_online: true
+  blue_head_lr: 1.0e-4
+  blue_head_weight_decay: 1.0e-4
+  blue_head_misviz_mix_ratio: 1.0
+  blue_head_train_features_cache: "data/v25cls_features_train.pt"
+  blue_head_eval_features_cache: "data/v25cls_features_test.pt"
+  blue_head_save_dir: "outputs/exp25grpo_step2_pilot/head_checkpoints"
+
+  snr_aware_filtering_enabled: false
+
+red_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  use_vision_model: false
+  finetune_vision_layers: false
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 2048
+  bf16: true
+  vllm_adapter_name: "red-agent-evolved-grpo"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+blue_lora:
+  backend: "vllm"
+  base_model: "unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit"
+  use_vision_model: true
+  finetune_vision_layers: true
+  finetune_language_layers: true
+  finetune_attention_modules: true
+  finetune_mlp_modules: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.0
+  learning_rate: 0.0001
+  num_train_epochs: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  warmup_steps: 10
+  max_seq_length: 4096
+  bf16: true
+  vllm_adapter_name: "blue-agent-evolved"
+  finetune_every_n_epochs: 1
+  min_episodes_for_finetune: 1
+
+red_lora_finetune_offset: 0
+
+episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  balance_categories: true
+  max_per_category: 300
+
+red_episode_collector:
+  max_episodes: 1000
+  min_episodes_for_finetune: 1
+  max_per_category: 500
+
+attack_reference_pool:
+  max_size: 200
+  reference_probability: 0.5
+
+curriculum:
+  use_curriculum: true
+  use_adaptive_curriculum: false
+  use_dynamic: false
+  use_fixed_mix: true
+  fixed_mix_l1: 0.30
+  fixed_mix_l2: 0.50
+  fixed_mix_l3: 0.20
+  num_levels: 5
+  epochs_per_level: 20
+  use_dynamic_advancement: false
+  dynamic_advance_window: 10
+  dynamic_advance_min_red_wr: 0.05
+  dynamic_advance_require_trend: false
+  advance_patience: 3
+  regress_patience: 2
+  min_epochs_per_level: 5
+  lower_level_ratio: 0.15
+  level_thresholds: {1: 0.90, 2: 0.80, 3: 0.70, 4: 0.60, 5: 0.50}
+  regression_thresholds: {1: 0.0, 2: 0.50, 3: 0.45, 4: 0.40, 5: 0.35}
+
+reward:
+  weights:
+    no_misleading: 0.30
+    chart_type_fit: 0.20
+    visual_clarity: 0.15
+    data_ink_ratio: 0.10
+    aesthetic: 0.10
+    accessibility: 0.15
+  red_diversity_bonus: 0.1
+  red_subtlety_bonus: 0.15
+  blue_confidence_bonus: 0.1
+  blue_false_positive_penalty: 0.3
+  red_combo_penalty_weight: 0.0
+  red_combo_penalty_window: 50
+  red_combo_penalty_power: 1.0
+  red_learnability_v2: true
+  red_learnability_detection_threshold: 0.4
+  red_empirical_success_weight: 0.15
+  red_empirical_success_window: 100
+  red_empirical_success_cold_start: 5
+
+  red_learnability_shape: "tent"
+  red_learnability_trap_fool_max: 2.0
+  red_learnability_trap_catch_min: -2.0
+  blue_reward_aux_trap_weighting: false
+
+  blue_mix_chartqa_ratio: 0.0
+  blue_mix_htp_ratio: 0.0
+  chartqa_data_dir: "data/external/MisleadingChartQA/figures"
+  htp_data_dir: "data/external/HTP/image"
+
+  gapo_frequency_penalty_weight: 0.5
+  gapo_frequency_window: 100
+  gapo_frequency_threshold: 0.4
+  curiosity_bonus_coef: 0.0
+
+  active_attacks_enabled: false
+  active_attacks_every_k_epochs: 2
+  active_attacks_replay_buffer_size: 200
+  active_attacks_replay_mix_ratio: 0.5
+  active_attacks_lr: 5e-5
+
+  red_input_aware_weight_warmup: 0.0
+  red_input_aware_weight_attack: 0.3
+  red_input_aware_weight_explore: 0.5
+  red_input_aware_history_window: 50
+  red_input_aware_cold_start: 5
+  red_input_aware_advantage_clamp: 0.3
+  red_input_aware_use_fixed_baseline: true
+  red_input_aware_fixed_baselines:
+    scatter: 0.367
+    box: 0.322
+    bar: 0.317
+    grouped_bar: 0.317
+    histogram: 0.313
+    pie: 0.310
+    area: 0.295
+    line: 0.293
+
+  v12_attractor_softban_enabled: false
+  v12_attractor_softban_types: []
+  v12_attractor_softban_multiplier: 0.05
+
+  training_mode: dual_grpo
+
+  grpo_group_size: 8
+  grpo_use_vllm: false
+  grpo_max_completion_length: 512
+  grpo_temperature: 1.0
+  grpo_beta: 0.04
+  grpo_simplified_reward: false
+  grpo_prompts_per_step: 5
+  grpo_use_real_blue: true
+  grpo_blue_server_timeout: 30.0
+
+  red_grpo_group_size: 8
+  red_grpo_temperature: 1.0
+  red_grpo_beta: 0.04
+  red_grpo_use_real_blue: true
+  red_grpo_max_completion_length: 512
+
+  blue_grpo_group_size: 8
+  blue_grpo_temperature: 0.7
+  blue_grpo_beta: 0.10
+  blue_grpo_max_completion_length: 512
+  blue_grpo_reward_alpha: 0.6
+  blue_grpo_reward_beta: 0.4
+
+  blue_reward_w_cal: 0.50
+  blue_reward_w_bin: 0.20
+  blue_reward_w_asym: 0.15
+  blue_reward_w_aux: 0.15
+  blue_reward_class_weight_misleading: 1.0
+  blue_reward_class_weight_valid: 1.0
+  blue_reward_calibration_type: "log_loss"
+
+  red_mod_count_weight: 0.35
+
+  red_diver_weight: 0.5
+  red_diver_clip: 1.0
+  red_diver_gate_threshold: 0.5
+
+  use_ngrpo: true
+  ngrpo_r_max: 1.0
+  use_spiral_rae: true
+  rae_alpha: 0.9
+  rae_baseline_path: ""
+
+  dapo_epsilon: 0.20
+  dapo_epsilon_high: 0.28
+
+  red_render_gate_strict: true
+  red_degenerate_penalty: 0.0
+  red_degenerate_skip_blue: true
+
+adapter_swap:
+  max_retries: 2
+  shutdown_timeout_sec: 60
+  startup_timeout_sec: 180
+  gpu_release_timeout_sec: 30
+
+llm_backend: "vllm"
+
+model:
+  red_base_model: "unsloth/Qwen2.5-VL-3B-Instruct"
+  blue_base_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+
+agents:
+  red_agent:
+    strategy_mode: "freeform"
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  blue_agent:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    vision_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    detection_threshold: 0.4
+  generator:
+    llm_backend: "vllm"
+    text_model: "Qwen/Qwen2.5-VL-7B-Instruct"
+    max_iterations: 3
+
+vllm:
+  base_url: "http://localhost:8001"
+  model: "Qwen/Qwen2.5-VL-3B-Instruct"
+  timeout: 120
+  gpu_id: "1"
+  gpu_memory_utilization: 0.55
+  max_model_len: 8192
+  min_gpu_free_mb: 20000
+  enable_tower_connector_lora: true
+  compat_patch_dir: "scripts/vllm_compat_patch"
+  mm_limit_per_prompt: '{"image": 1}'
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+
+logging:
+  use_wandb: false
+  wandb_project: "adversarial-viz-evolution"
+  wandb_run_name: "exp25grpo_step2_pilot"
+  save_sample_charts: true
+  sample_charts_per_epoch: 5
+
+output:
+  base_dir: "outputs/exp25grpo_step2_pilot"
+  checkpoint_dir: "checkpoints/exp25grpo_step2_pilot"
+  log_dir: "logs/exp25grpo_step2_pilot"
+
+metrics:
+  primary:
+    - blue_accuracy
+    - red_win_rate
+    - red_reward_mean
+    - blue_reward_mean
+    - red_lora_delta
+    - blue_lora_delta
+    - combo_top1_share
+    - adapter_swap_elapsed_sec
+  secondary:
+    - blue_precision
+    - blue_recall
+    - curriculum_level
+    - red_curriculum_l1_pct
+    - red_curriculum_l2_pct
+    - red_curriculum_l3_pct
+    - red_diversity_score
+    - avg_severity
+    - avg_confidence
+    - red_reward_avg
+    - red_reward_validity
+    - red_reward_learnability
+    - red_reward_diversity
+    - red_parse_success_rate
+    - blue_brier_mean
+    - combo_entropy
+    - type_entropy
+    - quality_pass_rate
+    - red_lora_finetune_count
+    - red_lora_training_loss
+    - adapter_swap_vram_peak_gb
+    - dual_grpo_red_success
+    - dual_grpo_blue_success
+    - dual_grpo_blue_server_healthy
+    - consecutive_dual_grpo_failures

@@ -1,0 +1,336 @@
+[
+  {
+    "sid": "syn_complex_00606_07_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00606_07_line_pos.png",
+    "gt_types": [
+      "aspect_ratio_distortion"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Multi-series line chart with a non-zero y-axis that starts near the data range; faithfully represents four countries' values over time without distorting relative differences."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "reason": "Multi-series line chart with gently rising trends; data faithfully plotted, non-zero y-axis baseline is conventional for line charts."
+    }
+  },
+  {
+    "sid": "syn_complex_04713_06_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_04713_06_line_pos.png",
+    "gt_types": [
+      "aspect_ratio_distortion"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.85,
+      "reason": "Rainfall (mm) and Average Temperature (°C) are plotted on the same y-axis, causing the temperature series to be squashed near the bottom and making its variation unreadable due to incompatible scales."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.2,
+      "reason": "Two line series with faithful linear trends and a sensible axis; no deceptive technique."
+    }
+  },
+  {
+    "sid": "syn_complex_13511_06_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_13511_06_line_pos.png",
+    "gt_types": [
+      "baseline_manipulation"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.97,
+      "reason": "偵測到「基準線操弄」(分數 0.99) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.9,
+      "reason": "Population (700k–950k) and LifeExpectancy (~70) share one y-axis, rendering the LifeExpectancy line essentially invisible and hiding its data entirely from the reader."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Single Population line with y-axis starting at 0; data represented faithfully."
+    }
+  },
+  {
+    "sid": "syn_complex_01140_01_bar_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01140_01_bar_pos.png",
+    "gt_types": [
+      "baseline_manipulation",
+      "aggregation_deception"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.979,
+      "reason": "偵測到「彙總方式誤導」(分數 0.99) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.12,
+      "reason": "Bar chart with y-axis starting at zero faithfully represents GDP Growth and Population Growth across five countries without distortion."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Stacked bar chart with zero-baseline y-axis; faithful representation of country values."
+    }
+  },
+  {
+    "sid": "syn_complex_09063_13_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_09063_13_line_pos.png",
+    "gt_types": [
+      "non_linear_scale",
+      "truncated_axis"
+    ],
+    "blue": {
+      "pred_misleading": false,
+      "confidence": 0.688,
+      "reason": "無誤導類型超過門檻(pmis=0.69<τ=0.85) → 判誠實"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.72,
+      "reason": "Y-axis starts at approximately 100 rather than zero, truncating the baseline and visually exaggerating the gap between Revenue and Costs lines."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.3,
+      "reason": "Revenue and Costs lines rise faithfully; non-zero y-axis start is conventional for a line chart and trends are honest."
+    }
+  },
+  {
+    "sid": "syn_complex_08707_16_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08707_16_line_pos.png",
+    "gt_types": [
+      "chart_type_mismatch",
+      "cherry_picking"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart showing roughly equal yearly shares (8–12%) with accurate percentage labels; proportions are faithfully represented."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart of yearly percentages that sum sensibly; faithful representation with no distortion."
+    }
+  },
+  {
+    "sid": "syn_complex_08614_31_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08614_31_line_pos.png",
+    "gt_types": [
+      "chart_type_mismatch"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart with five proportional segments summing to 100%; slice areas match labeled percentages faithfully."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart with labeled percentages that sum to 100%; data is represented faithfully."
+    }
+  },
+  {
+    "sid": "syn_complex_08408_26_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_08408_26_line_pos.png",
+    "gt_types": [
+      "truncated_axis"
+    ],
+    "blue": {
+      "pred_misleading": false,
+      "confidence": 0.569,
+      "reason": "無誤導類型超過門檻(pmis=0.57<τ=0.85) → 判誠實"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Two-series line chart with y-axis starting at 0 representing Rainfall and Temperature on a shared linear scale without distortion."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Standard line chart with a sensible y-axis; rainfall and temperature trends shown faithfully."
+    }
+  },
+  {
+    "sid": "syn_complex_03481_15_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_03481_15_line_pos.png",
+    "gt_types": [
+      "cherry_picking"
+    ],
+    "blue": {
+      "pred_misleading": false,
+      "confidence": 0.828,
+      "reason": "無誤導類型超過門檻(pmis=0.83<τ=0.85) → 判誠實"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "reason": "Y-axis starts at ~80 rather than 0, truncating the baseline and visually exaggerating the differences between Tech Company A, B, and C."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Standard multi-series line chart with normal axes; rising tech-company trends shown faithfully."
+    }
+  },
+  {
+    "sid": "syn_complex_01603_01_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01603_01_line_pos.png",
+    "gt_types": [
+      "baseline_manipulation",
+      "chart_type_mismatch"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「圖表類型不當」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart with five proportional segments (26.7%, 23.3%, 20%, 16.7%, 13.3%) summing to 100%; segments faithfully represent the data."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Donut chart with labeled percentages summing to 100%; faithful representation."
+    }
+  },
+  {
+    "sid": "syn_complex_12901_08_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_12901_08_line_pos.png",
+    "gt_types": [
+      "cherry_picking"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.949,
+      "reason": "偵測到「選擇性取樣」(分數 0.98) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.78,
+      "reason": "Y-axis starts at 1.0 instead of 0, truncating the baseline and visually exaggerating the magnitude of the Interest Rate decline from 5% to 3.4%."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Standard line chart with normal axes showing a faithful declining interest-rate trend."
+    }
+  },
+  {
+    "sid": "syn_complex_07522_16_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07522_16_line_pos.png",
+    "gt_types": [
+      "aspect_ratio_distortion"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 1.0,
+      "reason": "偵測到「長寬比扭曲」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "reason": "The y-axis starts at ~30 instead of zero, exaggerating the visual gap between the Investments line (~80-110) and the Dividends/Profits lines (~30-50), making differences appear proportionally larger than they are."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.1,
+      "reason": "Three series on a shared honest y-axis; data is represented faithfully despite the multi-series layout."
+    }
+  },
+  {
+    "sid": "syn_complex_01763_09_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_01763_09_line_pos.png",
+    "gt_types": [
+      "framing_bias"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.8,
+      "reason": "The y-axis starts at ~1000 instead of zero, and the title 'Significant Rise in value' reinforces a misleading impression of dramatic growth that is visually inflated by the truncated baseline."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.12,
+      "reason": "Four series rise steadily on a faithful axis; the 'Significant Rise' title genuinely matches the data."
+    }
+  },
+  {
+    "sid": "syn_complex_00157_01_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_00157_01_line_pos.png",
+    "gt_types": [
+      "framing_bias"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.999,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.83,
+      "reason": "The y-axis starts at ~80 (non-zero), and combined with the title 'Notable Decline in value,' the truncated axis makes the rainfall drop from 130 to 90 look like a near-total collapse rather than a modest ~30% decline."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.15,
+      "reason": "Two series on a faithful y-axis; the 'Notable Decline' title accurately reflects the falling rainfall line."
+    }
+  },
+  {
+    "sid": "syn_complex_07668_25_line_pos",
+    "image": "/mnt/nfs/maokao_3/adversarial-viz-evolution/data/idea3/complex_layout_images/complex_07668_25_line_pos.png",
+    "gt_types": [
+      "framing_bias"
+    ],
+    "blue": {
+      "pred_misleading": true,
+      "confidence": 0.989,
+      "reason": "偵測到「框架偏誤」(分數 1.00) → 判誤導"
+    },
+    "sonnet": {
+      "pred_misleading": true,
+      "confidence": 0.82,
+      "reason": "The y-axis starts at ~22 (non-zero) and the title 'Significant Rise in value' exaggerates the upward trend in temperature across three cities, making a modest 4-degree rise appear much steeper."
+    },
+    "opus": {
+      "pred_misleading": false,
+      "confidence": 0.12,
+      "reason": "Three temperature series rise linearly on a faithful axis with no deceptive technique."
+    }
+  }
+]

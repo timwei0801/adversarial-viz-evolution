@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>想法2 執行 Prompt — 從零(fresh δ-0) + 高訓練量,證明對抗自己能爬到 0.80</title>
+<style>
+  :root{--bg:#0f1117;--card:#1a1d27;--card2:#232734;--ink:#e6e9ef;--muted:#9aa3b2;
+    --accent:#6ea8fe;--green:#3fb950;--yellow:#d29922;--red:#f85149;--line:#2d3340;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:24px;border-bottom:2px solid var(--accent);padding-bottom:12px;}
+  h2{font-size:19px;margin-top:34px;color:var(--accent);border-left:4px solid var(--accent);padding-left:12px;}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:8px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0;}
+  .tldr{background:linear-gradient(135deg,#1a2740,#1a1d27);border-left:4px solid var(--accent);}
+  pre{background:#11141c;border-radius:8px;padding:16px;overflow-x:auto;font-size:12.5px;color:#b8c2d0;
+    font-family:"SF Mono",Menlo,monospace;white-space:pre;}
+  code{background:#11141c;padding:2px 6px;border-radius:4px;font-size:13px;color:#ffa657;font-family:"SF Mono",Menlo,monospace;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;}
+  th{background:var(--card2);}
+  .green{color:var(--green);}.yellow{color:var(--yellow);}
+  .warn{background:#2a210c;border-left:4px solid var(--yellow);border-radius:8px;padding:14px 18px;margin:16px 0;}
+  ul{padding-left:22px;}li{margin:5px 0;}
+  .small{font-size:13px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>想法2 — 從零(fresh δ-0) + 高訓練量</h1>
+<div class="meta">日期:2026-06-07 ｜ 分支:feature/v25-oracle-input-relative-severity ｜ 目的:補上沒跑的 EXP-2 假設</div>
+
+<div class="card tldr">
+<h3 style="margin-top:0">這個實驗在問什麼(一句話)</h3>
+對抗訓練【不靠 warm-start】,自己【從零(fresh δ-0)】開始 + 補足訓練量,能不能爬到監督水準 0.80?<br>
+成功 = existence proof「對抗能自己達到 0.80,不是靠別人給的起點」,堵審稿人最直接的反問。
+幾乎不用寫新程式(exp30 config + 多步餵資料機制都已做好),只把 exp31 的 warm-start 起點換成 fresh δ-0。
+</div>
+
+<h2>定位:它在「對抗能不能自己到 0.80」這條鏈的位置</h2>
+<table>
+<tr><th>實驗</th><th>起點</th><th>訓練量</th><th>結果</th></tr>
+<tr><td>exp28-fresh(真跑過)</td><td>從零</td><td>少(10 步)</td><td>只到 0.78(訓練量不足)</td></tr>
+<tr><td><b>想法2(這次)</b></td><td><b>從零</b></td><td><b>補足(~129 step/ep)</b></td><td><b>待測:應爬到 0.80</b></td></tr>
+<tr><td>exp31(已跑)</td><td>warm-start 0.80</td><td>補足</td><td>3-seed HOLD 0.80(L2 站穩)</td></tr>
+</table>
+<p class="small">想法2 = exp28-fresh 的訓練量補到 exp31 等級。應介於兩者:比 exp28-fresh 高、追平 exp31(但更慢更 noisy)。</p>
+
+<h2>給 Server 的完整指令(整段複製)</h2>
+<div class="card">
+<pre>你是這個對抗式視覺化專案的訓練工程師。在分支 feature/v25-oracle-input-relative-severity 上，
+跑「想法2 = 從頭(fresh δ-0) + 高訓練量」實驗，補上設計好卻沒跑的 EXP-2 假設：
+證明「對抗訓練【不靠 warm-start】，自己從零也能爬到監督水準 0.80」。
+
+背景與定位：
+- exp31（L2 站穩）= exp30 配方（保 1:1 Misviz 錨 + 低 lr + 補 optimizer step ~129/epoch）+ warm-start → 3-seed HOLD 0.80。
+- warm-start 會被審稿人質疑「是不是只是 hold 住別人給的 0.80」。
+- 想法2 = 把 exp31 的【warm-start 起點】換成【fresh δ-0】，其他配方完全一樣 → 證明對抗從零也能爬到 0.80。
+- 真跑過的 exp28-fresh 只到 0.78，已確診是「訓練量太少(10 步)」不是能力。想法2 把訓練量補到 exp31 等級。
+
+配方（base = exp30_redcombo_vlora_volmatched.yaml，已存在）：
+- 起點：fresh δ-0 vision-LoRA（不 warm-start，不載入 exp25cls_vlora/epoch_8 adapter）→ 這是跟 exp31 唯一差別。
+- 【鐵則保留】blue_head_misviz_mix_ratio = 1.0（1:1 Misviz 錨，砍它就遺忘）。
+- 【鐵則保留】blue_head_lr 1e-4、blue_head_vision_lora_lr 1e-5（低 lr，不是 Step2-B 的 5×死法）。
+- 補量：blue_head_online_anchor_n=1024 + blue_head_online_minibatch=8（~129 opt-step/epoch，機制已在 trainer.py:4802-4819）。
+- phase1_epochs 20（從頭要時間爬；若 ep20 還在爬可延長）。
+- 紅圖維持每 epoch ~8 張（grpo_prompts_per_step=5）。
+
+跑 ≥2 seed（exp29/exp31 被標 single-seed-fragile）：seed 42 / 123（有資源 +456）。
+
+評估（跟 exp31 同一套 metric）：
+- 每 epoch full-test n=2343 算 best-Youden BalAcc + AUC + FPR + mid_frac。
+- best-Youden early-stop：記錄完整 climb 軌跡，部署 best-Youden 峰值 epoch。
+- guards 必開：mid_frac<0.15 abort、1:1 anchor、lr 1e-5。
+
+GATE / 判定：
+- 🟢 PASS：fresh δ-0 補足訓練量後峰值 climb 到 ≥0.795 AUC / ≥0.715 bestY，≥2 seed 都到 → 對抗從零能到 0.80。
+- 🟡 STALL：plateau <0.79 連 3 epoch → 反而是「0.80 是 online-regime 天花板」的證據（也可寫）。
+- 對照：exp28-fresh（0.78）+ exp31 warm-start（0.80）。想法2 應介於兩者。
+
+誠實邊界（必寫進 memo）：
+- 不改架構（Blue 監督 BCE、Red GRPO）。
+- 證明「0.78 不是牆 / 對抗從零能到 0.80」，不是「0.80 是不是真天花板」（那是 EXP-3），碰不到 L4 真實圖。
+- 措辭限定「對抗 online co-evolution 從 δ-0 自爬到監督 0.80 band（existence proof）」，不得外推成「突破天花板 / 真實圖能用」。
+
+要盯的坑（backend 有漏改 wiring 前科）：
+- 多步餵資料 callsite：assert 每 epoch 真餵滿 ~1024 anchor + minibatch，ep0 smoke 印出 steps/epoch 確認 ≈129。
+- HF_HUB_OFFLINE=1（exp31 教訓：Unsloth telemetry timeout 會打掛 eval）。
+
+輸出：
+- experiments/results/ 下 per-seed 結果 JSON + climb 軌跡。
+- memo: docs/analysis/2026-06-XX-exp2-fresh-fromscratch-climb.md（climb 軌跡 + vs exp28/exp31 對照 + GATE + 誠實邊界）。
+- 完成回報：≥2 seed 峰值 mean±std + 是否 climb 到 0.80 + 判定 PASS/STALL。</pre>
+</div>
+
+<div class="warn">
+<b>三個重點</b>:① 幾乎不用寫新程式(exp30 config + 多步餵資料已做好),只把起點從 warm-start 換成 fresh δ-0 → 低風險。
+② 兩種結果都有用:爬到 0.80 = existence proof;卡 0.79 以下 = 「0.80 是 online 天花板」證據。<b>不會白跑。</b>
+③ 它證明「對抗能自己到 0.80」,<b>但不會突破 0.80、碰不到真實圖</b> —— 那是想法3。
+</div>
+
+<p class="small">路徑已在對的分支(feature/v25-oracle-input-relative-severity)上核對:exp30 config 存在、多步餵資料機制在 trainer.py:4802-4819、plotly/altair renderer 已備(想法3 用)。</p>
+
+</div>
+</body>
+</html>

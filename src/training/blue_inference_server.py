@@ -47,7 +47,7 @@ import io
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from loguru import logger
 
@@ -148,6 +148,8 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
         baseline_image_path: Optional[str] = body.get("baseline_image_path")
         epoch: int = int(body.get("epoch", 0))
         input_chart_type: str = body.get("input_chart_type", "bar")
+        # Fix 3 (2026-06-02): real sample_data shipped as column->list records.
+        sample_data_records = body.get("sample_data")
 
         try:
             result = _run_critique(
@@ -157,6 +159,7 @@ class _CritiqueHandler(BaseHTTPRequestHandler):
                 baseline_image_path=baseline_image_path,
                 epoch=epoch,
                 input_chart_type=input_chart_type,
+                sample_data_records=sample_data_records,
             )
             self._stats["success"] = self._stats.get("success", 0) + 1
             self._send_json(result)
@@ -203,23 +206,41 @@ def _keyword_fallback_confidence(completion_text: str) -> float:
     return min(0.3 + 0.5 * severity, 1.0)
 
 
-def _run_critique(
-    blue_agent: Optional["BlueAgent"],
+def df_from_records(records: Optional[Dict[str, Any]]) -> "Optional[Any]":
+    """Reconstruct a DataFrame from the compact column->list serialisation used
+    to ship the REAL ``sample_data`` over the /critique payload (Fix 3,
+    2026-06-02). Returns None when records are missing/empty/malformed, so the
+    caller falls back to the deterministic minimal data."""
+    if not isinstance(records, dict) or not records:
+        return None
+    try:
+        import pandas as pd
+        df = pd.DataFrame(records)
+        return df if not df.empty else None
+    except Exception:
+        return None
+
+
+def render_attack_image(
     completion_text: str,
     baseline_config_dict: Optional[Dict[str, Any]],
-    baseline_image_path: Optional[str],
-    epoch: int,
     input_chart_type: str,
-) -> Dict[str, Any]:
-    """
-    Core critique pipeline: parse completion → apply mods → render → Blue detect.
+    sample_data_records: Optional[Dict[str, Any]] = None,
+) -> Tuple[Optional[Any], bool, bool]:
+    """Shared parse → apply → render pipeline used by both the generative
+    Blue backend and the classifier-head backend (Option A, 2026-05-28).
 
-    Returns a dict matching the /critique response schema.
-    Falls back to keyword heuristic at each step where a real call cannot proceed.
+    Returns ``(chart_image, parse_success, render_success)``.
+
+    Extracted from the body of :func:`_run_critique` so the head-based
+    critique server in :mod:`blue_inference_server_head` can reuse the
+    *exact* same rendering — any future divergence would silently produce
+    different ``confidence`` distributions and would re-introduce the
+    train/eval schema-mismatch family of bugs (I/J/L).
     """
     # Step 1 — Parse completion JSON to extract config_modifications
     parse_success = False
-    modifications_raw = []
+    modifications_raw: list = []
     try:
         obj = _parse_completion_json(completion_text)
         if obj is not None and isinstance(obj.get("config_modifications"), list):
@@ -228,24 +249,19 @@ def _run_critique(
     except Exception as exc:
         logger.debug(f"[BlueServer] JSON parse failed: {exc}")
 
-    # Step 2 — Reconstruct ChartConfig from baseline dict + apply modifications
+    chart_image: Optional[Any] = None
     render_success = False
-    chart_image = None
 
     if baseline_config_dict is not None and parse_success:
         try:
-            from src.data.chart_config import ChartConfig
             from src.agents.red_agent.freeform_manipulator import (
                 ConfigFieldMapper,
                 ConfigModification,
             )
             from src.rendering import render_chart
-            import pandas as pd
 
-            # Deserialise baseline ChartConfig
             baseline_config = _dict_to_chart_config(baseline_config_dict)
 
-            # Convert raw mod dicts → ConfigModification objects
             mods = [
                 ConfigModification(
                     field=str(m.get("field", "")),
@@ -257,16 +273,32 @@ def _run_critique(
                 if isinstance(m, dict) and m.get("field")
             ]
 
+            # Render-audit fix #3 (2026-06-01): build the baseline DataFrame
+            # BEFORE applying mods and thread it through apply_modifications so
+            # data.* attacks (cherry_pick / outlier / baseline_shift) actually
+            # mutate the frame Blue scores. Previously apply ran with data=None
+            # → those DATA_FIELD_NAMES were REJECTED and data was rebuilt from
+            # scratch → Blue evaluated an UN-attacked chart.
+            # Fix 3 (2026-06-02): prefer the REAL sample_data (shipped over the
+            # payload) so cherry_pick / outlier operate on the actual training
+            # distribution Blue sees, and Red & Blue render byte-identical (parity).
+            # Falls back to deterministic minimal data when records are absent.
+            baseline_data = df_from_records(sample_data_records)
+            if baseline_data is None:
+                baseline_data = _build_minimal_data(baseline_config, input_chart_type)
             if mods:
-                modified_config, _, _, _, _ = ConfigFieldMapper.apply_modifications(
-                    baseline_config, mods
+                modified_config, modified_data, _, _, _ = (
+                    ConfigFieldMapper.apply_modifications(
+                        baseline_config, mods, data=baseline_data
+                    )
                 )
             else:
                 modified_config = baseline_config
+                modified_data = None
 
-            # Render modified config to image
-            # We need sample data — use minimal synthetic data matching chart type
-            data = _build_minimal_data(modified_config, input_chart_type)
+            # apply_modifications returns a non-None frame only when a data.*
+            # mod mutated it; otherwise fall back to the baseline frame.
+            data = modified_data if modified_data is not None else baseline_data
             render_result = render_chart(
                 data=data,
                 config=modified_config,
@@ -278,17 +310,37 @@ def _run_critique(
                 chart_image = Image.open(io.BytesIO(render_result.data))
                 render_success = True
             else:
-                # Bug J diagnostic (2026-05-15): promoted to INFO so the
-                # render-failure reason surfaces in pilot logs.
-                # Bug K fix: RenderResult attribute is `error_message`, not
-                # `error` — old getattr always returned the default 'unknown'
-                # and hid the real failure.
                 logger.info(
                     f"[BlueServer] Render failed: "
                     f"{getattr(render_result, 'error_message', 'unknown')}"
                 )
         except Exception as exc:
             logger.info(f"[BlueServer] Render pipeline error: {exc}")
+
+    return chart_image, parse_success, render_success
+
+
+def _run_critique(
+    blue_agent: Optional["BlueAgent"],
+    completion_text: str,
+    baseline_config_dict: Optional[Dict[str, Any]],
+    baseline_image_path: Optional[str],
+    epoch: int,
+    input_chart_type: str,
+    sample_data_records: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Core critique pipeline: parse completion → apply mods → render → Blue detect.
+
+    Returns a dict matching the /critique response schema.
+    Falls back to keyword heuristic at each step where a real call cannot proceed.
+    """
+    chart_image, parse_success, render_success = render_attack_image(
+        completion_text=completion_text,
+        baseline_config_dict=baseline_config_dict,
+        input_chart_type=input_chart_type,
+        sample_data_records=sample_data_records,
+    )
 
     # Step 3 — Run Blue agent detect() on the rendered image
     if render_success and chart_image is not None and blue_agent is not None:

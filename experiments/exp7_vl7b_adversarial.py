@@ -319,6 +319,8 @@ def create_trainer_config(
         red_episode_collector_config=red_collector_config,
         red_lora_finetune_offset=config.get("red_lora_finetune_offset", 5),
         red_coldstart_sft_path=training.get("red_coldstart_sft_path"),
+        # v24g (2026-05-27): yaml-driven Blue SFT adapter for GRPO start
+        blue_coldstart_adapter_path=training.get("blue_coldstart_adapter_path"),
         # exp5d/5e: combo penalty (default 0.0 = disabled)
         red_combo_penalty_weight=reward.get("red_combo_penalty_weight", 0.0),
         red_combo_penalty_window=reward.get("red_combo_penalty_window", 50),
@@ -436,6 +438,40 @@ def create_trainer_config(
         blue_reward_class_weight_valid=float(
             reward.get("blue_reward_class_weight_valid", 1.0)
         ),
+        # ---- v22 Wave 2a: log-loss calibration option ----
+        # Default "brier" preserves all v17-v21 behaviour byte-identical.
+        # Set "log_loss" to swap (1-Brier) for normalised log-loss (eps=0.02).
+        blue_reward_calibration_type=str(
+            reward.get("blue_reward_calibration_type", "brier")
+        ),
+        # ---- v22c Phase C co-evolution recovery ----
+        # Default "step" + False preserve v9-v22b numerics byte-identical.
+        red_learnability_shape=str(
+            reward.get("red_learnability_shape", "step")
+        ),
+        red_learnability_trap_fool_max=float(
+            reward.get("red_learnability_trap_fool_max", 2.0)
+        ),
+        red_learnability_trap_catch_min=float(
+            reward.get("red_learnability_trap_catch_min", -2.0)
+        ),
+        # v25-oracle: input-relative severity gate on r_learnability.
+        red_vuln_oracle_enabled=bool(
+            reward.get("red_vuln_oracle_enabled", False)
+        ),
+        red_vuln_gate_floor=float(
+            reward.get("red_vuln_gate_floor", 0.0)
+        ),
+        blue_reward_aux_trap_weighting=bool(
+            reward.get("blue_reward_aux_trap_weighting", False)
+        ),
+        # ---- v21 Blue training data mixer ----
+        # Defaults DISABLED (0.0) so v17/v18/v19/v20 yamls stay bit-identical.
+        # The v21 yaml sets blue_mix_chartqa_ratio=0.30 and blue_mix_htp_ratio=0.10.
+        blue_mix_chartqa_ratio=float(reward.get("blue_mix_chartqa_ratio", 0.0)),
+        blue_mix_htp_ratio=float(reward.get("blue_mix_htp_ratio", 0.0)),
+        chartqa_data_dir=str(reward.get("chartqa_data_dir", "data/external/MisleadingChartQA/figures")),
+        htp_data_dir=str(reward.get("htp_data_dir", "data/external/HTP/image")),
         # Red anti-empty modification-count weight (6th reward dim).
         red_mod_count_weight=float(reward.get("red_mod_count_weight", 0.15)),
         # ---- v17 DIVER diversity bonus (master spec v17) ----
@@ -446,6 +482,26 @@ def create_trainer_config(
         red_diver_gate_threshold=float(
             reward.get("red_diver_gate_threshold", 0.5)
         ),
+        # ---- v20 degenerate-image filter (Red side) ----
+        # Defaults DISABLED (penalty=0.0 → inspection-only). The v20 yaml
+        # explicitly sets penalty > 0 to activate punitive filtering.
+        red_degenerate_penalty=float(
+            reward.get("red_degenerate_penalty", 0.0)
+        ),
+        red_degenerate_skip_blue=bool(
+            reward.get("red_degenerate_skip_blue", True)
+        ),
+        # W2 (2026-05-23) — strict render gate using new render_validator.py
+        # (no_data + sparse_data; degenerate_axis disabled due to choropleth FP).
+        # Default False keeps v17-v22c yamls bit-exact on v20's looser filter.
+        red_render_gate_strict=bool(
+            reward.get("red_render_gate_strict", False)
+        ),
+        # ---- Step D (2026-06-02): red-combo two-layer action space ----
+        # Defaults ("freeform"/"toy") keep every prior yaml byte-identical.
+        # exp26 sets red_action_space="combo" + red_data_source="misviz_pool".
+        red_action_space=str(reward.get("red_action_space", "freeform")),
+        red_data_source=str(reward.get("red_data_source", "toy")),
         # ---- v18.1 NGRPO + SPIRAL RAE flags ----
         # Defaults DISABLED so v17/v16/v15 yamls preserve their vanilla
         # GRPO behaviour bit-exactly.  The v18 pilot yaml sets both True.
@@ -456,6 +512,21 @@ def create_trainer_config(
         use_spiral_rae=bool(reward.get("use_spiral_rae", False)),
         rae_alpha=float(reward.get("rae_alpha", 0.9)),
         rae_baseline_path=str(reward.get("rae_baseline_path", "")),
+        # v22 Wave 2b: GOPO rank-based advantage opt-in. Default False
+        # preserves all v17-v22a behaviour byte-identical.
+        use_gopo=bool(reward.get("use_gopo", False)),
+        # v19a DAPO Clip-Higher (arXiv:2503.14476). Pass-through Optional[float]:
+        # None → vanilla TRL symmetric clip (eps=0.2); explicit values (e.g.
+        # 0.20 / 0.28 per DAPO paper) enable asymmetric upper-clip relaxation.
+        dapo_epsilon=reward.get("dapo_epsilon"),
+        dapo_epsilon_high=reward.get("dapo_epsilon_high"),
+        # v19d Active Attacks — supervised Blue refresh every K epochs.
+        # All flags default OFF so v17/v18/v19a/v19b/v19c yamls stay bit-identical.
+        active_attacks_enabled=bool(reward.get("active_attacks_enabled", False)),
+        active_attacks_every_k_epochs=int(reward.get("active_attacks_every_k_epochs", 2)),
+        active_attacks_replay_buffer_size=int(reward.get("active_attacks_replay_buffer_size", 200)),
+        active_attacks_replay_mix_ratio=float(reward.get("active_attacks_replay_mix_ratio", 0.5)),
+        active_attacks_lr=float(reward.get("active_attacks_lr", 5e-5)),
         # Fixed curriculum mix (v15 replaces dynamic threshold)
         curriculum_use_fixed_mix=bool(curriculum.get("use_fixed_mix", False)),
         fixed_mix_l1=float(curriculum.get("fixed_mix_l1", 0.30)),
@@ -472,6 +543,66 @@ def create_trainer_config(
         adapter_swap_gpu_release_timeout=float(
             adapter_swap_section.get("gpu_release_timeout_sec", 30.0)
         ),
+        # Option A (v25grpo, 2026-05-29): Blue critique backend selector +
+        # head checkpoint + Step-1 training-skip flag. Defaults preserve all
+        # v17-v24m yamls bit-identical.
+        blue_critique_backend=str(
+            training.get("blue_critique_backend", "generative")
+        ),
+        blue_head_checkpoint_path=training.get("blue_head_checkpoint_path"),
+        blue_head_encoder_adapter_path=training.get("blue_head_encoder_adapter_path"),
+        blue_skip_training=bool(training.get("blue_skip_training", False)),
+        # Option A Step 2 — online head BCE training (defaults preserve
+        # Step 1 behaviour bit-exactly).
+        blue_head_train_online=bool(training.get("blue_head_train_online", False)),
+        blue_head_lr=float(training.get("blue_head_lr", 1e-4)),
+        blue_head_weight_decay=float(training.get("blue_head_weight_decay", 1e-4)),
+        blue_head_misviz_mix_ratio=float(
+            training.get("blue_head_misviz_mix_ratio", 1.0)
+        ),
+        blue_head_train_features_cache=training.get(
+            "blue_head_train_features_cache"
+        ),
+        blue_head_eval_features_cache=training.get(
+            "blue_head_eval_features_cache"
+        ),
+        blue_head_save_dir=training.get("blue_head_save_dir"),
+        # B-online Step 1
+        blue_head_train_vision_lora_online=bool(
+            training.get("blue_head_train_vision_lora_online", False)
+        ),
+        blue_head_vision_lora_lr=float(
+            training.get("blue_head_vision_lora_lr", 1e-5)
+        ),
+        blue_head_misviz_image_split=str(
+            training.get("blue_head_misviz_image_split", "train_small")
+        ),
+        blue_head_eval_image_split=str(
+            training.get("blue_head_eval_image_split", "test")
+        ),
+        blue_head_eval_image_n=int(training.get("blue_head_eval_image_n", 256)),
+        blue_head_mid_frac_abort=float(
+            training.get("blue_head_mid_frac_abort", 0.15)
+        ),
+        blue_head_auc_baseline=float(
+            training.get("blue_head_auc_baseline", 0.8007)
+        ),
+        blue_head_auc_regress_patience=int(
+            training.get("blue_head_auc_regress_patience", 3)
+        ),
+        blue_head_auc_baseline_dynamic=bool(
+            training.get("blue_head_auc_baseline_dynamic", True)
+        ),
+        blue_head_earlystop_patience=int(
+            training.get("blue_head_earlystop_patience", 4)
+        ),
+        blue_head_online_anchor_n=int(
+            training.get("blue_head_online_anchor_n", 0)
+        ),
+        blue_head_online_minibatch=int(
+            training.get("blue_head_online_minibatch", 0)
+        ),
+        red_freeze=bool(training.get("red_freeze", False)),
     )
 
     # Log EPO status
